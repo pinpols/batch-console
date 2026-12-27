@@ -206,11 +206,19 @@
               v-if="isColVisible('jobType')"
               prop="jobType"
               :label="t('jobDefinitionList.colJobType')"
-              width="136"
+              width="148"
             >
               <template #default="{ row }">
-                <!-- 类型是分类而非状态：统一中性色胶囊，列宽保证 BUNDLE_DISPATCH 等长编码完整显示 -->
-                <span class="jd-type-pill">{{ row.jobType || 'GENERAL' }}</span>
+                <!-- 类型是分类而非状态：统一中性色胶囊 + 5 类语义图标 -->
+                <span class="jd-type-pill">
+                  <component
+                    :is="resolveWorkerTypeIcon(row.jobType)"
+                    :size="12"
+                    class="jd-type-pill__icon"
+                    aria-hidden="true"
+                  />
+                  <span>{{ row.jobType || 'GENERAL' }}</span>
+                </span>
               </template>
             </el-table-column>
             <el-table-column
@@ -347,7 +355,11 @@
           show-icon
         >
           <template #default>
-            <el-button link type="primary" @click="router.push('/workflow/definitions')">
+            <el-button
+              link
+              type="primary"
+              @click="openOwnerWorkflow(jdTitle, editingJobDefaultWorkflowId)"
+            >
               {{ t('jobDefinitionList.openWorkflowDefinitions') }}
             </el-button>
           </template>
@@ -381,7 +393,7 @@
           show-icon
         >
           <template #default>
-            <el-button link type="primary" @click="router.push('/workflow/definitions')">
+            <el-button link type="primary" @click="openOwnerWorkflow(createForm.jobCode)">
               {{ t('jobDefinitionList.openWorkflowDefinitions') }}
             </el-button>
           </template>
@@ -552,6 +564,7 @@
 
 <script setup lang="ts">
   import { COL_WIDTH } from '@/constants/tableColumns'
+  import { resolveWorkerTypeIcon } from '@/constants/semanticIcons'
   import { ROUTE_PATHS } from '@/constants/routes'
   import { triggerInputTemplate } from './jobTriggerInputTemplate'
   import FormSection from '@/components/common/FormSection.vue'
@@ -582,7 +595,12 @@
     },
     { key: 'queueCode', label: t('jobDefinitionList.colQueue') },
     { key: 'scheduleType', label: t('jobDefinitionList.colScheduleType'), defaultHidden: true },
-    { key: 'executionMode', label: t('jobDefinitionList.colExecutionMode'), defaultHidden: true },
+    {
+      key: 'executionMode',
+      label: t('jobDefinitionList.colExecutionMode'),
+      defaultHidden: true,
+      showAbove: 'xxl' as const,
+    },
     { key: 'enabled', label: t('jobDefinitionList.colEnabled') },
     { key: 'scheduleExpr', label: t('jobDefinitionList.colScheduleExpr'), defaultHidden: true },
   ])
@@ -594,6 +612,8 @@
   import { usePermission } from '@/composables/usePermission'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useJobDefinitionsPaged } from '@/composables/queries/useJobDefinitionsPaged'
+  import { workflowApi } from '@/api/workflow'
+  import { todayBusinessDate } from '@/utils/datetime'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useEnumLabel } from '@/composables/useEnumLabel'
@@ -649,10 +669,15 @@
     },
   )
 
-  // 服务端过滤参数：后端 queryJobDefinitions 仅支持 jobCode / enabled；
-  // 次要过滤（jobName / workerGroup / queueCode / scheduleType）后端未暴露
-  // → 放到"本页前端过滤"。要完整搜索须用 Job Code / 启用状态。
   const serverJobCode = computed(() => filters.jobCode.trim() || undefined)
+  const serverJobName = computed(() => filters.jobName.trim() || undefined)
+  const serverWorkerGroup = computed(() => trimmedText(filters.workerGroup) || undefined)
+  const serverQueueCode = computed(() => trimmedText(filters.queueCode) || undefined)
+  const serverScheduleType = computed(() => {
+    const raw = trimmedText(filters.scheduleType).toUpperCase()
+    if (raw === 'CRON' || raw === 'FIXED_RATE' || raw === 'MANUAL') return raw
+    return undefined
+  })
   const serverEnabled = computed<boolean | undefined>(() => filters.enabled ?? undefined)
   const {
     data,
@@ -664,6 +689,10 @@
     page,
     pageSize,
     jobCode: serverJobCode,
+    jobName: serverJobName,
+    workerGroup: serverWorkerGroup,
+    queueCode: serverQueueCode,
+    scheduleType: serverScheduleType,
     enabled: serverEnabled,
   })
 
@@ -689,26 +718,8 @@
     workerGroupOptions.value.map((v) => ({ value: v, label: v })),
   )
 
-  /** 只对后端未暴露的次要 filter（jobName / workerGroup / queueCode / scheduleType）做本页过滤。 */
-  const filtered = computed(() => {
-    return pageRows.value.filter((row) => {
-      const jobNameFilter = filters.jobName.trim()
-      if (jobNameFilter && !row.jobName?.includes(jobNameFilter)) return false
-      const workerGroupFilter = trimmedText(filters.workerGroup)
-      if (workerGroupFilter && !row.workerGroup?.includes(workerGroupFilter)) {
-        return false
-      }
-      const queueCodeFilter = trimmedText(filters.queueCode)
-      if (queueCodeFilter && !row.queueCode?.includes(queueCodeFilter)) {
-        return false
-      }
-      const scheduleTypeFilter = trimmedText(filters.scheduleType)
-      if (scheduleTypeFilter && !row.scheduleType?.includes(scheduleTypeFilter)) {
-        return false
-      }
-      return true
-    })
-  })
+  /** 全量跨页过滤与真实总数已由 useJobDefinitionsPaged 统一完成，此处直接透传当前页切片。 */
+  const filtered = computed(() => pageRows.value)
 
   const total = computed(() => data.value?.total ?? 0)
 
@@ -761,13 +772,33 @@
     })
   }
 
-  function goInstances(jobCode: string) {
-    // 从定义跳到该 job 的实例列表:列表默认锚今日,这里看的是"该 job 的历史运行",清掉日期
+  function openOwnerWorkflow(jobCode?: string | null, workflowDefinitionId?: number | null) {
+    jdVisible.value = false
+    if (workflowDefinitionId) {
+      void router.push(`/workflow/viewer/${workflowDefinitionId}`)
+      return
+    }
+    const code = jobCode?.trim()
+    void router.push(
+      code
+        ? { path: '/workflow/definitions', query: { relatedJobCode: code } }
+        : '/workflow/definitions',
+    )
+  }
+
+  function goInstances(
+    jobCode: string,
+    extra?: { traceId?: string | null; bizDate?: string | null },
+  ) {
+    // 从定义跳到该 job 的实例列表:使用 exactJobCode 精确匹配，避免 JOB_1 混入 JOB_10
     // 跳转前关闭抽屉,避免跳到目标页 drawer 还罩着(同路由 query-only 跳转不会触发组件卸载)
     jdVisible.value = false
+    const query: Record<string, string> = { exactJobCode: jobCode, range: 'all' }
+    if (extra?.traceId) query.traceId = extra.traceId
+    else if (extra?.bizDate) query.bizDate = extra.bizDate
     void router.push({
       path: ROUTE_PATHS.jobInstances,
-      query: { jobCode, range: 'all' },
+      query,
     })
   }
 
@@ -810,10 +841,11 @@
         onClick: () => openEdit(row),
       },
       {
-        key: 'instances',
-        // 查看统一到详情页：直接打开详情页“运行”页签，页签内仍可跳完整运行列表
+        key: 'view',
         label: t('jobDefinitionList.actionInstances'),
-        onClick: () => goDefinitionRuns(row),
+        onClick: () => {
+          void router.push(definitionDetailLocation(row))
+        },
       },
       {
         key: 'clone',
@@ -955,15 +987,35 @@
       const workflowDefinitionId = row.defaultWorkflowDefinitionId ?? 0
       const requestTenantId = tenant.tenantId
       const triggerPayload = parseJsonSafe(payloadText) as Record<string, unknown>
-      await jobApi.trigger(workflowDefinitionId, requestTenantId, triggerPayload)
-      // 替换"已触发"toast → 引导用户去监控页跟踪刚刚触发的实例
-      // 体检"病根 2:做完就完事"——触发后最自然的下一步就是看新实例跑得怎样
+      const idempotencyKey =
+        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+          ? crypto.randomUUID()
+          : `job-trigger-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+      const requestReceipt = await jobApi.trigger(
+        workflowDefinitionId,
+        requestTenantId,
+        triggerPayload,
+        idempotencyKey,
+      )
+      // 尽量通过幂等键取回本次触发的 traceId 与业务日，精确定位本次运行而不落到模糊 jobCode 列表
+      const triggerStatus =
+        workflowDefinitionId > 0
+          ? await workflowApi
+              .triggerStatus(workflowDefinitionId, requestTenantId, idempotencyKey)
+              .catch(() => null)
+          : null
+      const traceId = triggerStatus?.traceId?.trim() || ''
+      const bizDate = triggerStatus?.bizDate?.trim() || todayBusinessDate()
+      const receiptSuffix =
+        typeof requestReceipt === 'string' && requestReceipt.trim()
+          ? ` (${requestReceipt.trim()})`
+          : ''
       showCreateSuccess({
         title: t('jobDefinitionList.triggerSuccessTitle'),
-        message: t('jobDefinitionList.triggerSuccessMessage', { code: row.jobCode }),
+        message: `${t('jobDefinitionList.triggerSuccessMessage', { code: row.jobCode })}${receiptSuffix}`,
         primary: {
           label: t('jobDefinitionList.triggerSuccessPrimary'),
-          onClick: () => goInstances(row.jobCode),
+          onClick: () => goInstances(row.jobCode, traceId ? { traceId } : { bizDate }),
         },
         secondary: { label: t('jobDefinitionList.triggerSuccessSecondary') },
       })
@@ -1043,6 +1095,13 @@
     canManageSystem,
     refetch,
     t,
+  })
+
+  const editingJobDefaultWorkflowId = computed(() => {
+    if (jdMode.value !== 'edit') return null
+    const code = jdTitle.value
+    if (!code) return null
+    return pageRows.value.find((r) => r.jobCode === code)?.defaultWorkflowDefinitionId ?? null
   })
 
   {

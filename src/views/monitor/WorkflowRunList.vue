@@ -96,7 +96,7 @@
           </template>
 
           <template #default="{ isColVisible }">
-            <el-table-column prop="id" :label="t('monitor.runColRunId')" width="64">
+            <el-table-column prop="id" :label="t('monitor.runColRunId')" :width="COL_WIDTH.ID">
               <template #default="{ row }">
                 <router-link class="cell-link" :to="`/monitor/workflow-runs/${row.id}`">
                   {{ row.id }}
@@ -106,7 +106,7 @@
             <el-table-column
               prop="workflowDefinitionId"
               :label="t('monitor.runColWorkflow')"
-              min-width="172"
+              min-width="240"
             >
               <template #default="{ row }">
                 <div
@@ -143,7 +143,7 @@
               v-if="isColVisible('currentNodeCode')"
               prop="currentNodeCode"
               :label="t('monitor.runColCurrentNode')"
-              min-width="120"
+              width="124"
             >
               <template #default="{ row }">
                 <WorkflowCurrentNodeCell :code="row.currentNodeCode" />
@@ -215,7 +215,7 @@
             </el-table-column>
             <el-table-column
               :label="t('monitor.runColActions')"
-              width="184"
+              width="104"
               align="center"
               fixed="right"
             >
@@ -230,15 +230,6 @@
                   >
                     {{ t('monitor.runActionDetail') }}
                   </el-button>
-                  <AiTroubleshootButton
-                    variant="button"
-                    size="small"
-                    object-type="WORKFLOW_RUN"
-                    :object-id="row.id"
-                    page-type="workflow-run"
-                    :label="t('aiDiag.evWorkflowRun', { id: row.id })"
-                    :prompt="t('aiChat.starterWfWhyPromptWithId', { id: row.id })"
-                  />
                 </div>
               </template>
             </el-table-column>
@@ -252,7 +243,6 @@
 <script setup lang="ts">
   import { COL_WIDTH } from '@/constants/tableColumns'
   import { Eye } from '@lucide/vue'
-  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { ref, reactive, computed, watch, onActivated } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -295,9 +285,19 @@
   const columnDefs = computed(() => [
     { key: 'currentNodeCode', label: t('monitor.runColCurrentNode') },
     { key: 'bizDate', label: t('monitor.runColBizDate'), hideBelow: 'compact' as const },
-    { key: 'traceId', label: t('monitor.runColTrace'), defaultHidden: true },
+    {
+      key: 'traceId',
+      label: t('monitor.runColTrace'),
+      defaultHidden: true,
+      showAbove: 'xxl' as const,
+    },
     { key: 'startedAt', label: t('monitor.runColStarted') },
-    { key: 'finishedAt', label: t('monitor.runColFinished'), defaultHidden: true },
+    {
+      key: 'finishedAt',
+      label: t('monitor.runColFinished'),
+      defaultHidden: true,
+      showAbove: 'xl' as const,
+    },
     { key: 'duration', label: t('monitor.runColDuration') },
     { key: 'relatedJobInstanceId', label: t('monitor.runColRelated'), defaultHidden: true },
   ])
@@ -518,13 +518,13 @@
   .wf-cell {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
     white-space: nowrap;
   }
 
   .wf-cell__name {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     font-weight: 600;
@@ -533,12 +533,12 @@
   }
 
   .wf-cell__code {
-    flex: 0 1 45%;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     color: var(--color-text-tertiary);
     font-family: var(--font-mono);
-    font-size: var(--font-size-xs);
+    font-size: 11.5px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

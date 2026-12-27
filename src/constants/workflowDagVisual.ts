@@ -1,6 +1,14 @@
 import { Cpu, Flag, GitFork, Play } from '@lucide/vue'
 import type { Component } from 'vue'
 
+export {
+  PIPELINE_STAGE_ICONS,
+  WORKER_TYPE_ICONS,
+  resolveExecutionStepIcon,
+  resolveWorkerTypeIcon,
+  type WorkerDomainKind,
+} from './semanticIcons'
+
 /**
  * 工作流 DAG（设计器、定义只读画布与运行态执行图）共享视觉常量：
  * - 节点图标与连线语义色/虚实线型保持单一事实源，确保设计器与只读/运行 DAG 视觉一致、不漂移。

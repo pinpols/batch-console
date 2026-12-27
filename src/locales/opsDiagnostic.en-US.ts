@@ -142,6 +142,7 @@ export default {
   retentionOldOutbox: 'Published outbox > {days}d',
   retentionMissingPolicies: 'Missing archive policies',
   retentionMissingTablesDetail: 'Tables without archive policy: {tables}',
+  retentionPartitionedHeading: 'Partitioned tables ({count})',
   sumPartitionedTables: 'Partitioned tables: {n}',
   colTableName: 'Partitioned table',
   colPartitionCount: 'Partitions',

@@ -71,7 +71,7 @@
             />
             <EmptyState v-else variant="empty" :description="t('common.noData')" :image-size="80" />
           </template>
-          <el-table-column prop="id" label="ID" width="64" />
+          <el-table-column prop="id" label="ID" width="84" />
           <el-table-column
             prop="channelCode"
             :label="t('observability.chanColChannel')"

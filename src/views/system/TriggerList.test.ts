@@ -110,7 +110,7 @@ describe('触发器列表', () => {
     await settingsBtn.trigger('click')
     expect(state.push).toHaveBeenCalledWith({
       path: '/workflow/definitions',
-      query: { workflowCode: 'TA_FLOW' },
+      query: { workflowCode: 'TA_FLOW', openSchedule: '1' },
     })
   })
 

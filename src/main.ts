@@ -88,7 +88,9 @@ app.use(i18n)
 app.use(ElementPlus, { locale: elementPlusLocale })
 // Toast 去重:相同 message+type 不重复堆叠,显示 ×N 计数
 import { installMessagePatch } from '@/utils/messagePatch'
+import { installGlobalTableAutoFit } from '@/components/table/installGlobalTableAutoFit'
 installMessagePatch()
+installGlobalTableAutoFit(app)
 app.use(VueQueryPlugin, {
   queryClientConfig: {
     defaultOptions: {

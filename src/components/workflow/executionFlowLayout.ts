@@ -87,14 +87,65 @@ export function normalizeExecutionNodeType(raw?: string | null): ExecutionNormal
   return 'JOB'
 }
 
-/** 保持与设计器一致的形状比例（胶囊 / 网关 / 卡片），为运行态状态与分区摘要留足呼吸空间 */
-export function executionNodeSize(type: ExecutionNormalizedNodeType): {
+/** 保持与设计器一致的形状比例（胶囊 / 网关 / 卡片）；compact 紧凑运行态大幅收紧尺寸与间距提升同屏节点容量 */
+export function executionNodeSize(
+  type: ExecutionNormalizedNodeType,
+  compact = false,
+): {
   width: number
   height: number
 } {
+  if (compact) {
+    if (type === 'START' || type === 'END') return { width: 126, height: 38 }
+    if (type === 'GATEWAY') return { width: 164, height: 54 }
+    return { width: 184, height: 58 }
+  }
   if (type === 'START' || type === 'END') return { width: 152, height: 46 }
   if (type === 'GATEWAY') return { width: 196, height: 66 }
   return { width: 224, height: 74 }
+}
+
+/** 估算把全部节点装进指定画布所需的缩放系数，用于识别超大工作流并启用可读缩放下限 */
+export function estimateExecutionFitZoom(
+  nodes: ReadonlyArray<Pick<ExecutionFlowNodeModel, 'x' | 'y' | 'width' | 'height'>>,
+  canvasWidth: number,
+  canvasHeight: number,
+  padding = 0.12,
+): number {
+  if (nodes.length === 0 || canvasWidth <= 0 || canvasHeight <= 0) return 1
+  let minX = Infinity
+  let maxX = -Infinity
+  let minY = Infinity
+  let maxY = -Infinity
+  for (const n of nodes) {
+    if (n.x < minX) minX = n.x
+    if (n.x + n.width > maxX) maxX = n.x + n.width
+    if (n.y < minY) minY = n.y
+    if (n.y + n.height > maxY) maxY = n.y + n.height
+  }
+  const graphW = Math.max(1, maxX - minX)
+  const graphH = Math.max(1, maxY - minY)
+  const usableW = Math.max(1, canvasWidth * (1 - padding * 2))
+  const usableH = Math.max(1, canvasHeight * (1 - padding * 2))
+  return Math.min(1, usableW / graphW, usableH / graphH)
+}
+
+/** 超大工作流进入聚焦模式时挑选最值得先看的焦点节点：已选中 → 失败 → 运行中 → 等待 → 首个作业节点 */
+export function pickExecutionFocusNode(
+  nodes: readonly ExecutionFlowNodeModel[],
+  selectedCode?: string | null,
+): ExecutionFlowNodeModel | null {
+  if (nodes.length === 0) return null
+  if (selectedCode) {
+    const selected = nodes.find((n) => n.code === selectedCode)
+    if (selected) return selected
+  }
+  const byPriority: Array<WorkflowRunVisualClass> = ['failed', 'running', 'waiting']
+  for (const statusClass of byPriority) {
+    const hit = nodes.find((n) => n.statusClass === statusClass)
+    if (hit) return hit
+  }
+  return nodes.find((n) => n.normalizedType === 'JOB') ?? nodes[0]
 }
 
 function smartHandles(
@@ -144,7 +195,9 @@ export function buildExecutionFlowGraph(
   rawNodes: readonly DeepReadonly<ExecutionProgressNode>[],
   rawEdges: readonly Readonly<ExecutionProgressEdge>[],
   direction: ExecutionFlowDirection = 'LR',
+  options: { compact?: boolean } = {},
 ): { nodes: ExecutionFlowNodeModel[]; edges: ExecutionFlowEdgeModel[] } {
+  const compact = Boolean(options.compact)
   const codeSet = new Set(rawNodes.map((n) => n.nodeCode))
   const validEdges = rawEdges.filter(
     (edge) => codeSet.has(edge.fromNodeCode) && codeSet.has(edge.toNodeCode),
@@ -160,18 +213,18 @@ export function buildExecutionFlowGraph(
   const g = new dagre.graphlib.Graph()
   g.setGraph({
     rankdir: direction,
-    nodesep: 68,
-    edgesep: 56,
-    ranksep: 96,
-    marginx: 40,
-    marginy: 40,
+    nodesep: compact ? 34 : 68,
+    edgesep: compact ? 28 : 56,
+    ranksep: compact ? 56 : 96,
+    marginx: compact ? 20 : 40,
+    marginy: compact ? 20 : 40,
     ranker: 'network-simplex',
   })
   g.setDefaultEdgeLabel(() => ({}))
 
   for (const node of rawNodes) {
     const normalizedType = normalizeExecutionNodeType(node.nodeType)
-    const size = executionNodeSize(normalizedType)
+    const size = executionNodeSize(normalizedType, compact)
     g.setNode(node.nodeCode, { width: size.width, height: size.height })
   }
   for (const edge of validEdges) {
@@ -181,7 +234,7 @@ export function buildExecutionFlowGraph(
 
   const positionedNodes: ExecutionFlowNodeModel[] = rawNodes.map((node) => {
     const normalizedType = normalizeExecutionNodeType(node.nodeType)
-    const size = executionNodeSize(normalizedType)
+    const size = executionNodeSize(normalizedType, compact)
     const pos = g.node(node.nodeCode)
     const displayStatus = executionNodeDisplayStatus(node)
     const incoming = inDegree.get(node.nodeCode) ?? 0
@@ -269,6 +322,8 @@ export function buildExecutionFlowGraph(
     if (!src || !tgt) return []
     const srcSlotDelta = slotDeltaFor(edge, 'source')
     const tgtSlotDelta = slotDeltaFor(edge, 'target')
+    const touchesUnexecuted =
+      src.displayStatus === 'NOT_EXECUTED' || tgt.displayStatus === 'NOT_EXECUTED'
     const line = workflowEdgeLineStyle(edge.edgeType)
     return [
       {
@@ -277,10 +332,10 @@ export function buildExecutionFlowGraph(
         tgtSlotDelta,
         srcPillArcInset: pillArcInset(src, srcSlotDelta, edge.sourceHandle),
         tgtPillArcInset: pillArcInset(tgt, tgtSlotDelta, edge.targetHandle),
-        stroke: line.stroke,
-        strokeWidth: line.strokeWidth,
-        strokeDasharray: line.strokeDasharray,
-        opacity: line.opacity,
+        stroke: touchesUnexecuted ? 'var(--color-border-strong)' : line.stroke,
+        strokeWidth: touchesUnexecuted ? 1.4 : line.strokeWidth,
+        strokeDasharray: touchesUnexecuted ? '4 4' : line.strokeDasharray,
+        opacity: touchesUnexecuted ? 0.6 : line.opacity,
         animated: tgt.statusClass === 'running',
       },
     ]
@@ -290,8 +345,12 @@ export function buildExecutionFlowGraph(
 }
 
 /** 依内容纵向跨度给出克制的画布高度：单行线性图紧凑呈现，多分支图自动舒展 */
-export function executionCanvasHeight(nodes: ReadonlyArray<{ y: number; height: number }>): number {
-  if (nodes.length === 0) return 240
+export function executionCanvasHeight(
+  nodes: ReadonlyArray<{ y: number; height: number }>,
+  compact = false,
+): number {
+  const baseMin = compact ? 148 : 240
+  if (nodes.length === 0) return baseMin
   let minY = Infinity
   let maxY = -Infinity
   for (const node of nodes) {
@@ -299,7 +358,7 @@ export function executionCanvasHeight(nodes: ReadonlyArray<{ y: number; height: 
     if (node.y + node.height > maxY) maxY = node.y + node.height
   }
   const span = Math.max(0, maxY - minY)
-  const idealHeight = Math.round(span + 132)
+  const idealHeight = Math.round(span + (compact ? 92 : 132))
   const cappedHeight = Math.min(460, idealHeight)
-  return Math.max(240, cappedHeight)
+  return Math.max(baseMin, cappedHeight)
 }

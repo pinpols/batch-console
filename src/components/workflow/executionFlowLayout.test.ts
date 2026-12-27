@@ -6,8 +6,10 @@ import {
 } from '@/constants/workflowDagVisual'
 import {
   buildExecutionFlowGraph,
+  estimateExecutionFitZoom,
   executionCanvasHeight,
   executionNodeSize,
+  pickExecutionFocusNode,
 } from './executionFlowLayout'
 
 const makeNode = (
@@ -128,7 +130,10 @@ describe('buildExecutionFlowGraph 运行图布局与映射', () => {
   it('画布高度按内容自适应并收敛在合理区间内', () => {
     expect(executionNodeSize('START')).toEqual({ width: 152, height: 46 })
     expect(executionNodeSize('JOB')).toEqual({ width: 224, height: 74 })
+    expect(executionNodeSize('START', true)).toEqual({ width: 126, height: 38 })
+    expect(executionNodeSize('JOB', true)).toEqual({ width: 184, height: 58 })
     expect(executionCanvasHeight([])).toBe(240)
+    expect(executionCanvasHeight([], true)).toBe(148)
     expect(executionCanvasHeight([{ y: 48, height: 74 }])).toBe(240)
     expect(
       executionCanvasHeight([
@@ -136,5 +141,25 @@ describe('buildExecutionFlowGraph 运行图布局与映射', () => {
         { y: 520, height: 74 },
       ]),
     ).toBe(460)
+  })
+
+  it('紧凑运行态收紧节点与间距，并在超大工作流中优先聚焦失败/运行节点', () => {
+    const nodes = Array.from({ length: 12 }, (_, idx) =>
+      makeNode(`J_${idx}`, 'JOB', idx === 7 ? 'FAILED' : idx === 8 ? 'RUNNING' : 'SUCCESS'),
+    )
+    const edges = nodes.slice(1).map((n, i) => ({
+      fromNodeCode: nodes[i].nodeCode,
+      toNodeCode: n.nodeCode,
+      edgeType: 'SUCCESS',
+    }))
+    const normal = buildExecutionFlowGraph(nodes, edges, 'LR')
+    const compact = buildExecutionFlowGraph(nodes, edges, 'LR', { compact: true })
+    const normalSpan = normal.nodes[11].x - normal.nodes[0].x
+    const compactSpan = compact.nodes[11].x - compact.nodes[0].x
+    expect(compactSpan).toBeLessThan(normalSpan * 0.8)
+
+    expect(estimateExecutionFitZoom(compact.nodes, 1100, 180, 0.12)).toBeLessThan(0.55)
+    expect(pickExecutionFocusNode(compact.nodes)?.code).toBe('J_7')
+    expect(pickExecutionFocusNode(compact.nodes, 'J_2')?.code).toBe('J_2')
   })
 })

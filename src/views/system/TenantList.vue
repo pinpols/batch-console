@@ -358,9 +358,19 @@
   const columnDefs = computed(() => [
     { key: 'tenantId', label: t('common.tenantId'), hideable: false },
     { key: 'tenantName', label: t('tenantList.colName') },
-    { key: 'description', label: t('tenantList.colDescription'), defaultHidden: true },
+    {
+      key: 'description',
+      label: t('tenantList.colDescription'),
+      defaultHidden: true,
+      showAbove: 'xl' as const,
+    },
     { key: 'createdBy', label: t('tenantList.colCreatedBy'), defaultHidden: true },
-    { key: 'createdAt', label: t('tenantList.colCreatedAt'), defaultHidden: true },
+    {
+      key: 'createdAt',
+      label: t('tenantList.colCreatedAt'),
+      defaultHidden: true,
+      showAbove: 'xxl' as const,
+    },
     { key: 'allowSharedWorkerFallback', label: t('tenantList.colSharedWorkerFallback') },
     { key: 'status', label: t('tenantList.statusLabel'), hideable: false },
   ])

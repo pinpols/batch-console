@@ -129,7 +129,10 @@ describe('移动作业列表加载', () => {
   it('在 4 个状态筛选胶囊上标注对应数量徽章', async () => {
     mocks.list.mockImplementation((query) => {
       if (query.pageSize === 1) {
-        const totals: Record<string, number> = { '': 120, RUNNING: 2, FAILED: 1, SUCCESS: 117 }
+        if (query.instanceStatuses === 'FAILED,PARTIAL_FAILED') {
+          return Promise.resolve({ records: [], total: 1, hasMore: false })
+        }
+        const totals: Record<string, number> = { '': 120, RUNNING: 2, SUCCESS: 117 }
         return Promise.resolve({
           records: [],
           total: totals[query.instanceStatus ?? ''] ?? 0,
@@ -177,7 +180,7 @@ describe('移动作业列表加载', () => {
         return new Promise((resolve) => {
           finishMore = resolve
         })
-      if (query.instanceStatus === 'FAILED')
+      if (query.instanceStatuses === 'FAILED,PARTIAL_FAILED')
         return Promise.resolve({
           records: [{ id: 3, jobCode: 'FAILED_JOB' }],
           total: 1,

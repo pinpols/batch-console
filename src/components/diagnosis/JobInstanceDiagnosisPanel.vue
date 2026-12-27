@@ -8,19 +8,84 @@
   >
     <template #header>
       <div class="diag-harness__header">
-        <div class="diag-harness__title-group">
-          <span class="diag-harness__title">{{ t('aiDiag.harness.title') }}</span>
-          <span class="diag-harness__submeta">
-            <span v-if="scenarioLabel">{{ scenarioLabel }}</span>
-            <span v-if="scenarioLabel" class="diag-harness__subdot" aria-hidden="true">·</span>
-            <span>{{
-              isAiRanked ? t('aiDiag.harness.modelBadge') : t('aiDiag.harness.noModelBadge')
-            }}</span>
-          </span>
-          <span v-if="hasDegradedState" class="diag-harness__badge diag-harness__badge--degraded">
-            {{ t('aiDiag.harness.degradedBadge') }}
-          </span>
-          <div v-if="mobile" class="diag-harness__mobile-head-actions">
+        <div class="diag-harness__head-row">
+          <div class="diag-harness__title-group">
+            <span class="diag-harness__title">{{ t('aiDiag.harness.title') }}</span>
+            <span class="diag-harness__submeta">
+              <span v-if="scenarioLabel">{{ scenarioLabel }}</span>
+              <span v-if="scenarioLabel" class="diag-harness__subdot" aria-hidden="true">·</span>
+              <span>{{
+                isAiRanked ? t('aiDiag.harness.modelBadge') : t('aiDiag.harness.noModelBadge')
+              }}</span>
+            </span>
+            <span v-if="hasDegradedState" class="diag-harness__badge diag-harness__badge--degraded">
+              {{ t('aiDiag.harness.degradedBadge') }}
+            </span>
+            <div v-if="mobile" class="diag-harness__mobile-head-actions">
+              <el-tooltip
+                v-if="result && hasMetadata"
+                :content="metaTooltipText"
+                placement="top-end"
+                :show-after="150"
+                :trigger-keys="[]"
+              >
+                <button
+                  type="button"
+                  class="diag-harness__mobile-icon-btn"
+                  :aria-label="metaTooltipText"
+                  :title="metaTooltipText"
+                  data-testid="diag-harness-meta"
+                >
+                  <Info :size="14" aria-hidden="true" />
+                </button>
+              </el-tooltip>
+              <button
+                v-if="canRequestRanking && rankingLoading"
+                type="button"
+                class="diag-harness__mobile-icon-btn"
+                :aria-label="t('aiDiag.harness.rankingCancelBtn')"
+                :title="t('aiDiag.harness.rankingCancelBtn')"
+                data-testid="diag-harness-rank-cancel-btn"
+                @click="cancelRanking"
+              >
+                <X :size="14" aria-hidden="true" />
+              </button>
+              <button
+                v-if="canRequestRanking"
+                type="button"
+                class="diag-harness__mobile-icon-btn diag-harness__mobile-icon-btn--ai"
+                :disabled="loading || rankingLoading"
+                :aria-label="t('aiDiag.harness.rankingBtn')"
+                :title="t('aiDiag.harness.rankingBtn')"
+                data-testid="diag-harness-rank-btn"
+                @click="requestAiRanking"
+              >
+                <Sparkles :size="14" aria-hidden="true" />
+              </button>
+              <button
+                v-if="!hideCollapse && result && result.available"
+                type="button"
+                class="diag-harness__mobile-icon-btn"
+                :aria-expanded="mobileBodyExpanded"
+                :aria-label="
+                  mobileBodyExpanded
+                    ? t('mobile.workflowRuns.collapse')
+                    : t('mobile.workflowRuns.expand')
+                "
+                :title="
+                  mobileBodyExpanded
+                    ? t('mobile.workflowRuns.collapse')
+                    : t('mobile.workflowRuns.expand')
+                "
+                @click="mobileBodyExpanded = !mobileBodyExpanded"
+              >
+                <ChevronUp v-if="mobileBodyExpanded" :size="15" aria-hidden="true" />
+                <ChevronDown v-else :size="15" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div v-if="!mobile" class="diag-harness__head-controls">
             <el-tooltip
               v-if="result && hasMetadata"
               :content="metaTooltipText"
@@ -28,68 +93,68 @@
               :show-after="150"
               :trigger-keys="[]"
             >
-              <button
-                type="button"
-                class="diag-harness__mobile-icon-btn"
+              <span
+                tabindex="0"
+                role="note"
+                class="diag-harness__meta-trigger"
                 :aria-label="metaTooltipText"
-                :title="metaTooltipText"
                 data-testid="diag-harness-meta"
               >
                 <Info :size="14" aria-hidden="true" />
-              </button>
+                <span class="sr-only">{{ metaTooltipText }}</span>
+              </span>
             </el-tooltip>
-            <button
-              v-if="canRequestRanking && rankingLoading"
-              type="button"
-              class="diag-harness__mobile-icon-btn"
-              :aria-label="t('aiDiag.harness.rankingCancelBtn')"
-              :title="t('aiDiag.harness.rankingCancelBtn')"
+            <el-button
+              v-if="loading"
+              size="small"
+              data-testid="diag-harness-cancel-btn"
+              @click="cancelDiagnosis"
+            >
+              {{ t('aiDiag.harness.cancelBtn') }}
+            </el-button>
+            <el-tooltip
+              v-if="!flat"
+              :content="t('aiDiag.harness.refreshBtn')"
+              placement="top-end"
+              :trigger-keys="[]"
+            >
+              <el-button
+                size="small"
+                class="diag-harness__icon-btn"
+                :icon="RefreshCw"
+                :loading="loading"
+                :disabled="!canLoad"
+                :aria-label="t('aiDiag.harness.refreshBtn')"
+                data-testid="diag-harness-refresh-btn"
+                @click="loadDiagnosis"
+              />
+            </el-tooltip>
+            <el-button
+              v-if="!flat && canRequestRanking && rankingLoading"
+              size="small"
               data-testid="diag-harness-rank-cancel-btn"
               @click="cancelRanking"
             >
-              <X :size="14" aria-hidden="true" />
-            </button>
-            <button
-              v-if="canRequestRanking"
-              type="button"
-              class="diag-harness__mobile-icon-btn diag-harness__mobile-icon-btn--ai"
+              {{ t('aiDiag.harness.rankingCancelBtn') }}
+            </el-button>
+            <el-button
+              v-if="!flat && canRequestRanking"
+              size="small"
+              type="primary"
+              plain
+              :icon="Sparkles"
+              :loading="rankingLoading"
               :disabled="loading || rankingLoading"
-              :aria-label="t('aiDiag.harness.rankingBtn')"
-              :title="t('aiDiag.harness.rankingBtn')"
               data-testid="diag-harness-rank-btn"
               @click="requestAiRanking"
             >
-              <Sparkles :size="14" aria-hidden="true" />
-            </button>
-            <button
-              v-if="!hideCollapse && result && result.available"
-              type="button"
-              class="diag-harness__mobile-icon-btn"
-              :aria-expanded="mobileBodyExpanded"
-              :aria-label="
-                mobileBodyExpanded
-                  ? t('mobile.workflowRuns.collapse')
-                  : t('mobile.workflowRuns.expand')
-              "
-              :title="
-                mobileBodyExpanded
-                  ? t('mobile.workflowRuns.collapse')
-                  : t('mobile.workflowRuns.expand')
-              "
-              @click="mobileBodyExpanded = !mobileBodyExpanded"
-            >
-              <ChevronUp v-if="mobileBodyExpanded" :size="15" aria-hidden="true" />
-              <ChevronDown v-else :size="15" aria-hidden="true" />
-            </button>
+              {{ t('aiDiag.harness.rankingBtn') }}
+            </el-button>
           </div>
         </div>
 
-        <div class="diag-harness__actions">
-          <div
-            v-if="result && result.available"
-            class="diag-harness__summary"
-            data-testid="diag-harness-summary"
-          >
+        <div v-if="result && result.available" class="diag-harness__actions">
+          <div class="diag-harness__summary" data-testid="diag-harness-summary">
             <span class="diag-harness__summary-item diag-harness__summary-item--success">
               {{
                 t('aiDiag.harness.summaryFactsConfirmed', { count: summaryStats.confirmedFacts })
@@ -121,65 +186,6 @@
               }}
             </span>
           </div>
-          <el-tooltip
-            v-if="!mobile && result && hasMetadata"
-            :content="metaTooltipText"
-            placement="top-end"
-            :show-after="150"
-            :trigger-keys="[]"
-          >
-            <span
-              tabindex="0"
-              role="note"
-              class="diag-harness__meta-trigger"
-              :aria-label="metaTooltipText"
-              data-testid="diag-harness-meta"
-            >
-              <Info :size="14" aria-hidden="true" />
-              <span class="sr-only">{{ metaTooltipText }}</span>
-            </span>
-          </el-tooltip>
-          <el-button
-            v-if="loading"
-            size="small"
-            data-testid="diag-harness-cancel-btn"
-            @click="cancelDiagnosis"
-          >
-            {{ t('aiDiag.harness.cancelBtn') }}
-          </el-button>
-          <!-- 嵌入运营总览（flat）时由页面顶部「刷新」统一触发，避免同屏双刷新入口 -->
-          <el-button
-            v-if="!flat && !mobile"
-            size="small"
-            :icon="RefreshCw"
-            :loading="loading"
-            :disabled="!canLoad"
-            data-testid="diag-harness-refresh-btn"
-            @click="loadDiagnosis"
-          >
-            {{ t('aiDiag.harness.refreshBtn') }}
-          </el-button>
-          <el-button
-            v-if="!mobile && canRequestRanking && rankingLoading"
-            size="small"
-            data-testid="diag-harness-rank-cancel-btn"
-            @click="cancelRanking"
-          >
-            {{ t('aiDiag.harness.rankingCancelBtn') }}
-          </el-button>
-          <el-button
-            v-if="!mobile && canRequestRanking"
-            size="small"
-            type="primary"
-            plain
-            :icon="Sparkles"
-            :loading="rankingLoading"
-            :disabled="loading || rankingLoading"
-            data-testid="diag-harness-rank-btn"
-            @click="requestAiRanking"
-          >
-            {{ t('aiDiag.harness.rankingBtn') }}
-          </el-button>
         </div>
       </div>
     </template>

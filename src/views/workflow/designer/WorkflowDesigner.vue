@@ -387,8 +387,46 @@
         lockedBy: tenantStore.tenantId || 'me',
         expiresAt: '',
       })
-      logRoute('[designer] mounted (new)', { tenantId: tenantStore.tenantId })
-      localDraft.checkPendingDraft()
+      const fromJobCode =
+        typeof route.query?.fromJobCode === 'string' ? route.query.fromJobCode.trim() : ''
+      const fromJobName =
+        typeof route.query?.fromJobName === 'string' ? route.query.fromJobName.trim() : ''
+      if (fromJobCode) {
+        const sanitized = fromJobCode.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 56)
+        store.setMeta({
+          id: null,
+          tenantId,
+          workflowCode: `WF_${sanitized}`,
+          workflowName: fromJobName || fromJobCode,
+          description: undefined,
+          workflowType: 'DAG',
+          enabled: true,
+          version: 0,
+        })
+        store.reset({
+          nodes: [
+            { id: 'START', nodeCode: 'START', nodeName: 'START', nodeType: 'START', x: 80, y: 160 },
+            {
+              id: 'JOB_1',
+              nodeCode: 'JOB_1',
+              nodeName: fromJobName || fromJobCode,
+              nodeType: 'JOB',
+              x: 320,
+              y: 160,
+              attrs: { jobCode: fromJobCode },
+            },
+            { id: 'END', nodeCode: 'END', nodeName: 'END', nodeType: 'END', x: 560, y: 160 },
+          ],
+          edges: [
+            { id: 'e_start_job', source: 'START', target: 'JOB_1' },
+            { id: 'e_job_end', source: 'JOB_1', target: 'END' },
+          ],
+        })
+        void nextTick(() => canvasRef.value?.autoLayout?.(layoutDirection.value, false))
+      } else {
+        localDraft.checkPendingDraft()
+      }
+      logRoute('[designer] mounted (new)', { tenantId: tenantStore.tenantId, fromJobCode })
       loading.value = false
       return
     }
@@ -397,6 +435,23 @@
       if (generation !== loadGeneration) return
       if (detail.singleJobDefinitionId != null) {
         ElMessage.info(t('workflowDesignerMvp.systemManagedSingleJobGraph'))
+        await router.replace(`/workflow/viewer/${id}`)
+        return
+      }
+      const supportedTypes = new Set(['START', 'END', 'JOB', 'GATEWAY'])
+      const unsupportedTypes = Array.from(
+        new Set(
+          (detail.nodes ?? [])
+            .map((n) => String(n.nodeType ?? '').toUpperCase())
+            .filter((nt) => nt && !supportedTypes.has(nt)),
+        ),
+      )
+      if (unsupportedTypes.length > 0) {
+        ElMessage.info(
+          t('workflowDesignerMvp.unsupportedNodeTypesReadonly', {
+            types: unsupportedTypes.join(', '),
+          }),
+        )
         await router.replace(`/workflow/viewer/${id}`)
         return
       }

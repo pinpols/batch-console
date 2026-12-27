@@ -226,20 +226,36 @@
     })),
   )
   const columnDefs = computed(() => [
-    { key: 'waitFileGroupMode', label: t('arrivalGroupList.colWaitMode'), defaultHidden: true },
+    {
+      key: 'waitFileGroupMode',
+      label: t('arrivalGroupList.colWaitMode'),
+      defaultHidden: true,
+      showAbove: 'xl' as const,
+    },
     { key: 'requiredFileSet', label: t('arrivalGroupList.colRequired') },
     {
       key: 'arrivalTimeoutAction',
       label: t('arrivalGroupList.colTimeoutAction'),
       defaultHidden: true,
+      showAbove: 'xxl' as const,
     },
     { key: 'arrivedCount', label: t('arrivalGroupList.colArrived') },
     { key: 'waitingCount', label: t('arrivalGroupList.colWaiting') },
     { key: 'timeoutCount', label: t('arrivalGroupList.colTimeout') },
     { key: 'triggeredCount', label: t('arrivalGroupList.colTriggered') },
     { key: 'expectedArrivalTime', label: t('arrivalGroupList.colExpected') },
-    { key: 'latestTolerableTime', label: t('arrivalGroupList.colTolerable'), defaultHidden: true },
-    { key: 'lastUpdatedAt', label: t('arrivalGroupList.colUpdated'), defaultHidden: true },
+    {
+      key: 'latestTolerableTime',
+      label: t('arrivalGroupList.colTolerable'),
+      defaultHidden: true,
+      showAbove: 'xl' as const,
+    },
+    {
+      key: 'lastUpdatedAt',
+      label: t('arrivalGroupList.colUpdated'),
+      defaultHidden: true,
+      showAbove: 'xxl' as const,
+    },
   ])
   import { fileApi } from '@/api/file'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'

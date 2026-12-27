@@ -5,6 +5,8 @@ export default {
   joinModeLabels: { ALL: '全部', ANY: '任一', N_OF: '指定数量' },
   systemManagedSingleJobGraph:
     '默认单作业工作流的起止节点和作业关联由系统管理，请到作业定义中维护作业配置。',
+  unsupportedNodeTypesReadonly:
+    '该工作流包含设计器暂不支持编辑的节点（{types}），已切换至只读 DAG 视图。',
   nodeGateway: 'GATEWAY',
   gatewayTopology: '网关依赖拓扑',
   gatewayBranchHint: '该节点为分支网关；每条出边的类型和条件决定对应下游是否触发。',

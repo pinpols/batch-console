@@ -9,7 +9,14 @@
     <div class="pipeline-focus__meta">
       <code v-if="pipeline.jobCode" class="pipeline-focus__code">{{ pipeline.jobCode }}</code>
       <el-tag v-if="pipeline.pipelineType" size="small" type="info" effect="plain">
-        {{ pipeline.pipelineType }}
+        <span class="pipeline-focus__type-inner">
+          <component
+            :is="resolveWorkerTypeIcon(pipeline.pipelineType)"
+            :size="12"
+            aria-hidden="true"
+          />
+          <span>{{ pipeline.pipelineType }}</span>
+        </span>
       </el-tag>
     </div>
     <div
@@ -70,7 +77,13 @@
         :aria-pressed="selectedCode === stage.code"
         @click="emit('stageClick', stage.code)"
       >
-        <span class="pipeline-stage__index">{{ stage.index }}</span>
+        <span class="pipeline-stage__index" :title="`#${stage.index}`">
+          <component
+            :is="resolveExecutionStepIcon('STAGE', stage.code)"
+            :size="13"
+            aria-hidden="true"
+          />
+        </span>
         <span class="pipeline-stage__body">
           <strong>{{ stage.label }}</strong>
           <span class="pipeline-stage__status">{{ stage.status }}</span>
@@ -87,6 +100,7 @@
   import { useI18n } from 'vue-i18n'
   import SectionCard from '@/components/common/SectionCard.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
+  import { resolveExecutionStepIcon, resolveWorkerTypeIcon } from '@/constants/semanticIcons'
   import type { ConsoleFilePipelineResponse } from '@/types/console-api'
 
   defineProps<{
@@ -152,6 +166,12 @@
     gap: 6px;
     margin-bottom: 8px;
     min-width: 0;
+  }
+
+  .pipeline-focus__type-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .pipeline-focus__code {

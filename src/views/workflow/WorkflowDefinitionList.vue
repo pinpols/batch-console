@@ -50,9 +50,9 @@
           auto-fill-height
           ref="bulkTable"
           class="workflow-definition-table"
-          :data="rows"
+          :data="displayedRows"
           :loading="tableBlocking"
-          :total="total"
+          :total="displayedTotal"
           v-model:page="page"
           v-model:page-size="pageSize"
           @change="load"
@@ -102,17 +102,6 @@
                   clearable
                   :placeholder="t('workflowDefinitionList.namePlaceholder')"
                 />
-              </el-form-item>
-              <el-form-item :label="t('workflowDefinitionList.categoryLabel')">
-                <el-select
-                  class="query-w-160"
-                  v-model="filters.singleJobWorkflow"
-                  clearable
-                  :placeholder="t('workflowDefinitionList.categoryPlaceholder')"
-                >
-                  <el-option :label="t('workflowDefinitionList.optSingleJob')" :value="true" />
-                  <el-option :label="t('workflowDefinitionList.optComposed')" :value="false" />
-                </el-select>
               </el-form-item>
             </ListPageQueryBar>
           </template>
@@ -164,21 +153,6 @@
             >
               <template #default="{ row }">
                 {{ resolveEnumLabel('workflowType', row.workflowType) }}
-              </template>
-            </el-table-column>
-            <el-table-column
-              v-if="isColVisible('relation')"
-              :label="t('workflowDefinitionList.colRelation')"
-              width="112"
-            >
-              <template #default="{ row }">
-                <el-tag size="small" :type="row.singleJobDefinitionId ? 'primary' : 'success'">
-                  {{
-                    row.singleJobDefinitionId
-                      ? t('workflowDefinitionList.singleJobWorkflow')
-                      : t('workflowDefinitionList.composedWorkflow')
-                  }}
-                </el-tag>
               </template>
             </el-table-column>
             <el-table-column
@@ -246,164 +220,23 @@
       </div>
     </SectionCard>
 
-    <DetailDrawer
+    <WorkflowDefinitionDetailDrawer
       v-model:visible="detailVisible"
-      :title="t('workflowDefinitionList.detailTitle')"
-      size="800px"
-    >
-      <el-tabs v-if="detailRow" v-model="activeDetailTab">
-        <!-- Tab: 概览 -->
-        <el-tab-pane name="overview" :label="t('workflowDefinitionList.detailTabOverview')">
-          <el-descriptions :column="isMobile ? 1 : 2" border size="small">
-            <el-descriptions-item :label="t('workflowDefinitionList.detailCode')">{{
-              detailRow.workflowCode
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailName')">{{
-              detailRow.workflowName
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailType')">{{
-              resolveEnumLabel('workflowType', detailRow.workflowType)
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailVersion')">{{
-              detailRow.version
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailEnabled')">
-              {{ detailRow.enabled ? t('common.yes') : t('common.no') }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailActiveRunLimit')">
-              {{ detailRow.maxActiveRunsPerBizDate ?? 1 }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('common.tenantId')">{{
-              detailRow.tenantId
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('common.createdAt')">{{
-              fmtDatetime(detailRow.createdAt)
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('common.updatedAt')">{{
-              fmtDatetime(detailRow.updatedAt)
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailNodes')">{{
-              detailRow.nodes?.length ?? 0
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailEdges')">{{
-              detailRow.edges?.length ?? 0
-            }}</el-descriptions-item>
-            <el-descriptions-item
-              :label="t('workflowDefinitionList.detailDescription')"
-              :span="isMobile ? 1 : 2"
-            >
-              {{ detailRow.description || '—' }}
-            </el-descriptions-item>
-          </el-descriptions>
-        </el-tab-pane>
-
-        <!-- Tab: 最近运行(P2 Run-centric)-->
-        <el-tab-pane name="runs" :lazy="true">
-          <template #label>
-            <span>
-              {{ t('workflowDefinitionList.detailTabRuns') }}
-              <el-tag v-if="detailRunsRows.length" size="small" round>{{
-                detailRunsRows.length
-              }}</el-tag>
-            </span>
-          </template>
-          <el-table
-            v-loading="detailRunsLoading"
-            :data="detailRunsRows"
-            class="detail-runs-table"
-            size="small"
-            empty-text="—"
-            @row-click="goWorkflowRun"
-          >
-            <el-table-column :label="t('runs.colRun')" width="96">
-              <template #default="{ row }">
-                <span class="cell-link detail-runs-table__id">#{{ row.id }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('runs.colStatus')" width="120">
-              <template #default="{ row }">
-                <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
-              </template>
-            </el-table-column>
-            <el-table-column prop="bizDate" :label="t('runs.colBizDate')" width="122" />
-            <el-table-column
-              prop="currentNodeCode"
-              :label="t('runs.colCurrentNode')"
-              min-width="128"
-            >
-              <template #default="{ row }">
-                <WorkflowCurrentNodeCell :code="row.currentNodeCode" />
-              </template>
-            </el-table-column>
-            <el-table-column :label="t('runs.colTimeRange')" width="184" align="right">
-              <template #default="{ row }">
-                <div class="cell-range">
-                  <span>{{ fmtDatetime(row.startedAt) }}</span>
-                  <span class="cell-range__sub">{{
-                    row.finishedAt ? fmtDatetime(row.finishedAt) : '—'
-                  }}</span>
-                </div>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-tab-pane>
-
-        <!-- Tab: DAG 预览（与设计器同款只读 Vue Flow，内置缩放/适配/横竖切换）-->
-        <el-tab-pane name="dag" :lazy="true">
-          <template #label>
-            <span>{{ t('workflowDefinitionList.detailTabDag') }}</span>
-          </template>
-          <div v-if="detailFlowGraph.nodes.length > 0" class="detail-flow-dag">
-            <WorkflowExecutionFlowDag
-              mode="definition"
-              :nodes="detailFlowGraph.nodes"
-              :edges="detailFlowGraph.edges"
-              :selected-node="selectedDagNodeCode"
-              :min-height="360"
-              @select-node="selectedDagNodeCode = $event"
-            />
-            <WorkflowNodeMetaCard
-              :node="selectedDagNode"
-              @close="selectedDagNodeCode = null"
-              @open-job="goToJobDefinitionByCode"
-            />
-            <div class="detail-flow-dag__footer">
-              <el-button text type="primary" @click="openFullDag">
-                {{ t('workflowDefinitionList.dagPreviewOpen') }}
-              </el-button>
-            </div>
-          </div>
-          <WorkflowMiniDag
-            v-else
-            :mermaid-text="detailMermaidText"
-            :edge-types="(detailRow?.edges ?? []).map((e) => e.edgeType ?? 'SUCCESS')"
-            :loading="detailMermaidLoading"
-            :error-message="detailMermaidError"
-            :empty-text="t('workflowDefinitionList.dagPreviewEmpty')"
-            interactive
-            :max-height="420"
-          >
-            <template #footer>
-              <el-button text type="primary" @click="openFullDag">
-                {{ t('workflowDefinitionList.dagPreviewOpen') }}
-              </el-button>
-            </template>
-          </WorkflowMiniDag>
-        </el-tab-pane>
-
-        <!-- Tab: DSL(节点 + 边的 JSON)-->
-        <el-tab-pane name="dsl" :label="t('workflowDefinitionList.detailTabDsl')">
-          <el-descriptions :column="1" border size="small">
-            <el-descriptions-item :label="t('workflowDefinitionList.detailNodes')">
-              <JsonPreview :data="detailRow.nodes ?? []" />
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('workflowDefinitionList.detailEdges')">
-              <JsonPreview :data="detailRow.edges ?? []" />
-            </el-descriptions-item>
-          </el-descriptions>
-        </el-tab-pane>
-      </el-tabs>
-    </DetailDrawer>
+      v-model:active-tab="activeDetailTab"
+      :detail-row="detailRow"
+      :can-mutate-config="canMutateConfig"
+      :runs-rows="detailRunsRows"
+      :runs-loading="detailRunsLoading"
+      :mermaid-text="detailMermaidText"
+      :mermaid-loading="detailMermaidLoading"
+      :mermaid-error="detailMermaidError"
+      @open-schedule="openSchedule"
+      @open-designer="openInDesigner"
+      @open-version-diff="openVersionDiff"
+      @open-job="goToJobDefinitionByCode"
+      @open-run="goWorkflowRun"
+      @open-full-dag="openFullDag"
+    />
 
     <WorkflowTriggerDialog
       v-model="triggerVisible"
@@ -517,6 +350,13 @@
         </el-table>
       </div>
     </el-dialog>
+    <WorkflowScheduleDialog
+      v-model="scheduleVisible"
+      :workflow-id="scheduleTargetId"
+      :tenant-id="scheduleTargetTenantId"
+      :can-edit="canMutateConfig"
+      @saved="onScheduleSaved"
+    />
   </PageContainer>
 </template>
 
@@ -537,12 +377,16 @@
 
   const { t, te } = useI18n({ useScope: 'global' })
 
-  // 列设置：可视区放不下全部列，类型（多为 DAG）与更新时间默认隐藏，可在“列设置”中打开
+  // 列设置：彻底去除内部“定义关联”分类噪音；类型（均为 DAG）与版本（名称已带 vN）默认隐藏
   const columnDefs = computed(() => [
     { key: 'workflowType', label: t('workflowDefinitionList.colType'), defaultHidden: true },
-    { key: 'relation', label: t('workflowDefinitionList.colRelation') },
     { key: 'version', label: t('workflowDefinitionList.colVersion'), defaultHidden: true },
-    { key: 'description', label: t('workflowDefinitionList.colDescription'), defaultHidden: true },
+    {
+      key: 'description',
+      label: t('workflowDefinitionList.colDescription'),
+      defaultHidden: true,
+      showAbove: 'xl' as const,
+    },
     { key: 'enabled', label: t('workflowDefinitionList.colEnabled') },
     { key: 'schedule', label: t('workflowDefinitionList.colSchedule') },
     { key: 'updatedAt', label: t('workflowDefinitionList.colUpdatedAt'), defaultHidden: true },
@@ -572,12 +416,10 @@
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
-  import WorkflowMiniDag from '@/components/workflow/WorkflowMiniDag.vue'
-  import WorkflowExecutionFlowDag from '@/components/workflow/WorkflowExecutionFlowDag.vue'
-  import WorkflowNodeMetaCard from '@/components/workflow/WorkflowNodeMetaCard.vue'
-  import WorkflowCurrentNodeCell from '@/components/workflow/WorkflowCurrentNodeCell.vue'
-  import { workflowDefinitionToFlowGraph } from '@/components/workflow/executionFlowLayout'
+  import WorkflowScheduleDialog from '@/components/workflow/WorkflowScheduleDialog.vue'
+  import WorkflowDefinitionDetailDrawer, {
+    type WorkflowDetailTab,
+  } from './components/WorkflowDefinitionDetailDrawer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { usePagedList } from '@/composables/usePagedList'
@@ -606,12 +448,19 @@
 
   interface WorkflowDefinitionQuery {
     workflowCode: string
+    relatedJobCode: string
     workflowName: string
     enabled: boolean | undefined
     workflowType: string
     singleJobWorkflow: boolean | undefined
     version: number | undefined
   }
+  const initialRelatedJobCode =
+    typeof route.query.relatedJobCode === 'string'
+      ? route.query.relatedJobCode
+      : typeof route.query.jobCode === 'string'
+        ? route.query.jobCode
+        : ''
   const {
     loading,
     error: loadError,
@@ -621,11 +470,11 @@
     pageSize,
     setQuery,
     resetPage,
-    goToPage,
     load: loadPaged,
   } = usePagedList<ConsoleWorkflowDefinitionResponse, WorkflowDefinitionQuery>({
     initialQuery: {
       workflowCode: typeof route.query.workflowCode === 'string' ? route.query.workflowCode : '',
+      relatedJobCode: initialRelatedJobCode,
       workflowName: '',
       enabled: undefined,
       workflowType: '',
@@ -652,20 +501,31 @@
 
   const detailVisible = ref(false)
   const detailRow = ref<WorkflowDefinitionDetailResponse | null>(null)
-  const detailFlowGraph = computed(() => workflowDefinitionToFlowGraph(detailRow.value))
-  const selectedDagNodeCode = ref<string | null>(null)
-  const selectedDagNode = computed(
-    () => detailRow.value?.nodes?.find((n) => n.nodeCode === selectedDagNodeCode.value) ?? null,
-  )
-  watch(
-    () => detailRow.value?.id,
-    () => {
-      selectedDagNodeCode.value = null
-    },
-  )
+  const scheduleVisible = ref(false)
+  const scheduleTargetId = ref<number | null>(null)
+  const scheduleTargetTenantId = ref('')
+  function openSchedule(row: ConsoleWorkflowDefinitionResponse | WorkflowDefinitionDetailResponse) {
+    scheduleTargetId.value = row.id
+    scheduleTargetTenantId.value = row.tenantId ?? tenant.tenantId
+    scheduleVisible.value = true
+  }
+  async function onScheduleSaved() {
+    await load()
+    if (detailVisible.value && detailRow.value && detailRow.value.id === scheduleTargetId.value) {
+      detailRow.value = await workflowApi.detailById(
+        detailRow.value.id,
+        detailRow.value.tenantId ?? tenant.tenantId,
+      )
+    }
+  }
+  function openVersionDiff(row: { id: number; version?: number | null }) {
+    const cur = row.version ?? 1
+    if (cur < 2) return
+    void router.push({ path: `/workflow/designer/${row.id}/diff/${cur - 1}/${cur}` })
+  }
   const goToJobDefinitionByCode = (jobCode: string) =>
     void router.push({ path: '/jobs/definitions', query: { jobCode } })
-  const activeDetailTab = ref<'overview' | 'runs' | 'dag' | 'dsl'>('overview')
+  const activeDetailTab = ref<WorkflowDetailTab>('overview')
   const detailMermaidText = ref('')
   const detailMermaidLoading = ref(false)
   const detailMermaidError = ref('')
@@ -737,16 +597,23 @@
   const filters = reactive({
     tenantId: tenant.tenantId,
     workflowCode: typeof route.query.workflowCode === 'string' ? route.query.workflowCode : '',
+    relatedJobCode: initialRelatedJobCode,
     workflowName: '',
     enabled: undefined as boolean | undefined,
     workflowType: '',
     singleJobWorkflow: undefined as boolean | undefined,
     version: undefined as number | undefined,
   })
+  const pendingOpenScheduleCode = ref(
+    route.query.openSchedule === '1' && typeof route.query.workflowCode === 'string'
+      ? route.query.workflowCode.trim()
+      : '',
+  )
   const hasActiveFilters = computed(
     () =>
       !!(
         filters.workflowCode.trim() ||
+        filters.relatedJobCode.trim() ||
         filters.workflowName.trim() ||
         filters.enabled !== undefined ||
         trimmedText(filters.workflowType) ||
@@ -762,9 +629,26 @@
     if (fromEnum.length > 0) return fromEnum
     return []
   })
-  function openDag(row: ConsoleWorkflowDefinitionResponse) {
-    void openDetail(row, 'dag')
+  /**
+   * 方案 B（纯工作流持有调度）：彻底隐藏未开定时的内部托管单作业壳（由后端 BE-WF-1227-02 迁移后全量收口）；
+   * 迁移前对存量已开定时的单作业保持平滑兼容展示（按统一工作流呈现，不泄露托管壳概念），避免丢失调度入口。
+   */
+  const hasExplicitWorkflowCodeQuery = computed(() =>
+    Boolean(
+      (typeof route.query.workflowCode === 'string' && route.query.workflowCode.trim()) ||
+      filters.relatedJobCode.trim(),
+    ),
+  )
+  function isHiddenInternalShell(row: ConsoleWorkflowDefinitionResponse): boolean {
+    if (hasExplicitWorkflowCodeQuery.value) return false
+    return Boolean(row.singleJobDefinitionId) && !isScheduled(row)
   }
+  const displayedRows = computed(() => rows.value.filter((row) => !isHiddenInternalShell(row)))
+  const displayedTotal = computed(() => {
+    if (total.value <= pageSize.value) return displayedRows.value.length
+    const hiddenCount = rows.value.length - displayedRows.value.length
+    return Math.max(displayedRows.value.length, total.value - hiddenCount)
+  })
 
   /** 新建走配置包 Excel 导入向导(workflow_definition/node/edge 3 个 sheet 在同包内) */
   function goCreate() {
@@ -778,50 +662,49 @@
     void router.push({ path: '/workflow/designer' })
   }
 
-  function openInDesigner(row: ConsoleWorkflowDefinitionResponse) {
+  function openInDesigner(row: { id: number }) {
     void router.push({ path: `/workflow/designer/${row.id}` })
   }
 
   /**
-   * 按 row 状态组合行操作。
-   * - "DAG" 是主操作,直显
-   * - "校验" / "详情" 直显(次要)
-   * - "启用"/"停用" 折进 More
-   * - "归档" 折进 More + danger(实际只是禁用,BE 无物理删,文案要诚实)
+   * 方案 B 统一行操作（零“默认单作业 / 组合工作流”差异）：
+   * - 直显：「运行」（主操作）+ 「设计器」（存量未迁移托管定时行先直达「调度设置」，零内部概念泄漏）
+   * - 更多：详情、调度设置、版本对比（v2+）、校验、活跃运行上限、暂停/恢复定时、停用/启用
    */
   const workflowActionColumnWidth = computed(() =>
     estimateRowActionsColumnWidthForLabels(
       [
-        t('workflowDefinitionList.actionDag'),
-        t('workflowDefinitionList.actionOpenInDesigner'),
-        t('workflowDefinitionList.actionJobDefinition'),
         t('workflowDefinitionList.actionTrigger'),
+        t('workflowDefinitionList.actionOpenInDesigner'),
+        t('workflowDefinitionList.actionSchedule'),
+        t('workflowDefinitionList.actionDetail'),
         t('workflowDesignerPolish.diffViewerTitle'),
         t('workflowDefinitionList.actionValidate'),
-        t('workflowDefinitionList.actionDetail'),
         t('workflowDefinitionList.actionActiveRunLimit'),
         t('workflowDefinitionList.actionDisable'),
         t('workflowDefinitionList.actionEnable'),
         t('workflowDefinitionList.actionResumeSchedule'),
         t('workflowDefinitionList.actionPauseSchedule'),
-        t('workflowDefinitionList.actionArchive'),
       ],
       {
-        minWidth: 240,
+        minWidth: 258,
         moreLabel: t('rowActions.more'),
       },
     ),
   )
 
   function rowActions(row: ConsoleWorkflowDefinitionResponse): RowAction[] {
+    const isLegacyManaged = Boolean(row.singleJobDefinitionId)
     return [
       {
-        key: 'dag',
-        label: t('workflowDefinitionList.actionDag'),
+        key: 'trigger',
+        label: t('workflowDefinitionList.actionTrigger'),
         primary: true,
-        onClick: () => openDag(row),
+        disabled: !row.enabled || !canTriggerWorkflows.value,
+        loading: triggerBusy.value && triggerTarget.value?.id === row.id,
+        onClick: () => openTrigger(row),
       },
-      ...(!row.singleJobDefinitionId
+      ...(!isLegacyManaged
         ? [
             {
               key: 'designer',
@@ -829,64 +712,50 @@
               onClick: () => openInDesigner(row),
             } as RowAction,
           ]
-        : []),
-      ...(row.singleJobDefinitionId
-        ? [
+        : [
             {
-              key: 'job-definition',
-              label: t('workflowDefinitionList.actionJobDefinition'),
-              onClick: () => router.push(`/jobs/definitions/${row.singleJobDefinitionId}`),
+              key: 'schedule',
+              label: t('workflowDefinitionList.actionSchedule'),
+              disabled: !canMutateConfig.value,
+              onClick: () => openSchedule(row),
             } as RowAction,
-          ]
-        : []),
-      {
-        key: 'trigger',
-        label: t('workflowDefinitionList.actionTrigger'),
-        disabled: !row.enabled || !canTriggerWorkflows.value,
-        loading: triggerBusy.value && triggerTarget.value?.id === row.id,
-        onClick: () => openTrigger(row),
-      },
-      // 有历史版本才提供版本对比入口；目标和起始版本在比较页中从后端目录选择。
-      ...(row.version >= 2
-        ? [
-            {
-              key: 'version-diff',
-              label: t('workflowDesignerPolish.diffViewerTitle'),
-              onClick: () =>
-                router.push({
-                  path: `/workflow/designer/${row.id}/diff/${row.version - 1}/${row.version}`,
-                }),
-            } as RowAction,
-          ]
-        : []),
-      {
-        key: 'validate',
-        label: t('workflowDefinitionList.actionValidate'),
-        loading: actingIds.value.has(row.id),
-        onClick: () => validateRow(row),
-      },
+          ]),
       {
         key: 'detail',
         label: t('workflowDefinitionList.actionDetail'),
         onClick: () => openDetail(row),
       },
       {
+        key: 'validate',
+        label: t('workflowDefinitionList.actionValidate'),
+        loading: actingIds.value.has(row.id),
+        onClick: () => validateRow(row),
+      },
+      ...(!isLegacyManaged
+        ? [
+            {
+              key: 'schedule',
+              label: t('workflowDefinitionList.actionSchedule'),
+              disabled: !canMutateConfig.value,
+              onClick: () => openSchedule(row),
+            } as RowAction,
+          ]
+        : []),
+      ...(!isLegacyManaged && row.version >= 2
+        ? [
+            {
+              key: 'version-diff',
+              label: t('workflowDesignerPolish.diffViewerTitle'),
+              onClick: () => openVersionDiff(row),
+            } as RowAction,
+          ]
+        : []),
+      {
         key: 'active-run-limit',
         label: t('workflowDefinitionList.actionActiveRunLimit'),
         disabled: !canMutateConfig.value,
         loading: actingIds.value.has(row.id),
         onClick: () => openActiveRunLimit(row),
-      },
-      {
-        key: 'toggle',
-        // VIEWER 角色看不写权限时,行内按钮通过 disabled 灰显(RowActions 已有 disabled 渲染样式),
-        // label 后缀 *(无权限)* 让用户秒懂(避免 tooltip 在 dropdown 项里实现复杂)。
-        label: row.enabled
-          ? t('workflowDefinitionList.actionDisable')
-          : t('workflowDefinitionList.actionEnable'),
-        loading: actingIds.value.has(row.id),
-        disabled: !canMutateConfig.value,
-        onClick: () => toggleRow(row),
       },
       ...(isScheduled(row)
         ? [
@@ -902,20 +771,17 @@
             } as RowAction,
           ]
         : []),
-      ...(!row.singleJobDefinitionId
-        ? [
-            {
-              key: 'archive',
-              label: t('workflowDefinitionList.actionArchive'),
-              danger: true,
-              divided: true,
-              // 已禁用的不再让点 + VIEWER 无写权限
-              disabled: !row.enabled || !canMutateConfig.value,
-              loading: actingIds.value.has(row.id),
-              onClick: () => removeRow(row),
-            } as RowAction,
-          ]
-        : []),
+      {
+        key: 'toggle',
+        label: row.enabled
+          ? t('workflowDefinitionList.actionDisable')
+          : t('workflowDefinitionList.actionEnable'),
+        danger: row.enabled,
+        divided: true,
+        loading: actingIds.value.has(row.id),
+        disabled: !canMutateConfig.value,
+        onClick: () => toggleRow(row),
+      },
     ]
   }
 
@@ -1014,6 +880,7 @@
   async function load(): Promise<boolean> {
     setQuery({
       workflowCode: filters.workflowCode.trim(),
+      relatedJobCode: filters.relatedJobCode.trim(),
       workflowName: filters.workflowName.trim(),
       enabled: filters.enabled,
       workflowType: trimmedText(filters.workflowType),
@@ -1025,6 +892,7 @@
         workflowApi.listDefinitions({
           tenantId: ctx.tenantId,
           workflowCode: ctx.query.workflowCode || undefined,
+          relatedJobCode: ctx.query.relatedJobCode || undefined,
           workflowName: ctx.query.workflowName || undefined,
           enabled: ctx.query.enabled,
           workflowType: ctx.query.workflowType || undefined,
@@ -1036,6 +904,12 @@
       (result) => {
         rows.value = result.records
         total.value = result.total
+        if (pendingOpenScheduleCode.value) {
+          const targetCode = pendingOpenScheduleCode.value
+          pendingOpenScheduleCode.value = ''
+          const matched = result.records.find((r) => r.workflowCode === targetCode)
+          if (matched) openSchedule(matched)
+        }
         live.markRefreshed()
       },
       { onError: () => live.markRefreshed() },
@@ -1065,6 +939,7 @@
   function reset() {
     return runReset(async () => {
       filters.workflowCode = ''
+      filters.relatedJobCode = ''
       filters.workflowName = ''
       filters.enabled = undefined
       filters.workflowType = ''
@@ -1138,31 +1013,6 @@
       const result = await workflowApi.validate(row.id, row.tenantId ?? tenant.tenantId)
       validateResult.value = result ?? null
       validateVisible.value = true
-    } finally {
-      removeActingId(row.id)
-    }
-  }
-
-  async function removeRow(row: ConsoleWorkflowDefinitionResponse) {
-    try {
-      await confirmDanger({
-        verb: t('workflowDefinitionList.archiveVerb'),
-        target: t('workflowDefinitionList.archiveTarget', { code: row.workflowCode }),
-        // 诚实告知:这是软归档(BE 不暴露物理删除接口),实际走 toggle 禁用,可恢复
-        consequence: t('workflowDefinitionList.archiveConsequence'),
-        irreversible: false,
-      })
-    } catch {
-      return
-    }
-    actingIds.value = new Set([...actingIds.value, row.id])
-    try {
-      await workflowApi.toggle(row.id, row.tenantId ?? tenant.tenantId, false)
-      ElMessage.success(t('workflowDefinitionList.archiveSuccess', { code: row.workflowCode }))
-      if (rows.value.length === 1 && page.value > 1) {
-        goToPage(page.value - 1)
-      }
-      await load()
     } finally {
       removeActingId(row.id)
     }

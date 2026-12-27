@@ -585,12 +585,12 @@
     text-overflow: ellipsis;
   }
   .usage-metric__code {
-    flex: 0 1 55%;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--color-text-tertiary);
-    font-size: var(--font-size-xs);
+    font-size: 11.5px;
   }
 </style>
 

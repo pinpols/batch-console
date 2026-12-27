@@ -15,16 +15,7 @@
     type DeepReadonly,
   } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import {
-    ArrowLeftRight,
-    ArrowUpDown,
-    Info,
-    Maximize2,
-    Route,
-    X,
-    ZoomIn,
-    ZoomOut,
-  } from '@lucide/vue'
+  import { ArrowLeftRight, ArrowUpDown, Info, Route, Scan, X, ZoomIn, ZoomOut } from '@lucide/vue'
   import {
     ConnectionMode,
     MarkerType,
@@ -39,7 +30,9 @@
   import { workflowRunVisualCssVars } from '@/constants/workflowStatusTheme'
   import {
     buildExecutionFlowGraph,
+    estimateExecutionFitZoom,
     executionCanvasHeight,
+    pickExecutionFocusNode,
     type ExecutionFlowDirection,
     type ExecutionProgressEdge,
     type ExecutionProgressNode,
@@ -64,10 +57,20 @@
       /** execution：运行态叠加状态徽章；definition：静态定义只读视图（与设计器一致，不显示运行态徽章） */
       mode?: 'execution' | 'definition'
       minHeight?: number
+      maxHeight?: number
+      /** 是否展示横竖布局方向切换按钮（线性作业阶段图默认关闭，工作流 DAG 保持开启） */
+      allowDirectionToggle?: boolean
+      /** 是否展示关键路径高亮按钮（多分支工作流 DAG 开启，线性阶段链默认关闭） */
+      allowCriticalPath?: boolean
+      /** 紧凑嵌入模式：默认折叠图例并缩小底角工具条，避免遮挡画布节点 */
+      compact?: boolean
     }>(),
     {
       statusText: () => '',
       mode: 'execution',
+      allowDirectionToggle: true,
+      allowCriticalPath: true,
+      compact: false,
     },
   )
 
@@ -79,7 +82,7 @@
   const flowId = `workflow-exec-dag-${++flowInstanceSeq}`
   const canvasRef = ref<HTMLDivElement | null>(null)
   const layoutDirection = ref<ExecutionFlowDirection>('LR')
-  const legendOpen = ref(true)
+  const legendOpen = ref(!props.compact)
   const criticalPathEnabled = ref(false)
   let manualViewport = false
   let pendingFit = false
@@ -97,6 +100,7 @@
     setNodes,
     setEdges,
     fitView,
+    setCenter,
     zoomIn: vfZoomIn,
     zoomOut: vfZoomOut,
     zoomTo: vfZoomTo,
@@ -107,7 +111,9 @@
   const zoomPercent = computed(() => Math.round((viewport.value.zoom || 1) * 100))
 
   const flowGraph = computed(() =>
-    buildExecutionFlowGraph(props.nodes, props.edges, layoutDirection.value),
+    buildExecutionFlowGraph(props.nodes, props.edges, layoutDirection.value, {
+      compact: props.compact,
+    }),
   )
 
   const criticalPath = computed(() =>
@@ -128,9 +134,13 @@
     })
   })
 
-  const canvasHeight = computed(() =>
-    Math.max(props.minHeight ?? 0, executionCanvasHeight(flowGraph.value.nodes)),
-  )
+  const canvasHeight = computed(() => {
+    const raw = Math.max(
+      props.minHeight ?? 0,
+      executionCanvasHeight(flowGraph.value.nodes, props.compact),
+    )
+    return props.maxHeight ? Math.min(props.maxHeight, raw) : raw
+  })
 
   const topologyKey = computed(() => {
     const nodeKey = props.nodes.map((n) => `${n.nodeCode}:${n.nodeType}`).join(',')
@@ -140,13 +150,20 @@
     return `${layoutDirection.value}|${nodeKey}|${edgeKey}`
   })
 
+  function isVirtualBoundaryNode(type: string): boolean {
+    return type === 'START' || type === 'END'
+  }
+
   function handleSelectNode(code: string) {
+    const target = flowGraph.value.nodes.find((n) => n.code === code)
+    if (target && isVirtualBoundaryNode(target.normalizedType)) return
     emit('selectNode', code)
   }
 
   function buildFlowNodes(): Node<ExecutionFlowNodeData>[] {
     const cp = criticalPath.value
     return flowGraph.value.nodes.map((model) => {
+      const selectable = !isVirtualBoundaryNode(model.normalizedType)
       const isCrit = cp ? cp.nodeCodes.has(model.code) : false
       const criticalState = !cp ? 'normal' : isCrit ? 'critical' : 'dimmed'
       const nodeDuration = cp?.hasTimingData ? cp.nodeDurationsMs.get(model.code) : undefined
@@ -155,13 +172,15 @@
         type: 'exec-node',
         position: { x: model.x, y: model.y },
         draggable: false,
-        selectable: true,
-        selected: props.selectedNode === model.code,
+        selectable,
+        selected: selectable && props.selectedNode === model.code,
         data: {
           model,
           statusLabel: props.mode === 'definition' ? '' : props.statusText(model.displayStatus),
           showStatus: props.mode !== 'definition',
-          selected: props.selectedNode === model.code,
+          compact: props.compact,
+          selectable,
+          selected: selectable && props.selectedNode === model.code,
           criticalState,
           criticalDurationLabel:
             isCrit && nodeDuration !== undefined ? formatCriticalDuration(nodeDuration) : '',
@@ -201,13 +220,38 @@
     setEdges(buildFlowEdges())
   }
 
-  function fitToViewport(animated = true) {
+  const COMPACT_AUTO_MIN_ZOOM = 0.55
+  const COMPACT_FOCUS_ZOOM = 0.58
+
+  function applySmartViewport(animated: boolean, forceFullFit: boolean) {
+    const nodes = flowGraph.value.nodes
+    if (nodes.length === 0) return
+    const pad = props.compact ? 0.12 : 0.2
+    const duration = animated ? 160 : 0
+    if (!forceFullFit && props.compact && canvasRef.value) {
+      const { clientWidth, clientHeight } = canvasRef.value
+      const fitZoom = estimateExecutionFitZoom(nodes, clientWidth, clientHeight, pad)
+      if (fitZoom < COMPACT_AUTO_MIN_ZOOM) {
+        const focus = pickExecutionFocusNode(nodes, props.selectedNode)
+        if (focus) {
+          void setCenter(focus.x + focus.width / 2, focus.y + focus.height / 2, {
+            zoom: COMPACT_FOCUS_ZOOM,
+            duration,
+          })
+          return
+        }
+      }
+    }
+    void fitView({ padding: pad, maxZoom: 1, duration })
+  }
+
+  function fitToViewport(animated = true, forceFullFit = false) {
     if (flowGraph.value.nodes.length === 0) return
     manualViewport = false
     pendingFit = true
     void nextTick(() => {
       window.requestAnimationFrame(() => {
-        void fitView({ padding: 0.2, maxZoom: 1, duration: animated ? 160 : 0 })
+        applySmartViewport(animated, forceFullFit)
       })
     })
   }
@@ -215,7 +259,7 @@
   onNodesInitialized(() => {
     if (!pendingFit) return
     pendingFit = false
-    void fitView({ padding: 0.2, maxZoom: 1, duration: 140 })
+    applySmartViewport(true, false)
   })
 
   function onPaneReady() {
@@ -276,12 +320,19 @@
 </script>
 
 <template>
-  <div class="exec-dag" :style="workflowRunVisualCssVars">
+  <div
+    class="exec-dag"
+    :class="{ 'exec-dag--compact': props.compact }"
+    :style="workflowRunVisualCssVars"
+  >
     <div
       v-if="props.nodes.length > 0"
       ref="canvasRef"
       class="exec-dag__canvas mini-dag__graph"
-      :style="{ height: `${canvasHeight}px` }"
+      :style="{
+        height: `${canvasHeight}px`,
+        minHeight: props.minHeight ? `${props.minHeight}px` : undefined,
+      }"
     >
       <VueFlow
         :id="flowId"
@@ -394,6 +445,7 @@
       >
         <div class="exec-dag__zoom">
           <el-tooltip
+            v-if="props.allowCriticalPath"
             :content="t('workflowProgress.criticalPathToggle')"
             placement="top"
             :trigger-keys="[]"
@@ -409,24 +461,30 @@
               @click="toggleCriticalPath"
             />
           </el-tooltip>
-          <span class="exec-dag__zoom-sep" aria-hidden="true" />
-          <el-tooltip
-            :content="t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })"
-            placement="top"
-            :trigger-keys="[]"
-          >
-            <el-button
-              text
-              circle
-              size="small"
-              :icon="layoutDirection === 'LR' ? ArrowLeftRight : ArrowUpDown"
-              :aria-label="
-                t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })
-              "
-              @click="toggleDirection"
-            />
-          </el-tooltip>
-          <span class="exec-dag__zoom-sep" aria-hidden="true" />
+          <template v-if="props.allowDirectionToggle">
+            <span v-if="props.allowCriticalPath" class="exec-dag__zoom-sep" aria-hidden="true" />
+            <el-tooltip
+              :content="t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })"
+              placement="top"
+              :trigger-keys="[]"
+            >
+              <el-button
+                text
+                circle
+                size="small"
+                :icon="layoutDirection === 'LR' ? ArrowLeftRight : ArrowUpDown"
+                :aria-label="
+                  t('workflowDesignerPolish.actionLayoutDirection', { dir: layoutDirection })
+                "
+                @click="toggleDirection"
+              />
+            </el-tooltip>
+          </template>
+          <span
+            v-if="props.allowCriticalPath || props.allowDirectionToggle"
+            class="exec-dag__zoom-sep"
+            aria-hidden="true"
+          />
           <el-tooltip
             :content="t('workflowDesignerMvp.layout.zoomOut')"
             placement="top"
@@ -474,9 +532,9 @@
               text
               circle
               size="small"
-              :icon="Maximize2"
+              :icon="Scan"
               :aria-label="t('workflowMermaidViewer.tipFit')"
-              @click="fitToViewport(true)"
+              @click="fitToViewport(true, true)"
             />
           </el-tooltip>
         </div>
@@ -700,6 +758,56 @@
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     box-shadow: var(--shadow-pop);
+  }
+
+  .exec-dag--compact .exec-dag__legend-dock {
+    left: 8px;
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .exec-dag--compact .exec-dag__dock {
+    right: 8px;
+    bottom: 8px;
+  }
+
+  .exec-dag--compact .exec-dag__legend-trigger {
+    box-sizing: border-box;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .exec-dag--compact .exec-dag__legend {
+    box-sizing: border-box;
+    min-height: 26px;
+    padding: 0 10px;
+    gap: 4px 8px;
+    font-size: 11px;
+  }
+
+  .exec-dag--compact .exec-dag__zoom {
+    box-sizing: border-box;
+    height: 26px;
+    padding: 0 4px;
+  }
+
+  .exec-dag--compact .exec-dag__legend-trigger :deep(.el-button),
+  .exec-dag--compact .exec-dag__zoom :deep(.el-button) {
+    width: 22px;
+    height: 22px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .exec-dag--compact .exec-dag__zoom-pct {
+    height: 22px;
+    line-height: 22px;
+    font-size: 11px;
+    min-width: 34px;
+    padding: 0 3px;
   }
 
   .exec-dag__zoom :deep(.el-button) {

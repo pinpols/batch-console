@@ -1,12 +1,23 @@
 <template>
   <el-tag
     class="status-tag"
-    :class="{ 'status-tag--enum': !showDot, 'status-tag--live': showDot && isLiveStatus }"
+    :class="{
+      'status-tag--enum': !showDot,
+      'status-tag--with-icon': Boolean(enumIcon),
+      'status-tag--live': showDot && isLiveStatus,
+    }"
     :type="tagType"
     :size="size"
     effect="light"
   >
     <span v-if="showDot" class="status-tag__dot" aria-hidden="true" />
+    <component
+      :is="enumIcon"
+      v-else-if="enumIcon"
+      :size="12"
+      class="status-tag__icon"
+      aria-hidden="true"
+    />
     {{ meta.label }}
   </el-tag>
 </template>
@@ -43,6 +54,15 @@
 
   .status-tag--enum :deep(.el-tag__content) {
     gap: 0;
+  }
+
+  .status-tag--with-icon :deep(.el-tag__content) {
+    gap: 4px;
+  }
+
+  .status-tag__icon {
+    flex-shrink: 0;
+    opacity: 0.85;
   }
 
   .status-tag__dot {
@@ -112,6 +132,7 @@
   import { useI18n } from 'vue-i18n'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { resolveStatusMeta, type StatusTagCategory } from '@/components/common/statusTagResolve'
+  import { resolveWorkerTypeIcon } from '@/constants/semanticIcons'
 
   const props = withDefaults(
     defineProps<{
@@ -152,6 +173,9 @@
 
   const showDot = computed(
     () => !['executionMode', 'jobType', 'aiPromptCategory'].includes(props.category),
+  )
+  const enumIcon = computed(() =>
+    props.category === 'jobType' && props.value ? resolveWorkerTypeIcon(props.value) : null,
   )
   // 分类枚举不表达状态，统一中性色，避免类型标签按颜色区分
   const tagType = computed(() => (showDot.value ? meta.value.type : 'info'))

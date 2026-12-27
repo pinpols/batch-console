@@ -41,7 +41,11 @@
             {{ t('fileList.detailViewTrace') }}
           </router-link>
           <router-link class="cell-link" :to="relatedJobsLocation" @click="visible = false">
-            {{ t('fileList.detailViewJobs') }}
+            {{
+              record?.traceId
+                ? t('fileList.detailViewJobs')
+                : t('fileList.detailViewSameBizDateJobs')
+            }}
           </router-link>
         </div>
       </el-descriptions-item>

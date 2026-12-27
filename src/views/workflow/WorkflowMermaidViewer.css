@@ -1,5 +1,24 @@
+.monitor-hero--compact-viewer {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.viewer-hero__meta {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.viewer-hero__icon-btn {
+  width: 28px;
+  padding: 0;
+}
+
 .dag-card :deep(.el-card__body) {
   padding: 0;
+}
+
+.dag-card--headless :deep(.el-card__header) {
+  display: none;
 }
 .dag-header {
   display: flex;
@@ -77,7 +96,7 @@
 .dag-split {
   display: flex;
   width: 100%;
-  min-height: 420px;
+  min-height: 240px;
 }
 .dag-split--fullscreen {
   background: var(--color-bg-card);
@@ -142,14 +161,15 @@
 }
 .workflow-mermaid-graph--flow {
   height: auto;
-  min-height: 460px;
+  min-height: 260px;
   cursor: default;
   background: transparent;
 }
 .workflow-mermaid-graph--flow:active {
   cursor: default;
 }
-.workflow-mermaid-graph :deep(svg) {
+/* 仅作用于 Mermaid 原始 SVG，禁止污染 Vue Flow 内嵌的 Lucide 图标 SVG */
+.workflow-mermaid-graph:not(.workflow-mermaid-graph--flow) :deep(svg) {
   display: block;
   width: 100%;
   height: 100%;
@@ -158,6 +178,7 @@
 .workflow-mermaid-source {
   margin: 0;
   padding: 12px;
+  max-height: 240px;
   background: var(--surface-recessed);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-control);
@@ -165,7 +186,7 @@
   font-size: 12px;
   line-height: 1.5;
   white-space: pre;
-  overflow-x: auto;
+  overflow: auto;
 }
 .run-overlay-legend {
   display: flex;

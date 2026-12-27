@@ -116,6 +116,7 @@ function render(extraStubs: Record<string, Component | boolean> = {}) {
         RouterLink: true,
         ProTable: table,
         BulkActionBar: { template: '<div><slot :running="false" /></div>' },
+        JobInstanceBulkResultDialog: false,
         ElButton: { template: '<button><slot /></button>' },
         ...extraStubs,
       },

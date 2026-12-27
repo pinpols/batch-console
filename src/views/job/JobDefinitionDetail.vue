@@ -1,258 +1,343 @@
 <template>
-  <PageContainer>
-    <PageHeader
-      :title="pageTitle"
-      :description="job ? `${job.jobType} / ${job.executionMode || 'FULL'}` : ''"
-    >
-      <template #actions>
-        <el-button :icon="Refresh" :loading="loading" @click="load">
-          {{ t('common.refresh') }}
-        </el-button>
-        <el-button v-if="canActOnJob" :icon="Edit" @click="openEditDrawer">
-          {{ t('common.edit') }}
-        </el-button>
-        <el-button v-if="canActOnJob" :icon="MagicStick" @click="dryRunVisible = true">
-          {{ t('jobDefinitionDetail.dryRun') }}
-        </el-button>
-        <el-button
-          v-if="canActOnJob"
-          type="primary"
-          :icon="Play"
-          :loading="triggering"
-          @click="triggerJob"
-        >
-          {{ t('jobDefinitionDetail.manualTrigger') }}
-        </el-button>
-      </template>
-    </PageHeader>
+  <PageContainer fit>
+    <div class="job-detail-shell">
+      <el-alert
+        v-if="job && !sameTenant"
+        :title="t('jobDefinitionDetail.switchTenantForDetails', { tenant: job.tenantId })"
+        type="warning"
+        :closable="false"
+        show-icon
+      />
 
-    <el-alert
-      v-if="job && !sameTenant"
-      :title="t('jobDefinitionDetail.switchTenantForDetails', { tenant: job.tenantId })"
-      type="warning"
-      :closable="false"
-      show-icon
-    />
+      <el-alert v-if="loadError" type="error" :closable="false" show-icon>
+        <template #title>{{ t('jobDefinitionDetail.loadFailed') }}</template>
+        <el-button link type="primary" @click="load">{{ t('common.retry') }}</el-button>
+      </el-alert>
 
-    <DryRunPlanDialog
-      v-if="job && canActOnJob"
-      v-model="dryRunVisible"
-      :tenant-id="job.tenantId"
-      :job-code="job.jobCode"
-      :default-params="job.defaultParams"
-    />
+      <DryRunPlanDialog
+        v-if="job && canActOnJob"
+        v-model="dryRunVisible"
+        :tenant-id="job.tenantId"
+        :job-code="job.jobCode"
+        :default-params="job.defaultParams"
+      />
 
-    <JobDefinitionEditDrawer
-      v-if="job && canActOnJob"
-      v-model:visible="editDrawerVisible"
-      :job="job"
-      @saved="onJobEdited"
-    />
+      <JobDefinitionEditDrawer
+        v-if="job && canActOnJob"
+        v-model:visible="editDrawerVisible"
+        :job="job"
+        @saved="onJobEdited"
+      />
 
-    <CalendarMiniCreateDrawer
-      v-if="job && canActOnJob && canWriteSystem"
-      v-model:visible="calendarMiniVisible"
-      :tenant-id="job.tenantId"
-      @created="onCalendarCreated"
-    />
-    <WindowMiniCreateDrawer
-      v-if="job && canActOnJob && canWriteSystem"
-      v-model:visible="windowMiniVisible"
-      :tenant-id="job.tenantId"
-      @created="onWindowCreated"
-    />
-
-    <el-alert v-if="loadError" type="error" :closable="false" show-icon>
-      <template #title>{{ t('jobDefinitionDetail.loadFailed') }}</template>
-      <el-button link type="primary" @click="load">{{ t('common.retry') }}</el-button>
-    </el-alert>
-
-    <SectionCard>
-      <div v-if="loading && !job" class="detail-loading">
-        <el-skeleton :rows="8" animated />
-      </div>
-      <EmptyState v-else-if="!job && !loadError" :description="t('jobDefinitionDetail.emptyJob')" />
-      <template v-else-if="job">
-        <div class="detail-summary">
-          <div>
-            <div class="summary-code">{{ job.jobCode }}</div>
-            <div class="summary-name">{{ job.jobName || '—' }}</div>
-          </div>
-          <div class="summary-tags">
+      <!-- 统一单行顶栏：标题/名称/语义标签居左，操作按钮居右，与运行详情页保持一致 -->
+      <header class="job-detail-topbar">
+        <div class="job-detail-topbar__left">
+          <h1 class="job-detail-topbar__code">{{ job?.jobCode || pageTitle }}</h1>
+          <span v-if="job?.jobName" class="job-detail-topbar__sep" aria-hidden="true">·</span>
+          <span v-if="job?.jobName" class="job-detail-topbar__name">{{ job.jobName }}</span>
+          <div v-if="job" class="job-detail-topbar__tags">
             <StatusTag :value="job.jobType" category="jobType" />
             <StatusTag :value="String(job.enabled)" category="yn" />
             <StatusTag :value="job.executionMode || 'FULL'" category="executionMode" />
           </div>
         </div>
+        <div class="job-detail-topbar__actions">
+          <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
+            {{ t('common.refresh') }}
+          </el-button>
+          <el-button v-if="canActOnJob" size="small" :icon="Edit" @click="openEditDrawer">
+            {{ t('common.edit') }}
+          </el-button>
+          <el-button v-if="canActOnJob" size="small" :icon="Plus" @click="createSingleNodeWorkflow">
+            {{ t('jobDefinitionDetail.createWorkflow') }}
+          </el-button>
+          <el-button
+            v-if="canActOnJob"
+            size="small"
+            :icon="MagicStick"
+            @click="dryRunVisible = true"
+          >
+            {{ t('jobDefinitionDetail.dryRun') }}
+          </el-button>
+          <el-button
+            v-if="canActOnJob"
+            size="small"
+            type="primary"
+            :icon="Play"
+            :loading="triggering"
+            @click="triggerJob"
+          >
+            {{ t('jobDefinitionDetail.manualTrigger') }}
+          </el-button>
+        </div>
+      </header>
 
-        <el-tabs v-model="activeTab" class="detail-tabs">
-          <el-tab-pane :label="t('jobDefinitionDetail.tabBasic')" name="basic">
-            <JobConfigBasicSection
-              :job="job"
-              :execution-mode-label="resolveEnumLabel('executionMode', job.executionMode)"
-              overview-only
-            />
-            <section class="detail-pipeline">
-              <h3>{{ t('jobDefinitionList.systemPipelineTitle') }}</h3>
-              <SystemPipelineStages :code="systemPipelineCode" :stages="systemPipelineStages" />
-            </section>
-          </el-tab-pane>
-
-          <el-tab-pane :label="t('jobDefinitionDetail.tabSchedule')" name="schedule">
-            <div class="tab-panel">
-              <el-alert
-                :title="t('jobDefinitionDetail.workflowScheduleHint')"
-                type="info"
-                :closable="false"
-                show-icon
+      <!-- 全高工作卡：统一胶囊页签 + 铺满视口，消除底部大片留白 -->
+      <section class="workspace-card job-detail-workspace">
+        <div v-if="loading && !job" class="workspace-card__body job-detail-loading">
+          <el-skeleton :rows="8" animated />
+        </div>
+        <div v-else-if="!job && !loadError" class="workspace-card__body job-detail-empty">
+          <EmptyState :description="t('jobDefinitionDetail.emptyJob')" />
+        </div>
+        <div v-else-if="job" class="workspace-card__body job-detail-workspace__body">
+          <div class="hub-tabs-shell">
+            <div class="hub-tabs-shell__actions">
+              <el-button
+                v-show="activeTab === 'runs'"
+                size="small"
+                text
+                type="primary"
+                @click="goAllRuns"
+              >
+                {{ t('jobDefinitionDetail.viewAll') }}
+              </el-button>
+              <el-button
+                v-if="canActOnJob"
+                v-show="activeTab === 'workflow'"
+                size="small"
+                type="primary"
+                plain
+                :icon="Plus"
+                @click="createSingleNodeWorkflow"
+              >
+                {{ t('jobDefinitionDetail.createWorkflow') }}
+              </el-button>
+              <span v-if="job.createdAt || job.updatedAt" class="job-detail-meta">
+                {{ t('jobConfigBasic.fieldUpdatedAt') }}
+                {{ fmtDatetime(job.updatedAt || job.createdAt) }}
+              </span>
+            </div>
+            <el-tabs v-model="activeTab" class="pill-tabs pill-tabs--nav-only">
+              <el-tab-pane :label="t('jobDefinitionDetail.tabBasic')" name="basic" />
+              <el-tab-pane name="runs">
+                <template #label>
+                  <span class="pill-tab-label">
+                    <span>{{ t('jobDefinitionDetail.tabRuns') }}</span>
+                    <span v-if="runsLoaded" class="pill-tab-count">{{ runs.length }}</span>
+                  </span>
+                </template>
+              </el-tab-pane>
+              <el-tab-pane name="workflow">
+                <template #label>
+                  <span class="pill-tab-label">
+                    <span>{{ t('jobDefinitionDetail.tabWorkflow') }}</span>
+                    <span v-if="workflowsLoaded" class="pill-tab-count">{{
+                      workflowRows.length
+                    }}</span>
+                  </span>
+                </template>
+              </el-tab-pane>
+              <el-tab-pane
+                v-if="isFileJob"
+                :label="t('jobDefinitionDetail.tabFiles')"
+                name="files"
               />
-              <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 3" border size="small">
-                <el-descriptions-item :label="t('jobConfigBasic.fieldScheduleType')">
-                  {{ job.scheduleType || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldScheduleExpr')">
-                  <span class="mono">{{ job.scheduleExpr || '—' }}</span>
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldDependsOnJobCode')">
-                  <span class="mono">{{ job.dependsOnJobCode || '—' }}</span>
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldTimezone')">
-                  {{ job.timezone || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldCalendarCode')">
-                  {{ job.calendarCode || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldWindowCode')">
-                  {{ job.windowCode || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldDagEnabled')">
-                  {{ job.dagEnabled ? t('common.yes') : t('common.no') }}
-                </el-descriptions-item>
-              </el-descriptions>
-              <div v-if="canActOnJob" class="panel-actions button-row--gap">
-                <el-button type="primary" @click="router.push('/workflow/definitions')">
-                  {{ t('jobDefinitionDetail.maintainWorkflowDefinition') }}
-                </el-button>
-                <el-button v-if="canWriteSystem" :icon="Plus" @click="calendarMiniVisible = true">
-                  {{ t('jobDefinitionDetail.btnNewCalendar') }}
-                </el-button>
-                <el-button v-if="canWriteSystem" :icon="Plus" @click="windowMiniVisible = true">
-                  {{ t('jobDefinitionDetail.btnNewWindow') }}
-                </el-button>
-                <el-button
-                  v-if="canOpenGovernance('/governance/calendars')"
-                  @click="router.push('/governance/calendars')"
-                >
-                  {{ t('jobDefinitionDetail.maintainCalendar') }}
-                </el-button>
-                <el-button
-                  v-if="canManageSystem && canOpenGovernance('/governance/windows')"
-                  @click="router.push('/governance/windows')"
-                >
-                  {{ t('jobDefinitionDetail.maintainWindow') }}
-                </el-button>
+              <el-tab-pane name="alerts">
+                <template #label>
+                  <span class="pill-tab-label">
+                    <span>{{ t('jobDefinitionDetail.tabAlerts') }}</span>
+                    <span v-if="alertsLoaded" class="pill-tab-count">{{ alertRows.length }}</span>
+                  </span>
+                </template>
+              </el-tab-pane>
+              <el-tab-pane name="audit">
+                <template #label>
+                  <span class="pill-tab-label">
+                    <span>{{ t('jobDefinitionDetail.tabAudit') }}</span>
+                    <span v-if="auditsLoaded" class="pill-tab-count">{{ auditRows.length }}</span>
+                  </span>
+                </template>
+              </el-tab-pane>
+            </el-tabs>
+          </div>
+
+          <div class="workspace-card__panel job-detail-panel">
+            <!-- Tab 1: 配置概览（方案 B：纯执行单元配置，不含 Cron/日历/调度概念） -->
+            <div v-show="activeTab === 'basic'" class="jd-overview">
+              <div class="jd-overview-grid">
+                <section class="jd-section">
+                  <header class="jd-section__head">
+                    <h3>{{ t('jobDefinitionDetail.sectionExecution') }}</h3>
+                  </header>
+                  <el-descriptions :column="isMobile ? 1 : 2" border size="small">
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldJobType')">
+                      <StatusTag :value="job.jobType" category="jobType" />
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldExecutionMode')">
+                      <StatusTag :value="job.executionMode || 'FULL'" category="executionMode" />
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldEnabled')">
+                      <StatusTag :value="String(job.enabled)" category="yn" />
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldWatermark')">
+                      <span class="mono">{{ job.watermarkField || '—' }}</span>
+                    </el-descriptions-item>
+                    <el-descriptions-item
+                      :label="t('jobConfigBasic.fieldExecutionHandler')"
+                      :span="isMobile ? 1 : 2"
+                    >
+                      <span class="mono">{{ job.executionHandler || '—' }}</span>
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldCreatedAt')">
+                      {{ fmtDatetime(job.createdAt) }}
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldUpdatedAt')">
+                      {{ fmtDatetime(job.updatedAt) }}
+                    </el-descriptions-item>
+                  </el-descriptions>
+                </section>
+
+                <section class="jd-section">
+                  <header class="jd-section__head">
+                    <h3>{{ t('jobConfigBasic.groupResource') }}</h3>
+                  </header>
+                  <el-descriptions :column="isMobile ? 1 : 2" border size="small">
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldQueueCode')">
+                      <span class="mono">{{ job.queueCode || '—' }}</span>
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldWorkerGroup')">
+                      <span v-if="job.workerGroup" class="jd-worker-val">
+                        <component
+                          :is="resolveWorkerTypeIcon(job.workerGroup)"
+                          :size="13"
+                          class="jd-worker-val__icon"
+                          aria-hidden="true"
+                        />
+                        <span class="mono">{{ job.workerGroup }}</span>
+                      </span>
+                      <span v-else>—</span>
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldPriority')">
+                      {{ job.priority ?? '—' }}
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldShardStrategy')">
+                      {{ job.shardStrategy || '—' }}
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldTimeoutSeconds')">
+                      {{ job.timeoutSeconds ?? '—' }}
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldRetryPolicy')">
+                      {{ job.retryPolicy || '—' }}
+                    </el-descriptions-item>
+                    <el-descriptions-item :label="t('jobConfigBasic.fieldRetryMaxCount')">
+                      {{ job.retryMaxCount ?? '—' }}
+                    </el-descriptions-item>
+                  </el-descriptions>
+                  <div v-if="canActOnJob" class="jd-section__actions">
+                    <el-button
+                      v-if="canManageSystem && canOpenGovernance('/governance/queues')"
+                      size="small"
+                      @click="router.push('/governance/queues')"
+                    >
+                      {{ t('jobDefinitionDetail.maintainQueue') }}
+                    </el-button>
+                    <el-button
+                      v-if="canOpenGovernance('/governance/quota')"
+                      size="small"
+                      @click="router.push('/governance/quota')"
+                    >
+                      {{ t('jobDefinitionDetail.maintainQuota') }}
+                    </el-button>
+                    <el-button size="small" @click="router.push('/self-service')">
+                      {{ t('jobDefinitionDetail.btnSelfService') }}
+                    </el-button>
+                  </div>
+                </section>
               </div>
+
+              <section class="jd-section">
+                <header class="jd-section__head">
+                  <h3>{{ t('jobDefinitionList.systemPipelineTitle') }}</h3>
+                </header>
+                <SystemPipelineStages :code="systemPipelineCode" :stages="systemPipelineStages" />
+              </section>
+
+              <section class="jd-section">
+                <header class="jd-section__head">
+                  <h3>{{ t('jobConfigBasic.groupParams') }}</h3>
+                </header>
+                <div class="jd-params-grid">
+                  <div class="jd-param-box">
+                    <div class="jd-param-box__label">
+                      {{ t('jobConfigBasic.fieldDefaultParams') }}
+                    </div>
+                    <JsonPreview :data="job.defaultParams" />
+                  </div>
+                  <div class="jd-param-box">
+                    <div class="jd-param-box__label">
+                      {{ t('jobConfigBasic.fieldParamSchema') }}
+                    </div>
+                    <JsonPreview :data="job.paramSchema" />
+                  </div>
+                </div>
+              </section>
             </div>
-          </el-tab-pane>
 
-          <el-tab-pane :label="t('jobDefinitionDetail.tabResource')" name="resource">
-            <div class="tab-panel">
-              <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 3" border size="small">
-                <el-descriptions-item :label="t('jobConfigBasic.fieldQueueCode')">
-                  {{ job.queueCode || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldWorkerGroup')">
-                  {{ job.workerGroup || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldPriority')">
-                  {{ job.priority ?? '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldShardStrategy')">
-                  {{ job.shardStrategy || '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldTimeoutSeconds')">
-                  {{ job.timeoutSeconds ?? '—' }}
-                </el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldRetryPolicy')">
-                  {{ job.retryPolicy || '—' }}
-                </el-descriptions-item>
-              </el-descriptions>
-              <div v-if="canActOnJob" class="panel-actions button-row--gap">
-                <el-button
-                  v-if="canManageSystem && canOpenGovernance('/governance/queues')"
-                  @click="router.push('/governance/queues')"
+            <!-- Tab 2: 运行历史 -->
+            <div v-show="activeTab === 'runs'" class="tab-panel tab-panel--fill">
+              <el-table
+                v-loading="runsLoading"
+                :data="runs"
+                size="small"
+                stripe
+                border
+                class="console-table detail-table"
+                :empty-text="t('jobDefinitionDetail.emptyRuns')"
+                @row-click="goRunDetail"
+              >
+                <template #empty>
+                  <EmptyState :description="t('jobDefinitionDetail.emptyRuns')" :image-size="64">
+                    <template v-if="canActOnJob && canWriteSystem" #action>
+                      <el-button
+                        type="primary"
+                        plain
+                        size="small"
+                        :icon="Play"
+                        :loading="triggering"
+                        @click="triggerJob"
+                        >{{ t('jobDefinitionDetail.btnTrigger') }}</el-button
+                      >
+                    </template>
+                  </EmptyState>
+                </template>
+                <el-table-column
+                  prop="instanceNo"
+                  :label="t('jobDefinitionDetail.colInstanceNo')"
+                  min-width="220"
                 >
-                  {{ t('jobDefinitionDetail.maintainQueue') }}
-                </el-button>
-                <el-button
-                  v-if="canOpenGovernance('/governance/quota')"
-                  @click="router.push('/governance/quota')"
-                >
-                  {{ t('jobDefinitionDetail.maintainQuota') }}
-                </el-button>
-              </div>
+                  <template #default="{ row }">
+                    <span class="long-link-cell">
+                      <span class="cell-link">{{ row.instanceNo }}</span>
+                      <CopyableText v-if="row.instanceNo" :text="row.instanceNo" icon-only />
+                    </span>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('jobDefinitionDetail.colStatus')" width="124">
+                  <template #default="{ row }">
+                    <StatusTag :value="row.instanceStatus" category="instance" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="bizDate"
+                  :label="t('jobDefinitionDetail.colBizDate')"
+                  width="120"
+                />
+                <DatetimeColumn
+                  prop="startedAt"
+                  :label="t('jobDefinitionDetail.colStartedAt')"
+                  width="168"
+                />
+                <DatetimeColumn
+                  prop="finishedAt"
+                  :label="t('jobDefinitionDetail.colFinishedAt')"
+                  width="168"
+                />
+              </el-table>
             </div>
-          </el-tab-pane>
 
-          <el-tab-pane :label="t('jobDefinitionDetail.tabTrigger')" name="trigger">
-            <div class="tab-panel">
-              <el-descriptions :column="isMobile ? 1 : 2" border size="small">
-                <el-descriptions-item
-                  :label="t('jobConfigBasic.fieldDefaultParams')"
-                  :span="isMobile ? 1 : 2"
-                >
-                  <JsonPreview :data="job.defaultParams" />
-                </el-descriptions-item>
-                <el-descriptions-item
-                  :label="t('jobConfigBasic.fieldParamSchema')"
-                  :span="isMobile ? 1 : 2"
-                >
-                  <JsonPreview :data="job.paramSchema" />
-                </el-descriptions-item>
-              </el-descriptions>
-              <div v-if="canActOnJob" class="panel-actions button-row--gap">
-                <el-button type="primary" :icon="Play" :loading="triggering" @click="triggerJob">
-                  {{ t('jobDefinitionDetail.manualTrigger') }}
-                </el-button>
-                <el-button @click="router.push('/self-service')">
-                  {{ t('jobDefinitionDetail.btnSelfService') }}
-                </el-button>
-              </div>
-            </div>
-          </el-tab-pane>
-
-          <!-- el-tab-pane 不能用 v-if(EP unmount 时 panes.indexOf 报错),改在内部条件渲染 -->
-          <el-tab-pane :label="t('jobDefinitionDetail.tabFiles')" name="files" lazy>
-            <JobRelatedFilesTab
-              v-if="job.jobType === 'IMPORT' || job.jobType === 'EXPORT'"
-              :tenant-id="job.tenantId"
-              :job-code="job.jobCode"
-            />
-            <EmptyState v-else :description="t('jobDefinitionDetail.filesNotApplicable')" />
-          </el-tab-pane>
-
-          <el-tab-pane :label="t('jobDefinitionDetail.tabWorkflow')" name="workflow" lazy>
-            <div class="tab-panel">
-              <el-descriptions :column="isMobile ? 1 : 2" border size="small">
-                <el-descriptions-item :label="t('jobConfigBasic.fieldJobType')">{{
-                  job.jobType
-                }}</el-descriptions-item>
-                <el-descriptions-item :label="t('jobConfigBasic.fieldDagEnabled')">
-                  {{ job.dagEnabled ? t('common.yes') : t('common.no') }}
-                </el-descriptions-item>
-                <el-descriptions-item
-                  :label="t('jobConfigBasic.fieldExecutionHandler')"
-                  :span="isMobile ? 1 : 2"
-                >
-                  <span class="mono">{{ job.executionHandler || '—' }}</span>
-                </el-descriptions-item>
-              </el-descriptions>
-              <div class="panel-toolbar">
-                <span>{{ t('jobDefinitionDetail.workflowToolbarHint') }}</span>
-                <el-button :loading="workflowsLoading" @click="loadWorkflows">
-                  {{ t('common.refresh') }}
-                </el-button>
-              </div>
+            <!-- Tab 3: 关联编排 -->
+            <div v-show="activeTab === 'workflow'" class="tab-panel tab-panel--fill">
               <el-table
                 v-loading="workflowsLoading"
                 :data="workflowRows"
@@ -267,7 +352,19 @@
                   <EmptyState
                     :description="t('jobDefinitionDetail.emptyWorkflows')"
                     :image-size="64"
-                  />
+                  >
+                    <template v-if="canActOnJob" #action>
+                      <el-button
+                        type="primary"
+                        plain
+                        size="small"
+                        :icon="Plus"
+                        @click="createSingleNodeWorkflow"
+                      >
+                        {{ t('jobDefinitionDetail.createWorkflow') }}
+                      </el-button>
+                    </template>
+                  </EmptyState>
                 </template>
                 <el-table-column
                   prop="workflowCode"
@@ -294,72 +391,53 @@
                 <el-table-column
                   prop="workflowType"
                   :label="t('jobDefinitionDetail.colType')"
-                  width="120"
+                  width="112"
                 />
-                <el-table-column :label="t('jobDefinitionDetail.workflowRelation')" width="150">
-                  <template #default="{ row }">
-                    <el-tag
-                      size="small"
-                      :type="row.singleJobDefinitionId === job.id ? 'primary' : 'success'"
-                    >
-                      {{
-                        row.singleJobDefinitionId === job.id
-                          ? t('jobDefinitionDetail.defaultSingleJobWorkflow')
-                          : t('jobDefinitionDetail.composedWorkflow')
-                      }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
                 <el-table-column
                   prop="version"
                   :label="t('jobDefinitionDetail.colVersion')"
-                  width="80"
+                  width="76"
                 />
-                <el-table-column :label="t('jobDefinitionDetail.colEnabled')" width="80">
+                <el-table-column
+                  prop="enabled"
+                  :label="t('jobDefinitionDetail.colEnabled')"
+                  width="96"
+                >
                   <template #default="{ row }">
-                    <el-tag size="small" :type="row.enabled ? 'success' : 'info'">
-                      {{ row.enabled ? t('common.yes') : t('common.no') }}
-                    </el-tag>
+                    <StatusTag :value="String(row.enabled)" category="yn" />
                   </template>
                 </el-table-column>
               </el-table>
-              <div v-if="canActOnJob" class="panel-actions button-row--gap">
-                <el-button @click="router.push('/workflow/definitions')">
-                  {{ t('jobDefinitionDetail.maintainWorkflowDefinition') }}
-                </el-button>
-              </div>
             </div>
-          </el-tab-pane>
 
-          <el-tab-pane :label="t('jobDefinitionDetail.tabAlerts')" name="alerts" lazy>
-            <div class="tab-panel">
-              <!-- 监控规则只在监控策略页编辑，这里只读展示并给出修改入口 -->
+            <!-- Tab 4: 关联文件（仅导入/导出作业） -->
+            <div v-if="isFileJob" v-show="activeTab === 'files'" class="tab-panel tab-panel--fill">
+              <JobRelatedFilesTab :tenant-id="job.tenantId" :job-code="job.jobCode" hide-toolbar />
+            </div>
+
+            <!-- Tab 5: 告警监控 -->
+            <div v-show="activeTab === 'alerts'" class="tab-panel tab-panel--fill">
               <section class="monitoring-summary">
-                <header>
-                  <h3>{{ t('jobDefinitionDetail.monitoringTitle') }}</h3>
-                  <router-link
-                    class="cell-link"
-                    :to="{
-                      path: '/observability/job-monitoring-policies',
-                      query: { jobCode: job.jobCode },
-                    }"
-                  >
-                    {{ t('jobDefinitionDetail.monitoringEdit') }}
-                  </router-link>
-                </header>
-                <dl>
+                <span class="monitoring-summary__title">{{
+                  t('jobDefinitionDetail.monitoringTitle')
+                }}</span>
+                <span class="monitoring-summary__divider" aria-hidden="true" />
+                <dl class="monitoring-summary__items">
                   <div v-for="item in monitoringSummary" :key="item.label">
                     <dt>{{ item.label }}</dt>
                     <dd>{{ item.value }}</dd>
                   </div>
                 </dl>
+                <router-link
+                  class="cell-link monitoring-summary__edit"
+                  :to="{
+                    path: '/observability/job-monitoring-policies',
+                    query: { jobCode: job.jobCode },
+                  }"
+                >
+                  {{ t('jobDefinitionDetail.monitoringEdit') }}
+                </router-link>
               </section>
-              <div class="panel-toolbar">
-                <span>{{ t('jobDefinitionDetail.alertsToolbarHint') }}</span>
-                <el-button :loading="alertsLoading" @click="loadAlerts">
-                  {{ t('common.refresh') }}
-                </el-button>
-              </div>
               <el-table
                 v-loading="alertsLoading"
                 :data="alertRows"
@@ -421,90 +499,20 @@
                     ></template
                   >
                 </el-table-column>
-                <el-table-column :label="t('jobDefinitionDetail.colEnabled')" width="80">
-                  <template #default="{ row }">
-                    <el-tag size="small" :type="row.enabled ? 'success' : 'info'">
-                      {{ row.enabled ? t('common.yes') : t('common.no') }}
-                    </el-tag>
-                  </template>
-                </el-table-column>
-              </el-table>
-            </div>
-          </el-tab-pane>
-
-          <el-tab-pane :label="t('jobDefinitionDetail.tabRuns')" name="runs" lazy>
-            <div class="tab-panel">
-              <div class="panel-toolbar">
-                <span>{{ t('jobDefinitionDetail.runsToolbarHint') }}</span>
-                <el-button text type="primary" @click="goAllRuns">
-                  {{ t('jobDefinitionDetail.viewAll') }}
-                </el-button>
-              </div>
-              <el-table
-                v-loading="runsLoading"
-                :data="runs"
-                size="small"
-                stripe
-                border
-                class="console-table detail-table"
-                :empty-text="t('jobDefinitionDetail.emptyRuns')"
-                @row-click="goRunDetail"
-              >
-                <template #empty>
-                  <EmptyState :description="t('jobDefinitionDetail.emptyRuns')" :image-size="64">
-                    <template v-if="canActOnJob && canWriteSystem" #action>
-                      <el-button
-                        type="primary"
-                        plain
-                        size="small"
-                        :icon="Play"
-                        :loading="triggering"
-                        @click="triggerJob"
-                        >{{ t('jobDefinitionDetail.btnTrigger') }}</el-button
-                      >
-                    </template>
-                  </EmptyState>
-                </template>
                 <el-table-column
-                  prop="instanceNo"
-                  :label="t('jobDefinitionDetail.colInstanceNo')"
-                  min-width="220"
+                  prop="enabled"
+                  :label="t('jobDefinitionDetail.colEnabled')"
+                  width="96"
                 >
                   <template #default="{ row }">
-                    <span class="long-link-cell">
-                      <span class="cell-link">{{ row.instanceNo }}</span>
-                      <CopyableText v-if="row.instanceNo" :text="row.instanceNo" icon-only />
-                    </span>
+                    <StatusTag :value="String(row.enabled)" category="yn" />
                   </template>
-                </el-table-column>
-                <el-table-column :label="t('jobDefinitionDetail.colStatus')" width="130">
-                  <template #default="{ row }">
-                    <StatusTag :value="row.instanceStatus" category="instance" />
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="bizDate"
-                  :label="t('jobDefinitionDetail.colBizDate')"
-                  width="120"
-                />
-                <el-table-column :label="t('jobDefinitionDetail.colStartedAt')" width="180">
-                  <template #default="{ row }">{{ fmtDatetime(row.startedAt) }}</template>
-                </el-table-column>
-                <el-table-column :label="t('jobDefinitionDetail.colFinishedAt')" width="180">
-                  <template #default="{ row }">{{ fmtDatetime(row.finishedAt) }}</template>
                 </el-table-column>
               </el-table>
             </div>
-          </el-tab-pane>
 
-          <el-tab-pane :label="t('jobDefinitionDetail.tabAudit')" name="audit" lazy>
-            <div class="tab-panel">
-              <div class="panel-toolbar">
-                <span>{{ t('jobDefinitionDetail.auditToolbarHint') }}</span>
-                <el-button :loading="auditLoading" @click="loadAudits">
-                  {{ t('common.refresh') }}
-                </el-button>
-              </div>
+            <!-- Tab 6: 审计日志 -->
+            <div v-show="activeTab === 'audit'" class="tab-panel tab-panel--fill">
               <el-table
                 v-loading="auditLoading"
                 :data="auditRows"
@@ -549,15 +557,17 @@
                     <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('jobDefinitionDetail.colCreatedAt')" width="180">
-                  <template #default="{ row }">{{ fmtDatetime(row.createdAt) }}</template>
-                </el-table-column>
+                <DatetimeColumn
+                  prop="createdAt"
+                  :label="t('jobDefinitionDetail.colCreatedAt')"
+                  width="168"
+                />
               </el-table>
             </div>
-          </el-tab-pane>
-        </el-tabs>
-      </template>
-    </SectionCard>
+          </div>
+        </div>
+      </section>
+    </div>
   </PageContainer>
 </template>
 
@@ -585,7 +595,6 @@
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import type { ConsoleWorkflowDefinitionResponse } from '@/types/console-api'
   import { useTenantStore } from '@/stores/tenant'
-  import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { usePermission } from '@/composables/usePermission'
   import { usePermissionStore } from '@/stores/permission'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -595,18 +604,15 @@
   import { fmtDatetime } from '@/utils/datetime'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
+  import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
-  import JobConfigBasicSection from './components/JobConfigBasicSection.vue'
+  import { resolveWorkerTypeIcon } from '@/constants/semanticIcons'
   import JobRelatedFilesTab from './components/JobRelatedFilesTab.vue'
   import SystemPipelineStages from './components/SystemPipelineStages.vue'
   import { fetchPipelineStages } from '@/api/pipelineMeta'
-  import CalendarMiniCreateDrawer from './components/CalendarMiniCreateDrawer.vue'
-  import WindowMiniCreateDrawer from './components/WindowMiniCreateDrawer.vue'
   import JobDefinitionEditDrawer from './components/JobDefinitionEditDrawer.vue'
   import type {
     ConsoleAuditLogResponse,
@@ -614,35 +620,15 @@
     ConsoleJobInstanceResponse,
   } from '@/types/console-api'
 
-  type DetailTab =
-    | 'basic'
-    | 'schedule'
-    | 'resource'
-    | 'trigger'
-    | 'files'
-    | 'workflow'
-    | 'alerts'
-    | 'runs'
-    | 'audit'
+  type DetailTab = 'basic' | 'runs' | 'workflow' | 'files' | 'alerts' | 'audit'
 
-  const DETAIL_TABS = new Set<DetailTab>([
-    'basic',
-    'schedule',
-    'resource',
-    'trigger',
-    'files',
-    'workflow',
-    'alerts',
-    'runs',
-    'audit',
-  ])
+  const DETAIL_TABS = new Set<DetailTab>(['basic', 'runs', 'workflow', 'files', 'alerts', 'audit'])
 
   const route = useRoute()
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()
   const tenant = useTenantStore()
   const { t } = useI18n({ useScope: 'global' })
-  const { data: metaEnumsData } = useConsoleMetaEnumsQuery()
   const { canMutateConfig, canManageSystem, canWriteSystem } = usePermission()
   const permissionStore = usePermissionStore()
   function canOpenGovernance(path: string) {
@@ -653,7 +639,7 @@
         permissionStore.hasBackendMenuAccess('/governance/queues'))
     )
   }
-  const { isMobile, isCompact } = useResponsive()
+  const { isMobile } = useResponsive()
 
   type JobDefinitionDetailModel = ConsoleJobDefinitionResponse &
     Partial<{
@@ -667,6 +653,8 @@
 
   function tabFromQuery(): DetailTab {
     const raw = String(route.query.tab || 'basic')
+    // 兼容旧 9-tab 链接：schedule / resource / trigger 已收敛至配置概览
+    if (raw === 'schedule' || raw === 'resource' || raw === 'trigger') return 'basic'
     return DETAIL_TABS.has(raw as DetailTab) ? (raw as DetailTab) : 'basic'
   }
 
@@ -737,8 +725,6 @@
   const workflowRows = ref<ConsoleWorkflowDefinitionResponse[]>([])
   const workflowsLoading = ref(false)
   const workflowsLoaded = ref(false)
-  const calendarMiniVisible = ref(false)
-  const windowMiniVisible = ref(false)
 
   const jobId = computed(() => {
     if (route.path && !route.path.startsWith('/jobs/')) return 0
@@ -751,10 +737,9 @@
       : t('jobDefinitionDetail.pageTitle'),
   )
 
-  function resolveEnumLabel(group: string, value?: string | null): string {
-    if (!value) return '—'
-    return metaEnumsData.value?.[group]?.find((o) => o.value === value)?.label ?? value
-  }
+  const isFileJob = computed(
+    () => job.value?.jobType === 'IMPORT' || job.value?.jobType === 'EXPORT',
+  )
 
   function isUnsupportedFileTabJobType(jobType: string | null | undefined): boolean {
     return jobType !== 'IMPORT' && jobType !== 'EXPORT'
@@ -900,14 +885,15 @@
     return false
   }
 
-  function onCalendarCreated(code: string) {
-    ElMessage.success(t('jobDefinitionDetail.calendarCreated', { code }))
-    calendarMiniVisible.value = false
-  }
-
-  function onWindowCreated(code: string) {
-    ElMessage.success(t('jobDefinitionDetail.windowCreated', { code }))
-    windowMiniVisible.value = false
+  function createSingleNodeWorkflow() {
+    if (!job.value || !canActOnJob.value || !isCurrentTenantForNavigation()) return
+    void router.push({
+      path: '/workflow/designer',
+      query: {
+        fromJobCode: job.value.jobCode,
+        ...(job.value.jobName ? { fromJobName: job.value.jobName } : {}),
+      },
+    })
   }
 
   function loadLazyTab(tab: DetailTab) {
@@ -1031,8 +1017,6 @@
       triggerScope.begin()
       dryRunVisible.value = false
       editDrawerVisible.value = false
-      calendarMiniVisible.value = false
-      windowMiniVisible.value = false
     },
     { flush: 'sync' },
   )
@@ -1042,8 +1026,6 @@
       triggerScope.begin()
       dryRunVisible.value = false
       editDrawerVisible.value = false
-      calendarMiniVisible.value = false
-      windowMiniVisible.value = false
     },
     { flush: 'sync' },
   )

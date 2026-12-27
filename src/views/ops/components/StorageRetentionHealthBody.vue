@@ -43,25 +43,30 @@
       {{ t('opsDiagnostic.retentionMissingTablesDetail', { tables: missingTables.join(', ') }) }}
     </div>
 
-    <div v-if="partitionedTables.length > 0" class="diag-table-scroll">
-      <table class="diag-mini-table">
-        <thead>
-          <tr>
-            <th>{{ t('opsDiagnostic.colTableName') }}</th>
-            <th>{{ t('opsDiagnostic.colPartitionCount') }}</th>
-            <th>{{ t('opsDiagnostic.colLatestPartition') }}</th>
-            <th>{{ t('opsDiagnostic.colEstimatedRows') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="tbl in partitionedTables" :key="tbl.tableName">
-            <td class="mono">{{ tbl.tableName }}</td>
-            <td class="mono">{{ tbl.partitionCount }}</td>
-            <td class="mono">{{ tbl.latestPartitionName ?? '-' }}</td>
-            <td class="mono">{{ (tbl.estimatedRows ?? 0).toLocaleString() }}</td>
-          </tr>
-        </tbody>
-      </table>
+    <div v-if="partitionedTables.length > 0" class="diag-partition-section">
+      <div class="diag-table-heading">
+        {{ t('opsDiagnostic.retentionPartitionedHeading', { count: partitionedTables.length }) }}
+      </div>
+      <div class="diag-table-scroll">
+        <table class="diag-mini-table">
+          <thead>
+            <tr>
+              <th>{{ t('opsDiagnostic.colTableName') }}</th>
+              <th>{{ t('opsDiagnostic.colPartitionCount') }}</th>
+              <th>{{ t('opsDiagnostic.colLatestPartition') }}</th>
+              <th>{{ t('opsDiagnostic.colEstimatedRows') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="tbl in partitionedTables" :key="tbl.tableName">
+              <td class="mono">{{ tbl.tableName }}</td>
+              <td class="mono">{{ tbl.partitionCount }}</td>
+              <td class="mono">{{ tbl.latestPartitionName ?? '-' }}</td>
+              <td class="mono">{{ (tbl.estimatedRows ?? 0).toLocaleString() }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <p class="diag-readonly-hint">{{ t('opsDiagnostic.retentionReadonlyHint') }}</p>
@@ -103,6 +108,19 @@
     font-size: 16px;
     color: var(--color-text-primary);
     font-variant-numeric: tabular-nums;
+  }
+
+  .diag-partition-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 2px;
+  }
+
+  .diag-table-heading {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
   }
 
   .diag-table-scroll {

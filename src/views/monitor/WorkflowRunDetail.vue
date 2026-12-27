@@ -1,368 +1,608 @@
 <template>
-  <PageContainer>
-    <PageHeader :title="t('monitor.runDetailTitle')" :description="headerDesc">
-      <template #actions>
-        <el-button
-          :icon="Refresh"
-          :loading="loading || refresh.loading.value"
-          @click="refresh.run(load)"
-        >
-          {{ t('monitor.runDetailRefresh') }}
-        </el-button>
-        <el-button v-if="run" :icon="Copy" @click="copyRunSummary">
-          {{ t('monitor.copyTroubleshootSummary') }}
-        </el-button>
-        <el-button
-          v-if="lifecycleAction"
-          :disabled="writesFrozen"
-          :loading="actionLoading"
-          @click="changeLifecycle"
-        >
-          {{ t(`runControl.${lifecycleAction}`) }}
-        </el-button>
-        <el-button v-if="run?.workflowDefinitionId" :icon="View" @click="openDag">
-          {{ t('monitor.runDetailOpenFullDag') }}
-        </el-button>
-        <el-button
-          v-if="canWriteSystem && canReplayWholeWorkflowRun(run?.runStatus)"
-          type="danger"
-          plain
-          :icon="RotateCcw"
-          :disabled="writesFrozen"
-          :loading="wholeReplayLoading"
-          @click="confirmReplayWholeWorkflow"
-        >
-          {{ t('monitor.replayWholeWorkflowButton') }}
-        </el-button>
-        <el-button
-          v-if="canCancelWorkflowExecution(run?.runStatus, canWriteSystem)"
-          type="warning"
-          :icon="Ban"
-          :disabled="writesFrozen"
-          :loading="actionLoading"
-          @click="confirmCancel"
-        >
-          {{ t('monitor.runDetailCancel') }}
-        </el-button>
-        <el-button
-          v-if="canTerminateWorkflowExecution(run?.runStatus, canWriteSystem)"
-          type="danger"
-          :icon="Ban"
-          :disabled="writesFrozen"
-          :loading="actionLoading"
-          @click="confirmTerminate"
-        >
-          {{ t('monitor.runDetailTerminate') }}
-        </el-button>
-        <AiTroubleshootButton
-          v-if="run"
-          object-type="WORKFLOW_RUN"
-          :object-id="run.id"
-          page-type="workflow-run"
-          :label="t('aiDiag.evWorkflowRun', { id: run.id })"
-          :prompt="t('aiChat.starterWfWhyPromptWithId', { id: run.id })"
-        />
-        <PrintButton />
-      </template>
-    </PageHeader>
+  <PageContainer fit>
+    <div class="run-detail-shell">
+      <!-- 顶栏：单行标题动作 + 精简内联概览带（不再占右侧 300px 窄栏，把全部横向空间留给工作流 DAG 与节点表） -->
+      <header class="run-topbar" aria-live="polite">
+        <div class="run-topbar__main">
+          <div class="run-topbar__left">
+            <div class="monitor-hero__title-row">
+              <h1 class="run-topbar__title">{{ t('monitor.runDetailTitle') }}</h1>
+              <button
+                type="button"
+                class="run-topbar__id-chip run-topbar__id-chip--btn"
+                :title="t('common.copy')"
+                :aria-label="`${t('common.copy')} #${run?.id ?? runId}`"
+                @click="copyIdentifier(String(run?.id ?? runId))"
+              >
+                #{{ run?.id ?? runId }}
+              </button>
+              <StatusTag v-if="run" :value="run.runStatus" category="workflow" />
+            </div>
+          </div>
 
-    <WorkflowExecutionPanel :run-id="runId" @snapshot="onExecutionSnapshot" />
-
-    <SectionCard v-if="run">
-      <template #header>{{ t('monitor.runDetailMaster') }}</template>
-      <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 4" border size="small">
-        <el-descriptions-item :label="t('monitor.runDetailRunId')">
-          {{ run.id }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailDefId')">
-          {{ run.workflowDefinitionId }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailStatus')">
-          <StatusTag :value="run.runStatus" category="workflow" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailCurrentNode')">
-          <span data-testid="workflow-progress-focus">{{
-            currentExecutionNodes.join(', ') || '—'
-          }}</span>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailBizDate')">
-          {{ run.bizDate }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailTrace')">
-          <router-link
-            v-if="run.traceId"
-            class="cell-link"
-            :to="`/observability/trace?traceId=${run.traceId}`"
-          >
-            {{ run.traceId }}
-          </router-link>
-          <span v-else class="cell-empty">—</span>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailStarted')">
-          <DatetimeText :value="run.startedAt" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailFinished')">
-          <DatetimeText data-testid="workflow-finished-at" :value="run.finishedAt" />
-        </el-descriptions-item>
-      </el-descriptions>
-    </SectionCard>
-
-    <JobInstanceDiagnosisPanel
-      v-if="run"
-      target-type="WORKFLOW_RUN"
-      :instance-id="run.id"
-      :tenant-id="run.tenantId"
-      :instance-status="run.runStatus"
-    />
-
-    <SectionCard>
-      <template #header>
-        <div class="node-runs-header">
-          <span>{{ t('monitor.nodeRunsHeader') }}</span>
-          <el-button
-            text
-            :icon="List"
-            :aria-expanded="nodeTableVisible"
-            @click="nodeTableVisible = !nodeTableVisible"
-          >
-            {{ nodeTableVisible ? t('common.close') : t('common.detail') }}
-          </el-button>
-        </div>
-      </template>
-      <div v-show="nodeTableVisible">
-        <ListPageQueryBar
-          :filter-busy="filterBusy"
-          :refresh-busy="loading"
-          @search="applyNodeFilter"
-          @reset="resetNodeFilter"
-          @refresh="() => runRefresh(loadNodeRuns)"
-        >
-          <el-form-item :label="t('monitor.nodeFilterCodeLabel')">
-            <el-input
-              class="query-w-200"
-              v-model="nodeFilterDraft.nodeCode"
-              clearable
-              :placeholder="t('monitor.nodeFilterCodePlaceholder')"
+          <div class="run-topbar__actions">
+            <el-button
+              v-if="lifecycleAction"
+              size="small"
+              type="warning"
+              :disabled="writesFrozen"
+              :loading="actionLoading"
+              @click="changeLifecycle"
+            >
+              {{ t(`runControl.${lifecycleAction}`) }}
+            </el-button>
+            <el-button
+              v-if="canWriteSystem && canReplayWholeWorkflowRun(run?.runStatus)"
+              size="small"
+              type="primary"
+              :icon="RotateCcw"
+              :disabled="writesFrozen"
+              :loading="wholeReplayLoading"
+              @click="confirmReplayWholeWorkflow"
+            >
+              {{ t('monitor.replayWholeWorkflowButton') }}
+            </el-button>
+            <el-button
+              v-if="canCancelWorkflowExecution(run?.runStatus, canWriteSystem)"
+              size="small"
+              type="warning"
+              :icon="Ban"
+              :disabled="writesFrozen"
+              :loading="actionLoading"
+              @click="confirmCancel"
+            >
+              {{ t('monitor.runDetailCancel') }}
+            </el-button>
+            <el-button
+              v-if="canTerminateWorkflowExecution(run?.runStatus, canWriteSystem)"
+              size="small"
+              type="danger"
+              :icon="Ban"
+              :disabled="writesFrozen"
+              :loading="actionLoading"
+              @click="confirmTerminate"
+            >
+              {{ t('monitor.runDetailTerminate') }}
+            </el-button>
+            <AiTroubleshootButton
+              v-if="run && showWorkflowDiagnosisTab"
+              size="small"
+              object-type="WORKFLOW_RUN"
+              :object-id="run.id"
+              page-type="workflow-run"
+              :label="t('aiDiag.evWorkflowRun', { id: run.id })"
+              :prompt="t('aiChat.starterWfWhyPromptWithId', { id: run.id })"
             />
-          </el-form-item>
-          <el-form-item :label="t('monitor.nodeFilterStatusLabel')">
-            <MetaSelect
-              class="query-w-200"
-              v-model="nodeFilterDraft.nodeStatus"
-              clearable
-              filterable
-              :placeholder="t('monitor.nodeFilterStatusPlaceholder')"
-              :options="nodeStatusOptions"
+            <span
+              v-if="
+                lifecycleAction ||
+                (canWriteSystem && canReplayWholeWorkflowRun(run?.runStatus)) ||
+                canCancelWorkflowExecution(run?.runStatus, canWriteSystem) ||
+                canTerminateWorkflowExecution(run?.runStatus, canWriteSystem) ||
+                (run && showWorkflowDiagnosisTab)
+              "
+              class="run-topbar__action-sep"
+              aria-hidden="true"
             />
-          </el-form-item>
-        </ListPageQueryBar>
-        <el-table
-          v-loading="loading"
-          :data="nodeRuns"
-          stripe
-          border
-          size="small"
-          :empty-text="t('common.noData')"
-          class="console-table"
-          @expand-change="onNodeExpand"
-        >
-          <el-table-column type="expand" width="44">
-            <template #default="{ row }">
-              <WorkflowRunNodeDetailExpand
-                :job-instance-id="row.jobInstanceId"
-                :detail="row.jobInstanceId ? executionDetails[row.jobInstanceId] : undefined"
-                :is-mobile="isMobile"
-                :is-compact="isCompact"
-                @retry="loadNodeExecution"
+            <el-tooltip
+              v-if="run"
+              :content="t('monitor.copyTroubleshootSummary')"
+              placement="bottom"
+              :trigger-keys="[]"
+            >
+              <el-button
+                size="small"
+                class="run-topbar__icon-btn"
+                :icon="Copy"
+                :aria-label="t('monitor.copyTroubleshootSummary')"
+                @click="copyRunSummary"
               />
-            </template>
-          </el-table-column>
-          <el-table-column prop="nodeCode" :label="t('monitor.nodeColCode')" min-width="168">
-            <template #default="{ row }">
-              <div class="cell-stack">
-                <CopyableText v-if="row.nodeCode" :text="String(row.nodeCode)" />
-                <span v-else class="cell-empty">—</span>
-                <span v-if="row.nodeType" class="cell-sub mono"
-                  >{{ row.nodeType
-                  }}<template v-if="row.runSeq"> · #{{ row.runSeq }}</template></span
-                >
+            </el-tooltip>
+            <el-tooltip
+              :content="t('monitor.runDetailRefresh')"
+              placement="bottom-end"
+              :trigger-keys="[]"
+            >
+              <el-button
+                size="small"
+                class="run-topbar__icon-btn"
+                :icon="Refresh"
+                :loading="loading || refresh.loading.value"
+                :aria-label="t('monitor.runDetailRefresh')"
+                @click="refresh.run(load)"
+              />
+            </el-tooltip>
+            <el-tooltip
+              :content="
+                railCollapsed ? t('monitor.expandProfileRail') : t('monitor.collapseProfileRail')
+              "
+              placement="bottom-end"
+              :trigger-keys="[]"
+            >
+              <el-button
+                size="small"
+                class="run-topbar__icon-btn"
+                :icon="railCollapsed ? PanelRightOpen : PanelRightClose"
+                :aria-pressed="!railCollapsed"
+                :aria-label="
+                  railCollapsed ? t('monitor.expandProfileRail') : t('monitor.collapseProfileRail')
+                "
+                @click="railCollapsed = !railCollapsed"
+              />
+            </el-tooltip>
+          </div>
+        </div>
+
+        <!-- 运行脉搏带（对齐 /ops/summary?tab=daily 环形完成率 + 细竖线指标分格） -->
+        <div v-if="run" class="run-pulse-strip">
+          <div class="run-pulse-strip__metrics">
+            <div v-if="nodeStatusSummary.total > 0" class="run-pulse-cell">
+              <div class="run-pulse-ring" aria-hidden="true">
+                <svg viewBox="0 0 36 36" class="run-pulse-ring__svg">
+                  <circle class="run-pulse-ring__track" cx="18" cy="18" r="14" />
+                  <circle
+                    class="run-pulse-ring__arc"
+                    :class="workflowRingToneClass"
+                    cx="18"
+                    cy="18"
+                    r="14"
+                    :stroke-dasharray="workflowRingDash"
+                  />
+                </svg>
+                <span class="run-pulse-ring__val">{{ workflowCompletionPct }}%</span>
               </div>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('monitor.nodeColJobInstance')" width="104">
-            <template #default="{ row }">
-              <router-link
-                v-if="row.jobInstanceId"
-                class="cell-link mono"
-                :to="`/monitor/job-instances/${row.jobInstanceId}`"
-              >
-                {{ row.jobInstanceId }}
-              </router-link>
-              <span v-else class="muted">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="nodeStatus" :label="t('monitor.nodeColStatus')" width="126">
-            <template #default="{ row }">
-              <div class="cell-stack">
-                <StatusTag :value="String(row.nodeStatus ?? '')" category="partition" />
-                <span v-if="row.retryCount" class="cell-sub"
-                  >{{ t('monitor.nodeColRetry') }} {{ row.retryCount }}</span
-                >
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="`${t('monitor.nodeColStarted')} / ${t('monitor.nodeColDuration')}`"
-            width="172"
-          >
-            <template #default="{ row }">
-              <div class="cell-stack">
-                <DatetimeText :value="row.startedAt" />
-                <span v-if="row.durationMs != null" class="cell-sub mono">
-                  {{ fmtDuration(row.durationMs) }}
+              <div class="run-pulse-cell__copy">
+                <span class="run-pulse-cell__label">{{ t('monitor.profileSuccessNodes') }}</span>
+                <span class="run-pulse-cell__val run-pulse-cell__val--mono">
+                  {{ nodeStatusSummary.success }} / {{ nodeStatusSummary.total }}
                 </span>
               </div>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('monitor.nodeColError')" min-width="180">
-            <template #default="{ row }">
-              <CopyableText
-                v-if="
-                  row.errorCode ||
-                  row.errorMessage ||
-                  workflowNodeSkipReasonText(row as ConsoleWorkflowNodeRunResponse, t)
-                "
-                :text="
-                  [
-                    row.errorCode ? `[${row.errorCode}]` : '',
-                    row.errorMessage,
-                    workflowNodeSkipReasonText(row as ConsoleWorkflowNodeRunResponse, t),
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                "
-                :copyable="false"
-              >
-                <span v-if="row.errorCode" class="mono">[{{ row.errorCode }}]</span>
-                <span v-if="row.errorMessage">{{ row.errorMessage }}</span>
-                <span v-if="workflowNodeSkipReasonText(row as ConsoleWorkflowNodeRunResponse, t)">
-                  {{ workflowNodeSkipReasonText(row as ConsoleWorkflowNodeRunResponse, t) }}
-                </span>
-              </CopyableText>
-              <span v-else class="muted">—</span>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('monitor.nodeColActions')" width="184" fixed="right">
-            <template #default="{ row }">
-              <div class="table-actions">
-                <el-button
-                  v-if="
-                    canWriteSystem &&
-                    canReplayFailedWorkflowJobNode(
-                      run?.runStatus,
-                      row.nodeType,
-                      row.nodeStatus,
-                      row.jobInstanceId,
-                    )
-                  "
-                  size="small"
-                  plain
-                  type="danger"
-                  :icon="RotateCcw"
-                  :loading="replayNodeLoadingId === row.id"
-                  @click="confirmReplayFailedNode(row as ConsoleWorkflowNodeRunResponse)"
+            </div>
+
+            <div class="run-pulse-cell">
+              <div class="run-pulse-cell__copy">
+                <span class="run-pulse-cell__label">{{ t('monitor.runDetailDefId') }}</span>
+                <button
+                  v-if="run.workflowDefinitionId"
+                  type="button"
+                  class="wf-job-link"
+                  @click="openDag"
                 >
-                  {{ t('monitor.nodeActionReplayJob') }}
-                </el-button>
-                <el-button
-                  v-if="
-                    canWriteSystem &&
-                    ['RUNNING', 'FAILED'].includes(run?.runStatus ?? '') &&
-                    canSkipWorkflowNode(row.nodeStatus)
-                  "
-                  size="small"
-                  plain
-                  type="warning"
-                  :icon="SkipForward"
-                  @click="confirmSkipNode(row as ConsoleWorkflowNodeRunResponse)"
-                >
-                  {{ t('monitor.nodeActionSkip') }}
-                </el-button>
+                  #{{ run.workflowDefinitionId
+                  }}<template v-if="latestProgress?.workflowVersion != null">
+                    · v{{ latestProgress.workflowVersion }}</template
+                  >
+                </button>
+                <span v-else class="run-pulse-cell__val">—</span>
+              </div>
+            </div>
+
+            <div class="run-pulse-cell">
+              <div class="run-pulse-cell__copy">
+                <span class="run-pulse-cell__label">{{ t('monitor.runDetailBizDate') }}</span>
+                <span class="run-pulse-cell__val run-pulse-cell__val--mono">{{
+                  run.bizDate || '—'
+                }}</span>
+              </div>
+            </div>
+
+            <div class="run-pulse-cell">
+              <div class="run-pulse-cell__copy">
+                <span class="run-pulse-cell__label">{{ t('monitor.profileTotalDuration') }}</span>
+                <span class="run-pulse-cell__val run-pulse-cell__val--mono">{{
+                  runDurationLabel
+                }}</span>
+              </div>
+            </div>
+
+            <div v-if="currentExecutionNodes.length > 0" class="run-pulse-cell">
+              <div class="run-pulse-cell__copy">
+                <span class="run-pulse-cell__label">{{ t('monitor.runDetailCurrentNode') }}</span>
                 <span
-                  v-else-if="
-                    !canReplayFailedWorkflowJobNode(
-                      run?.runStatus,
-                      row.nodeType,
-                      row.nodeStatus,
-                      row.jobInstanceId,
-                    )
-                  "
-                  class="muted"
-                  >—</span
+                  data-testid="workflow-progress-focus"
+                  class="run-pulse-cell__val run-pulse-cell__val--mono"
+                  >{{ currentExecutionNodes.join(', ') }}</span
                 >
               </div>
-            </template>
-          </el-table-column>
-        </el-table>
-        <TablePagerBar
-          :page="nodePage"
-          :page-size="nodePageSize"
-          :page-sizes="[...DETAIL_PAGE_SIZES]"
-          :total="nodeTotal"
-          @update:page="onNodePageChange"
-          @update:page-size="
-            (s: number) => {
-              nodePageSize = s
-              nodePage = 1
-              void loadNodeRuns()
-            }
-          "
-        />
+            </div>
+
+            <div class="run-pulse-cell run-pulse-cell--last-metric">
+              <div class="run-pulse-cell__copy">
+                <span class="run-pulse-cell__label">{{ t('monitor.runDetailFinished') }}</span>
+                <span class="run-pulse-cell__val run-pulse-cell__val--mono">
+                  <DatetimeText data-testid="workflow-finished-at" :value="run.finishedAt" />
+                </span>
+              </div>
+            </div>
+
+            <div v-if="run.traceId" class="run-pulse-cell run-pulse-cell--trace">
+              <div class="run-pulse-cell__copy">
+                <span class="run-pulse-cell__label">{{ t('monitor.runDetailTrace') }}</span>
+                <div class="run-pulse-cell__trace-wrap">
+                  <router-link
+                    class="cell-link run-pulse-cell__val run-pulse-cell__val--mono run-pulse-cell__trace-text"
+                    :to="`/observability/trace?traceId=${run.traceId}`"
+                    :title="run.traceId"
+                    >{{ run.traceId }}</router-link
+                  >
+                  <button
+                    type="button"
+                    class="run-profile-kv__copy"
+                    :title="t('common.copy')"
+                    :aria-label="t('common.copy')"
+                    @click="copyIdentifier(run.traceId)"
+                  >
+                    <Copy :size="12" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="run-full-body">
+        <!-- 中部 100% 满宽：工作流执行情况 DAG（支持最大化/还原分屏） -->
+        <div class="run-flow-slot" :class="{ 'is-expanded': ledgerCollapsed && !dagCollapsed }">
+          <section class="run-flow-card">
+            <div class="run-flow-card__head">
+              <h2 class="run-flow-card__title">{{ t('monitor.runDependGraphTitle') }}</h2>
+              <div class="run-flow-card__actions">
+                <el-button
+                  v-if="failedNodes.length > 0"
+                  size="small"
+                  type="danger"
+                  plain
+                  :icon="LocateFixed"
+                  @click="focusNextFailedNode"
+                >
+                  {{
+                    failedNodes.length > 1
+                      ? t('monitor.nextFailedNode')
+                      : t('monitor.focusFailedNode')
+                  }}
+                </el-button>
+                <el-tooltip
+                  :content="
+                    ledgerCollapsed ? t('monitor.restoreSplitView') : t('monitor.maximizeCanvas')
+                  "
+                  placement="left"
+                  :trigger-keys="[]"
+                >
+                  <button
+                    type="button"
+                    class="run-flow-toggle"
+                    :aria-pressed="ledgerCollapsed"
+                    :aria-label="
+                      ledgerCollapsed ? t('monitor.restoreSplitView') : t('monitor.maximizeCanvas')
+                    "
+                    @click="toggleCanvasFocus"
+                  >
+                    <Minimize2 v-if="ledgerCollapsed" :size="14" aria-hidden="true" />
+                    <Maximize2 v-else :size="14" aria-hidden="true" />
+                  </button>
+                </el-tooltip>
+              </div>
+            </div>
+            <WorkflowExecutionPanel
+              v-show="!dagCollapsed"
+              embedded
+              :run-id="runId"
+              :show-node-table="false"
+              :selected-node="selectedNodeCode"
+              @update:selected-node="onCanvasSelectNode"
+              @snapshot="onExecutionSnapshot"
+            />
+          </section>
+        </div>
+
+        <!-- 底部左右独立双白卡（对齐 JobInstanceDetail：左节点列表/耗时分布卡 + 10px 间隙 + 右侧独立节点运行概览卡） -->
+        <div
+          class="wf-bottom-workspace"
+          :class="{
+            'is-collapsed': ledgerCollapsed,
+            'is-rail-hidden': ledgerCollapsed || railCollapsed || activeTab === 'diagnosis',
+          }"
+        >
+          <section
+            class="run-ledger-card"
+            :class="{ 'is-collapsed': ledgerCollapsed }"
+            :aria-label="t('monitor.nodeRunsHeader')"
+          >
+            <div class="run-ledger-header">
+              <div class="run-ledger-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  class="run-ledger-tab"
+                  :class="{ 'is-active': activeTab === 'nodes' }"
+                  :aria-selected="activeTab === 'nodes'"
+                  @click="selectWorkflowTab('nodes')"
+                >
+                  <span>{{ t('monitor.nodeRunsHeader') }}</span>
+                  <span v-if="nodeTotal > 0" class="run-ledger-tab__count">{{ nodeTotal }}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="run-ledger-tab"
+                  :class="{ 'is-active': activeTab === 'gantt' }"
+                  :aria-selected="activeTab === 'gantt'"
+                  @click="selectWorkflowTab('gantt')"
+                >
+                  <span>{{ t('monitor.detailTabTimeline') }}</span>
+                </button>
+                <button
+                  v-if="showWorkflowDiagnosisTab"
+                  type="button"
+                  role="tab"
+                  class="run-ledger-tab"
+                  :class="{ 'is-active': activeTab === 'diagnosis' }"
+                  :aria-selected="activeTab === 'diagnosis'"
+                  @click="selectWorkflowTab('diagnosis')"
+                >
+                  <span class="run-ledger-tab__dot" aria-hidden="true" />
+                  <span>{{ t('aiDiag.harness.title') }}</span>
+                </button>
+              </div>
+
+              <div class="run-ledger-header__right">
+                <!-- 节点搜索 + 状态筛选（与 Tab 同行，零额外高度占用，支持数十上百节点快速检索） -->
+                <div
+                  v-if="!ledgerCollapsed && activeTab === 'nodes'"
+                  class="run-ledger-tools wf-node-tools"
+                >
+                  <el-input
+                    v-model="nodeSearchDraft"
+                    size="small"
+                    clearable
+                    :prefix-icon="Search"
+                    :placeholder="t('monitor.nodeFilterCodePlaceholder')"
+                    class="wf-node-search"
+                    @keyup.enter="applyNodeSearch"
+                    @clear="applyNodeSearch"
+                  />
+                  <div
+                    class="run-seg-filter"
+                    role="group"
+                    :aria-label="t('monitor.nodeFilterStatusLabel')"
+                  >
+                    <button
+                      type="button"
+                      class="run-seg-filter__btn"
+                      :class="{ 'is-active': nodeFilterApplied.nodeStatus === '' }"
+                      @click="selectNodeStatusFilter('')"
+                    >
+                      <span>{{ t('monitor.filterAll') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="run-seg-filter__btn"
+                      :class="{ 'is-active': nodeFilterApplied.nodeStatus === 'FAILED' }"
+                      @click="selectNodeStatusFilter('FAILED')"
+                    >
+                      <span>{{ t('monitor.filterFailed') }}</span>
+                      <span v-if="nodeStatusSummary.failed > 0" class="run-seg-filter__count">{{
+                        nodeStatusSummary.failed
+                      }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="run-seg-filter__btn"
+                      :class="{ 'is-active': nodeFilterApplied.nodeStatus === 'SUCCESS' }"
+                      @click="selectNodeStatusFilter('SUCCESS')"
+                    >
+                      <span>{{ t('monitor.filterSuccess') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="run-seg-filter__btn"
+                      :class="{ 'is-active': nodeFilterApplied.nodeStatus === 'SKIPPED' }"
+                      @click="selectNodeStatusFilter('SKIPPED')"
+                    >
+                      <span>{{ t('monitor.filterSkipped') }}</span>
+                    </button>
+                  </div>
+                </div>
+                <el-tooltip
+                  :content="
+                    dagCollapsed ? t('monitor.restoreSplitView') : t('monitor.maximizeLedger')
+                  "
+                  placement="left"
+                  :trigger-keys="[]"
+                >
+                  <button
+                    type="button"
+                    class="run-flow-toggle"
+                    :aria-pressed="dagCollapsed"
+                    :aria-label="
+                      dagCollapsed ? t('monitor.restoreSplitView') : t('monitor.maximizeLedger')
+                    "
+                    @click="toggleLedgerFocus"
+                  >
+                    <Minimize2 v-if="dagCollapsed" :size="14" aria-hidden="true" />
+                    <Maximize2 v-else :size="14" aria-hidden="true" />
+                  </button>
+                </el-tooltip>
+              </div>
+            </div>
+
+            <Transition v-if="!ledgerCollapsed" name="run-tab-fade" mode="out-in">
+              <!-- Tab 1: 节点运行记录（左独立白卡列表，点击任意行高亮并同步更新右侧独立节点概览卡与上方 DAG） -->
+              <div
+                v-if="activeTab === 'nodes'"
+                key="nodes"
+                class="run-ledger-body run-ledger-body--flush"
+              >
+                <div class="run-ledger-table-scroll">
+                  <el-table
+                    v-loading="nodeLoading"
+                    :data="visibleNodeRuns"
+                    :row-key="nodeRowKey"
+                    :row-class-name="nodeRowClassName"
+                    :height="isMobile ? undefined : '100%'"
+                    size="small"
+                    class="console-table wf-nodes-table wf-master-table"
+                    :empty-text="t('common.noData')"
+                    @row-click="onNodeRowClick"
+                  >
+                    <el-table-column :label="t('monitor.nodeColCode')" min-width="190">
+                      <template #default="{ row: node }">
+                        <div class="wf-node-cell" :title="nodeDisplayTitle(asNodeRow(node))">
+                          <span class="wf-node-cell__name">{{
+                            nodeDisplayTitle(asNodeRow(node))
+                          }}</span>
+                          <span
+                            v-if="nodeDisplayTitle(asNodeRow(node)) !== node.nodeCode"
+                            class="wf-node-cell__code"
+                          >
+                            {{ node.nodeCode }}
+                          </span>
+                        </div>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="t('monitor.nodeColJobInstance')" width="96">
+                      <template #default="{ row: node }">
+                        <span v-if="node.jobInstanceId" class="wf-dur-cell">
+                          #{{ node.jobInstanceId }}
+                        </span>
+                        <span v-else class="wf-dur-cell">—</span>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="t('monitor.nodeColStatus')" width="116">
+                      <template #default="{ row: node }">
+                        <StatusTag :value="String(node.nodeStatus ?? '')" category="partition" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column
+                      v-if="!isMobile"
+                      :label="t('monitor.detailStarted')"
+                      width="156"
+                    >
+                      <template #default="{ row: node }">
+                        <DatetimeText :value="node.startedAt" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column
+                      :label="t('jobInstanceList.colDuration')"
+                      width="76"
+                      align="right"
+                    >
+                      <template #default="{ row: node }">
+                        <span class="wf-dur-cell">
+                          {{ node.durationMs != null ? fmtDuration(node.durationMs) : '—' }}
+                        </span>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="t('monitor.nodeColError')" min-width="150">
+                      <template #default="{ row: node }">
+                        <span
+                          class="wf-reason-cell"
+                          :class="{ 'is-danger': isNodeRowFailed(asNodeRow(node)) }"
+                          :title="nodeReasonSummary(asNodeRow(node))"
+                        >
+                          {{ nodeReasonSummary(asNodeRow(node)) || '—' }}
+                        </span>
+                      </template>
+                    </el-table-column>
+                  </el-table>
+                </div>
+
+                <TablePagerBar
+                  v-if="nodeTotal > 0"
+                  :page="nodePage"
+                  :page-size="nodePageSize"
+                  :page-sizes="[...DEFAULT_PAGE_SIZES]"
+                  :total="nodeTotal"
+                  @update:page="onNodePageChange"
+                  @update:page-size="onNodePageSizeChange"
+                />
+              </div>
+
+              <!-- Tab 2: 耗时分布（与节点清单完全一致的满宽表头+底栏视觉节奏） -->
+              <div
+                v-else-if="activeTab === 'gantt'"
+                key="gantt"
+                class="run-ledger-body run-ledger-body--flush"
+              >
+                <WorkflowNodesGantt
+                  :nodes="visibleNodeRuns"
+                  :node-names="nodeDisplayNameMap"
+                  :selected-node-code="selectedNodeCode"
+                  @select-node="onCanvasSelectNode"
+                />
+              </div>
+
+              <!-- Tab 3: 运行诊断（仅异常态展示，全宽舒展呈现） -->
+              <div
+                v-else-if="activeTab === 'diagnosis' && showWorkflowDiagnosisTab && run"
+                key="diagnosis"
+                class="run-ledger-body"
+              >
+                <JobInstanceDiagnosisPanel
+                  flat
+                  target-type="WORKFLOW_RUN"
+                  :instance-id="run.id"
+                  :tenant-id="run.tenantId"
+                  :instance-status="run.runStatus"
+                />
+              </div>
+            </Transition>
+          </section>
+
+          <!-- 右侧独立白卡：当前选中节点的运行概览（样式 100% 对齐 JobInstanceDetail 右侧栏） -->
+          <WorkflowNodeProfileRail
+            v-if="!ledgerCollapsed && !railCollapsed && activeTab !== 'diagnosis'"
+            :node="activeNode"
+            :node-title="activeNode ? nodeDisplayTitle(activeNode) : ''"
+            :detail="
+              activeNode?.jobInstanceId ? executionDetails[activeNode.jobInstanceId] : undefined
+            "
+            :can-replay="activeNode ? canReplayNodeRow(activeNode) : false"
+            :can-skip="activeNode ? canSkipNodeRow(activeNode) : false"
+            :action-disabled="actionPending || writesFrozen"
+            :replay-loading="Boolean(activeNode && replayNodeLoadingId === activeNode.id)"
+            @retry="loadNodeExecution"
+            @open-job="openJobDetail"
+            @replay="confirmReplayFailedNode"
+            @skip="confirmSkipNode"
+          />
+        </div>
       </div>
-    </SectionCard>
+    </div>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
+  import '@/styles/monitor-run-detail.css'
   import type { DeepReadonly } from 'vue'
   import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
-  import { computed, h, ref, shallowRef, watch, reactive } from 'vue'
+  import { computed, reactive, ref, shallowRef, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { ElMessage } from 'element-plus'
   import {
     Ban,
     Copy,
-    List,
-    SkipForward,
-    Eye as View,
+    LocateFixed,
+    Maximize2,
+    Minimize2,
+    PanelRightClose,
+    PanelRightOpen,
     RefreshCw as Refresh,
     RotateCcw,
+    Search,
   } from '@lucide/vue'
-  import { copyText } from '@/utils/clipboard'
-  import { formatWorkflowRunTroubleshootSummary } from '@/utils/troubleshootSummary'
   import { useRefreshAction } from '@/composables/useRefreshAction'
-
-  const refresh = useRefreshAction()
   import { useI18n } from 'vue-i18n'
   import { useResponsive } from '@/composables/useResponsive'
-  import { ElMessage, ElMessageBox } from 'element-plus'
-
-  const { t, te } = useI18n({ useScope: 'global' })
-  import { confirmDanger } from '@/composables/useDangerConfirm'
   import { instanceApi } from '@/api/instance'
-  import { jobApi } from '@/api/job'
   import type { ConsoleJobPartitionResponse } from '@/api/queries/partitions'
-  import {
-    cancelWorkflowRun,
-    pauseWorkflowRun,
-    resumeWorkflowRun,
-    terminateWorkflowRun,
-    skipWorkflowRunNode,
-    previewWholeWorkflowReplay,
-    submitWholeWorkflowReplay,
-    type WorkflowRunReplayRequest,
-  } from '@/api/workflowRuns'
   import WorkflowExecutionPanel from '@/components/workflow/WorkflowExecutionPanel.vue'
-  import { executionFocusNodeCodes } from '@/utils/workflowExecutionGraph'
+  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
+  import {
+    executionFocusNodeCodes,
+    executionNodeDisplayStatus,
+  } from '@/utils/workflowExecutionGraph'
   import { queryWorkflowNodeRunsPaged } from '@/api/workflowQueries'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermission } from '@/composables/usePermission'
@@ -376,110 +616,151 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { completeTaskPhaseForCurrentPath, currentTaskPath } from '@/utils/taskPerformance'
   import { useAuthStore } from '@/stores/auth'
+  import { STORAGE_KEYS } from '@/constants/storageKeys'
+  import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
-  import PrintButton from '@/components/common/PrintButton.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
-  import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
+  import { shouldShowAiTroubleshootForStatus } from '@/utils/aiTroubleshootEligibility'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import { DETAIL_PAGE_SIZES, EMBEDDED_PAGE_SIZE } from '@/constants/pagination'
-  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
+  import { DEFAULT_PAGE_SIZE, DEFAULT_PAGE_SIZES } from '@/constants/pagination'
   import StatusTag from '@/components/common/StatusTag.vue'
-  import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import { fmtDuration } from '@/utils/datetime'
-  import CopyableText from '@/components/common/CopyableText.vue'
-  import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
-  import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
-  import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { copyText } from '@/utils/clipboard'
   import type {
     ConsoleWorkflowNodeRunResponse,
     ConsoleWorkflowRunResponse,
     ConsoleJobInstanceResponse,
     ConsoleJobStepInstanceResponse,
   } from '@/types/console-api'
-  import { loadWorkflowNodeExecutionDetails } from './workflowNodeExecution'
-  import WorkflowRunNodeDetailExpand from './components/WorkflowRunNodeDetailExpand.vue'
+  import { useWorkflowRunActions } from './composables/useWorkflowRunActions'
+  import WorkflowNodeProfileRail from './components/WorkflowNodeProfileRail.vue'
+  import WorkflowNodesGantt from './components/WorkflowNodesGantt.vue'
   import { workflowNodeSkipReasonText } from './workflowNodeSkipReason'
   import { canSkipWorkflowNode } from './canSkipWorkflowNode'
   import { canReplayFailedWorkflowJobNode } from './canReplayFailedWorkflowJobNode'
   import { canReplayWholeWorkflowRun } from './canReplayWholeWorkflowRun'
-  import { describeWholeWorkflowReplay } from './workflowReplayPreviewText'
+  import { readQueryText } from '@/utils/queryValue'
 
+  const { t, te } = useI18n({ useScope: 'global' })
+  const refresh = useRefreshAction()
   const route = useRoute()
   const router = useRouter()
-
   const tenant = useTenantStore()
-  const { isMobile, isCompact } = useResponsive()
+  const { isMobile } = useResponsive()
   const auth = useAuthStore()
+  const dagCollapsed = useLocalBooleanPreference(STORAGE_KEYS.workflowRunDagCollapsed, false)
+
   const mainScope = useTenantRequestScope()
   const nodeScope = useTenantRequestScope()
-  const actionScope = useTenantRequestScope()
   const { canWriteSystem } = usePermission()
   const { writesFrozen } = useWriteAvailability()
-  const lifecycleAction = computed(() =>
-    runLifecycleAction(run.value?.runStatus, canWriteSystem.value),
-  )
+
   const mainLoading = ref(false)
   const nodeLoading = ref(false)
   const loading = computed(() => mainLoading.value || nodeLoading.value)
-  const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(loading)
-  const actionLoading = ref(false)
-  const wholeReplayLoading = ref(false)
-  const replayNodeLoadingId = ref<number | null>(null)
-  const actionPending = computed(
-    () => actionLoading.value || wholeReplayLoading.value || replayNodeLoadingId.value !== null,
-  )
   const run = ref<ConsoleWorkflowRunResponse | null>(null)
+  const runId = computed(() => Number(route.params.id))
 
-  async function copyRunSummary() {
-    if (!run.value) return
-    const failedNodes = nodeRuns.value
-      .filter((n) => n.nodeStatus === 'FAILED' || n.nodeStatus === 'PARTIAL_FAILED')
-      .map((n) => ({
-        nodeCode: n.nodeCode ?? '',
-        status: n.nodeStatus,
-        errorCode: (n as { errorCode?: string | null }).errorCode ?? null,
-      }))
-    const text = formatWorkflowRunTroubleshootSummary({
-      tenantId: tenant.tenantId,
-      runId: run.value.id,
-      workflowCode: run.value.workflowDefinitionId
-        ? `def#${run.value.workflowDefinitionId}`
-        : undefined,
-      status: run.value.runStatus,
-      bizDate: run.value.bizDate,
-      traceId: run.value.traceId,
-      failedNodes,
-      url: typeof window !== 'undefined' ? window.location.href : undefined,
-    })
-    if (await copyText(text)) {
-      ElMessage.success(t('monitor.troubleshootSummaryCopied'))
+  const lifecycleAction = computed(() =>
+    runLifecycleAction(run.value?.runStatus, canWriteSystem.value),
+  )
+
+  const runDurationLabel = computed(() => {
+    const startRaw = run.value?.startedAt
+    if (!startRaw) return '—'
+    const start = Date.parse(startRaw)
+    if (!Number.isFinite(start)) return '—'
+    const endRaw = run.value?.finishedAt
+    const end = endRaw ? Date.parse(endRaw) : Date.now()
+    if (!Number.isFinite(end) || end < start) return '—'
+    return fmtDuration(end - start)
+  })
+
+  type WfDetailTab = 'nodes' | 'gantt' | 'diagnosis'
+  const activeTab = ref<WfDetailTab>('nodes')
+  const ledgerCollapsed = ref(false)
+  const railCollapsed = ref(false)
+  const selectedNodeCode = ref<string | null>(readQueryText(route.query.nodeCode) || null)
+
+  function toggleCanvasFocus() {
+    if (ledgerCollapsed.value) {
+      ledgerCollapsed.value = false
+      dagCollapsed.value = false
+      return
     }
+    dagCollapsed.value = false
+    ledgerCollapsed.value = true
   }
+
+  async function copyIdentifier(value: string) {
+    if (!value) return
+    const ok = await copyText(value)
+    if (ok) ElMessage.success(t('common.copied'))
+  }
+
+  function toggleLedgerFocus() {
+    if (dagCollapsed.value) {
+      dagCollapsed.value = false
+      ledgerCollapsed.value = false
+      return
+    }
+    ledgerCollapsed.value = false
+    dagCollapsed.value = true
+  }
+
+  function selectWorkflowTab(tab: WfDetailTab) {
+    activeTab.value = tab
+    ledgerCollapsed.value = false
+  }
+
+  function asNodeRow(value: unknown): ConsoleWorkflowNodeRunResponse {
+    return value as ConsoleWorkflowNodeRunResponse
+  }
+
+  function nodeRowKey(node: ConsoleWorkflowNodeRunResponse): string {
+    return String(node.id)
+  }
+  const nodeSearchDraft = ref('')
+  const nodePage = ref(1)
+  const nodePageSize = ref(DEFAULT_PAGE_SIZE)
+  const nodeTotal = ref(0)
+  const nodeFilterApplied = reactive({ nodeCode: '', nodeStatus: '' })
+
   let progressRevision = 0
   let loadSequence = 0
   const latestProgress = shallowRef<DeepReadonly<WorkflowExecutionProgress> | null>(null)
+
   const currentExecutionNodes = computed(() => {
     const snapshot = latestProgress.value
-    return snapshot?.tenantId === tenant.tenantId && snapshot.workflowRunId === runId.value
-      ? executionFocusNodeCodes(snapshot.nodes)
-      : []
+    if (snapshot?.tenantId === tenant.tenantId && snapshot.workflowRunId === runId.value) {
+      return executionFocusNodeCodes(snapshot.nodes)
+    }
+    return nodeRuns.value
+      .filter((n) => {
+        const st = (n.nodeStatus ?? '').toUpperCase()
+        return (
+          !VIRTUAL_WORKFLOW_NODE_TYPES.has((n.nodeType ?? '').toUpperCase()) &&
+          (RUNNING_NODE_STATUSES.has(st) || FAILED_NODE_STATUSES.has(st))
+        )
+      })
+      .map((n) => n.nodeCode)
   })
+
   function onExecutionSnapshot(snapshot: DeepReadonly<WorkflowExecutionProgress>) {
     if (snapshot.tenantId !== tenant.tenantId || snapshot.workflowRunId !== runId.value) return
     latestProgress.value = snapshot
     progressRevision++
-    if (run.value?.id === snapshot.workflowRunId)
+    if (run.value?.id === snapshot.workflowRunId) {
       run.value = {
         ...run.value,
         runStatus: snapshot.runStatus,
         startedAt: snapshot.startedAt ?? '',
         finishedAt: snapshot.finishedAt ?? '',
       }
+    }
   }
+
   const nodeRuns = ref<ConsoleWorkflowNodeRunResponse[]>([])
   const executionDetails = reactive<
     Record<
@@ -495,57 +776,234 @@
       }
     >
   >({})
-  const nodeTableVisible = ref(false)
-  const nodePage = ref(1)
-  const nodePageSize = ref(EMBEDDED_PAGE_SIZE)
-  const nodeTotal = ref(0)
 
-  const { data: metaEnums } = useConsoleMetaEnumsQuery()
-  const nodeStatusOptions = computed(() =>
-    pickMetaEnumGroup(metaEnums.value, 'workflowNodeRunStatus'),
+  const showWorkflowDiagnosisTab = computed(
+    () => Boolean(run.value) && shouldShowAiTroubleshootForStatus(run.value?.runStatus),
   )
 
-  const nodeFilterDraft = reactive({ nodeCode: '', nodeStatus: '' })
-  const nodeFilterApplied = reactive({ nodeCode: '', nodeStatus: '' })
+  const VIRTUAL_WORKFLOW_NODE_TYPES = new Set(['START', 'END'])
+  const FAILED_NODE_STATUSES = new Set(['FAILED', 'PARTIAL_FAILED', 'ERROR'])
+  const SUCCESS_NODE_STATUSES = new Set(['SUCCESS', 'COMPLETED', 'SUCCEEDED'])
+  const RUNNING_NODE_STATUSES = new Set(['RUNNING', 'EXECUTING', 'WAITING', 'READY', 'PAUSED'])
+
+  const nodeDisplayNameMap = computed<Record<string, string>>(() => {
+    const map: Record<string, string> = {}
+    for (const gn of latestProgress.value?.nodes ?? []) {
+      if (gn.nodeCode && gn.nodeName) map[gn.nodeCode] = gn.nodeName
+    }
+    return map
+  })
+
+  function nodeDisplayTitle(node: ConsoleWorkflowNodeRunResponse): string {
+    return nodeDisplayNameMap.value[node.nodeCode] || node.nodeCode
+  }
+
+  function isNodeRowFailed(node: ConsoleWorkflowNodeRunResponse): boolean {
+    return FAILED_NODE_STATUSES.has((node.nodeStatus ?? '').toUpperCase())
+  }
+
+  function nodeReasonSummary(node: ConsoleWorkflowNodeRunResponse): string {
+    return [
+      node.errorCode ? `[${node.errorCode}]` : '',
+      node.errorMessage,
+      workflowNodeSkipReasonText(node, t),
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+
+  function canReplayNodeRow(node: ConsoleWorkflowNodeRunResponse): boolean {
+    if (!canWriteSystem.value) return false
+    return canReplayFailedWorkflowJobNode(
+      run.value?.runStatus,
+      node.nodeType,
+      node.nodeStatus,
+      node.jobInstanceId,
+    )
+  }
+
+  function canSkipNodeRow(node: ConsoleWorkflowNodeRunResponse): boolean {
+    if (!canWriteSystem.value) return false
+    return (
+      ['RUNNING', 'FAILED'].includes(run.value?.runStatus ?? '') &&
+      canSkipWorkflowNode(node.nodeStatus)
+    )
+  }
+
+  const visibleNodeRuns = computed(() =>
+    nodeRuns.value.filter(
+      (n) => !VIRTUAL_WORKFLOW_NODE_TYPES.has((n.nodeType ?? '').toUpperCase()),
+    ),
+  )
+
+  const nodeStatusSummary = computed(() => {
+    const graphNodes = (latestProgress.value?.nodes ?? []).filter(
+      (n) => !VIRTUAL_WORKFLOW_NODE_TYPES.has((n.nodeType ?? '').toUpperCase()),
+    )
+    let success = 0
+    let failed = 0
+    let skipped = 0
+    let running = 0
+    if (graphNodes.length > 0) {
+      for (const gn of graphNodes) {
+        const st = executionNodeDisplayStatus(gn).toUpperCase()
+        if (FAILED_NODE_STATUSES.has(st)) failed++
+        else if (SUCCESS_NODE_STATUSES.has(st)) success++
+        else if (RUNNING_NODE_STATUSES.has(st)) running++
+        else skipped++
+      }
+      return { total: graphNodes.length, success, failed, skipped, running }
+    }
+    for (const r of visibleNodeRuns.value) {
+      const st = (r.nodeStatus ?? '').toUpperCase()
+      if (FAILED_NODE_STATUSES.has(st)) failed++
+      else if (SUCCESS_NODE_STATUSES.has(st)) success++
+      else if (RUNNING_NODE_STATUSES.has(st)) running++
+      else skipped++
+    }
+    return {
+      total: Math.max(visibleNodeRuns.value.length, nodeTotal.value),
+      success,
+      failed,
+      skipped,
+      running,
+    }
+  })
+
+  const failedNodes = computed(() => visibleNodeRuns.value.filter((n) => isNodeRowFailed(n)))
+
+  const PULSE_RING_CIRCUMFERENCE = 2 * Math.PI * 14
+  const workflowCompletionPct = computed(() => {
+    const { total, success } = nodeStatusSummary.value
+    if (!total) return 0
+    return Math.round((success / total) * 100)
+  })
+  const workflowRingDash = computed(() => {
+    const filled = (workflowCompletionPct.value / 100) * PULSE_RING_CIRCUMFERENCE
+    return `${filled.toFixed(1)} ${PULSE_RING_CIRCUMFERENCE.toFixed(1)}`
+  })
+  const workflowRingToneClass = computed(() => {
+    if (nodeStatusSummary.value.failed > 0) return 'is-danger'
+    if (workflowCompletionPct.value === 100 && nodeStatusSummary.value.total > 0)
+      return 'is-success'
+    return ''
+  })
+
+  const activeNode = computed<ConsoleWorkflowNodeRunResponse | null>(() => {
+    const list = visibleNodeRuns.value
+    if (list.length === 0) return null
+    if (selectedNodeCode.value) {
+      const matched = list.find((n) => n.nodeCode === selectedNodeCode.value)
+      if (matched) return matched
+    }
+    return list.find((n) => isNodeRowFailed(n)) ?? list[0]
+  })
+
+  watch(
+    () => activeNode.value?.jobInstanceId ?? null,
+    (jobInstanceId) => {
+      if (jobInstanceId) {
+        void loadNodeExecution(jobInstanceId)
+      }
+    },
+    { immediate: true },
+  )
+
+  function nodeRowClassName({ row }: { row: ConsoleWorkflowNodeRunResponse }): string {
+    return activeNode.value && row.id === activeNode.value.id ? 'wf-node-row--active' : ''
+  }
+
+  function onCanvasSelectNode(code: string | null) {
+    if (!code) {
+      selectedNodeCode.value = null
+      return
+    }
+    selectedNodeCode.value = code
+    activeTab.value = 'nodes'
+    ledgerCollapsed.value = false
+    if (readQueryText(route.query.nodeCode) !== code) {
+      void router.replace({ query: { ...route.query, nodeCode: code } })
+    }
+    const onCurrentPage = visibleNodeRuns.value.find((n) => n.nodeCode === code)
+    if (onCurrentPage) {
+      if (onCurrentPage.jobInstanceId) {
+        void loadNodeExecution(onCurrentPage.jobInstanceId)
+      }
+      return
+    }
+    // 当前页未包含该节点时才按节点编码向服务端精确筛选定位
+    nodeSearchDraft.value = code
+    nodeFilterApplied.nodeCode = code
+    nodePage.value = 1
+    void loadNodeRuns()
+  }
+
+  function applyNodeSearch() {
+    const nextCode = nodeSearchDraft.value.trim()
+    selectedNodeCode.value = nextCode || null
+    nodeFilterApplied.nodeCode = nextCode
+    nodePage.value = 1
+    void loadNodeRuns()
+  }
+
+  function selectNodeStatusFilter(status: string) {
+    if (nodeFilterApplied.nodeStatus === status) return
+    nodeFilterApplied.nodeStatus = status
+    nodePage.value = 1
+    void loadNodeRuns()
+  }
+
+  function focusNextFailedNode() {
+    if (!failedNodes.value.length) return
+    const currentIdx = failedNodes.value.findIndex((n) => n.nodeCode === selectedNodeCode.value)
+    const next = failedNodes.value[(currentIdx + 1) % failedNodes.value.length]
+    onCanvasSelectNode(next.nodeCode)
+  }
+
+  function onNodeRowClick(node: ConsoleWorkflowNodeRunResponse) {
+    selectedNodeCode.value = node.nodeCode ?? null
+    if (node.jobInstanceId) {
+      void loadNodeExecution(node.jobInstanceId)
+    }
+  }
+
+  function openJobDetail(jobInstanceId: number, nodeCode?: string | null) {
+    void router.push({
+      path: `/monitor/job-instances/${jobInstanceId}`,
+      query: {
+        fromWorkflowRunId: String(runId.value),
+        ...(nodeCode ? { fromNodeCode: nodeCode } : {}),
+      },
+    })
+  }
 
   async function loadNodeExecution(jobInstanceId: number) {
-    const state = (executionDetails[jobInstanceId] ??= {
-      loading: false,
-      error: false,
-      instance: null,
-      partitions: [],
-      partitionTotal: 0,
-      steps: [],
-      stepTotal: 0,
-    })
-    if (state.loading) return
+    // 必须先写入 reactive 容器再重新读取 Proxy 引用；不能直接用 `const state = (obj[k] ??= {...})`
+    // 否则 `??=` 表达式返回的是未代理的原始对象，后续修改 loading/instance 无法触发 Vue 响应式更新
+    if (!executionDetails[jobInstanceId]) {
+      executionDetails[jobInstanceId] = {
+        loading: false,
+        error: false,
+        instance: null,
+        partitions: [],
+        partitionTotal: 0,
+        steps: [],
+        stepTotal: 0,
+      }
+    }
+    const state = executionDetails[jobInstanceId]
+    if (state.loading || state.instance) return
     state.loading = true
     state.error = false
     try {
       const tenantId = tenant.tenantId
-      const details = await loadWorkflowNodeExecutionDetails(jobInstanceId, tenantId)
+      const inst = await instanceApi.detail(jobInstanceId, tenantId)
       if (tenant.tenantId !== tenantId) return
-      state.instance = details.instance
-      state.partitions = details.partitions
-      state.partitionTotal = details.partitionTotal
-      state.steps = details.steps
-      state.stepTotal = details.stepTotal
+      state.instance = inst
     } catch {
       state.error = true
     } finally {
       state.loading = false
-    }
-  }
-
-  function onNodeExpand(
-    row: ConsoleWorkflowNodeRunResponse,
-    expanded: ConsoleWorkflowNodeRunResponse[] | boolean,
-  ) {
-    const isExpanded = Array.isArray(expanded)
-      ? expanded.some((item) => item.id === row.id)
-      : expanded
-    if (row.jobInstanceId && isExpanded) {
-      void loadNodeExecution(row.jobInstanceId)
     }
   }
 
@@ -577,41 +1035,54 @@
     }
   }
 
-  const runId = computed(() => Number(route.params.id))
-
-  /** 每个确认绑定运行上下文；租户或路由往返不能恢复旧确认的有效性。 */
-  function captureRunAction() {
-    const scope = actionScope.begin()
-    const requestedRun = runId.value
-    const requestedRoute = route.name
-    const operator = auth.userInfo?.username ?? auth.userInfo?.userId
-    const isCurrentTarget = () =>
-      actionScope.isCurrent(scope) && requestedRun === runId.value && requestedRoute === route.name
-    const isCurrent = () =>
-      isCurrentTarget() &&
-      canWriteSystem.value &&
-      operator === (auth.userInfo?.username ?? auth.userInfo?.userId)
-    return { isCurrentTarget, isCurrent }
-  }
+  const {
+    actionLoading,
+    wholeReplayLoading,
+    replayNodeLoadingId,
+    actionPending,
+    resetActionState,
+    copyRunSummary,
+    changeLifecycle,
+    confirmCancel,
+    confirmTerminate,
+    confirmSkipNode,
+    confirmReplayFailedNode,
+    confirmReplayWholeWorkflow,
+  } = useWorkflowRunActions({
+    t,
+    te,
+    tenantId: () => tenant.tenantId,
+    routeName: () => route.name,
+    operatorKey: () => auth.userInfo?.username ?? auth.userInfo?.userId,
+    runId,
+    run,
+    nodeRuns,
+    canWriteSystem,
+    lifecycleAction,
+    reloadRun: load,
+  })
 
   watch(
     [runId, () => route.name, () => tenant.tenantId],
     () => {
       mainScope.begin()
       nodeScope.begin()
-      actionScope.begin()
+      resetActionState()
       ++loadSequence
       run.value = null
       latestProgress.value = null
       nodeRuns.value = []
       nodeTotal.value = 0
       nodePage.value = 1
+      ledgerCollapsed.value = false
+      const initialCode = readQueryText(route.query.nodeCode) || ''
+      selectedNodeCode.value = initialCode || null
+      nodeSearchDraft.value = initialCode
+      nodeFilterApplied.nodeCode = initialCode
+      nodeFilterApplied.nodeStatus = ''
       for (const key of Object.keys(executionDetails)) delete executionDetails[Number(key)]
       mainLoading.value = false
       nodeLoading.value = false
-      actionLoading.value = false
-      wholeReplayLoading.value = false
-      replayNodeLoadingId.value = null
     },
     { flush: 'sync' },
   )
@@ -623,10 +1094,6 @@
       query: { runId: String(runId.value) },
     })
   }
-
-  const headerDesc = computed(() =>
-    Number.isFinite(runId.value) ? `Run #${runId.value}` : t('monitor.runDetailInvalidParam'),
-  )
 
   async function load() {
     const scope = mainScope.begin()
@@ -647,8 +1114,9 @@
       if (!isCurrent()) return
       run.value = detail
       completeTaskPhaseForCurrentPath('detail-actionable', 'success', taskPath)
-      if (latestProgress.value && observedProgress !== progressRevision)
+      if (latestProgress.value && observedProgress !== progressRevision) {
         onExecutionSnapshot(latestProgress.value)
+      }
       nodePage.value = 1
       await loadNodeRuns()
     } catch {
@@ -663,349 +1131,19 @@
     }
   }
 
-  function applyNodeFilter() {
-    return runSearch(async () => {
-      nodeFilterApplied.nodeCode = nodeFilterDraft.nodeCode
-      nodeFilterApplied.nodeStatus = nodeFilterDraft.nodeStatus
-      nodePage.value = 1
-      await loadNodeRuns()
-    })
-  }
-
-  function resetNodeFilter() {
-    return runReset(async () => {
-      nodeFilterDraft.nodeCode = ''
-      nodeFilterDraft.nodeStatus = ''
-      nodeFilterApplied.nodeCode = ''
-      nodeFilterApplied.nodeStatus = ''
-      nodePage.value = 1
-      await loadNodeRuns()
-    })
-  }
-
   function onNodePageChange(p: number) {
     nodePage.value = p
     void loadNodeRuns()
   }
 
-  async function changeLifecycle() {
-    const action = lifecycleAction.value
-    if (!action) return
-    const tenantId = tenant.tenantId
-    const targetId = runId.value
-    if (actionPending.value) return
-    const context = captureRunAction()
-    if (!context.isCurrent()) return
-    try {
-      await confirmDanger({
-        verb: t(`runControl.${action}`),
-        target: t('monitor.runCancelTarget', { id: targetId }),
-        consequence: t(`runControl.${action}Hint`),
-      })
-      if (!context.isCurrent()) return
-      if (
-        tenantId !== tenant.tenantId ||
-        targetId !== runId.value ||
-        action !== lifecycleAction.value
-      )
-        return
-      actionLoading.value = true
-      const request = action === 'pause' ? pauseWorkflowRun : resumeWorkflowRun
-      await request(targetId, tenantId)
-      if (!context.isCurrent()) return
-      if (tenantId === tenant.tenantId && targetId === runId.value) await load()
-    } catch {
-      /* 取消或接口错误由确认框/统一拦截器处理。 */
-    } finally {
-      if (context.isCurrentTarget()) actionLoading.value = false
-    }
-  }
-
-  async function confirmCancel() {
-    if (!canCancelWorkflowExecution(run.value?.runStatus, canWriteSystem.value)) return
-    const requestedTenantId = tenant.tenantId
-    const requestedRunId = runId.value
-    if (actionPending.value) return
-    const context = captureRunAction()
-    if (!context.isCurrent()) return
-    try {
-      await confirmDanger({
-        verb: t('monitor.runCancelVerb'),
-        target: t('monitor.runCancelTarget', { id: requestedRunId }),
-        consequence: t('monitor.runCancelConsequence'),
-        confirmButtonText: t('monitor.runCancelButton'),
-      })
-      if (!context.isCurrent()) return
-      if (
-        requestedTenantId !== tenant.tenantId ||
-        requestedRunId !== runId.value ||
-        !canCancelWorkflowExecution(run.value?.runStatus, canWriteSystem.value)
-      )
-        return
-      actionLoading.value = true
-      await cancelWorkflowRun(requestedRunId, requestedTenantId)
-      if (!context.isCurrent()) return
-      if (requestedTenantId !== tenant.tenantId || requestedRunId !== runId.value) return
-      ElMessage.success(t('monitor.runCanceled'))
-      await load()
-    } catch {
-      /* cancel */
-    } finally {
-      if (context.isCurrentTarget()) actionLoading.value = false
-    }
-  }
-
-  async function confirmTerminate() {
-    if (!canTerminateWorkflowExecution(run.value?.runStatus, canWriteSystem.value)) return
-    const requestedTenantId = tenant.tenantId
-    const requestedRunId = runId.value
-    if (actionPending.value) return
-    const context = captureRunAction()
-    if (!context.isCurrent()) return
-    try {
-      await confirmDanger({
-        verb: t('monitor.runTerminateVerb'),
-        target: t('monitor.runTerminateTarget', { id: requestedRunId }),
-        consequence: t('monitor.runTerminateConsequence'),
-        irreversible: true,
-      })
-      if (!context.isCurrent()) return
-      if (
-        requestedTenantId !== tenant.tenantId ||
-        requestedRunId !== runId.value ||
-        !canTerminateWorkflowExecution(run.value?.runStatus, canWriteSystem.value)
-      )
-        return
-      actionLoading.value = true
-      await terminateWorkflowRun(requestedRunId, requestedTenantId)
-      if (!context.isCurrent()) return
-      if (requestedTenantId !== tenant.tenantId || requestedRunId !== runId.value) return
-      ElMessage.success(t('monitor.runTerminated'))
-      await load()
-    } catch {
-      /* cancel */
-    } finally {
-      if (context.isCurrentTarget()) actionLoading.value = false
-    }
-  }
-
-  async function confirmSkipNode(row: ConsoleWorkflowNodeRunResponse) {
-    if (!canWriteSystem.value || !['RUNNING', 'FAILED'].includes(run.value?.runStatus ?? '')) return
-    const requestedTenantId = tenant.tenantId
-    const requestedRunId = runId.value
-    const requestedNodeId = row.id
-    const requestedNodeCode = row.nodeCode
-    const requestedNodeStatus = row.nodeStatus
-    if (actionPending.value) return
-    const context = captureRunAction()
-    if (!context.isCurrent()) return
-    try {
-      const skipTarget = t('monitor.skipNodeTarget', { code: requestedNodeCode })
-      const promptTitle = `${t('monitor.skipNodeVerb')} ${skipTarget}`
-      const promptOptions = {
-        inputType: 'textarea' as const,
-        inputPlaceholder: t('monitor.skipNodeReasonPlaceholder'),
-        inputValidator: (value: string) => {
-          const normalizedReason = value.trim()
-          if (!normalizedReason) return t('monitor.skipNodeReasonRequired')
-          if (normalizedReason.length > 1024) return t('monitor.skipNodeReasonTooLong')
-          return true
-        },
-        confirmButtonText: t('monitor.skipNodeButton'),
-        cancelButtonText: t('common.cancel'),
-      }
-      const { value: enteredReason } = await ElMessageBox.prompt(
-        t('monitor.skipNodeConsequence'),
-        promptTitle,
-        promptOptions,
-      )
-      if (!context.isCurrent()) return
-      const reason = enteredReason.trim()
-      const currentNode = nodeRuns.value.find((node) => node.id === requestedNodeId)
-      if (
-        requestedTenantId !== tenant.tenantId ||
-        requestedRunId !== runId.value ||
-        !canWriteSystem.value ||
-        !['RUNNING', 'FAILED'].includes(run.value?.runStatus ?? '') ||
-        currentNode?.nodeCode !== requestedNodeCode ||
-        currentNode.nodeStatus !== requestedNodeStatus ||
-        !canSkipWorkflowNode(currentNode.nodeStatus)
-      )
-        return
-      await skipWorkflowRunNode(requestedRunId, requestedTenantId, requestedNodeCode, reason)
-      if (!context.isCurrent()) return
-      if (requestedTenantId !== tenant.tenantId || requestedRunId !== runId.value) return
-      ElMessage.success(t('monitor.skipNodeSuccess'))
-      await load()
-    } catch {
-      /* cancel */
-    }
-  }
-
-  async function confirmReplayFailedNode(row: ConsoleWorkflowNodeRunResponse) {
-    if (!canWriteSystem.value) return
-    const sourceRun = run.value
-    const requestedTenantId = tenant.tenantId
-    if (!sourceRun || !row.jobInstanceId) return
-    const sourceNodeIsEligibleForReplay = canReplayFailedWorkflowJobNode(
-      sourceRun.runStatus,
-      row.nodeType,
-      row.nodeStatus,
-      row.jobInstanceId,
-    )
-    if (!sourceNodeIsEligibleForReplay) return
-    if (actionPending.value) return
-    const context = captureRunAction()
-    if (!context.isCurrent()) return
-    try {
-      replayNodeLoadingId.value = row.id
-      const reason = t('monitor.replayNodeAuditReason', { runId: sourceRun.id, code: row.nodeCode })
-      const preview = await jobApi.previewFailedWorkflowJobNode({
-        tenantId: requestedTenantId,
-        workflowRunId: sourceRun.id,
-        workflowNodeRunId: row.id,
-        reason,
-      })
-      if (!context.isCurrent()) return
-      const previewDetails = t('monitor.replayNodePreviewDetails', {
-        jobCode: preview.jobCode,
-        bizDate: preview.bizDate,
-        sourceRunId: preview.sourceWorkflowRunId,
-        sourceNodeRunId: preview.sourceWorkflowNodeRunId,
-        sourceJobInstanceId: preview.sourceJobInstanceId,
-        sourceNodeRunSeq: preview.sourceNodeRunSeq ?? t('monitor.replayNodeUnknownValue'),
-        configVersion: preview.sourceConfigVersion ?? t('monitor.replayNodeUnknownValue'),
-        configVersionPolicy: preview.configVersionPolicy,
-        resultPolicy: preview.resultPolicy,
-        warnings: preview.warnings.join(' '),
-      })
-      await confirmDanger({
-        verb: t('monitor.replayNodeVerb'),
-        target: t('monitor.replayNodeTarget', { code: preview.sourceNodeCode }),
-        consequence: `${t('monitor.replayNodeConsequence')} ${previewDetails}`,
-        irreversible: true,
-        confirmButtonText: t('monitor.nodeActionReplayJob'),
-      })
-      if (!context.isCurrent()) return
-      const currentNode = nodeRuns.value.find((node) => node.id === row.id)
-      if (
-        tenant.tenantId !== requestedTenantId ||
-        run.value?.id !== sourceRun.id ||
-        !canWriteSystem.value ||
-        !currentNode ||
-        currentNode.jobInstanceId !== row.jobInstanceId ||
-        !canReplayFailedWorkflowJobNode(
-          run.value.runStatus,
-          currentNode.nodeType,
-          currentNode.nodeStatus,
-          currentNode.jobInstanceId,
-        )
-      )
-        return
-      await jobApi.replayFailedWorkflowJobNode({
-        tenantId: requestedTenantId,
-        jobCode: preview.jobCode,
-        bizDate: preview.bizDate,
-        compensationType: 'WORKFLOW_NODE',
-        targetId: row.id,
-        sourceWorkflowRunId: sourceRun.id,
-        sourceWorkflowNodeRunId: row.id,
-        reason,
-        operationKey: preview.operationKey,
-        previewToken: preview.previewToken,
-        resultPolicy: preview.resultPolicy,
-        configVersionPolicy: preview.configVersionPolicy,
-        ...(preview.configVersion == null ? {} : { configVersion: preview.configVersion }),
-      })
-      if (!context.isCurrent()) return
-      ElMessage.success(t('monitor.replayNodeSuccess'))
-      await load()
-    } catch {
-      /* replay */
-    } finally {
-      if (context.isCurrentTarget()) replayNodeLoadingId.value = null
-    }
-  }
-
-  async function confirmReplayWholeWorkflow() {
-    const sourceRun = run.value
-    const requestedTenantId = tenant.tenantId
-    if (!canWriteSystem.value || !sourceRun || !canReplayWholeWorkflowRun(sourceRun.runStatus))
-      return
-    if (actionPending.value) return
-    const context = captureRunAction()
-    if (!context.isCurrent()) return
-    try {
-      wholeReplayLoading.value = true
-      const reason = t('monitor.replayWholeWorkflowAuditReason', { runId: sourceRun.id })
-      const preview = await previewWholeWorkflowReplay({
-        tenantId: requestedTenantId,
-        workflowRunId: sourceRun.id,
-        reason,
-      })
-      if (!context.isCurrent()) return
-      const previewText = describeWholeWorkflowReplay(preview, t, te)
-      if (previewText.blocked) {
-        // 阻塞原因逐行列出；ElMessageBox 纯文本不保留换行，用列表节点渲染
-        const blockedIntro = t('monitor.replayWholeWorkflowBlockedIntro')
-        const blockedNodeItems = previewText.items.map((item) => h('li', item))
-        const blockedMessage = h('div', { class: 'replay-preview' }, [
-          h('p', previewText.header),
-          h('p', blockedIntro),
-          h('ul', blockedNodeItems),
-        ])
-        await ElMessageBox.alert(blockedMessage, t('monitor.replayWholeWorkflowBlockedTitle'), {
-          type: 'warning',
-          confirmButtonText: t('common.close'),
-        })
-        return
-      }
-      const previewDetails = [previewText.header, ...previewText.items].join('\n')
-      await confirmDanger({
-        verb: t('monitor.replayWholeWorkflowVerb'),
-        target: t('monitor.replayWholeWorkflowTarget', { runId: sourceRun.id }),
-        consequence: `${t('monitor.replayWholeWorkflowConsequence')}\n${previewDetails}`,
-        irreversible: true,
-        confirmButtonText: t('monitor.replayWholeWorkflowButton'),
-      })
-      if (!context.isCurrent()) return
-      if (
-        tenant.tenantId !== requestedTenantId ||
-        run.value?.id !== sourceRun.id ||
-        !canWriteSystem.value ||
-        !canReplayWholeWorkflowRun(run.value.runStatus)
-      )
-        return
-      const request: WorkflowRunReplayRequest = {
-        tenantId: requestedTenantId,
-        workflowRunId: sourceRun.id,
-        reason,
-        resultPolicy: preview.resultPolicy as WorkflowRunReplayRequest['resultPolicy'],
-        configVersionPolicy:
-          preview.configVersionPolicy as WorkflowRunReplayRequest['configVersionPolicy'],
-        ...(preview.configVersion == null ? {} : { configVersion: preview.configVersion }),
-        operationKey: preview.operationKey,
-        previewToken: preview.previewToken,
-      }
-      const submission = await submitWholeWorkflowReplay(request, preview.operationKey)
-      if (!context.isCurrent()) return
-      ElMessage.success(
-        t('monitor.replayWholeWorkflowSuccess', { approvalNo: submission.approvalNo }),
-      )
-      await load()
-    } catch {
-      /* user cancelled or request failed */
-    } finally {
-      if (context.isCurrentTarget()) wholeReplayLoading.value = false
-    }
+  function onNodePageSizeChange(size: number) {
+    nodePageSize.value = size
+    nodePage.value = 1
+    void loadNodeRuns()
   }
 
   useTenantReload(load)
 
-  // route.params.id 是全局共享的:点「看 DAG」跳 /workflow/viewer/:id 时,本组件在路由
-  // 过渡期间仍挂载,params.id 会先变成 workflowDefinitionId(如 5),触发 watch 用 defId 当
-  // runId 重新 load(),命中 /workflow-runs/5 → 404「workflow run not found」。仅当当前路由
-  // 仍是本运行详情页时才重载,避免把 defId 误当 runId。
   watch(runId, () => {
     if (route.name !== 'workflow-run-detail') return
     void load()

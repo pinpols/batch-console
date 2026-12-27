@@ -153,7 +153,7 @@
                 </el-form-item>
               </ListPageQueryBar>
 
-              <!-- 深链精确作业编码与多状态回显(OpsSummary 失败任务卡 FAILED,PARTIAL_FAILED) -->
+              <!-- 深链精确作业编码、业务日与多状态回显(OpsSummary 失败任务卡 FAILED,PARTIAL_FAILED) -->
               <ActiveFilterBar
                 :items="[
                   ...(query.exactJobCode
@@ -162,6 +162,17 @@
                           key: 'exactJobCode',
                           label: t('jobInstanceList.exactJobCodeHint', {
                             code: query.exactJobCode,
+                          }),
+                          type: 'info' as const,
+                        },
+                      ]
+                    : []),
+                  ...(query.bizDate
+                    ? [
+                        {
+                          key: 'bizDate',
+                          label: t('jobInstanceList.bizDateHint', {
+                            date: query.bizDate,
                           }),
                           type: 'info' as const,
                         },
@@ -177,7 +188,14 @@
                       ]
                     : []),
                 ]"
-                @remove="(key) => (key === 'exactJobCode' ? clearExactJobCode() : onStatusChange())"
+                @remove="
+                  (key) =>
+                    key === 'exactJobCode'
+                      ? clearExactJobCode()
+                      : key === 'bizDate'
+                        ? clearBizDate()
+                        : onStatusChange()
+                "
               />
             </template>
 
@@ -321,7 +339,7 @@
                 v-if="isColVisible('instanceNo')"
                 prop="instanceNo"
                 :label="t('jobInstanceList.colInstanceNo')"
-                width="180"
+                width="216"
               >
                 <template #default="{ row }">
                   <router-link class="cell-link" :to="`/monitor/job-instances/${row.id}`">
@@ -332,25 +350,33 @@
               <el-table-column
                 v-if="isColVisible('queueGroup')"
                 :label="t('jobInstanceList.colQueueGroup')"
-                width="160"
+                width="208"
               >
                 <template #default="{ row }">
                   <div class="job-instance-queue-group">
                     <CopyableText
                       v-if="row.queueCode"
+                      class="job-instance-queue-group__queue"
                       :text="String(row.queueCode)"
-                      :copyable="false"
+                      expandable
                     />
+                    <span
+                      v-if="row.queueCode && row.workerGroup"
+                      class="job-instance-queue-group__sep"
+                      aria-hidden="true"
+                      >·</span
+                    >
                     <CopyableText
                       v-if="row.workerGroup"
+                      class="job-instance-queue-group__group"
                       :text="String(row.workerGroup)"
-                      :copyable="false"
+                      expandable
                     />
                     <span v-if="!row.queueCode && !row.workerGroup" class="muted">&#8212;</span>
                   </div>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('jobInstanceList.colActions')" width="252" fixed="right">
+              <el-table-column :label="t('jobInstanceList.colActions')" width="104" fixed="right">
                 <template #default="{ row }">
                   <div class="table-actions">
                     <el-button
@@ -362,29 +388,6 @@
                     >
                       {{ t('jobInstanceList.actionDetail') }}
                     </el-button>
-                    <el-button
-                      size="small"
-                      plain
-                      type="primary"
-                      :icon="List"
-                      @click.stop="router.push(`/monitor/job-steps?jobInstanceId=${row.id}`)"
-                    >
-                      {{ t('jobInstanceList.actionSteps') }}
-                    </el-button>
-                    <AiTroubleshootButton
-                      variant="button"
-                      size="small"
-                      object-type="JOB_INSTANCE"
-                      :object-id="row.id"
-                      page-type="job-instance"
-                      :label="t('aiPanel.entityJobInstance', { id: row.id })"
-                      :prompt="
-                        t('aiDiag.promptJobFailure', {
-                          job: row.jobCode || `#${row.id}`,
-                          errorCode: row.failureClass || '—',
-                        })
-                      "
-                    />
                   </div>
                 </template>
               </el-table-column>
@@ -394,61 +397,12 @@
       </div>
     </div>
 
-    <el-dialog
+    <JobInstanceBulkResultDialog
       v-model="bulkResultVisible"
-      :title="t('jobInstanceList.bulkResultTitle')"
-      width="var(--dialog-w-lg)"
-    >
-      <el-alert
-        :title="
-          t('jobInstanceList.bulkResultSummary', {
-            ok: bulkResultOk,
-            fail: bulkResultFailureCount,
-          })
-        "
-        :type="bulkResultFailureCount > 0 ? 'warning' : 'success'"
-        :closable="false"
-        show-icon
-      />
-      <el-table :data="bulkResultRows" size="small" class="bulk-result-table">
-        <el-table-column
-          prop="instanceNo"
-          :label="t('jobInstanceList.colInstanceNo')"
-          min-width="130"
-        />
-        <el-table-column prop="jobCode" :label="t('jobInstanceList.colJobCode')" min-width="130">
-          <template #default="{ row }">
-            <CopyableText v-if="row.jobCode" :text="String(row.jobCode)" />
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="bizDate" :label="t('jobInstanceList.colBizDate')" width="120" />
-        <el-table-column :label="t('jobInstanceList.bulkResultStatus')" width="96">
-          <template #default="{ row }">
-            <el-tag size="small" :type="row.succeeded ? 'success' : 'danger'">
-              {{
-                row.succeeded
-                  ? t('jobInstanceList.bulkResultSucceeded')
-                  : t('jobInstanceList.bulkResultFailed')
-              }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column
-          prop="message"
-          :label="t('jobInstanceList.bulkResultReason')"
-          min-width="180"
-        >
-          <template #default="{ row }">
-            <CopyableText v-if="row.message" :text="String(row.message)" :copyable="false" />
-            <span v-else class="cell-empty">—</span>
-          </template>
-        </el-table-column>
-      </el-table>
-      <template #footer>
-        <el-button @click="bulkResultVisible = false">{{ t('common.close') }}</el-button>
-      </template>
-    </el-dialog>
+      :ok-count="bulkResultOk"
+      :failure-count="bulkResultFailureCount"
+      :rows="bulkResultRows"
+    />
   </PageContainer>
 </template>
 
@@ -463,6 +417,9 @@
   import { usePermission } from '@/composables/usePermission'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
+  import JobInstanceBulkResultDialog, {
+    type JobInstanceBulkResultRow,
+  } from './components/JobInstanceBulkResultDialog.vue'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
@@ -483,12 +440,27 @@
     { key: 'triggerType', label: t('jobInstanceList.colTrigger'), hideBelow: 'compact' as const },
     { key: 'startedAt', label: t('jobInstanceList.colStartedAt') },
     { key: 'duration', label: t('jobInstanceList.colDuration') },
-    { key: 'traceId', label: t('jobInstanceList.colTrace'), defaultHidden: true },
+    {
+      key: 'traceId',
+      label: t('jobInstanceList.colTrace'),
+      defaultHidden: true,
+      showAbove: 'xl' as const,
+    },
     { key: 'rerunRetry', label: t('jobInstanceList.colRerunRetry'), defaultHidden: true },
     { key: 'finishedAt', label: t('jobInstanceList.colFinishedAt'), defaultHidden: true },
     { key: 'slaAlertedAt', label: t('jobInstanceList.colSlaAlerted'), defaultHidden: true },
-    { key: 'instanceNo', label: t('jobInstanceList.colInstanceNo'), defaultHidden: true },
-    { key: 'queueGroup', label: t('jobInstanceList.colQueueGroup'), defaultHidden: true },
+    {
+      key: 'instanceNo',
+      label: t('jobInstanceList.colInstanceNo'),
+      defaultHidden: true,
+      showAbove: 'xxl' as const,
+    },
+    {
+      key: 'queueGroup',
+      label: t('jobInstanceList.colQueueGroup'),
+      defaultHidden: true,
+      showAbove: 'xl' as const,
+    },
   ])
   import { instanceApi } from '@/api/instance'
   import { jobApi } from '@/api/job'
@@ -502,7 +474,6 @@
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
-  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { Eye, List, RotateCcw } from '@lucide/vue'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useSavedFilters } from '@/composables/useSavedFilters'
@@ -537,6 +508,7 @@
     exactJobCode: string
     instanceStatus: string
     instanceStatuses: string
+    bizDate: string
     startDate: string
     endDate: string
     traceId: string
@@ -558,6 +530,7 @@
       exactJobCode: '',
       instanceStatus: '',
       instanceStatuses: '',
+      bizDate: '',
       startDate: '',
       endDate: '',
       traceId: '',
@@ -573,15 +546,7 @@
   const bulk = useBulkSelection<ConsoleJobInstanceResponse>()
   const bulkResultVisible = ref(false)
   const bulkResultOk = ref(0)
-  const bulkResultRows = ref<
-    Array<{
-      instanceNo: string
-      jobCode: string
-      bizDate: string
-      succeeded: boolean
-      message: string
-    }>
-  >([])
+  const bulkResultRows = ref<JobInstanceBulkResultRow[]>([])
   const bulkResultFailureCount = computed(() => {
     const failedRows = bulkResultRows.value.filter((row) => !row.succeeded)
     return failedRows.length
@@ -713,6 +678,8 @@
     instanceStatus: '',
     /** CSV 多状态(优先于 instanceStatus 单值);OpsSummary 失败任务卡片用 */
     instanceStatuses: '',
+    /** 精确业务日期（与按开始时间筛选的 startDate/endDate 独立） */
+    bizDate: '',
     startDate: defaultRange.value[0],
     endDate: defaultRange.value[1],
     traceId: traceDraft.value,
@@ -733,6 +700,7 @@
       exactJobCode: query.exactJobCode,
       instanceStatus: query.instanceStatus,
       instanceStatuses: query.instanceStatuses,
+      bizDate: query.bizDate,
       startDate: query.startDate,
       endDate: query.endDate,
       traceId: query.traceId,
@@ -743,6 +711,7 @@
       query.exactJobCode = f.exactJobCode === query.jobCode ? query.jobCode : ''
       query.instanceStatus = String(f.instanceStatus ?? '')
       query.instanceStatuses = String(f.instanceStatuses ?? '')
+      query.bizDate = String(f.bizDate ?? '')
       query.startDate = String(f.startDate ?? '')
       query.endDate = String(f.endDate ?? '')
       query.traceId = String(f.traceId ?? '')
@@ -785,6 +754,7 @@
       tenant.tenantId,
       query.jobCode,
       query.exactJobCode,
+      query.bizDate,
       query.startDate,
       query.endDate,
       query.traceId,
@@ -803,6 +773,7 @@
             jobCode: filters.exactJobCode ? undefined : filters.jobCode,
             exactJobCode: filters.exactJobCode,
             instanceStatus: tab.key,
+            bizDate: filters.bizDate || undefined,
             startDate: filters.startDate,
             endDate: filters.endDate,
             traceId: filters.traceId,
@@ -822,7 +793,13 @@
     if (failed && countScope.isCurrent(scope)) lastCountSig = ''
   }
 
-  const narrowingKeys = ['instanceStatus', 'instanceStatuses', 'jobCode', 'traceId'] as const
+  const narrowingKeys = [
+    'instanceStatus',
+    'instanceStatuses',
+    'jobCode',
+    'bizDate',
+    'traceId',
+  ] as const
   const hasCustomDateRange = computed(
     () =>
       Boolean(query.startDate || query.endDate) &&
@@ -901,6 +878,7 @@
       query.exactJobCode = ''
       query.instanceStatus = ''
       query.instanceStatuses = ''
+      query.bizDate = ''
       query.startDate = defaultRange.value[0]
       query.endDate = defaultRange.value[1]
       query.traceId = ''
@@ -938,12 +916,18 @@
     void onJobCodeChange()
   }
 
+  function clearBizDate() {
+    query.bizDate = ''
+    void reloadFromFirstPage()
+  }
+
   async function loadData(refreshCounts = false): Promise<boolean> {
     setQuery({
       jobCode: query.jobCode,
       exactJobCode: query.exactJobCode,
       instanceStatus: query.instanceStatus,
       instanceStatuses: query.instanceStatuses,
+      bizDate: query.bizDate,
       startDate: query.startDate,
       endDate: query.endDate,
       traceId: query.traceId,
@@ -957,6 +941,7 @@
           exactJobCode: ctx.query.exactJobCode,
           instanceStatus: ctx.query.instanceStatus,
           instanceStatuses: ctx.query.instanceStatuses,
+          bizDate: ctx.query.bizDate || undefined,
           startDate: ctx.query.startDate,
           endDate: ctx.query.endDate,
           traceId: ctx.query.traceId,
@@ -981,6 +966,7 @@
     if (query.instanceStatus) params.status = query.instanceStatus
     // deeplink 的多状态过滤也写回 URL(刷新/分享不丢失),与单值 status 互斥
     if (query.instanceStatuses) params.statuses = query.instanceStatuses
+    if (query.bizDate) params.bizDate = query.bizDate
     if (query.startDate) params.startDate = query.startDate
     if (query.endDate) params.endDate = query.endDate
     if (!query.startDate && !query.endDate) params.range = 'all'
@@ -995,6 +981,7 @@
   function syncQueryFromRoute() {
     if (route.path && route.path !== ROUTE_PATHS.jobInstances) return
     const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    const nextBizDate = typeof route.query.bizDate === 'string' ? route.query.bizDate.trim() : ''
     const nextStatuses = typeof route.query.statuses === 'string' ? route.query.statuses.trim() : ''
     const nextStatus = typeof route.query.status === 'string' ? route.query.status.trim() : ''
     const nextRange = typeof route.query.range === 'string' ? route.query.range.trim() : ''
@@ -1003,6 +990,12 @@
     if (nextTrace && nextTrace !== query.traceId) {
       traceDraft.value = nextTrace
       query.traceId = nextTrace
+      query.startDate = ''
+      query.endDate = ''
+      changed = true
+    }
+    if (nextBizDate && nextBizDate !== query.bizDate) {
+      query.bizDate = nextBizDate
       query.startDate = ''
       query.endDate = ''
       changed = true
@@ -1030,6 +1023,7 @@
     () => [
       route.path,
       route.query.traceId,
+      route.query.bizDate,
       route.query.status,
       route.query.statuses,
       route.query.range,
@@ -1117,12 +1111,14 @@
       query.jobCode = String(q.exactJobCode)
       query.exactJobCode = query.jobCode
     } else if (q.jobCode) query.jobCode = String(q.jobCode)
+    if (q.bizDate) query.bizDate = String(q.bizDate).trim()
+    const hasExplicitStartEnd = Boolean(q.startDate || q.endDate)
     if (q.startDate) query.startDate = String(q.startDate)
     if (q.endDate) query.endDate = String(q.endDate)
     // SLA 违约深链(OpsSummary「SLA 违规」卡片传 slaBreached=1)
     if (q.slaBreached === '1') query.slaBreached = true
-    // range=all:跨页跳转(如 Ops 卡片"失败任务"全量计数)主动清空默认的今日锚定
-    if (q.range === 'all') {
+    // range=all 或带精确 bizDate / traceId 直达时清掉默认近七天开始时间窗口，避免漏掉历史业务日或跨日补跑
+    if (q.range === 'all' || (!hasExplicitStartEnd && (query.bizDate || query.traceId))) {
       query.startDate = ''
       query.endDate = ''
     }

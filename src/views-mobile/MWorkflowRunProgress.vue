@@ -35,6 +35,7 @@
               </div>
               <div class="m-wf-live__actions">
                 <AiTroubleshootButton
+                  v-if="shouldShowAiTroubleshootForStatus(status)"
                   variant="mobile-pill"
                   object-type="WORKFLOW_RUN"
                   :object-id="runId"
@@ -327,6 +328,7 @@
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
+  import { shouldShowAiTroubleshootForStatus } from '@/utils/aiTroubleshootEligibility'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { fmtDatetime } from '@/utils/datetime'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'

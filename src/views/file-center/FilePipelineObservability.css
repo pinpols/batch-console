@@ -60,6 +60,18 @@
   font: inherit;
 }
 
+.pipeline-inline-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.pipeline-inline-icon__svg {
+  flex-shrink: 0;
+  color: var(--color-text-tertiary);
+}
+
 .pipeline-workspace__hint {
   width: clamp(264px, 27cqi, 380px);
   flex-shrink: 0;

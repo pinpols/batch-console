@@ -152,56 +152,52 @@
               <p v-if="!timeline.available">{{ t('traceDiagnostic.timelineUnavailable') }}</p>
               <p class="trace-no-hit__alt">{{ t('traceDiagnostic.noHitAlt') }}</p>
             </template>
-            <template #extra>
-              <el-button type="primary" @click="openExternal('grafana')">
+            <template v-if="canOpenGrafana || canOpenTempo" #extra>
+              <el-button v-if="canOpenGrafana" type="primary" @click="openExternal('grafana')">
                 {{ t('traceDiagnostic.openGrafana') }}
               </el-button>
-              <el-button @click="openExternal('tempo')">{{
+              <el-button v-if="canOpenTempo" @click="openExternal('tempo')">{{
                 t('traceDiagnostic.openTempo')
               }}</el-button>
             </template>
           </el-result>
         </div>
 
-        <!-- 命中：精简摘要条 + 左右分栏（时间线 | 命中领域明细） -->
+        <!-- 命中：轻量状态摘要条 + 左右分栏（时间线 | 命中领域明细） -->
         <div v-else class="trace-result">
-          <section class="trace-summary-card">
-            <div class="trace-summary-card__top">
-              <div class="trace-summary-card__identity">
-                <span class="trace-summary-card__trace">
-                  <CopyableText :text="lastSearchedTrace" />
-                </span>
-                <span class="trace-summary-card__meta">
-                  <span>{{ t('traceDiagnostic.summaryHits', { n: totalHits }) }}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{{ t('traceDiagnostic.summaryDomains', { n: hitDomains.length }) }}</span>
-                  <template v-if="timeline.events.length">
-                    <span aria-hidden="true">·</span>
-                    <span>{{
-                      t('traceDiagnostic.summaryEvents', { n: timeline.events.length })
-                    }}</span>
-                  </template>
-                </span>
-              </div>
-              <div class="trace-summary-card__external">
-                <AiTroubleshootButton
-                  size="small"
-                  page-type="trace"
-                  :label="t('aiPanel.entityTrace', { id: lastSearchedTrace })"
-                  :prompt="t('aiPanel.promptTrace', { traceId: lastSearchedTrace })"
-                  :target-route="`/observability/trace?traceId=${encodeURIComponent(lastSearchedTrace)}`"
-                />
-                <el-button size="small" plain @click="openExternal('grafana')">
-                  {{ t('traceDiagnostic.openGrafana') }}
-                  <el-icon class="trace-btn-trailing"><ArrowUpRight /></el-icon>
-                </el-button>
-                <el-button size="small" plain @click="openExternal('tempo')">
-                  {{ t('traceDiagnostic.openTempo') }}
-                  <el-icon class="trace-btn-trailing"><ArrowUpRight /></el-icon>
-                </el-button>
-              </div>
+          <div class="trace-summary-strip">
+            <div class="trace-summary-strip__meta">
+              <span class="trace-summary-strip__dot" :class="{ 'is-anomaly': hasTraceAnomaly }" />
+              <span>{{ t('traceDiagnostic.summaryHits', { n: totalHits }) }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ t('traceDiagnostic.summaryDomains', { n: hitDomains.length }) }}</span>
+              <template v-if="timeline.events.length">
+                <span aria-hidden="true">·</span>
+                <span>{{ t('traceDiagnostic.summaryEvents', { n: timeline.events.length }) }}</span>
+              </template>
             </div>
-          </section>
+            <div
+              v-if="hasTraceAnomaly || canOpenGrafana || canOpenTempo"
+              class="trace-summary-strip__actions"
+            >
+              <AiTroubleshootButton
+                v-if="hasTraceAnomaly"
+                size="small"
+                page-type="trace"
+                :label="t('aiPanel.entityTrace', { id: lastSearchedTrace })"
+                :prompt="t('aiPanel.promptTrace', { traceId: lastSearchedTrace })"
+                :target-route="`/observability/trace?traceId=${encodeURIComponent(lastSearchedTrace)}`"
+              />
+              <el-button v-if="canOpenGrafana" size="small" plain @click="openExternal('grafana')">
+                {{ t('traceDiagnostic.openGrafana') }}
+                <el-icon class="trace-btn-trailing"><ArrowUpRight /></el-icon>
+              </el-button>
+              <el-button v-if="canOpenTempo" size="small" plain @click="openExternal('tempo')">
+                {{ t('traceDiagnostic.openTempo') }}
+                <el-icon class="trace-btn-trailing"><ArrowUpRight /></el-icon>
+              </el-button>
+            </div>
+          </div>
 
           <el-alert
             v-if="truncatedDomainLabels"
@@ -425,17 +421,15 @@
                 </el-collapse-item>
               </el-collapse>
 
-              <!-- 未命中领域收敛为单行紧凑标签条，避免大片 0 条折叠行挤压视野 -->
-              <div v-if="emptyDomains.length" class="trace-unmatched">
+              <!-- 未命中领域收敛为静默单行脚注，不以虚线框/灰胶囊喧宾夺主 -->
+              <p v-if="emptyDomains.length" class="trace-unmatched">
                 <span class="trace-unmatched__label">
-                  {{ t('traceDiagnostic.unmatchedDomainsTitle', { n: emptyDomains.length }) }}
+                  {{ t('traceDiagnostic.unmatchedDomainsTitle', { n: emptyDomains.length }) }}：
                 </span>
-                <div class="trace-unmatched__chips">
-                  <span v-for="d in emptyDomains" :key="d.domain" class="trace-unmatched__chip">
-                    {{ d.label }}
-                  </span>
-                </div>
-              </div>
+                <span class="trace-unmatched__list">
+                  {{ emptyDomains.map((d) => d.label).join(' · ') }}
+                </span>
+              </p>
             </div>
           </div>
         </div>
@@ -552,6 +546,59 @@
   const visibleTimeline = computed(() =>
     showAllTimeline.value ? timeline.value.events : timeline.value.events.slice(0, 30),
   )
+
+  function isConfiguredExternalUrl(raw: string | undefined): boolean {
+    if (!raw?.trim()) return false
+    try {
+      const parsed = new URL(raw)
+      return (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        !parsed.username &&
+        !parsed.password
+      )
+    } catch {
+      return false
+    }
+  }
+
+  /** 外部日志/调用链入口：仅当环境已配置且当前 Trace ID 满足平台格式约束时才展示，避免点开后只弹不可用提示 */
+  const canOpenGrafana = computed(() => isConfiguredExternalUrl(import.meta.env.VITE_GRAFANA_URL))
+  const canOpenTempo = computed(
+    () =>
+      isConfiguredExternalUrl(import.meta.env.VITE_TEMPO_URL) &&
+      /^[0-9a-f]{32}$/i.test(lastSearchedTrace.value),
+  )
+
+  /** 仅当链路中存在告警、死信或失败/警告态事件与记录时才展示「AI 排查」 */
+  const hasTraceAnomaly = computed(() => {
+    if (
+      hitDomains.value.some(
+        (d) => d.domain === 'alert' || d.domain === 'deadLetter' || Boolean(d.error),
+      )
+    ) {
+      return true
+    }
+    if (
+      timeline.value.events.some((event) => {
+        const tone = resolveTimelineStatusTone(event.status)
+        return tone === 'danger' || tone === 'warning'
+      })
+    ) {
+      return true
+    }
+    return hitDomains.value.some((d) => {
+      const statusCols = d.columns.filter((c) => c.status)
+      if (!statusCols.length) return false
+      return d.rows.some((row) =>
+        statusCols.some((col) => {
+          const val = row[col.prop]
+          if (val == null || val === '') return false
+          const tone = resolveTimelineStatusTone(String(val))
+          return tone === 'danger' || tone === 'warning'
+        }),
+      )
+    })
+  })
 
   const domainI18nLabels: Record<TraceDomainKey, string> = {
     jobInstance: 'traceDiagnostic.domainJobInstance',

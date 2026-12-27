@@ -99,7 +99,10 @@
 
 .wk-card__group {
   flex: 0 0 auto;
-  max-width: 44%;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 46%;
   padding: 1px 6px;
   border-radius: var(--radius-sm);
   background: var(--color-bg-subtle);
@@ -107,6 +110,15 @@
   font-size: var(--font-size-xs);
   color: var(--color-text-tertiary);
   white-space: nowrap;
+  overflow: hidden;
+}
+
+.wk-card__group-icon {
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+.wk-card__group-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }

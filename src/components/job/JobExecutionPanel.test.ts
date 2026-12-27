@@ -66,8 +66,7 @@ describe('Job 阶段快捷选择', () => {
           ElProgress: true,
           ElAlert: true,
           LiveStatusBadge: true,
-          WorkflowMiniDag: true,
-          WorkflowExecutionPanel: true,
+          WorkflowExecutionFlowDag: true,
         },
       },
     })

@@ -179,7 +179,13 @@
                   <div class="wk-card__head">
                     <CopyableText class="wk-card__code" :text="row.workerCode" />
                     <span v-if="row.workerGroup" class="wk-card__group" :title="row.workerGroup">
-                      {{ row.workerGroup }}
+                      <component
+                        :is="resolveWorkerTypeIcon(row.workerGroup)"
+                        :size="12"
+                        class="wk-card__group-icon"
+                        aria-hidden="true"
+                      />
+                      <span class="wk-card__group-text">{{ row.workerGroup }}</span>
                     </span>
                   </div>
                   <div v-if="row.taskCapabilities?.length" class="wk-card__capabilities">
@@ -499,6 +505,7 @@
   import { usePermissionStore } from '@/stores/permission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
+  import { resolveWorkerTypeIcon } from '@/constants/semanticIcons'
   import { usePermission } from '@/composables/usePermission'
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'

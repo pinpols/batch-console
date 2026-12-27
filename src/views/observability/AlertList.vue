@@ -211,6 +211,7 @@
                       {{ row.traceId.slice(0, 12) }}…
                     </router-link>
                     <AiTroubleshootButton
+                      v-if="row.status === 'OPEN' || row.status === 'ACKED'"
                       variant="icon"
                       size="small"
                       :page-type="row.traceId ? 'trace' : undefined"

@@ -110,7 +110,10 @@ function resolveTargetRoutes(surface: 'desktop' | 'mobile'): string[] {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
-      .filter((r) => (surface === 'mobile' ? r.startsWith('/m') : !r.startsWith('/m')))
+      .filter((r) => {
+        const isMobileRoute = r === '/m' || r.startsWith('/m/')
+        return surface === 'mobile' ? isMobileRoute : !isMobileRoute
+      })
   }
   const fullMode = process.env.UI_HARNESS_FULL === '1'
   if (surface === 'mobile') {

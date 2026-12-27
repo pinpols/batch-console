@@ -222,8 +222,10 @@ describe('JobInstanceDiagnosisPanel', () => {
 
     // 默认展示服务端模板顺序，多候选时仅存在只读操作（刷新诊断 + AI 辅助排序）与结构化反馈按钮，不提供重跑/重放等写操作按钮
     expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
-    const buttonTexts = wrapper.findAll('button').map((btn) => btn.text())
-    expect(buttonTexts).toEqual(['刷新诊断', 'AI 辅助排序', '有帮助', '待改进'])
+    const buttonLabels = wrapper
+      .findAll('button')
+      .map((btn) => btn.text() || btn.attributes('aria-label') || '')
+    expect(buttonLabels).toEqual(['刷新诊断', 'AI 辅助排序', '有帮助', '待改进'])
   })
 
   it('仅 0 或 1 条检查项时不展示 AI 辅助排序按钮', async () => {
@@ -249,11 +251,9 @@ describe('JobInstanceDiagnosisPanel', () => {
 
     expect(wrapper.find('[data-testid="diag-harness-rank-btn"]').exists()).toBe(false)
     expect(wrapper.get('[data-testid="diag-harness-ranking-source"]').text()).toBe('服务端模板顺序')
-    expect(wrapper.findAll('button').map((btn) => btn.text())).toEqual([
-      '刷新诊断',
-      '有帮助',
-      '待改进',
-    ])
+    expect(
+      wrapper.findAll('button').map((btn) => btn.text() || btn.attributes('aria-label') || ''),
+    ).toEqual(['刷新诊断', '有帮助', '待改进'])
   })
 
   it('多候选点击 AI 辅助排序调用 CSRF 保护的 POST 排序入口，成功后展示已校验徽标并更新顺序', async () => {

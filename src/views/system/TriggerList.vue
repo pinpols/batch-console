@@ -241,7 +241,10 @@
     return ['NORMAL', 'REGISTERED'].includes(status)
   }
   function openWorkflowScheduleSettings(workflowCode: string) {
-    void router.push({ path: '/workflow/definitions', query: { workflowCode } })
+    void router.push({
+      path: '/workflow/definitions',
+      query: { workflowCode, openSchedule: '1' },
+    })
   }
   import {
     listTriggers,

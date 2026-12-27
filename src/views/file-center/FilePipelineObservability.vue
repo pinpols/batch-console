@@ -81,7 +81,7 @@
                     </el-form-item>
                   </ListPageQueryBar>
                 </template>
-                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="56">
+                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="84">
                   <template #default="{ row }">
                     <button
                       type="button"
@@ -106,8 +106,21 @@
                 <el-table-column
                   prop="pipelineType"
                   :label="t('filePipelineObservability.colType')"
-                  width="88"
-                />
+                  width="104"
+                >
+                  <template #default="{ row }">
+                    <span v-if="row.pipelineType" class="pipeline-inline-icon">
+                      <component
+                        :is="resolveWorkerTypeIcon(row.pipelineType)"
+                        :size="13"
+                        class="pipeline-inline-icon__svg"
+                        aria-hidden="true"
+                      />
+                      <span>{{ row.pipelineType }}</span>
+                    </span>
+                    <span v-else class="cell-empty">—</span>
+                  </template>
+                </el-table-column>
                 <el-table-column
                   prop="runStatus"
                   :label="t('filePipelineObservability.colStatus')"
@@ -120,10 +133,21 @@
                 <el-table-column
                   prop="currentStage"
                   :label="t('filePipelineObservability.colCurrentStage')"
-                  width="92"
+                  width="112"
                   show-overflow-tooltip
                 >
-                  <template #default="{ row }">{{ stageLabel(row.currentStage) }}</template>
+                  <template #default="{ row }">
+                    <span v-if="row.currentStage" class="pipeline-inline-icon">
+                      <component
+                        :is="resolveExecutionStepIcon('STAGE', row.currentStage)"
+                        :size="13"
+                        class="pipeline-inline-icon__svg"
+                        aria-hidden="true"
+                      />
+                      <span>{{ stageLabel(row.currentStage) }}</span>
+                    </span>
+                    <span v-else class="cell-empty">—</span>
+                  </template>
                 </el-table-column>
                 <DatetimeColumn prop="startedAt" :label="t('filePipelineObservability.colStart')" />
               </ProTable>
@@ -391,6 +415,7 @@
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import { pipelineStageCodes } from './pipelineStageModel'
+  import { resolveExecutionStepIcon, resolveWorkerTypeIcon } from '@/constants/semanticIcons'
 
   const tenant = useTenantStore()
   const route = useRoute()

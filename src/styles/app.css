@@ -4,6 +4,7 @@
 @import './reset.css';
 @import './element-override.css';
 @import './fit-dashboard.css';
+@import './monitor-detail-hero.css';
 @import './mermaid-dag-shared.css';
 @import './split-pane.css';
 
@@ -513,10 +514,19 @@ html.dark .workspace-card__bar {
     > .table-pager-bar
   ),
 .workspace-card .policy-table-wrap,
-.workspace-card .split-inspector__main:has(.el-table),
 .workspace-card .pro-table,
 .page-container > .el-card.section-card:has(.pro-table) .pro-table {
   flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* SplitDetailInspector 主区位于横向 flex 行内：必须允许收缩（flex-shrink: 1; flex-basis: 0%），
+ * 否则右侧 .split-inspector__panel 会被挤出视口并被 .workspace-card 裁切不可见 */
+.workspace-card .split-inspector__main:has(.el-table) {
+  flex: 1 1 0%;
   display: flex;
   flex-direction: column;
   min-width: 0;

@@ -117,29 +117,11 @@ describe('作业详情上下文', () => {
     })
     mocks.list.mockReset().mockResolvedValue({ records: [], total: 0 })
   })
-  it('租户管理员仅看到有权限的治理入口', async () => {
+  it('租户管理员仅看到有权限的治理入口，且作业详情不展示调度/日历/窗口入口', async () => {
     mocks.admin.value = false
     const wrapper = render()
     await flushPromises()
-    expect(button(wrapper, 'jobDefinitionDetail.maintainCalendar')).toBeDefined()
-    for (const key of ['btnNewCalendar', 'btnNewWindow', 'maintainWindow', 'maintainQueue']) {
-      expect(button(wrapper, `jobDefinitionDetail.${key}`)).toBeUndefined()
-    }
     expect(button(wrapper, 'jobDefinitionDetail.maintainQuota')).toBeDefined()
-  })
-
-  it('后端菜单未授权时不显示目标入口', async () => {
-    mocks.menuPaths = []
-    const wrapper = render()
-    await flushPromises()
-    for (const key of ['maintainCalendar', 'maintainWindow', 'maintainQueue', 'maintainQuota']) {
-      expect(button(wrapper, `jobDefinitionDetail.${key}`)).toBeUndefined()
-    }
-  })
-
-  it('平台管理员可以使用治理快捷入口', async () => {
-    const wrapper = render()
-    await flushPromises()
     for (const key of [
       'btnNewCalendar',
       'btnNewWindow',
@@ -147,8 +129,33 @@ describe('作业详情上下文', () => {
       'maintainWindow',
       'maintainQueue',
     ]) {
+      expect(button(wrapper, `jobDefinitionDetail.${key}`)).toBeUndefined()
+    }
+  })
+
+  it('后端菜单未授权时不显示目标入口', async () => {
+    mocks.menuPaths = []
+    const wrapper = render()
+    await flushPromises()
+    for (const key of ['maintainQueue', 'maintainQuota']) {
+      expect(button(wrapper, `jobDefinitionDetail.${key}`)).toBeUndefined()
+    }
+  })
+
+  it('平台管理员可使用队列/配额治理入口，并可一键带入作业创建单节点工作流', async () => {
+    const wrapper = render()
+    await flushPromises()
+    for (const key of ['maintainQueue', 'maintainQuota']) {
       expect(button(wrapper, `jobDefinitionDetail.${key}`)).toBeDefined()
     }
+    for (const key of ['btnNewCalendar', 'btnNewWindow', 'maintainCalendar', 'maintainWindow']) {
+      expect(button(wrapper, `jobDefinitionDetail.${key}`)).toBeUndefined()
+    }
+    await button(wrapper, 'jobDefinitionDetail.createWorkflow').trigger('click')
+    expect(mocks.push).toHaveBeenCalledWith({
+      path: '/workflow/designer',
+      query: { fromJobCode: 'JOB_A' },
+    })
   })
 
   it('同租户查看全部使用精确作业编码', async () => {
