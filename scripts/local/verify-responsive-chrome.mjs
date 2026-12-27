@@ -46,6 +46,13 @@ const VIEWPORTS = [
   { name: '1280x620', width: 1280, height: 620 },
 ]
 
+/** 1920×940 与 1440×740 下必须一屏完整呈现（无主内容区微弱纵滚）的单屏总览/设置页 */
+const SINGLE_SCREEN_ROUTES = new Set([
+  '/ops/summary',
+  '/system/status',
+  '/system/settings?tab=maintenance',
+])
+
 const MOBILE_VIEWPORT = { name: '390x844', width: 390, height: 844 }
 
 function discoverAllDesktopRoutes() {
@@ -214,7 +221,7 @@ try {
           }
         }
 
-        const report = await page.evaluate((vpName) => {
+        const report = await page.evaluate(({ vpName, isSingleScreenRoute }) => {
           const problems = []
 
           if (location.pathname.includes('/login')) {
@@ -275,6 +282,14 @@ try {
               const dy = Math.round(fitVp.scrollHeight - fitVp.clientHeight)
               if (dy > 24) problems.push(`1920首屏纵滚:+${dy}px`)
             }
+          }
+          if (isSingleScreenRoute && (vpName === '1920x940' || vpName === '1440x740')) {
+            const mainScroll =
+              document.querySelector('.layout-main') ||
+              document.querySelector('main') ||
+              document.documentElement
+            const dy = Math.round(mainScroll.scrollHeight - mainScroll.clientHeight)
+            if (dy > 24) problems.push(`${vpName}单屏纵滚:+${dy}px`)
           }
 
           const fitEl = document.querySelector('.fit-dashboard')
@@ -381,7 +396,7 @@ try {
           }
 
           return { problems: [...new Set(problems)], itemCount }
-        }, vp.name)
+        }, { vpName: vp.name, isSingleScreenRoute: SINGLE_SCREEN_ROUTES.has(route) })
 
         if (pageErrors.length) report.problems.push(`JS异常:${pageErrors[0]}`)
         if (server5xx.length) report.problems.push(`5xx:${server5xx[0]}`)
