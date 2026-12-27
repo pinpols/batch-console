@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   silence: vi.fn(),
   close: vi.fn(),
   confirm: vi.fn(),
+  menu: vi.fn(),
   state: null as unknown as { tenantId: string },
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.state }))
@@ -31,7 +32,10 @@ vi.mock('@/api/alertsCommands', () => ({
   silenceAlert: mocks.silence,
   closeAlert: mocks.close,
 }))
-vi.mock('@/layout-mobile/MActionSheet', () => ({ confirmActionSheet: mocks.confirm }))
+vi.mock('@/layout-mobile/MActionSheet', () => ({
+  confirmActionSheet: mocks.confirm,
+  presentActionMenu: mocks.menu,
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key, te: () => false }),
@@ -87,6 +91,7 @@ beforeEach(() => {
   mocks.silence.mockReset().mockResolvedValue({})
   mocks.close.mockReset().mockResolvedValue({})
   mocks.confirm.mockReset().mockResolvedValue(undefined)
+  mocks.menu.mockReset().mockResolvedValue(null)
 })
 
 describe('移动告警筛选切换与批量确认作用域', () => {
@@ -195,5 +200,24 @@ describe('移动告警筛选切换与批量确认作用域', () => {
 
     pollDeferred.resolve({ items: [], total: 0 })
     await flushPromises()
+  })
+
+  it('低频危险操作收进「更多」底部菜单，选中关闭后仍经二次确认再提交', async () => {
+    mocks.menu.mockResolvedValueOnce('close')
+    mocks.query.mockImplementation((_tenantId: string, _page: number, pageSize: number) => {
+      if (pageSize === 1) return Promise.resolve({ items: [], total: 1 })
+      return Promise.resolve({ items: [alert(21, 'CRITICAL', 'CRIT-CLOSE')], total: 1 })
+    })
+    const wrapper = render()
+    await flushPromises()
+
+    expect(wrapper.find('[data-track="alerts.close"]').exists()).toBe(false)
+    expect(wrapper.find('[data-track="alerts.silence"]').exists()).toBe(false)
+    await wrapper.get('[data-track="alerts.more"]').trigger('click')
+    await flushPromises()
+
+    expect(mocks.menu).toHaveBeenCalledTimes(1)
+    expect(mocks.confirm).toHaveBeenCalledTimes(1)
+    expect(mocks.close).toHaveBeenCalledWith(21, { tenantId: 'tenant-a' })
   })
 })

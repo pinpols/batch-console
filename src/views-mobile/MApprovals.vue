@@ -77,8 +77,10 @@
         </div>
 
         <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
-        <div v-else-if="!loadError && filtered.length === 0" class="m-empty">
-          {{
+        <MEmptyState
+          v-else-if="!loadError && filtered.length === 0"
+          :tone="keyword || filter !== 'all' ? 'search' : 'empty'"
+          :title="
             keyword
               ? t('mobile.common.emptyForSearch')
               : t(
@@ -86,8 +88,15 @@
                     ? 'mobile.approvals.noPending'
                     : 'mobile.approvals.noMatched',
                 )
-          }}
-        </div>
+          "
+          :primary-action-label="
+            keyword || filter !== 'all'
+              ? t('mobile.emptyState.clearFilters')
+              : t('mobile.emptyState.refresh')
+          "
+          :loading="loading"
+          @primary="keyword || filter !== 'all' ? clearApprovalFilters() : load()"
+        />
         <div v-if="loadError" class="m-empty m-load-error" role="alert">
           <span>{{ t('mobile.common.loadFail') }}</span>
           <button class="m-btn" type="button" @click="load()">{{ t('common.retry') }}</button>
@@ -169,7 +178,9 @@
                       </div>
                       <div class="m-card__meta-wide m-card__meta-inline">
                         <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-                        <span class="m-approval-card__value">{{ fmtDatetime(row.createdAt) }}</span>
+                        <span class="m-approval-card__value">
+                          <MRelativeTime :value="row.createdAt" />
+                        </span>
                       </div>
                       <div v-if="row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
                         <span class="m-card__meta-key">{{
@@ -222,7 +233,9 @@
               </div>
               <div class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-                <span class="m-approval-card__value">{{ fmtDatetime(group.row.createdAt) }}</span>
+                <span class="m-approval-card__value">
+                  <MRelativeTime :value="group.row.createdAt" />
+                </span>
               </div>
               <div v-if="group.row.rejectionReason" class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.approvals.rejectionReason') }}</span>
@@ -330,12 +343,13 @@
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import MCatchUpPanel from './components/MCatchUpPanel.vue'
   import { queryApprovalsPage, approveOne, rejectOne, batchApprove } from '@/api/approvals'
   import type { ConsoleApprovalCommandResponse } from '@/types/console-api'
-  import { fmtDatetime } from '@/utils/datetime'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { isSelfApprovalBlocked } from '@/utils/approvalPermission'
 
@@ -347,6 +361,15 @@
   const actionScope = useTenantRequestScope()
   const { copy } = useCopy()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
+
+  function clearApprovalFilters() {
+    keyword.value = ''
+    if (filter.value !== 'all') {
+      filter.value = 'all'
+      return
+    }
+    void load()
+  }
 
   type ApprovalSection = 'general' | 'catch-up'
   const route = useRoute()

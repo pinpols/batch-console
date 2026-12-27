@@ -82,6 +82,10 @@ describe('移动列表标识复制的键盘入口', () => {
       },
     })
     await flushPromises()
+    const traceToggle = wrapper.find('.m-alert-card__trace-toggle')
+    if (traceToggle.exists()) {
+      await traceToggle.trigger('click')
+    }
     const button = wrapper.get('.m-copy-text')
     expect(button.element.tagName).toBe('BUTTON')
     expect(button.attributes('type')).toBe('button')
