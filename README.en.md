@@ -4,10 +4,16 @@
 
 **OtterFlow Console** (repository `batch-console`) is a self-hosted web operations console for batch job scheduling and file orchestration. As the control-plane frontend for **OtterFlow Platform** ([`batch-platform`](https://github.com/pinpols/batch-platform)), it unifies batch configuration, DAG orchestration, run operations, real-time observability, and fault diagnosis across desktop and mobile interfaces.
 
-[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
-[![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
+[![Full CI Gate](https://img.shields.io/github/actions/workflow/status/pinpols/batch-console/full-ci-gate.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Full%20CI%20Gate)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/pinpols/batch-console/codeql.yml?branch=main&style=flat-square&logo=github&logoColor=white&label=CodeQL)](https://github.com/pinpols/batch-console/actions/workflows/codeql.yml)
+[![Container Image](https://img.shields.io/github/actions/workflow/status/pinpols/batch-console/build-image.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=Container%20Image)](https://github.com/pinpols/batch-console/actions/workflows/build-image.yml)
+<br />
+[![License](https://img.shields.io/badge/license-Apache--2.0-3b82f6?style=flat-square)](LICENSE)
+![Node 24](https://img.shields.io/badge/Node-24-2ea44f?style=flat-square&logo=nodedotjs&logoColor=white)
+![Stack](https://img.shields.io/badge/Vue%203-TypeScript-42b883?style=flat-square&logo=vuedotjs&logoColor=white)
+![Deploy](https://img.shields.io/badge/deploy-Nginx%20%C2%B7%20PWA-555?style=flat-square)
 
-[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Paired backend](https://github.com/pinpols/batch-platform)
+[Quick start](#quick-start) · [Capabilities](#capabilities) · [User guide](docs/user-guide/README.md) · [Documentation](docs/README.md) · [Paired backend](https://github.com/pinpols/batch-platform) · [Offline toolkit OttoK](https://github.com/pinpols/batch-toolkit)
 
 ---
 
