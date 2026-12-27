@@ -798,20 +798,21 @@
     flex-shrink: 0;
   }
 
-  /* 移动端克制小透明胶囊按钮：单按钮统一 102px，双按钮各 48px + 6px 间距 = 102px，整列像素对齐 */
+  /* 移动端安全操作按钮：扩大至 40px 易触高度，避免 24px 按钮在单手操作时误触 */
   .m-sec__text-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 102px;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 999px;
+    min-width: 72px;
+    min-height: var(--m-touch-min, 40px);
+    height: auto;
+    padding: 0 12px;
+    border-radius: 10px;
     border: 1px solid color-mix(in srgb, var(--m-border) 80%, transparent);
     background: color-mix(in srgb, var(--ios-fill) 45%, transparent);
-    font-size: 11.5px;
+    font-size: 13px;
     font-weight: 500;
-    line-height: 1;
+    line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
     box-sizing: border-box;
@@ -819,8 +820,8 @@
   }
 
   .m-sec__item-actions:has(.m-sec__text-btn:nth-child(2)) .m-sec__text-btn {
-    min-width: 48px;
-    padding: 0 6px;
+    min-width: 60px;
+    padding: 0 10px;
   }
 
   .m-sec__text-btn:disabled {
@@ -843,10 +844,10 @@
   .m-sec__pill {
     flex: 0 0 auto;
     width: auto;
-    min-height: 28px;
-    height: 28px;
-    padding: 0 10px;
-    font-size: 12px;
+    min-height: var(--m-touch-min, 40px);
+    height: auto;
+    padding: 0 14px;
+    font-size: 13px;
     white-space: nowrap;
   }
 
