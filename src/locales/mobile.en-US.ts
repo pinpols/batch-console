@@ -4,6 +4,17 @@ export default {
     step1: 'Tap',
     step2: 'in Safari, then choose',
     step3: '"Add to Home Screen"',
+    dismissForever: "Don't show again",
+  },
+  relativeTime: {
+    toggleAriaLabel: 'Tap to toggle relative and full time: {full}',
+  },
+  emptyState: {
+    loadFailedTitle: 'Failed to load',
+    loadFailedDesc: 'Check your connection and try again.',
+    retry: 'Retry',
+    clearFilters: 'Clear filters',
+    refresh: 'Refresh',
   },
   workflowRuns: {
     title: 'Workflow runs',

@@ -4,6 +4,17 @@ export default {
     step1: '点击 Safari 底部的',
     step2: '按钮，选择',
     step3: '「添加到主屏幕」',
+    dismissForever: '不再提示',
+  },
+  relativeTime: {
+    toggleAriaLabel: '点击切换相对时间与完整时间：{full}',
+  },
+  emptyState: {
+    loadFailedTitle: '加载失败',
+    loadFailedDesc: '请检查网络连接或稍后重试',
+    retry: '重新加载',
+    clearFilters: '清除筛选',
+    refresh: '刷新',
   },
   workflowRuns: {
     title: '工作流运行',
