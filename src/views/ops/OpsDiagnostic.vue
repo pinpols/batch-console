@@ -222,62 +222,17 @@
     </el-dialog>
 
     <!-- Outbox 补救：高危低频操作，居中弹窗承载 -->
-    <el-dialog
+    <OutboxRemediationDialog
       v-model="remediationDialogVisible"
-      :title="t('opsDiagnostic.cardRemediation')"
-      width="480px"
-      align-center
-    >
-      <div class="diag-dialog-body diag-card--danger">
-        <p class="diag-dialog-desc">{{ t('opsDiagnostic.descRemediation') }}</p>
-        <div class="diag-card__hint">
-          <el-icon><InfoFilled /></el-icon>
-          <span>{{ t('opsDiagnostic.remediationPrereq') }}</span>
-        </div>
-        <footer class="diag-card__action diag-card__action--dual button-row--gap">
-          <el-tooltip
-            :content="cleanupDisableReason || t('opsDiagnostic.cleanupTip')"
-            placement="top"
-            :trigger-keys="[]"
-          >
-            <span class="diag-card__btn-wrap">
-              <el-button
-                type="warning"
-                plain
-                size="small"
-                :icon="Delete"
-                :loading="cleaning"
-                :disabled="!!cleanupDisableReason || writesFrozen"
-                v-track-click="t('opsDiagnostic.trackCleanup')"
-                @click="doCleanup"
-              >
-                {{ t('opsDiagnostic.btnCleanup') }}
-              </el-button>
-            </span>
-          </el-tooltip>
-          <el-tooltip
-            :content="republishDisableReason || t('opsDiagnostic.republishTip')"
-            placement="top"
-            :trigger-keys="[]"
-          >
-            <span class="diag-card__btn-wrap">
-              <el-button
-                type="primary"
-                plain
-                size="small"
-                :icon="Promotion"
-                :loading="republishing"
-                :disabled="!!republishDisableReason || writesFrozen"
-                v-track-click="t('opsDiagnostic.trackRepublish')"
-                @click="doRepublish"
-              >
-                {{ t('opsDiagnostic.btnRepublish') }}
-              </el-button>
-            </span>
-          </el-tooltip>
-        </footer>
-      </div>
-    </el-dialog>
+      :cleanup-disable-reason="cleanupDisableReason"
+      :republish-disable-reason="republishDisableReason"
+      :writes-frozen="writesFrozen"
+      :cleaning="cleaning"
+      :republishing="republishing"
+      @open-outbox="openOutboxEvents"
+      @cleanup="doCleanup"
+      @republish="doRepublish"
+    />
 
     <!-- 取证包导出：管理员低频导出工具，居中弹窗承载 -->
     <el-dialog
@@ -422,7 +377,7 @@
     watch,
     type Component,
   } from 'vue'
-  import { routeLocationKey } from 'vue-router'
+  import { routeLocationKey, routerKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
@@ -434,7 +389,6 @@
     Columns2,
     Cpu,
     Database,
-    Trash2 as Delete,
     Download,
     FileArchive,
     Gauge,
@@ -443,7 +397,6 @@
     LayoutGrid,
     Lock,
     Monitor,
-    Send as Promotion,
     RefreshCw as Refresh,
     Wrench as Tools,
     TriangleAlert as Warning,
@@ -476,11 +429,18 @@
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import StalePipelineDiagnosticBody from './components/StalePipelineDiagnosticBody.vue'
   import StorageRetentionHealthBody from './components/StorageRetentionHealthBody.vue'
+  import OutboxRemediationDialog from './components/OutboxRemediationDialog.vue'
   import { fmtClockTime } from '@/utils/datetime'
   import { createOpsDiagnosticSummaries, hasDiagnosticCardIssue } from './opsDiagnosticPresentation'
   import { positiveLongId } from '@/utils/positiveLongId'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const activeRouter = inject(routerKey, null)
+
+  function openOutboxEvents() {
+    remediationDialogVisible.value = false
+    void activeRouter?.push({ path: '/observability/outbox', query: { status: 'FAILED' } })
+  }
   const tenant = useTenantStore()
   const {
     writesFrozen,

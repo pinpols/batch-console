@@ -1016,21 +1016,23 @@
       ? (value as ReplayTab)
       : 'sessions'
   }
-  const activeTab = ref<ReplayTab>(
-    props.embedded ? 'sessions' : resolveReplayTab(injectedRoute?.query.tab),
-  )
-  // 内嵌到批次日页签时不改写外层路由 query.tab，避免与主视图页签冲突
-  if (!props.embedded && injectedRoute) {
+  const tabQueryKey = props.embedded ? 'replayTab' : 'tab'
+  const activeTab = ref<ReplayTab>(resolveReplayTab(injectedRoute?.query[tabQueryKey]))
+  // 内嵌到批次日页签时使用 replayTab 参数，与外层主视图 tab=replay 严格隔离，支持区间重放/结果版本深链直达
+  if (injectedRoute) {
     watch(
-      () => injectedRoute.query.tab,
+      () => injectedRoute.query[tabQueryKey],
       (raw) => {
         const next = resolveReplayTab(raw)
         if (next !== activeTab.value) activeTab.value = next
       },
     )
     watch(activeTab, (tab) => {
-      if (injectedRouter && injectedRoute.query.tab !== tab) {
-        void injectedRouter.replace({ query: { ...injectedRoute.query, tab } })
+      if (!injectedRouter) return
+      const current = injectedRoute.query[tabQueryKey]
+      if (props.embedded && tab === 'sessions' && !current) return
+      if (current !== tab) {
+        void injectedRouter.replace({ query: { ...injectedRoute.query, [tabQueryKey]: tab } })
       }
     })
   }

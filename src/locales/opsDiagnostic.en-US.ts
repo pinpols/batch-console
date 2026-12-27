@@ -152,6 +152,7 @@ export default {
     'Read-only health check; run DBA scripts for archiving, cleanup, or partition DDL.',
   sumInconsistent: 'Inconsistent',
   cardRemediation: 'Outbox remediation',
+  btnGoOutbox: 'Open Outbox events to verify & republish',
   descRemediation: 'Cleanup expired / republish failed; dangerous operations require confirmation',
   badgeDanger: 'Dangerous',
   statusIssues: 'Issues',

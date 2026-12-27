@@ -21,7 +21,13 @@
           show-icon
           :closable="false"
           :title="`${t('alertRoutingPanel.reservedTitle')} — ${t('alertRoutingPanel.reservedDescription')}`"
-        />
+        >
+          <template #default>
+            <router-link class="cell-link" to="/system/notifications">
+              {{ t('alertRoutingPanel.goNotifications') }} →
+            </router-link>
+          </template>
+        </el-alert>
 
         <ListPageQueryBar
           class="query"
@@ -113,18 +119,19 @@
               ><CopyableText v-if="row.receiver" :text="row.receiver" :copyable="false"
             /></template>
           </el-table-column>
-          <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="84" align="center">
+          <el-table-column :label="t('alertRoutingPanel.fieldEnabled')" width="116" align="center">
             <template #default="{ row }">
               <el-switch
+                v-if="routingRuntimeEnabled"
                 size="small"
                 :model-value="row.enabled"
                 inline-prompt
                 :active-text="t('alertRoutingPanel.switchOn')"
                 :inactive-text="t('alertRoutingPanel.switchOff')"
                 :loading="togglingId === row.id"
-                :disabled="!routingRuntimeEnabled"
                 @change="toggleRouting(row as GovernanceAlertRoutingRow)"
               />
+              <StatusTag v-else :value="String(row.enabled)" category="yn" />
             </template>
           </el-table-column>
           <DatetimeColumn
@@ -132,7 +139,12 @@
             :label="t('alertRoutingPanel.colUpdatedAt')"
             width="164"
           />
-          <el-table-column :label="t('alertRoutingPanel.actions')" width="112" fixed="right">
+          <el-table-column
+            v-if="routingRuntimeEnabled"
+            :label="t('alertRoutingPanel.actions')"
+            width="112"
+            fixed="right"
+          >
             <template #default="{ row }">
               <el-button
                 type="primary"
@@ -290,6 +302,7 @@
   import { useTenantStore } from '@/stores/tenant'
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import StatusTag from '@/components/common/StatusTag.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'

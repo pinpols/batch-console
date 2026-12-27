@@ -1591,6 +1591,7 @@ const messages: Messages = {
     reservedTitle: 'Reserved configuration; not active',
     reservedDescription:
       'Existing records are read-only for audit. Runtime alerts currently use static Prometheus / Alertmanager templates and the escalation webhook path; this page is not consumed.',
+    goNotifications: 'Go to Notification settings & delivery',
     sectionTitle: 'Routing rules',
     emptyTitle: 'No alert routings',
     emptyDescription: 'No historical alert routings found.',

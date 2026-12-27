@@ -319,66 +319,27 @@
       560px 右侧抽屉两态(编辑/新建):查看统一到详情页 /jobs/definitions/:id。
       业务逻辑/校验/API/权限平移自原 el-drawer。
     -->
+    <!-- 统一编辑抽屉：与 JobDefinitionDetail 复用同一 JobDefinitionEditDrawer，单一表单与校验来源 -->
+    <JobDefinitionEditDrawer
+      v-model:visible="editDrawerVisible"
+      :job="editingJobRow"
+      @saved="onJobEdited"
+    />
+
+    <!-- 新建作业定义抽屉 -->
     <JobDefinitionDrawer
       :visible="jdVisible"
-      :mode="jdMode"
+      mode="create"
       :head-label="t('jobDefinitionList.jdDrawerKindLabel')"
       :title="jdTitle"
       :pill="jdPill"
-      :saving="jdMode === 'create' ? createSaving : editSaving"
-      :save-label="
-        jdMode === 'create'
-          ? t('jobDefinitionList.drawerCreateSubmit')
-          : t('jobDefinitionList.drawerSave')
-      "
+      :saving="createSaving"
+      :save-label="t('jobDefinitionList.drawerCreateSubmit')"
       @close="onJdClose"
       @cancel="onJdCancel"
       @save="onJdSave"
     >
-      <!--
-        编辑态。Day 2 (A.1):编辑表单扩为完整作业配置,对齐 BE JobDefinitionUpdateRequest。
-        表单内容抽在 <JobConfigBasicForm> 组件,与新建向导共用。
-      -->
       <el-form
-        v-if="jdMode === 'edit'"
-        ref="editFormRef"
-        :model="editForm"
-        :rules="editFormRules"
-        label-position="top"
-        @submit.prevent
-      >
-        <el-alert
-          class="jd-owner-hint"
-          :title="t('jobDefinitionList.workflowOwnsScheduleHint')"
-          type="info"
-          :closable="false"
-          show-icon
-        >
-          <template #default>
-            <el-button
-              link
-              type="primary"
-              @click="openOwnerWorkflow(jdTitle, editingJobDefaultWorkflowId)"
-            >
-              {{ t('jobDefinitionList.openWorkflowDefinitions') }}
-            </el-button>
-          </template>
-        </el-alert>
-        <JobConfigBasicForm
-          :model="editForm"
-          :tenant-id="editingTenantId"
-          :execution-mode-options="executionModeOptions"
-          :queue-options="queueOptions"
-          :worker-group-options="workerGroupOptionsMeta"
-          :can-configure-routing="canManageSystem"
-          :sections="['basic', 'resource', 'retry', 'params']"
-          collapsible-advanced
-        />
-      </el-form>
-
-      <!-- 新建态 -->
-      <el-form
-        v-else
         ref="createFormRef"
         :model="createForm"
         :rules="createFormRules"
@@ -623,7 +584,7 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
-  import JobConfigBasicForm from './components/JobConfigBasicForm.vue'
+  import JobDefinitionEditDrawer from './components/JobDefinitionEditDrawer.vue'
   import JobDefinitionDrawer from './components/JobDefinitionDrawer.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import CronExprInput from '@/components/common/CronExprInput.vue'
@@ -713,10 +674,6 @@
     const uniqueWorkerGroups = new Set(availableWorkerGroups)
     return Array.from(uniqueWorkerGroups)
   })
-  // JobConfigBasicForm 的 :worker-group-options 期望 MetaOption[] ({value,label})
-  const workerGroupOptionsMeta = computed(() =>
-    workerGroupOptions.value.map((v) => ({ value: v, label: v })),
-  )
 
   /** 全量跨页过滤与真实总数已由 useJobDefinitionsPaged 统一完成，此处直接透传当前页切片。 */
   const filtered = computed(() => pageRows.value)
@@ -838,7 +795,7 @@
         key: 'edit',
         label: t('jobDefinitionList.actionEdit'),
         disabled: noWrite,
-        onClick: () => openEdit(row),
+        onClick: () => openEditDrawer(row),
       },
       {
         key: 'view',
@@ -1066,25 +1023,29 @@
   /** 把 enum 值翻译为可读 label,优先 i18n key,缺则回退 BE label,再缺则原值。 */
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums: metaEnumsData })
 
+  const editDrawerVisible = ref(false)
+  const editingJobRow = ref<ConsoleJobDefinitionResponse | null>(null)
+  function openEditDrawer(row: ConsoleJobDefinitionResponse) {
+    if (!canMutateConfig.value) return
+    editingJobRow.value = row
+    editDrawerVisible.value = true
+  }
+  function onJobEdited() {
+    void refetch()
+  }
+
   const {
     jdVisible,
-    jdMode,
-    editFormRef,
-    editSaving,
-    editingTenantId,
-    editForm,
     createFormRef,
     createSaving,
     createForm,
     jdTitle,
     jdPill,
-    editFormRules,
     createFormRules,
     onJdClose,
     onJdCancel,
     onJdSave,
     openCreate,
-    openEdit,
   } = useJobDefinitionEditDrawer({
     route,
     router,
@@ -1095,13 +1056,6 @@
     canManageSystem,
     refetch,
     t,
-  })
-
-  const editingJobDefaultWorkflowId = computed(() => {
-    if (jdMode.value !== 'edit') return null
-    const code = jdTitle.value
-    if (!code) return null
-    return pageRows.value.find((r) => r.jobCode === code)?.defaultWorkflowDefinitionId ?? null
   })
 
   {
