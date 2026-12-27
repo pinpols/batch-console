@@ -68,16 +68,22 @@
   --m-text-xs: 11px;
   --m-text-sm: 12.5px;
   --m-text-base: 14px;
-  --m-text-md: 15.5px;
+  --m-text-md: 15px;
   --m-text-lg: 17px;
-  --m-text-title: 21px;
+  --m-text-title: 19px;
 
-  /* ── 5. 毛玻璃 / iOS 26 Liquid Glass 材质与动效曲线 ─────────── */
-  --m-glass-bg: color-mix(in srgb, var(--ios-bg-elevated) 82%, transparent);
-  --m-glass-blur: saturate(160%) blur(16px);
-  --m-liquid-bg: color-mix(in srgb, #ffffff 14%, transparent);
-  --m-liquid-bg-strong: color-mix(in srgb, #ffffff 30%, transparent);
-  --m-liquid-blur: saturate(145%) blur(3px);
+  /* ── 4.1 触控热区标准（单手值班优先 40–44px） ─────────────── */
+  --m-touch-min: 40px;
+  --m-touch-primary: 44px;
+
+  /* ── 5. 毛玻璃 / 悬浮导航材质与动效曲线（磨砂集中于顶栏、底栏、吸顶页签与抽屉） ── */
+  --m-glass-bg: color-mix(in srgb, var(--ios-bg-elevated) 86%, transparent);
+  --m-glass-blur: saturate(175%) blur(18px);
+  --m-dock-bg: color-mix(in srgb, var(--ios-bg-elevated) 86%, transparent);
+  --m-dock-blur: saturate(185%) blur(22px);
+  --m-liquid-bg: color-mix(in srgb, var(--ios-bg-elevated) 78%, transparent);
+  --m-liquid-bg-strong: color-mix(in srgb, var(--ios-bg-elevated) 90%, transparent);
+  --m-liquid-blur: saturate(175%) blur(16px);
   --m-liquid-border: rgb(255 255 255 / 56%);
   --m-liquid-shadow:
     0 6px 24px rgb(15 23 42 / 10%), 0 1.5px 4px rgb(15 23 42 / 4%),
@@ -122,9 +128,10 @@ html.dark .mobile-layout {
   --m-ink: var(--color-text-primary, #e5eaf0);
   --m-on-ink: var(--color-bg-page, #0f1419);
   --m-card-shadow: 0 1px 2px rgb(0 0 0 / 22%), 0 8px 24px rgb(0 0 0 / 28%);
-  --m-glass-bg: color-mix(in srgb, var(--ios-bg-elevated) 78%, transparent);
-  --m-liquid-bg: color-mix(in srgb, #141923 16%, transparent);
-  --m-liquid-bg-strong: color-mix(in srgb, #181f2c 34%, transparent);
+  --m-glass-bg: color-mix(in srgb, var(--ios-bg-elevated) 84%, transparent);
+  --m-dock-bg: color-mix(in srgb, var(--m-surface-dark-glass) 88%, transparent);
+  --m-liquid-bg: color-mix(in srgb, var(--m-surface-dark-glass) 80%, transparent);
+  --m-liquid-bg-strong: color-mix(in srgb, var(--m-surface-dark-elevated) 92%, transparent);
   --m-liquid-border: rgb(255 255 255 / 18%);
   --m-liquid-shadow:
     0 10px 30px rgb(0 0 0 / 44%), inset 0 1px 0 rgb(255 255 255 / 20%),
