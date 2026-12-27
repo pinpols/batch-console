@@ -16,6 +16,14 @@ export default {
     clearFilters: '清除筛选',
     refresh: '刷新',
   },
+  account: {
+    sectionInfo: '账号信息',
+    username: '用户名',
+    currentTenant: '当前租户',
+    sectionPreferences: '偏好设置',
+    appearance: '外观',
+    logout: '退出登录',
+  },
   workflowRuns: {
     title: '工作流运行',
     searchPlaceholder: '搜索工作流名称 / 编码 / #运行号 / 链路 ID',

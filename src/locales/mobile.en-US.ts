@@ -16,6 +16,14 @@ export default {
     clearFilters: 'Clear filters',
     refresh: 'Refresh',
   },
+  account: {
+    sectionInfo: 'Account',
+    username: 'Username',
+    currentTenant: 'Tenant',
+    sectionPreferences: 'Preferences',
+    appearance: 'Appearance',
+    logout: 'Sign out',
+  },
   workflowRuns: {
     title: 'Workflow runs',
     searchPlaceholder: 'Search name / code / #runId / Trace ID',
