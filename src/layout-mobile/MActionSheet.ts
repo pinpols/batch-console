@@ -183,3 +183,151 @@ export async function confirmActionSheet(
   if (!ok) throw new Error('cancel')
   return 'confirm'
 }
+
+export interface ActionMenuItem<T extends string = string> {
+  id: T
+  label: string
+  style?: 'default' | 'destructive'
+  disabled?: boolean
+}
+
+export interface ActionMenuOptions<T extends string = string> {
+  title?: string
+  message?: string
+  items: ReadonlyArray<ActionMenuItem<T>>
+  cancelText?: string
+}
+
+/**
+ * 多操作底部 Action Sheet（用于收纳低频/危险操作如静默、关闭、终止、重跑等），
+ * 返回用户选中的动作 id，取消 / Escape / 点击遮罩返回 null。
+ */
+export function presentActionMenu<T extends string = string>(
+  opts: ActionMenuOptions<T>,
+): Promise<T | null> {
+  if (activeSheet) {
+    activeSheet.dismissImmediately()
+    activeSheet = null
+  }
+
+  const previouslyFocused = captureActiveElement()
+
+  return new Promise((resolve) => {
+    const backdrop = document.createElement('div')
+    backdrop.className = 'm-action-sheet-backdrop'
+
+    const sheet = document.createElement('div')
+    sheet.className = 'm-action-sheet'
+    sheet.setAttribute('role', 'dialog')
+    sheet.setAttribute('aria-modal', 'true')
+
+    const card = document.createElement('div')
+    card.className = 'm-action-sheet__card'
+
+    if (opts.title || opts.message) {
+      const header = document.createElement('div')
+      header.className = 'm-action-sheet__header'
+      if (opts.title) {
+        const titleEl = document.createElement('div')
+        const titleId = `m-action-sheet-title-${++titleCounter}`
+        titleEl.id = titleId
+        titleEl.className = 'm-action-sheet__title'
+        titleEl.textContent = opts.title
+        sheet.setAttribute('aria-labelledby', titleId)
+        header.appendChild(titleEl)
+      }
+      if (opts.message) {
+        const msgEl = document.createElement('div')
+        msgEl.className = 'm-action-sheet__message'
+        msgEl.textContent = opts.message
+        header.appendChild(msgEl)
+      }
+      card.appendChild(header)
+    }
+
+    let settled = false
+    let closeTimer: ReturnType<typeof setTimeout> | null = null
+
+    function finalize(result: T | null) {
+      if (settled) return
+      settled = true
+      if (closeTimer) {
+        clearTimeout(closeTimer)
+        closeTimer = null
+      }
+      window.removeEventListener('keydown', onKeydown)
+      backdrop.remove()
+      sheet.remove()
+      if (activeSheet?.sheet === sheet) activeSheet = null
+      focusIfConnected(previouslyFocused)
+      resolve(result)
+    }
+
+    function close(result: T | null) {
+      if (settled || activeSheet?.sheet !== sheet) return
+      window.removeEventListener('keydown', onKeydown)
+      backdrop.classList.remove('m-action-sheet-backdrop--open')
+      sheet.classList.remove('m-action-sheet--open')
+      closeTimer = setTimeout(() => finalize(result), 240)
+    }
+
+    function onKeydown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close(null)
+      }
+    }
+
+    const actionButtons: HTMLButtonElement[] = []
+    for (const item of opts.items) {
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.className =
+        'm-action-sheet__btn m-action-sheet__menu-btn ' +
+        (item.style === 'destructive'
+          ? 'm-action-sheet__btn--destructive'
+          : 'm-action-sheet__btn--default')
+      btn.textContent = item.label
+      btn.disabled = Boolean(item.disabled)
+      btn.setAttribute('data-track', `actionMenu.select:${item.id}`)
+      btn.addEventListener('click', () => {
+        if (!item.disabled) close(item.id)
+      })
+      card.appendChild(btn)
+      actionButtons.push(btn)
+    }
+
+    const cancelCard = document.createElement('div')
+    cancelCard.className = 'm-action-sheet__cancel-card'
+    const cancelBtn = document.createElement('button')
+    cancelBtn.type = 'button'
+    cancelBtn.className = 'm-action-sheet__btn m-action-sheet__btn--cancel'
+    cancelBtn.textContent = opts.cancelText || i18n.global.t('common.cancel')
+    cancelBtn.setAttribute('data-track', `actionMenu.cancel:${opts.title || 'menu'}`)
+    cancelCard.appendChild(cancelBtn)
+
+    sheet.appendChild(card)
+    sheet.appendChild(cancelCard)
+    document.body.appendChild(backdrop)
+    document.body.appendChild(sheet)
+
+    activeSheet = {
+      sheet,
+      dismissImmediately: () => finalize(null),
+    }
+
+    window.addEventListener('keydown', onKeydown)
+    cancelBtn.addEventListener('click', () => close(null))
+    backdrop.addEventListener('click', () => close(null))
+
+    void sheet.offsetHeight
+    backdrop.classList.add('m-action-sheet-backdrop--open')
+    sheet.classList.add('m-action-sheet--open')
+
+    // 若菜单包含破坏性选项或没有可用主选项，优先聚焦取消键防误按回车
+    const hasDestructive = opts.items.some((item) => item.style === 'destructive')
+    const firstEnabled = actionButtons.find((btn) => !btn.disabled)
+    if (hasDestructive || !firstEnabled) cancelBtn.focus()
+    else firstEnabled.focus()
+  })
+}

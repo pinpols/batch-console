@@ -287,8 +287,9 @@
 
   .mobile-layout__content {
     flex: 1;
-    padding: 0 max(10px, env(safe-area-inset-right, 0)) calc(70px + env(safe-area-inset-bottom, 0))
-      max(10px, env(safe-area-inset-left, 0));
+    padding: 0 max(clamp(12px, 3.5vw, 16px), env(safe-area-inset-right, 0px))
+      calc(92px + env(safe-area-inset-bottom, 0px))
+      max(clamp(12px, 3.5vw, 16px), env(safe-area-inset-left, 0px));
     overflow-y: auto;
     overflow-x: hidden;
     /* 隐藏移动端滚动容器占位轨道，避免桌面 PWA / 窄窗下右侧多出 ~15px 滚动条槽导致左右边距不对称 */
@@ -304,8 +305,8 @@
   .mobile-layout__content :deep(.page-pop-leave-active) {
     position: absolute;
     top: 0;
-    left: max(10px, env(safe-area-inset-left, 0px));
-    right: max(10px, env(safe-area-inset-right, 0px));
+    left: max(clamp(12px, 3.5vw, 16px), env(safe-area-inset-left, 0px));
+    right: max(clamp(12px, 3.5vw, 16px), env(safe-area-inset-right, 0px));
     min-height: 100%;
     background: var(--ios-bg-grouped);
     pointer-events: none;
