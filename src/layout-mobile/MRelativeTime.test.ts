@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import MRelativeTime from './MRelativeTime.vue'
+import { fmtDatetime } from '@/utils/datetime'
 
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
@@ -14,7 +15,7 @@ vi.mock('vue-i18n', async (importOriginal) => ({
 describe('MRelativeTime', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(new Date('2026-12-27T08:00:00+08:00'))
+    vi.setSystemTime(new Date('2026-12-27T12:00:00Z'))
   })
 
   afterEach(() => {
@@ -22,9 +23,10 @@ describe('MRelativeTime', () => {
   })
 
   it('默认展示相对时间，点击切换为完整时间并支持再次切回', async () => {
+    const sampleTime = '2026-12-27T11:55:00Z'
     const wrapper = mount(MRelativeTime, {
       props: {
-        value: '2026-12-27T07:55:00+08:00',
+        value: sampleTime,
       },
     })
 
@@ -37,7 +39,7 @@ describe('MRelativeTime', () => {
     await btn.trigger('click')
     expect(btn.attributes('aria-pressed')).toBe('true')
     expect(btn.text()).not.toBe(initialText)
-    expect(btn.text()).toContain('2026-12-27')
+    expect(btn.text()).toBe(fmtDatetime(sampleTime))
 
     await btn.trigger('click')
     expect(btn.attributes('aria-pressed')).toBe('false')
