@@ -148,10 +148,10 @@
   }
 
   .ai-troubleshoot-mobile-btn {
-    width: 30px;
-    height: 30px;
-    min-width: 30px !important;
-    min-height: 30px;
+    width: var(--m-touch-min, 40px);
+    height: var(--m-touch-min, 40px);
+    min-width: var(--m-touch-min, 40px) !important;
+    min-height: var(--m-touch-min, 40px);
     padding: 0 !important;
   }
 

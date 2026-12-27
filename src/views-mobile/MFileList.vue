@@ -203,7 +203,7 @@
                 <div class="m-wallet-card__body">
                   <div v-if="row.bizType" class="m-card__sub">{{ row.bizType }}</div>
                   <div v-if="fileFailureReason(row)" class="m-file-failure-reason">
-                    {{ fileFailureReason(row) }}
+                    <span class="m-file-failure-reason__text">{{ fileFailureReason(row) }}</span>
                   </div>
                   <div v-if="hasFileSummaryLine(row)" class="m-file-compact-meta">
                     <span v-if="row.bizDate">{{ row.bizDate }}</span>
@@ -260,7 +260,7 @@
           </div>
           <div v-if="group.row.bizType" class="m-card__sub">{{ group.row.bizType }}</div>
           <div v-if="fileFailureReason(group.row)" class="m-file-failure-reason">
-            {{ fileFailureReason(group.row) }}
+            <span class="m-file-failure-reason__text">{{ fileFailureReason(group.row) }}</span>
           </div>
           <div v-if="hasFileSummaryLine(group.row)" class="m-file-compact-meta">
             <span v-if="group.row.bizDate">{{ group.row.bizDate }}</span>
@@ -638,16 +638,22 @@
 
   .m-file-failure-reason {
     margin-top: 8px;
-    padding: 6px 10px;
+    padding: 7px 10px;
     border-radius: 10px;
-    background: color-mix(in srgb, var(--ios-red) 10%, transparent);
-    color: var(--ios-red);
+    background: var(--color-danger-soft);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
+    border-left: 3px solid var(--color-danger);
+  }
+
+  .m-file-failure-reason__text {
+    color: var(--color-danger-text);
     font-size: 12.5px;
-    line-height: 1.4;
+    line-height: 1.45;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    overflow-wrap: break-word;
   }
 
   .m-file-error {

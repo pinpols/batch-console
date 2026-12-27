@@ -28,8 +28,8 @@
 - **偏好登记与解析**：`src/constants/personalization.ts` 登记展示与页面布局重置键/前缀；`src/utils/personalization.ts` 实现四层解析与 `resetDisplayPreferences()`。
 - **安全存储**：新增 `src/utils/safeStorage.ts`；`useLocalPreference.ts` 复用并保留导出；主题、密度、应用 Store 的偏好读写改用安全读写。
 - **筛选隔离迁移**：重写 `src/composables/useSavedFilters.ts`（v1 键、旧格式幂等迁移、重置标记、租户/用户监听、`parseJsonSafe`），三个列表页（`AlertList.vue`、`WorkflowRunList.vue`、`JobInstanceList.vue`）传入当前租户标识；`ProTable.vue` 改用集中登记的存储前缀。
-- **账户页入口**：`MyAccount.vue`（桌面）与 `MMyAccount.vue`（手机）新增「偏好与重置」卡片：恢复默认偏好、清除当前租户已保存筛选；操作前确认，完成后刷新页面以同步 KeepAlive 缓存与各模块内存状态。新增中英文 `myAccount.preferences.*` 词条。
-- **测试**：`src/utils/personalization.test.ts` 覆盖继承/锁定/非法值、重置保留边界与存储异常；`src/composables/useSavedFilters.test.ts` 补充租户隔离、响应式切换、旧格式迁移、重置、损坏 JSON 与存储不可用；`e2e/personalization.spec.ts` 覆盖桌面/手机重置与保留边界。
+- **账户页入口**：`MyAccount.vue`（桌面端）提供「偏好与重置」卡片：恢复默认偏好、清除当前租户已保存筛选；操作前确认，完成后刷新页面以同步 KeepAlive 缓存与各模块内存状态。**2026-12-27 产品范围明确**：移动端无已保存筛选器功能且展示偏好仅含主题/语言/时区，因此 `MMyAccount.vue` 不再堆叠桌面端偏好重置与筛选清理入口，仅保留简洁的「偏好设置 → 时区」（主题/语言/通知统一在右上角头像快捷抽屉切换）。新增中英文 `myAccount.preferences.*` 词条。
+- **测试**：`src/utils/personalization.test.ts` 覆盖继承/锁定/非法值、重置保留边界与存储异常；`src/composables/useSavedFilters.test.ts` 补充租户隔离、响应式切换、旧格式迁移、重置、损坏 JSON 与存储不可用；`e2e/personalization.spec.ts` 覆盖桌面端重置与保留边界，以及移动端账户页精简边界。
 
 ## 3. 验收与未验
 

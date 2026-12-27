@@ -302,8 +302,21 @@
                 </div>
               </div>
               <div v-if="s.errorCode || s.errorMessage" class="m-step__err">
-                <span v-if="s.errorCode" class="m-step__err-code">[{{ s.errorCode }}]</span>
-                {{ s.errorMessage }}
+                <div class="m-step__err-head">
+                  <span v-if="s.errorCode" class="m-step__err-code">{{ s.errorCode }}</span>
+                  <span
+                    v-if="splitReadableErrorText(s.errorMessage).summary"
+                    class="m-step__err-summary"
+                  >
+                    {{ splitReadableErrorText(s.errorMessage).summary }}
+                  </span>
+                </div>
+                <div
+                  v-if="splitReadableErrorText(s.errorMessage).detail"
+                  class="m-step__err-detail"
+                >
+                  {{ splitReadableErrorText(s.errorMessage).detail }}
+                </div>
               </div>
             </div>
           </div>
@@ -382,6 +395,7 @@
 
 <script setup lang="ts">
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
+  import { splitReadableErrorText } from './mobileErrorText'
   import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
@@ -900,19 +914,53 @@
 
   .m-step__err {
     margin-top: 8px;
-    padding: 7px 10px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--ios-red) 10%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ios-red) 20%, transparent);
-    color: var(--ios-red);
-    font-size: 12px;
-    line-height: 1.45;
-    word-break: break-all;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: var(--color-danger-soft);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
+    border-left: 3px solid var(--color-danger);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .m-step__err-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
   }
 
   .m-step__err-code {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-danger) 18%, transparent);
+    color: var(--color-danger-text);
+    font-family: var(--m-font-mono);
+    font-size: 11px;
     font-weight: 700;
-    margin-right: 4px;
+    line-height: 1.3;
+    letter-spacing: 0.01em;
+  }
+
+  .m-step__err-summary {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ios-label-primary);
+  }
+
+  .m-step__err-detail {
+    padding-top: 6px;
+    border-top: 1px solid color-mix(in srgb, var(--color-danger) 16%, transparent);
+    font-family: var(--m-font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ios-label-secondary);
+    overflow-wrap: break-word;
+    user-select: text;
   }
 
   .m-progress {

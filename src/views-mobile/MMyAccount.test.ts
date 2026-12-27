@@ -192,11 +192,11 @@ describe('MMyAccount 移动改密抽屉焦点与安全页签切换 (P2-16, P2-17
     try {
       await flushPromises()
       expect(wrapper.text()).toContain('mobile.account.sectionInfo')
-      expect(wrapper.text()).toContain('myAccount.preferences.title')
-      expect(wrapper.text()).toContain('mobile.account.appearance')
-      expect(wrapper.text()).toContain('myAccount.preferences.resetDisplay')
-      expect(wrapper.text()).toContain('myAccount.preferences.clearSavedFilters')
-      expect(wrapper.find('[data-track="account.logout"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain('mobile.account.sectionPreferences')
+      expect(wrapper.text()).toContain('mobile.appBar.timezone')
+      expect(wrapper.text()).not.toContain('myAccount.preferences.resetDisplay')
+      expect(wrapper.text()).not.toContain('myAccount.preferences.clearSavedFilters')
+      expect(wrapper.find('[data-track="account.logout"]').exists()).toBe(false)
     } finally {
       wrapper.unmount()
     }
