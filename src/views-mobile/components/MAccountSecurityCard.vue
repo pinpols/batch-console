@@ -24,24 +24,18 @@
       </div>
       <p class="m-sec__desc">{{ t('myAccount.factorsDesc') }}</p>
 
-      <!-- 密码登录行：与 Passkey / TOTP / 可信设备共用同一套样式与按钮规范 -->
+      <!-- 密码登录行：iOS 设置整行可点击入口（44px 触控高度） -->
       <div v-if="showPasswordRow" class="m-sec__block">
-        <div class="m-sec__block-head">
+        <button type="button" class="m-sec__settings-row" @click="emit('changePassword')">
           <span class="m-sec__block-title">
-            <KeyRound :size="14" class="m-sec__block-icon" aria-hidden="true" />
-            <span>{{ t('myAccount.authMethodPassword') }}</span>
+            <KeyRound :size="15" class="m-sec__block-icon" aria-hidden="true" />
+            <span>{{ t('myAccount.changePasswordTitle') }}</span>
             <span v-if="passwordWarn" class="m-sec__warn-tag">
               {{ t('myAccount.passwordStatusMustChange') }}
             </span>
           </span>
-          <button
-            type="button"
-            class="m-sec__text-btn m-sec__text-btn--primary"
-            @click="emit('changePassword')"
-          >
-            {{ t('myAccount.changePasswordTitle') }}
-          </button>
-        </div>
+          <ChevronRight :size="16" class="m-sec__row-chevron" aria-hidden="true" />
+        </button>
       </div>
 
       <!-- Passkey 多凭证管理 -->
@@ -307,7 +301,7 @@
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { Fingerprint, KeyRound, Laptop, LockKeyhole, Smartphone } from '@lucide/vue'
+  import { ChevronRight, Fingerprint, KeyRound, Laptop, LockKeyhole, Smartphone } from '@lucide/vue'
   import TotpQrCode from '@/components/common/TotpQrCode.vue'
   import MAccountSessionCard from './MAccountSessionCard.vue'
   import { useAuthStore } from '@/stores/auth'
@@ -746,6 +740,35 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
+
+  .m-sec__settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: var(--m-touch-primary, 44px);
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--ios-label-primary);
+    font-family: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .m-sec__settings-row:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ios-blue) 55%, transparent);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
+  .m-sec__row-chevron {
+    color: var(--ios-label-tertiary);
+    flex-shrink: 0;
   }
 
   .m-sec__block-head {
