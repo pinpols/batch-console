@@ -1,122 +1,206 @@
 <template>
   <PageContainer>
-    <PageHeader :title="t('monitor.detailTitle')" :description="headerDesc">
-      <template #actions>
-        <!-- 刷新是例行操作，不占主色；危险/写操作各自用语义色 -->
-        <el-button
-          :icon="Refresh"
-          :loading="loading || refresh.loading.value"
-          @click="refresh.run(load)"
-        >
-          {{ t('monitor.detailRefresh') }}
-        </el-button>
-        <el-button v-if="row" :icon="Copy" @click="copyInstanceSummary">
-          {{ t('monitor.copyTroubleshootSummary') }}
-        </el-button>
-        <el-button v-if="lifecycleAction" :loading="lifecycleLoading" @click="changeLifecycle">
-          {{ t(`runControl.${lifecycleAction}`) }}
-        </el-button>
-        <el-button
-          v-if="canWriteSystem && row && canCancelInstance(row.instanceStatus)"
-          type="danger"
-          :disabled="writesFrozen"
-          :loading="cancelLoading"
-          @click="confirmCancel"
-        >
-          {{
-            row.instanceStatus === 'RUNNING'
-              ? t('monitor.detailCancelRequestBtn')
-              : t('monitor.detailCancel')
-          }}
-        </el-button>
-        <el-button v-if="row && canManageSystem" :loading="diagnosisLoading" @click="runDiagnosis">
-          {{ t('monitor.detailDiagnose') }}
-        </el-button>
-        <el-button v-if="lineageLink" @click="router.push(lineageLink)">
-          {{ t('monitor.detailLineage') }}
-        </el-button>
-        <el-button
-          v-if="canWriteSystem && row && isTerminal"
-          type="warning"
-          :disabled="writesFrozen"
-          :loading="rerunLoading"
-          @click="confirmRerun"
-        >
-          {{ t('monitor.detailRerunBtn') }}
-        </el-button>
-        <el-tooltip
-          v-if="canWriteSystem && row && isTerminal"
-          :disabled="canRetryFailedPartitions"
-          :content="t('monitor.detailRetryFailedPartitionsDisabled')"
-          placement="top"
-          :trigger-keys="[]"
-        >
-          <span class="action-button-wrap">
-            <el-button
-              :loading="retryFailedPartitionsLoading"
-              :disabled="!canRetryFailedPartitions || writesFrozen"
-              @click="confirmRetryFailedPartitions"
-            >
-              {{ t('monitor.detailRetryFailedPartitions') }}
-            </el-button>
+    <!-- 顶部统一监控英雄头：语义状态信标 + 核心操作（低频操作收进“更多”）+ 紧凑元数据条 -->
+    <section
+      class="monitor-hero"
+      :class="`is-${statusTone(row?.instanceStatus)}`"
+      aria-live="polite"
+    >
+      <div class="monitor-hero__top">
+        <div class="monitor-hero__identity">
+          <span class="monitor-hero__beacon" aria-hidden="true">
+            <span class="monitor-hero__lamp" />
           </span>
-        </el-tooltip>
-        <el-button
-          v-if="canWriteSystem && row && canTerminateInstance(row.instanceStatus)"
-          type="danger"
-          plain
-          :disabled="writesFrozen"
-          :loading="terminateLoading"
-          @click="confirmTerminate"
-        >
-          {{ t('monitor.detailTerminateBtn') }}
-        </el-button>
-        <AiTroubleshootButton
-          v-if="row"
-          object-type="JOB_INSTANCE"
-          :object-id="row.id"
-          page-type="job-instance"
-          :label="t('aiPanel.entityJobInstance', { id: row.id })"
-          :prompt="
-            t('aiDiag.promptJobFailure', {
-              job: row.jobCode || `#${row.id}`,
-              errorCode: row.failureClass || '—',
-            })
-          "
-        />
-        <!-- 不针对本实例的入口（平台诊断、执行日志、打印）收进“更多”，页头一行只留实例操作 -->
-        <el-dropdown trigger="click" @command="onMoreCommand">
-          <el-button>
-            {{ t('common.more') }}
-            <el-icon class="el-icon--right"><ChevronDown /></el-icon>
-          </el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item v-if="row" command="logs">
-                {{ t('monitor.detailGoLogs') }}
-              </el-dropdown-item>
-              <el-dropdown-item v-if="canManageSystem" command="opsDiagnostic">
-                {{ t('jobInstanceDetail.opsDiagnosticAction') }}
-              </el-dropdown-item>
-              <el-dropdown-item command="print">{{ t('print.label') }}</el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
-      </template>
-    </PageHeader>
+          <div class="monitor-hero__copy">
+            <div class="monitor-hero__title-row">
+              <h1 class="monitor-hero__title">
+                <a
+                  v-if="row?.jobCode && canOpenPath('/jobs/definitions')"
+                  class="monitor-hero__title-link"
+                  @click.prevent="
+                    router.push({
+                      path: '/jobs/definitions',
+                      query: { jobCode: row.jobCode, fromPath: route.fullPath },
+                    })
+                  "
+                >
+                  {{ row.jobCode }}
+                </a>
+                <template v-else>{{ row?.jobCode || t('monitor.detailTitle') }}</template>
+              </h1>
+              <span class="monitor-hero__id-chip">#{{ instanceId }}</span>
+              <StatusTag v-if="row" :value="row.instanceStatus" category="instance" />
+              <el-tag v-if="row?.dryRun" size="small" type="info" effect="plain">dry-run</el-tag>
+            </div>
+            <p class="monitor-hero__subtitle">{{ headerDesc }}</p>
+          </div>
+        </div>
 
-    <FourLayerStatusStrip
-      v-if="row"
-      :status="{
-        executionStatus: row.instanceStatus,
-        // 结果生效态、外部交付回执与业务日状态须来自各自权威接口，当前详情仅含执行态，其余显式保留未知
-        resultVersionStatus: null,
-        hasEffectiveResult: null,
-        dispatchStatus: null,
-        receiptStatus: null,
-        batchDayStatus: null,
-      }"
-    />
+        <div class="monitor-hero__actions">
+          <el-button
+            size="small"
+            :icon="Refresh"
+            :loading="loading || refresh.loading.value"
+            @click="refresh.run(load)"
+          >
+            {{ t('monitor.detailRefresh') }}
+          </el-button>
+          <el-button
+            v-if="lifecycleAction"
+            size="small"
+            :loading="lifecycleLoading"
+            @click="changeLifecycle"
+          >
+            {{ t(`runControl.${lifecycleAction}`) }}
+          </el-button>
+          <el-button
+            v-if="canWriteSystem && row && canCancelInstance(row.instanceStatus)"
+            size="small"
+            type="danger"
+            :disabled="writesFrozen"
+            :loading="cancelLoading"
+            @click="confirmCancel"
+          >
+            {{
+              row.instanceStatus === 'RUNNING'
+                ? t('monitor.detailCancelRequestBtn')
+                : t('monitor.detailCancel')
+            }}
+          </el-button>
+          <el-button
+            v-if="canWriteSystem && row && isTerminal"
+            size="small"
+            type="warning"
+            :disabled="writesFrozen"
+            :loading="rerunLoading"
+            @click="confirmRerun"
+          >
+            {{ t('monitor.detailRerunBtn') }}
+          </el-button>
+          <el-button
+            v-if="canWriteSystem && row && canTerminateInstance(row.instanceStatus)"
+            size="small"
+            type="danger"
+            plain
+            :disabled="writesFrozen"
+            :loading="terminateLoading"
+            @click="confirmTerminate"
+          >
+            {{ t('monitor.detailTerminateBtn') }}
+          </el-button>
+          <AiTroubleshootButton
+            v-if="row"
+            size="small"
+            object-type="JOB_INSTANCE"
+            :object-id="row.id"
+            page-type="job-instance"
+            :label="t('aiPanel.entityJobInstance', { id: row.id })"
+            :prompt="
+              t('aiDiag.promptJobFailure', {
+                job: row.jobCode || `#${row.id}`,
+                errorCode: row.failureClass || '—',
+              })
+            "
+          />
+          <el-dropdown trigger="click" @command="onMoreCommand">
+            <el-button size="small">
+              {{ t('common.more') }}
+              <el-icon class="el-icon--right"><ChevronDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item
+                  v-if="canWriteSystem && row && isTerminal"
+                  :disabled="
+                    !canRetryFailedPartitions || writesFrozen || retryFailedPartitionsLoading
+                  "
+                  command="retryFailedPartitions"
+                >
+                  {{ t('monitor.detailRetryFailedPartitions') }}
+                </el-dropdown-item>
+                <el-dropdown-item v-if="row" command="copySummary">
+                  {{ t('monitor.copyTroubleshootSummary') }}
+                </el-dropdown-item>
+                <el-dropdown-item
+                  v-if="row && canManageSystem"
+                  :disabled="diagnosisLoading"
+                  command="diagnose"
+                >
+                  {{ t('monitor.detailDiagnose') }}
+                </el-dropdown-item>
+                <el-dropdown-item v-if="lineageLink" command="lineage">
+                  {{ t('monitor.detailLineage') }}
+                </el-dropdown-item>
+                <el-dropdown-item v-if="row" divided command="logs">
+                  {{ t('monitor.detailGoLogs') }}
+                </el-dropdown-item>
+                <el-dropdown-item v-if="canManageSystem" command="opsDiagnostic">
+                  {{ t('jobInstanceDetail.opsDiagnosticAction') }}
+                </el-dropdown-item>
+                <el-dropdown-item command="print">{{ t('print.label') }}</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+      </div>
+
+      <div v-if="row" class="monitor-meta-strip">
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.detailMetricInstanceNo') }}</span>
+          <button
+            type="button"
+            class="monitor-meta-item__btn"
+            :title="row.instanceNo"
+            @click="copyIdentifier(row.instanceNo)"
+          >
+            <span>{{ compactIdentifier(row.instanceNo) }}</span>
+            <Copy :size="12" aria-hidden="true" />
+          </button>
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.detailMetricBizDate') }}</span>
+          <router-link
+            v-if="row.bizDate && canOpenPath('/scheduler/batch-days')"
+            class="cell-link monitor-meta-item__value--mono"
+            :to="{
+              path: `/scheduler/batch-days/${row.bizDate}`,
+              query: { fromPath: route.fullPath },
+            }"
+          >
+            {{ row.bizDate }}
+          </router-link>
+          <span v-else class="monitor-meta-item__value monitor-meta-item__value--mono">{{
+            row.bizDate || '—'
+          }}</span>
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.detailMetricQueue') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">{{
+            row.queueCode || '—'
+          }}</span>
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.detailMetricTrace') }}</span>
+          <button
+            v-if="row.traceId"
+            type="button"
+            class="monitor-meta-item__btn"
+            :title="row.traceId"
+            @click="copyIdentifier(row.traceId)"
+          >
+            <span>{{ compactIdentifier(row.traceId) }}</span>
+            <Copy :size="12" aria-hidden="true" />
+          </button>
+          <span v-else class="monitor-meta-item__value">—</span>
+        </div>
+        <div v-if="instanceDurationLabel" class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('jobInstanceList.colDuration') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">{{
+            instanceDurationLabel
+          }}</span>
+        </div>
+      </div>
+    </section>
 
     <!-- ADR-026 dry-run 实例:醒目 banner 提醒"未真正写状态/未投递",并展示 failureClass(若有) -->
     <el-alert
@@ -135,63 +219,6 @@
       </template>
     </el-alert>
 
-    <div v-if="row" class="detail-grid">
-      <MetricCard
-        :label="t('monitor.detailMetricInstanceNo')"
-        :value="compactIdentifier(row.instanceNo)"
-        :copy-value="row.instanceNo"
-        :description="t('jobInstanceDetail.metricInstanceNoDescription')"
-      />
-      <MetricCard
-        :label="t('monitor.detailMetricStatus')"
-        :value="instanceStatusLabel(row.instanceStatus)"
-        :tone="statusTone(row.instanceStatus)"
-        :description="t('jobInstanceDetail.metricStatusDescription')"
-      />
-      <MetricCard
-        :label="t('monitor.detailMetricJobCode')"
-        :value="compactIdentifier(row.jobCode, 18, 8)"
-        :copy-value="row.jobCode"
-        :description="t('jobInstanceDetail.metricJobCodeDescription')"
-        :clickable="Boolean(row.jobCode && canOpenPath('/jobs/definitions'))"
-        @click="
-          row.jobCode &&
-          router.push({
-            path: '/jobs/definitions',
-            query: { jobCode: row.jobCode, fromPath: route.fullPath },
-          })
-        "
-      />
-      <MetricCard
-        :label="t('monitor.detailMetricBizDate')"
-        :value="row.bizDate"
-        :description="t('jobInstanceDetail.metricBizDateDescription')"
-        :clickable="Boolean(row.bizDate && canOpenPath('/scheduler/batch-days'))"
-        @click="
-          row.bizDate &&
-          router.push({
-            path: `/scheduler/batch-days/${row.bizDate}`,
-            query: { fromPath: route.fullPath },
-          })
-        "
-      />
-      <MetricCard
-        :label="t('monitor.detailMetricTrace')"
-        :value="compactIdentifier(row.traceId)"
-        :copy-value="row.traceId || ''"
-        :description="
-          row.traceId
-            ? t('jobInstanceDetail.metricTraceDescription')
-            : t('jobInstanceDetail.metricTraceEmpty')
-        "
-      />
-      <MetricCard
-        :label="t('monitor.detailMetricQueue')"
-        :value="row.queueCode || '—'"
-        :description="t('jobInstanceDetail.metricQueueDescription')"
-      />
-    </div>
-
     <JobExecutionPanel v-if="row" :job-id="instanceId" @snapshot="acceptExecutionProgress" />
 
     <JobInstanceDiagnosisPanel
@@ -201,201 +228,202 @@
       :instance-status="row.instanceStatus"
     />
 
-    <el-tabs v-if="row" v-model="activeTab" class="detail-tabs">
-      <!-- Tab 1: 概览 -->
-      <el-tab-pane name="overview" :label="t('monitor.detailTabOverview')">
-        <SectionCard v-if="row.parentInstanceId || row.relatedFileId || row.failureClass">
-          <template #header>{{ t('monitor.detailRelatedSection') }}</template>
-          <el-descriptions
-            class="detail-descriptions"
-            :column="isMobile ? 1 : 2"
-            border
-            size="small"
-          >
-            <el-descriptions-item
-              v-if="row.parentInstanceId"
-              :label="t('monitor.detailParentInstance')"
-            >
-              <router-link class="cell-link" :to="`/monitor/job-instances/${row.parentInstanceId}`">
-                #{{ row.parentInstanceId }}
-              </router-link>
-            </el-descriptions-item>
-            <el-descriptions-item v-if="row.relatedFileId" :label="t('monitor.detailRelatedFile')">
-              <router-link class="cell-link" :to="`/files/list?fileId=${row.relatedFileId}`">
-                #{{ row.relatedFileId }}
-              </router-link>
-            </el-descriptions-item>
-            <el-descriptions-item v-if="row.failureClass" :label="t('monitor.detailFailureClass')">
-              <el-tag size="small" type="danger" effect="plain">{{ row.failureClass }}</el-tag>
-            </el-descriptions-item>
-          </el-descriptions>
-        </SectionCard>
-
-        <SectionCard>
-          <template #header>{{ t('monitor.detailTimeSection') }}</template>
-          <el-descriptions
-            class="detail-descriptions"
-            :column="isMobile ? 1 : isCompact ? 2 : 3"
-            border
-            size="small"
-          >
-            <el-descriptions-item :label="t('monitor.detailStarted')">{{
-              fmtDatetime(row.startedAt)
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('monitor.detailFinished')">{{
-              fmtDatetime(row.finishedAt)
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('monitor.detailDeadline')">{{
-              fmtDatetime(row.deadlineAt)
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('monitor.detailSlaAlerted')">{{
-              fmtDatetime(row.slaAlertedAt)
-            }}</el-descriptions-item>
-            <el-descriptions-item :label="t('monitor.detailRerun')">
-              {{ row.rerunFlag ? t('common.yes') : t('common.no') }}
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('monitor.detailRetry')">
-              {{ row.retryFlag ? t('common.yes') : t('common.no') }}
-            </el-descriptions-item>
-          </el-descriptions>
-        </SectionCard>
-
-        <SectionCard v-if="diagnosisResult">
-          <template #header>{{ t('monitor.detailDiagnosisSection') }}</template>
-          <JsonPreview :data="diagnosisResult" />
-        </SectionCard>
-
-        <SectionCard>
-          <template #header>{{ t('monitor.detailParamsSection') }}</template>
-          <el-descriptions class="detail-descriptions" :column="1" border size="small">
-            <el-descriptions-item :label="t('jobInstanceDetail.paramsSnapshot')">
-              <JsonPreview :data="row.paramsSnapshot" />
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('jobInstanceDetail.resultSummary')">
-              <JsonPreview :data="row.resultSummary" />
-            </el-descriptions-item>
-          </el-descriptions>
-        </SectionCard>
-      </el-tab-pane>
-
-      <!-- Tab 2: 步骤(inline) -->
-      <el-tab-pane name="steps" :lazy="true">
-        <template #label>
-          <span>
-            {{ t('monitor.detailTabSteps') }}
-            <el-tag v-if="stepsRows.length" size="small" round>{{ stepsRows.length }}</el-tag>
-          </span>
-        </template>
-        <JobInstanceStepsPanel
-          v-model:steps-table-view="stepsTableView"
-          :steps-load-error="stepsLoadError"
-          :show-initial-steps-loading="showInitialStepsLoading"
-          :steps-loading="stepsLoading"
-          :ordered-steps="orderedSteps"
-          :steps-rows="stepsRows"
-          :steps-now-ms="stepsNowMs"
-          :step-timeline-tone="stepTimelineTone"
-          :step-duration="stepDuration"
-          @open-standalone="goSteps"
-          @retry="loadSteps"
-        />
-      </el-tab-pane>
-
-      <!-- Tab: 分区(inline，替代三级路由 /partitions) -->
-      <el-tab-pane name="partitions" :lazy="true" :label="t('monitor.partitionTitle')">
-        <PartitionView embedded :job-instance-id="instanceId" />
-      </el-tab-pane>
-
-      <!-- Tab: 心跳进度(SDK Phase 4 / FE 2-C) -->
-      <el-tab-pane name="heartbeat" :lazy="true">
-        <template #label>
-          <span>{{ t('jobInstanceDetail.heartbeatTab') }}</span>
-        </template>
-        <SectionCard>
-          <template #header>{{ t('jobInstanceDetail.heartbeatSection') }}</template>
-          <div v-if="taskOptions.length === 0" class="hb-empty">
-            <EmptyState :description="t('jobInstanceDetail.heartbeatNoTasks')" :image-size="60" />
-          </div>
-          <div v-else class="hb-wrap">
-            <div class="hb-picker">
-              <label class="hb-picker__label" for="heartbeat-task-picker">
-                {{ t('jobInstanceDetail.heartbeatPickStep') }}
-              </label>
-              <el-select
-                id="heartbeat-task-picker"
-                v-model="selectedTaskId"
-                size="small"
-                class="hb-picker__select"
-              >
-                <el-option
-                  v-for="opt in taskOptions"
-                  :key="opt.taskId"
-                  :label="opt.label"
-                  :value="opt.taskId"
-                />
-              </el-select>
-            </div>
-            <HeartbeatProgressPanel v-if="selectedTaskId" :task-id="selectedTaskId" />
-          </div>
-        </SectionCard>
-      </el-tab-pane>
-
-      <!-- Tab 3: 最近运行(同 jobCode) -->
-      <el-tab-pane name="recent" :lazy="true">
-        <template #label>
-          <span>
-            {{ t('monitor.detailTabRecent') }}
-            <el-tag v-if="recentRows.length" size="small" round>{{ recentRows.length }}</el-tag>
-          </span>
-        </template>
-        <SectionCard>
-          <template #header>{{ t('monitor.detailRecentHeader', { code: row.jobCode }) }}</template>
-          <div class="detail-table-wrap">
-            <el-table
-              v-loading="recentLoading"
-              :data="recentRows"
+    <div v-if="row" class="workspace-card workspace-card--flat-body detail-workspace-card">
+      <el-tabs v-model="activeTab" class="pill-tabs detail-tabs">
+        <!-- Tab 1: 概览 -->
+        <el-tab-pane name="overview" :label="t('monitor.detailTabOverview')">
+          <SectionCard>
+            <template #header>{{ t('monitor.detailTimeSection') }}</template>
+            <el-descriptions
+              class="detail-descriptions"
+              :column="isMobile ? 1 : isCompact ? 2 : 3"
+              border
               size="small"
-              empty-text="—"
-              stripe
-              table-layout="fixed"
-              class="console-table detail-table detail-table--recent"
             >
-              <el-table-column :label="t('monitor.detailMetricInstanceNo')" min-width="220">
-                <template #default="{ row: r }">
-                  <router-link class="cell-link" :to="`/monitor/job-instances/${r.id}`">
-                    {{ r.instanceNo }}
-                  </router-link>
-                  <el-tag
-                    v-if="r.id === row?.id"
-                    size="small"
-                    effect="plain"
-                    style="margin-left: 6px"
-                  >
-                    {{ t('monitor.detailRecentSelf') }}
-                  </el-tag>
-                </template>
-              </el-table-column>
-              <el-table-column
-                prop="bizDate"
-                :label="t('monitor.detailMetricBizDate')"
-                width="120"
-              />
-              <el-table-column :label="t('monitor.detailMetricStatus')" width="120">
-                <template #default="{ row: r }">
-                  <StatusTag :value="String(r.instanceStatus ?? '')" category="instance" />
-                </template>
-              </el-table-column>
-              <el-table-column :label="t('monitor.detailStarted')" width="170">
-                <template #default="{ row: r }">{{ fmtDatetime(r.startedAt) }}</template>
-              </el-table-column>
-              <el-table-column :label="t('monitor.detailFinished')" width="170">
-                <template #default="{ row: r }">{{ fmtDatetime(r.finishedAt) }}</template>
-              </el-table-column>
-            </el-table>
+              <el-descriptions-item :label="t('monitor.detailStarted')">{{
+                fmtDatetime(row.startedAt)
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="t('monitor.detailFinished')">{{
+                fmtDatetime(row.finishedAt)
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="t('monitor.detailDeadline')">{{
+                fmtDatetime(row.deadlineAt)
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="t('monitor.detailSlaAlerted')">{{
+                fmtDatetime(row.slaAlertedAt)
+              }}</el-descriptions-item>
+              <el-descriptions-item :label="t('monitor.detailRerun')">
+                {{ row.rerunFlag ? t('common.yes') : t('common.no') }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('monitor.detailRetry')">
+                {{ row.retryFlag ? t('common.yes') : t('common.no') }}
+              </el-descriptions-item>
+              <el-descriptions-item
+                v-if="row.parentInstanceId"
+                :label="t('monitor.detailParentInstance')"
+              >
+                <router-link
+                  class="cell-link"
+                  :to="`/monitor/job-instances/${row.parentInstanceId}`"
+                >
+                  #{{ row.parentInstanceId }}
+                </router-link>
+              </el-descriptions-item>
+              <el-descriptions-item
+                v-if="row.relatedFileId"
+                :label="t('monitor.detailRelatedFile')"
+              >
+                <router-link class="cell-link" :to="`/files/list?fileId=${row.relatedFileId}`">
+                  #{{ row.relatedFileId }}
+                </router-link>
+              </el-descriptions-item>
+              <el-descriptions-item
+                v-if="row.failureClass"
+                :label="t('monitor.detailFailureClass')"
+              >
+                <el-tag size="small" type="danger" effect="plain">{{ row.failureClass }}</el-tag>
+              </el-descriptions-item>
+            </el-descriptions>
+          </SectionCard>
+
+          <SectionCard v-if="diagnosisResult">
+            <template #header>{{ t('monitor.detailDiagnosisSection') }}</template>
+            <JsonPreview :data="diagnosisResult" />
+          </SectionCard>
+
+          <div class="monitor-overview-split">
+            <SectionCard>
+              <template #header>{{ t('jobInstanceDetail.paramsSnapshot') }}</template>
+              <JsonPreview :data="row.paramsSnapshot" />
+            </SectionCard>
+            <SectionCard>
+              <template #header>{{ t('jobInstanceDetail.resultSummary') }}</template>
+              <JsonPreview :data="row.resultSummary" />
+            </SectionCard>
           </div>
-        </SectionCard>
-      </el-tab-pane>
-    </el-tabs>
+        </el-tab-pane>
+
+        <!-- Tab 2: 步骤(inline) -->
+        <el-tab-pane name="steps" :lazy="true">
+          <template #label>
+            <span>
+              {{ t('monitor.detailTabSteps') }}
+              <el-tag v-if="stepsRows.length" size="small" round>{{ stepsRows.length }}</el-tag>
+            </span>
+          </template>
+          <JobInstanceStepsPanel
+            v-model:steps-table-view="stepsTableView"
+            :steps-load-error="stepsLoadError"
+            :show-initial-steps-loading="showInitialStepsLoading"
+            :steps-loading="stepsLoading"
+            :ordered-steps="orderedSteps"
+            :steps-rows="stepsRows"
+            :steps-now-ms="stepsNowMs"
+            :step-timeline-tone="stepTimelineTone"
+            :step-duration="stepDuration"
+            @open-standalone="goSteps"
+            @retry="loadSteps"
+          />
+        </el-tab-pane>
+
+        <!-- Tab: 分区(inline，替代三级路由 /partitions) -->
+        <el-tab-pane name="partitions" :lazy="true" :label="t('monitor.partitionTitle')">
+          <PartitionView embedded :job-instance-id="instanceId" />
+        </el-tab-pane>
+
+        <!-- Tab: 心跳进度(SDK Phase 4 / FE 2-C) -->
+        <el-tab-pane name="heartbeat" :lazy="true">
+          <template #label>
+            <span>{{ t('jobInstanceDetail.heartbeatTab') }}</span>
+          </template>
+          <SectionCard>
+            <template #header>{{ t('jobInstanceDetail.heartbeatSection') }}</template>
+            <div v-if="taskOptions.length === 0" class="hb-empty">
+              <EmptyState :description="t('jobInstanceDetail.heartbeatNoTasks')" :image-size="60" />
+            </div>
+            <div v-else class="hb-wrap">
+              <div class="hb-picker">
+                <label class="hb-picker__label" for="heartbeat-task-picker">
+                  {{ t('jobInstanceDetail.heartbeatPickStep') }}
+                </label>
+                <el-select
+                  id="heartbeat-task-picker"
+                  v-model="selectedTaskId"
+                  size="small"
+                  class="hb-picker__select"
+                >
+                  <el-option
+                    v-for="opt in taskOptions"
+                    :key="opt.taskId"
+                    :label="opt.label"
+                    :value="opt.taskId"
+                  />
+                </el-select>
+              </div>
+              <HeartbeatProgressPanel v-if="selectedTaskId" :task-id="selectedTaskId" />
+            </div>
+          </SectionCard>
+        </el-tab-pane>
+
+        <!-- Tab 3: 最近运行(同 jobCode) -->
+        <el-tab-pane name="recent" :lazy="true">
+          <template #label>
+            <span>
+              {{ t('monitor.detailTabRecent') }}
+              <el-tag v-if="recentRows.length" size="small" round>{{ recentRows.length }}</el-tag>
+            </span>
+          </template>
+          <SectionCard>
+            <template #header>{{
+              t('monitor.detailRecentHeader', { code: row.jobCode })
+            }}</template>
+            <div class="detail-table-wrap">
+              <el-table
+                v-loading="recentLoading"
+                :data="recentRows"
+                size="small"
+                empty-text="—"
+                stripe
+                table-layout="fixed"
+                class="console-table detail-table detail-table--recent"
+              >
+                <el-table-column :label="t('monitor.detailMetricInstanceNo')" min-width="220">
+                  <template #default="{ row: r }">
+                    <router-link class="cell-link" :to="`/monitor/job-instances/${r.id}`">
+                      {{ r.instanceNo }}
+                    </router-link>
+                    <el-tag
+                      v-if="r.id === row?.id"
+                      size="small"
+                      effect="plain"
+                      style="margin-left: 6px"
+                    >
+                      {{ t('monitor.detailRecentSelf') }}
+                    </el-tag>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="bizDate"
+                  :label="t('monitor.detailMetricBizDate')"
+                  width="120"
+                />
+                <el-table-column :label="t('monitor.detailMetricStatus')" width="120">
+                  <template #default="{ row: r }">
+                    <StatusTag :value="String(r.instanceStatus ?? '')" category="instance" />
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('monitor.detailStarted')" width="170">
+                  <template #default="{ row: r }">{{ fmtDatetime(r.startedAt) }}</template>
+                </el-table-column>
+                <el-table-column :label="t('monitor.detailFinished')" width="170">
+                  <template #default="{ row: r }">{{ fmtDatetime(r.finishedAt) }}</template>
+                </el-table-column>
+              </el-table>
+            </div>
+          </SectionCard>
+        </el-tab-pane>
+      </el-tabs>
+    </div>
 
     <SectionCard v-else-if="loading">
       <el-skeleton :rows="8" animated />
@@ -424,7 +452,7 @@
   import { useI18n } from 'vue-i18n'
   import { fmtDatetime, fmtDuration } from '@/utils/datetime'
 
-  const { t, te } = useI18n({ useScope: 'global' })
+  const { t } = useI18n({ useScope: 'global' })
   import { useRoute, useRouter } from 'vue-router'
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { ElMessage } from 'element-plus'
@@ -459,16 +487,11 @@
   import { TERMINAL_INSTANCE_STATUSES } from './jobInstanceBulk'
   import { jobLineageEvidenceLink } from '@/utils/lineageLinks'
   import PageContainer from '@/components/common/PageContainer.vue'
-  import FourLayerStatusStrip from '@/components/common/FourLayerStatusStrip.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import MetricCard from '@/components/common/MetricCard.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
-  import { resolveStatusMeta } from '@/components/common/statusTagResolve'
-  import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import CopyableText from '@/components/common/CopyableText.vue'
   import HeartbeatProgressPanel from '@/components/heartbeat/HeartbeatProgressPanel.vue'
   import PartitionView from './PartitionView.vue'
@@ -490,7 +513,6 @@
   const actionScope = useTenantRequestScope()
   const diagnosisScope = useTenantRequestScope()
   const { canManageSystem, canWriteSystem } = usePermission()
-  const { data: metaEnums } = useConsoleMetaEnumsQuery()
   const lifecycleAction = computed(() =>
     runLifecycleAction(row.value?.instanceStatus, canWriteSystem.value),
   )
@@ -578,13 +600,6 @@
     if (!text) return '—'
     if (text.length <= head + tail + 3) return text
     return `${text.slice(0, head)}...${text.slice(-tail)}`
-  }
-
-  function instanceStatusLabel(status: string): string {
-    return resolveStatusMeta(status, 'instance', metaEnums.value, '', {
-      exists: te,
-      translate: t,
-    }).label
   }
 
   function statusTone(
@@ -784,7 +799,25 @@
     activeTab.value = 'partitions'
   }
 
+  const instanceDurationLabel = computed(() => {
+    const start = row.value?.startedAt ? Date.parse(row.value.startedAt) : NaN
+    if (!Number.isFinite(start)) return ''
+    const end = row.value?.finishedAt ? Date.parse(row.value.finishedAt) : Date.now()
+    if (!Number.isFinite(end) || end < start) return ''
+    return fmtDuration(end - start)
+  })
+
+  async function copyIdentifier(value: string) {
+    if (!value) return
+    const ok = await copyText(value)
+    if (ok) ElMessage.success(t('common.copied'))
+  }
+
   async function onMoreCommand(command: string) {
+    if (command === 'retryFailedPartitions') void confirmRetryFailedPartitions()
+    if (command === 'copySummary') void copyInstanceSummary()
+    if (command === 'diagnose') void runDiagnosis()
+    if (command === 'lineage' && lineageLink.value) void router.push(lineageLink.value)
     if (command === 'logs') goLogs()
     if (command === 'opsDiagnostic') void router.push('/ops/diagnostic')
     if (command === 'print') {

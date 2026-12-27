@@ -1,20 +1,73 @@
 <template>
   <PageContainer :style="workflowRunVisualCssVars">
-    <PageHeader :title="title" :description="description">
-      <template #actions>
-        <el-button v-if="!runId" :icon="DocumentCopy" :disabled="!mermaidText" @click="copyText">
-          {{ t('workflowMermaidViewer.btnCopyMermaid') }}
-        </el-button>
-        <WorkflowSettingsMenu
-          v-if="!runId && detail?.singleJobDefinitionId != null"
-          :workflow-id="id"
-          :workflow-code="detail.workflowCode"
-          @saved="reload"
-        />
-      </template>
-    </PageHeader>
+    <!-- 顶部统一监控英雄头：运行态补齐返回运行详情/AI 排障/刷新，定义态保持精简工具区 -->
+    <section class="monitor-hero" :class="`is-${viewerHeroTone}`" aria-live="polite">
+      <div class="monitor-hero__top">
+        <div class="monitor-hero__identity">
+          <span class="monitor-hero__beacon" aria-hidden="true">
+            <span class="monitor-hero__lamp" />
+          </span>
+          <div class="monitor-hero__copy">
+            <div class="monitor-hero__title-row">
+              <h1 class="monitor-hero__title">{{ title }}</h1>
+              <span class="monitor-hero__id-chip">#{{ runId ? runId : id }}</span>
+              <StatusTag v-if="runId && runStatus" :value="runStatus" category="workflow" />
+            </div>
+            <p v-if="description" class="monitor-hero__subtitle">{{ description }}</p>
+          </div>
+        </div>
 
-    <WorkflowExecutionPanel v-if="runId" :run-id="runId" />
+        <div class="monitor-hero__actions">
+          <template v-if="runId">
+            <el-button size="small" @click="goToRun">
+              {{ t('workflowMermaidViewer.backToRun', { id: runId }) }}
+            </el-button>
+            <AiTroubleshootButton
+              size="small"
+              object-type="WORKFLOW_RUN"
+              :object-id="runId"
+              page-type="workflow-run"
+              :label="t('aiDiag.evWorkflowRun', { id: runId })"
+              :prompt="t('aiChat.starterWfWhyPromptWithId', { id: runId })"
+            />
+          </template>
+          <template v-else>
+            <el-button size="small" :icon="DocumentCopy" :disabled="!mermaidText" @click="copyText">
+              {{ t('workflowMermaidViewer.btnCopyMermaid') }}
+            </el-button>
+            <WorkflowSettingsMenu
+              v-if="detail?.singleJobDefinitionId != null"
+              :workflow-id="id"
+              :workflow-code="detail.workflowCode"
+              @saved="reload"
+            />
+          </template>
+        </div>
+      </div>
+
+      <div v-if="detail || runId" class="monitor-meta-strip">
+        <div v-if="detail?.workflowCode" class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailDefId') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">
+            {{ detail.workflowCode }} (#{{ id }})
+          </span>
+        </div>
+        <div v-if="runId" class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailRunId') }}</span>
+          <button type="button" class="monitor-meta-item__btn" @click="goToRun">
+            #{{ runId }}
+          </button>
+        </div>
+        <div v-if="detail?.nodes?.length" class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('workflowMermaidViewer.dagHeader') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">
+            {{ detail.nodes.length }} / {{ detail.edges?.length ?? 0 }}
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <WorkflowExecutionPanel v-if="runId" :run-id="runId" @snapshot="onRunSnapshot" />
     <!-- DAG 主体:工具栏 + chip Legend + 画布,所有控件收进 header 一行;
          点击节点时右侧伸出 inspector panel(Dagster 风) -->
     <SectionCard v-if="!runId" ref="dagCardRef" class="dag-card">
@@ -395,6 +448,8 @@
 </template>
 
 <script setup lang="ts">
+  import type { DeepReadonly } from 'vue'
+  import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
   import WorkflowExecutionPanel from '@/components/workflow/WorkflowExecutionPanel.vue'
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
@@ -425,7 +480,8 @@
 
   const refresh = useRefreshAction()
   import PageContainer from '@/components/common/PageContainer.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
+  import StatusTag from '@/components/common/StatusTag.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import DataState from '@/components/common/DataState.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
@@ -549,6 +605,21 @@
   const crossDayInfo = computed(() => {
     if (!selectedNodeMeta.value) return { count: 0, timeoutSeconds: null, lines: [] as string[] }
     return describeCrossDayDeps(selectedNodeMeta.value)
+  })
+
+  function onRunSnapshot(snapshot: DeepReadonly<WorkflowExecutionProgress>) {
+    if (snapshot.workflowRunId !== runId.value) return
+    runStatus.value = snapshot.runStatus ?? null
+  }
+
+  const viewerHeroTone = computed<'neutral' | 'info' | 'success' | 'warning' | 'danger'>(() => {
+    if (!runId.value) return 'info'
+    const s = (runStatus.value ?? '').toUpperCase()
+    if (['SUCCESS', 'COMPLETED', 'SUCCEEDED'].includes(s)) return 'success'
+    if (['FAILED', 'ERROR', 'CANCELLED', 'CANCELED', 'TERMINATED'].includes(s)) return 'danger'
+    if (['RUNNING', 'EXECUTING', 'CLAIMED', 'DISPATCHED'].includes(s)) return 'info'
+    if (['WAITING', 'PENDING', 'QUEUED', 'PAUSED', 'COMPENSATING'].includes(s)) return 'warning'
+    return 'neutral'
   })
 
   const runStatusTagType = computed<'primary' | 'success' | 'warning' | 'danger' | 'info'>(() => {

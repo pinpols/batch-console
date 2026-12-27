@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import Detail from './JobInstanceDetail.vue'
 import WorkflowList from './WorkflowRunList.vue'
 import TraceIdInput from '@/components/common/TraceIdInput.vue'
+import StatusTag from '@/components/common/StatusTag.vue'
 import Alerts from '../observability/AlertList.vue'
 
 const mocks = vi.hoisted(() => ({
@@ -97,6 +98,18 @@ const stubs = {
   PageHeader: pass,
   ElTooltip: pass,
   ElButton: { template: '<button><slot /></button>' },
+  ElTag: { template: '<span><slot /></span>' },
+  ElDropdown: {
+    emits: ['command'],
+    template:
+      '<div><slot /><div @click="(e) => { const cmd = e.target?.getAttribute?.(\'data-command\'); if (cmd) $emit(\'command\', cmd) }"><slot name="dropdown" /></div></div>',
+  },
+  ElDropdownMenu: { template: '<div><slot /></div>' },
+  ElDropdownItem: {
+    props: ['command'],
+    template: '<button :data-command="command"><slot /></button>',
+  },
+  StatusTag,
   RouterLink: true,
 }
 function renderDetail() {
@@ -164,21 +177,11 @@ describe('实例详情危险操作目标', () => {
     mocks.detail.mockResolvedValueOnce(detail(41, 'FAILED'))
     const wrapper = renderDetail()
     await flushPromises()
-    const cards = wrapper.findAll('metric-card-stub')
-    expect(
-      cards
-        .find((card) => card.attributes('label') === 'monitor.detailMetricStatus')
-        ?.attributes('value'),
-    ).toBe('失败')
+    expect(wrapper.find('.monitor-hero__title-row').text()).toContain('失败')
     mocks.detail.mockResolvedValueOnce(detail(42, 'NEW_STATUS'))
     mocks.route.params.id = '42'
     await flushPromises()
-    const updated = wrapper.findAll('metric-card-stub')
-    expect(
-      updated
-        .find((card) => card.attributes('label') === 'monitor.detailMetricStatus')
-        ?.attributes('value'),
-    ).toBe('NEW_STATUS')
+    expect(wrapper.find('.monitor-hero__title-row').text()).toContain('NEW_STATUS')
   })
   it.each([
     ['monitor.detailCancelRequestBtn', 'cancel', 'RUNNING'],

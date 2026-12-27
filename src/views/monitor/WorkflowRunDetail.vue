@@ -1,111 +1,164 @@
 <template>
   <PageContainer>
-    <PageHeader :title="t('monitor.runDetailTitle')" :description="headerDesc">
-      <template #actions>
-        <el-button
-          :icon="Refresh"
-          :loading="loading || refresh.loading.value"
-          @click="refresh.run(load)"
-        >
-          {{ t('monitor.runDetailRefresh') }}
-        </el-button>
-        <el-button v-if="run" :icon="Copy" @click="copyRunSummary">
-          {{ t('monitor.copyTroubleshootSummary') }}
-        </el-button>
-        <el-button
-          v-if="lifecycleAction"
-          :disabled="writesFrozen"
-          :loading="actionLoading"
-          @click="changeLifecycle"
-        >
-          {{ t(`runControl.${lifecycleAction}`) }}
-        </el-button>
-        <el-button v-if="run?.workflowDefinitionId" :icon="View" @click="openDag">
-          {{ t('monitor.runDetailOpenFullDag') }}
-        </el-button>
-        <el-button
-          v-if="canWriteSystem && canReplayWholeWorkflowRun(run?.runStatus)"
-          type="danger"
-          plain
-          :icon="RotateCcw"
-          :disabled="writesFrozen"
-          :loading="wholeReplayLoading"
-          @click="confirmReplayWholeWorkflow"
-        >
-          {{ t('monitor.replayWholeWorkflowButton') }}
-        </el-button>
-        <el-button
-          v-if="canCancelWorkflowExecution(run?.runStatus, canWriteSystem)"
-          type="warning"
-          :icon="Ban"
-          :disabled="writesFrozen"
-          :loading="actionLoading"
-          @click="confirmCancel"
-        >
-          {{ t('monitor.runDetailCancel') }}
-        </el-button>
-        <el-button
-          v-if="canTerminateWorkflowExecution(run?.runStatus, canWriteSystem)"
-          type="danger"
-          :icon="Ban"
-          :disabled="writesFrozen"
-          :loading="actionLoading"
-          @click="confirmTerminate"
-        >
-          {{ t('monitor.runDetailTerminate') }}
-        </el-button>
-        <AiTroubleshootButton
-          v-if="run"
-          object-type="WORKFLOW_RUN"
-          :object-id="run.id"
-          page-type="workflow-run"
-          :label="t('aiDiag.evWorkflowRun', { id: run.id })"
-          :prompt="t('aiChat.starterWfWhyPromptWithId', { id: run.id })"
-        />
-        <PrintButton />
-      </template>
-    </PageHeader>
+    <!-- 顶部统一监控英雄头：语义状态信标 + 精简动作区（低频项收进“更多”）+ 紧凑主单元数据条 -->
+    <section class="monitor-hero" :class="`is-${workflowHeroTone}`" aria-live="polite">
+      <div class="monitor-hero__top">
+        <div class="monitor-hero__identity">
+          <span class="monitor-hero__beacon" aria-hidden="true">
+            <span class="monitor-hero__lamp" />
+          </span>
+          <div class="monitor-hero__copy">
+            <div class="monitor-hero__title-row">
+              <h1 class="monitor-hero__title">{{ t('monitor.runDetailTitle') }}</h1>
+              <span class="monitor-hero__id-chip">#{{ run?.id ?? runId }}</span>
+              <StatusTag v-if="run" :value="run.runStatus" category="workflow" />
+            </div>
+            <p class="monitor-hero__subtitle">{{ headerDesc }}</p>
+          </div>
+        </div>
 
-    <WorkflowExecutionPanel :run-id="runId" @snapshot="onExecutionSnapshot" />
+        <div class="monitor-hero__actions">
+          <el-button
+            size="small"
+            :icon="Refresh"
+            :loading="loading || refresh.loading.value"
+            @click="refresh.run(load)"
+          >
+            {{ t('monitor.runDetailRefresh') }}
+          </el-button>
+          <el-button
+            v-if="lifecycleAction"
+            size="small"
+            :disabled="writesFrozen"
+            :loading="actionLoading"
+            @click="changeLifecycle"
+          >
+            {{ t(`runControl.${lifecycleAction}`) }}
+          </el-button>
+          <el-button
+            v-if="canWriteSystem && canReplayWholeWorkflowRun(run?.runStatus)"
+            size="small"
+            type="danger"
+            plain
+            :icon="RotateCcw"
+            :disabled="writesFrozen"
+            :loading="wholeReplayLoading"
+            @click="confirmReplayWholeWorkflow"
+          >
+            {{ t('monitor.replayWholeWorkflowButton') }}
+          </el-button>
+          <el-button
+            v-if="canCancelWorkflowExecution(run?.runStatus, canWriteSystem)"
+            size="small"
+            type="warning"
+            :icon="Ban"
+            :disabled="writesFrozen"
+            :loading="actionLoading"
+            @click="confirmCancel"
+          >
+            {{ t('monitor.runDetailCancel') }}
+          </el-button>
+          <el-button
+            v-if="canTerminateWorkflowExecution(run?.runStatus, canWriteSystem)"
+            size="small"
+            type="danger"
+            :icon="Ban"
+            :disabled="writesFrozen"
+            :loading="actionLoading"
+            @click="confirmTerminate"
+          >
+            {{ t('monitor.runDetailTerminate') }}
+          </el-button>
+          <AiTroubleshootButton
+            v-if="run"
+            size="small"
+            object-type="WORKFLOW_RUN"
+            :object-id="run.id"
+            page-type="workflow-run"
+            :label="t('aiDiag.evWorkflowRun', { id: run.id })"
+            :prompt="t('aiChat.starterWfWhyPromptWithId', { id: run.id })"
+          />
+          <el-dropdown trigger="click" @command="onMoreCommand">
+            <el-button size="small">
+              {{ t('common.more') }}
+              <el-icon class="el-icon--right"><ChevronDown /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item v-if="run?.workflowDefinitionId" command="openDag">
+                  {{ t('monitor.runDetailOpenFullDag') }}
+                </el-dropdown-item>
+                <el-dropdown-item v-if="run" command="copySummary">
+                  {{ t('monitor.copyTroubleshootSummary') }}
+                </el-dropdown-item>
+                <el-dropdown-item divided command="print">{{ t('print.label') }}</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
+      </div>
 
-    <SectionCard v-if="run">
-      <template #header>{{ t('monitor.runDetailMaster') }}</template>
-      <el-descriptions :column="isMobile ? 1 : isCompact ? 2 : 4" border size="small">
-        <el-descriptions-item :label="t('monitor.runDetailRunId')">
-          {{ run.id }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailDefId')">
-          {{ run.workflowDefinitionId }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailStatus')">
-          <StatusTag :value="run.runStatus" category="workflow" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailCurrentNode')">
-          <span data-testid="workflow-progress-focus">{{
-            currentExecutionNodes.join(', ') || '—'
+      <div v-if="run" class="monitor-meta-strip">
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailDefId') }}</span>
+          <button
+            v-if="run.workflowDefinitionId"
+            type="button"
+            class="monitor-meta-item__btn"
+            @click="openDag"
+          >
+            #{{ run.workflowDefinitionId }}
+          </button>
+          <span v-else class="monitor-meta-item__value">—</span>
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailCurrentNode') }}</span>
+          <span
+            data-testid="workflow-progress-focus"
+            class="monitor-meta-item__value monitor-meta-item__value--mono"
+          >
+            {{ currentExecutionNodes.join(', ') || '—' }}
+          </span>
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailBizDate') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">{{
+            run.bizDate || '—'
           }}</span>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailBizDate')">
-          {{ run.bizDate }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailTrace')">
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailTrace') }}</span>
           <router-link
             v-if="run.traceId"
-            class="cell-link"
+            class="cell-link monitor-meta-item__value--mono"
             :to="`/observability/trace?traceId=${run.traceId}`"
           >
             {{ run.traceId }}
           </router-link>
-          <span v-else class="cell-empty">—</span>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailStarted')">
-          <DatetimeText :value="run.startedAt" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('monitor.runDetailFinished')">
-          <DatetimeText data-testid="workflow-finished-at" :value="run.finishedAt" />
-        </el-descriptions-item>
-      </el-descriptions>
-    </SectionCard>
+          <span v-else class="monitor-meta-item__value">—</span>
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailStarted') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">
+            <DatetimeText :value="run.startedAt" />
+          </span>
+        </div>
+        <div class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('monitor.runDetailFinished') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">
+            <DatetimeText data-testid="workflow-finished-at" :value="run.finishedAt" />
+          </span>
+        </div>
+        <div v-if="runDurationLabel" class="monitor-meta-item">
+          <span class="monitor-meta-item__label">{{ t('jobInstanceList.colDuration') }}</span>
+          <span class="monitor-meta-item__value monitor-meta-item__value--mono">{{
+            runDurationLabel
+          }}</span>
+        </div>
+      </div>
+    </section>
+
+    <WorkflowExecutionPanel :run-id="runId" @snapshot="onExecutionSnapshot" />
 
     <JobInstanceDiagnosisPanel
       v-if="run"
@@ -326,17 +379,9 @@
 <script setup lang="ts">
   import type { DeepReadonly } from 'vue'
   import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
-  import { computed, h, ref, shallowRef, watch, reactive } from 'vue'
+  import { computed, h, nextTick, ref, shallowRef, watch, reactive } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
-  import {
-    Ban,
-    Copy,
-    List,
-    SkipForward,
-    Eye as View,
-    RefreshCw as Refresh,
-    RotateCcw,
-  } from '@lucide/vue'
+  import { Ban, ChevronDown, List, SkipForward, RefreshCw as Refresh, RotateCcw } from '@lucide/vue'
   import { copyText } from '@/utils/clipboard'
   import { formatWorkflowRunTroubleshootSummary } from '@/utils/troubleshootSummary'
   import { useRefreshAction } from '@/composables/useRefreshAction'
@@ -378,8 +423,6 @@
   import { useAuthStore } from '@/stores/auth'
   import PageContainer from '@/components/common/PageContainer.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
-  import PageHeader from '@/components/common/PageHeader.vue'
-  import PrintButton from '@/components/common/PrintButton.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
@@ -433,6 +476,41 @@
     () => actionLoading.value || wholeReplayLoading.value || replayNodeLoadingId.value !== null,
   )
   const run = ref<ConsoleWorkflowRunResponse | null>(null)
+
+  const workflowHeroTone = computed<'neutral' | 'info' | 'success' | 'warning' | 'danger'>(() => {
+    const s = (run.value?.runStatus ?? '').toUpperCase()
+    if (['SUCCESS', 'COMPLETED', 'SUCCEEDED'].includes(s)) return 'success'
+    if (['FAILED', 'ERROR', 'CANCELLED', 'CANCELED', 'TERMINATED'].includes(s)) return 'danger'
+    if (['RUNNING', 'EXECUTING', 'CLAIMED', 'DISPATCHED'].includes(s)) return 'info'
+    if (['WAITING', 'PENDING', 'QUEUED', 'PAUSED', 'COMPENSATING'].includes(s)) return 'warning'
+    return 'neutral'
+  })
+
+  const runDurationLabel = computed(() => {
+    const startRaw = run.value?.startedAt
+    if (!startRaw) return '—'
+    const start = Date.parse(startRaw)
+    if (!Number.isFinite(start)) return '—'
+    const endRaw = run.value?.finishedAt
+    const end = endRaw ? Date.parse(endRaw) : Date.now()
+    if (!Number.isFinite(end) || end < start) return '—'
+    return fmtDuration(end - start)
+  })
+
+  async function onMoreCommand(command: string) {
+    if (command === 'openDag') {
+      openDag()
+      return
+    }
+    if (command === 'copySummary') {
+      await copyRunSummary()
+      return
+    }
+    if (command === 'print') {
+      await nextTick()
+      window.print()
+    }
+  }
 
   async function copyRunSummary() {
     if (!run.value) return
