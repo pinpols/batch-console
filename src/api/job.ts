@@ -111,18 +111,27 @@ export const jobApi = {
     return patch<void>(`/api/console/job-definitions/${id}`, { tenantId, enabled })
   },
 
-  trigger: async (workflowDefinitionId: number, tenantId: string, payload?: object) => {
+  trigger: async (
+    workflowDefinitionId: number,
+    tenantId: string,
+    payload?: object,
+    idempotencyKey?: string,
+  ) => {
     if (!Number.isSafeInteger(workflowDefinitionId) || workflowDefinitionId <= 0) {
       throw new Error('Job has no managed Workflow')
     }
     const bizDate = todayBusinessDate()
     const serializedPayload = payload ? JSON.stringify(payload) : '{}'
-    return workflowApi.trigger(workflowDefinitionId, {
-      tenantId,
-      bizDate,
-      triggerType: 'MANUAL',
-      payload: serializedPayload,
-    })
+    return workflowApi.trigger(
+      workflowDefinitionId,
+      {
+        tenantId,
+        bizDate,
+        triggerType: 'MANUAL',
+        payload: serializedPayload,
+      },
+      idempotencyKey,
+    )
   },
 
   listInstances: (query: InstanceQuery) => queryJobInstances(query),
@@ -175,9 +184,11 @@ export const jobApi = {
     workflowRunId: number
     workflowNodeRunId: number
     reason: string
-  }) => post<components['schemas']['ConsoleWorkflowNodeReplayPreviewResponse']>(
-    '/api/console/jobs/workflow-node/replay-preview', body,
-  ),
+  }) =>
+    post<components['schemas']['ConsoleWorkflowNodeReplayPreviewResponse']>(
+      '/api/console/jobs/workflow-node/replay-preview',
+      body,
+    ),
 
   replayFailedWorkflowJobNode: (body: {
     tenantId: string
@@ -205,18 +216,32 @@ export const jobApi = {
 
   createBundle: (body: JobBundleCreateRequest, idempotencyKey?: string) =>
     idempotencyKey
-      ? post<components['schemas']['JobBundleResultResponse']>('/api/console/jobs/bundle/create', body, {
-          headers: { 'Idempotency-Key': idempotencyKey },
-        })
-      : post<components['schemas']['JobBundleResultResponse']>('/api/console/jobs/bundle/create', body),
+      ? post<components['schemas']['JobBundleResultResponse']>(
+          '/api/console/jobs/bundle/create',
+          body,
+          {
+            headers: { 'Idempotency-Key': idempotencyKey },
+          },
+        )
+      : post<components['schemas']['JobBundleResultResponse']>(
+          '/api/console/jobs/bundle/create',
+          body,
+        ),
 
   exportBundle: (tenantId: string, jobCode: string) =>
     get<Record<string, unknown>>('/api/console/jobs/bundle/export', { tenantId, jobCode }),
 
   importBundle: (body: JobBundleImportRequest, idempotencyKey?: string) =>
     idempotencyKey
-      ? post<components['schemas']['JobBundleResultResponse']>('/api/console/jobs/bundle/import', body, {
-          headers: { 'Idempotency-Key': idempotencyKey },
-        })
-      : post<components['schemas']['JobBundleResultResponse']>('/api/console/jobs/bundle/import', body),
+      ? post<components['schemas']['JobBundleResultResponse']>(
+          '/api/console/jobs/bundle/import',
+          body,
+          {
+            headers: { 'Idempotency-Key': idempotencyKey },
+          },
+        )
+      : post<components['schemas']['JobBundleResultResponse']>(
+          '/api/console/jobs/bundle/import',
+          body,
+        ),
 }

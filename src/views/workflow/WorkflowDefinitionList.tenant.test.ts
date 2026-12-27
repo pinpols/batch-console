@@ -137,4 +137,39 @@ describe('WorkflowDefinitionList 租户切换', () => {
       expect.objectContaining({ tenantId: 'tenant-b' }),
     ])
   })
+
+  it('方案 B：隐藏未开启定时的内部托管单作业壳，但保留普通工作流与存量已定时单作业兼容展示', async () => {
+    mocks.listDefinitions.mockResolvedValueOnce({
+      records: [
+        { ...workflowRow('tenant-a'), id: 1, workflowCode: 'WF_USER_COMPOSED' },
+        {
+          ...workflowRow('tenant-a'),
+          id: 2,
+          workflowCode: 'JOB-WF-10',
+          singleJobDefinitionId: 10,
+          scheduleType: 'MANUAL',
+          triggerMode: 'MANUAL',
+        },
+        {
+          ...workflowRow('tenant-a'),
+          id: 3,
+          workflowCode: 'WF-SCHEDULED-LEGACY',
+          singleJobDefinitionId: 11,
+          scheduleType: 'CRON',
+          triggerMode: 'SCHEDULED',
+          scheduleExpr: '0 0 2 * * *',
+          scheduleEnabled: true,
+        },
+      ],
+      total: 3,
+    })
+    const wrapper = shallowMount(WorkflowDefinitionList, {
+      global: { renderStubDefaultSlot: true, stubs: { teleport: true, ProTable: ProTableStub } },
+    })
+    await flushPromises()
+    const visibleCodes = (
+      wrapper.findComponent(ProTableStub).props('data') as Array<{ workflowCode: string }>
+    ).map((r) => r.workflowCode)
+    expect(visibleCodes).toEqual(['WF_USER_COMPOSED', 'WF-SCHEDULED-LEGACY'])
+  })
 })

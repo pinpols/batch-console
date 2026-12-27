@@ -135,6 +135,7 @@ export default {
   retentionOldOutbox: '超 {days} 天已发 Outbox',
   retentionMissingPolicies: '缺失归档策略表',
   retentionMissingTablesDetail: '未登记归档策略：{tables}',
+  retentionPartitionedHeading: '已启用分区表（{count}）',
   sumPartitionedTables: '分区表：{n}',
   colTableName: '分区表',
   colPartitionCount: '子分区数',

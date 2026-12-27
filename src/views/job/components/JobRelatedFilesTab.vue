@@ -1,6 +1,6 @@
 <template>
   <div class="job-related-files">
-    <div class="related-toolbar">
+    <div v-if="!hideToolbar" class="related-toolbar">
       <span class="related-toolbar__hint">{{ t('jobRelatedFiles.hint') }}</span>
       <el-button :icon="Refresh" size="small" :loading="loading" @click="reload">
         {{ t('common.refresh') }}
@@ -92,6 +92,7 @@
   const props = defineProps<{
     tenantId: string
     jobCode: string
+    hideToolbar?: boolean
   }>()
 
   const { t } = useI18n({ useScope: 'global' })

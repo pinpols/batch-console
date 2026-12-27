@@ -8,6 +8,7 @@ export default {
   detailRelatedRuns: 'Related diagnostics',
   detailViewTrace: 'View trace',
   detailViewJobs: 'View job runs',
+  detailViewSameBizDateJobs: 'View same-biz-date jobs',
   detailMetadata: 'Metadata',
   uploadAction: 'Upload file',
   uploadTitle: 'Manual file intake',

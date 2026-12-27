@@ -5,6 +5,8 @@ export default {
   joinModeLabels: { ALL: 'All', ANY: 'Any', N_OF: 'At least N' },
   systemManagedSingleJobGraph:
     'The default single-job workflow graph is system-managed. Edit the Job Definition to change Job settings.',
+  unsupportedNodeTypesReadonly:
+    'This workflow contains node types not yet editable in the designer ({types}); switched to the read-only DAG viewer.',
   nodeGateway: 'GATEWAY',
   gatewayTopology: 'Gateway dependency topology',
   gatewayBranchHint:

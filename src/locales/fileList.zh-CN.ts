@@ -8,6 +8,7 @@ export default {
   detailRelatedRuns: '关联排障',
   detailViewTrace: '查看全链路',
   detailViewJobs: '查看作业运行',
+  detailViewSameBizDateJobs: '查看同业务日作业',
   detailMetadata: '元数据',
   uploadAction: '人工上传',
   uploadTitle: '文件入站上传',

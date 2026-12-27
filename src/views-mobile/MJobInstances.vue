@@ -425,16 +425,62 @@
     return ''
   }
 
+  const FAILED_JOB_STATUS_CSV = 'FAILED,PARTIAL_FAILED'
+  const FAILED_JOB_STATUS_SET = new Set(['FAILED', 'PARTIAL_FAILED'])
+
+  function readRouteText(v: unknown): string {
+    const raw = Array.isArray(v) ? v[0] : v
+    return typeof raw === 'string' ? raw.trim() : ''
+  }
+
+  function resolveInitialStatusTab(): string {
+    const statusesCsv = readRouteText(route.query.statuses).toUpperCase()
+    if (statusesCsv) {
+      const parts = statusesCsv
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      if (parts.some((s) => FAILED_JOB_STATUS_SET.has(s))) return 'FAILED'
+      if (parts.length === 1) return parts[0]
+    }
+    const single = readRouteText(route.query.status).toUpperCase()
+    if (FAILED_JOB_STATUS_SET.has(single)) return 'FAILED'
+    return single
+  }
+
+  function buildStatusQueryParam(tabStatus: string): {
+    instanceStatus?: string
+    instanceStatuses?: string
+  } {
+    if (tabStatus === 'FAILED') {
+      return { instanceStatuses: FAILED_JOB_STATUS_CSV }
+    }
+    return tabStatus ? { instanceStatus: tabStatus } : {}
+  }
+
+  function matchesStatusTab(rowStatus: string | null | undefined, tabStatus: string): boolean {
+    if (!tabStatus) return true
+    const normalized = String(rowStatus ?? '').toUpperCase()
+    if (tabStatus === 'FAILED') return FAILED_JOB_STATUS_SET.has(normalized)
+    return normalized === tabStatus
+  }
+
   // SLA 违约筛选:BE 已支持 slaBreached=true 服务端过滤 (deadline_at<now AND active)
   const slaBreachedOnly = computed(() => route.query.slaBreached === '1')
+  const initialExactJobCode = readRouteText(route.query.exactJobCode)
+  const initialJobCode = initialExactJobCode || readRouteText(route.query.jobCode)
+  const initialTraceId = readRouteText(route.query.traceId)
+  const initialBizDate = readRouteText(route.query.bizDate)
 
   const query = reactive({
     tenantId: tenant.tenantId,
-    jobCode: '',
-    traceId: '',
-    instanceStatus: (route.query.status as string) || '',
-    startDate: '',
-    endDate: '',
+    jobCode: initialJobCode,
+    exactJobCode: initialExactJobCode,
+    traceId: initialTraceId,
+    bizDate: initialBizDate,
+    instanceStatus: resolveInitialStatusTab(),
+    startDate: readRouteText(route.query.startDate),
+    endDate: readRouteText(route.query.endDate),
     slaBreached: slaBreachedOnly.value,
     page: 1,
     pageSize: 15,
@@ -442,7 +488,7 @@
     cursor: null as string | null,
   })
 
-  const searchKeyword = ref('')
+  const searchKeyword = ref(initialTraceId || initialJobCode)
   const timePreset = ref<MobileTimePreset>('')
   const timePresets = computed<Array<{ value: MobileTimePreset; label: string }>>(() => [
     { value: '', label: t('mobile.jobs.timeAll') },
@@ -499,11 +545,14 @@
   const statusChipClass = jobInstanceStatusChipClass
 
   // 与告警 / 审批页一致：并行拉取 4 个筛选档的总数，标注在对应筛选胶囊上
+  // 失败档与后端概览口径一致，同时统计 FAILED 与 PARTIAL_FAILED
   async function refreshCounts(sequence: number) {
     const base = {
       tenantId: query.tenantId,
-      jobCode: query.jobCode,
+      jobCode: query.exactJobCode ? undefined : query.jobCode,
+      exactJobCode: query.exactJobCode || undefined,
       traceId: query.traceId,
+      bizDate: query.bizDate || undefined,
       startDate: query.startDate,
       endDate: query.endDate,
       slaBreached: query.slaBreached,
@@ -515,7 +564,7 @@
       const [all, running, failed, success] = await Promise.all([
         instanceApi.list({ ...base, instanceStatus: '' }),
         instanceApi.list({ ...base, instanceStatus: 'RUNNING' }),
-        instanceApi.list({ ...base, instanceStatus: 'FAILED' }),
+        instanceApi.list({ ...base, instanceStatuses: FAILED_JOB_STATUS_CSV }),
         instanceApi.list({ ...base, instanceStatus: 'SUCCESS' }),
       ])
       if (sequence !== requestSequence) return
@@ -565,7 +614,7 @@
         statusTotals.value = {
           ALL: matched.length,
           RUNNING: matched.filter((r) => r.instanceStatus === 'RUNNING').length,
-          FAILED: matched.filter((r) => r.instanceStatus === 'FAILED').length,
+          FAILED: matched.filter((r) => matchesStatusTab(r.instanceStatus, 'FAILED')).length,
           SUCCESS: matched.filter((r) => r.instanceStatus === 'SUCCESS').length,
         }
         completeListTaskPhase('success', taskPath)
@@ -586,11 +635,11 @@
         statusTotals.value = {
           ALL: allMatched.length,
           RUNNING: allMatched.filter((r) => r.instanceStatus === 'RUNNING').length,
-          FAILED: allMatched.filter((r) => r.instanceStatus === 'FAILED').length,
+          FAILED: allMatched.filter((r) => matchesStatusTab(r.instanceStatus, 'FAILED')).length,
           SUCCESS: allMatched.filter((r) => r.instanceStatus === 'SUCCESS').length,
         }
         const filtered = query.instanceStatus
-          ? allMatched.filter((r) => r.instanceStatus === query.instanceStatus)
+          ? allMatched.filter((r) => matchesStatusTab(r.instanceStatus, query.instanceStatus))
           : allMatched
         rows.value = filtered
         total.value = filtered.length
@@ -600,7 +649,14 @@
         return
       }
       query.page = 1
-      const res = await instanceApi.list({ ...query })
+      const { instanceStatus: activeStatusTab, ...restQuery } = query
+      const res = await instanceApi.list({
+        ...restQuery,
+        jobCode: restQuery.exactJobCode ? undefined : restQuery.jobCode,
+        exactJobCode: restQuery.exactJobCode || undefined,
+        bizDate: restQuery.bizDate || undefined,
+        ...buildStatusQueryParam(activeStatusTab),
+      })
       if (sequence !== requestSequence) return
       rows.value = res.records
       total.value = res.total
@@ -631,7 +687,15 @@
     loadMoreError.value = false
     const nextPage = query.cursor ? query.page : query.page + 1
     try {
-      const res = await instanceApi.list({ ...query, page: nextPage })
+      const { instanceStatus: activeStatusTab, ...restQuery } = query
+      const res = await instanceApi.list({
+        ...restQuery,
+        jobCode: restQuery.exactJobCode ? undefined : restQuery.jobCode,
+        exactJobCode: restQuery.exactJobCode || undefined,
+        bizDate: restQuery.bizDate || undefined,
+        ...buildStatusQueryParam(activeStatusTab),
+        page: nextPage,
+      })
       if (sequence !== requestSequence) return
       // 追加去重(虽然 cursor 保证不重,保留兜底防止 BE 异常)
       const known = new Set(rows.value.map((r) => r.id))
@@ -665,6 +729,9 @@
   let kwTimer: ReturnType<typeof setTimeout> | null = null
   function onJobCodeInput(v: string) {
     searchKeyword.value = v
+    if (query.exactJobCode && v.trim() !== query.exactJobCode) {
+      query.exactJobCode = ''
+    }
     if (v.trim()) startTaskPhaseForCurrentPath('search-result')
     // 250ms 防抖,避免每个字符都请求
     if (kwTimer) clearTimeout(kwTimer)
@@ -733,6 +800,8 @@
   const hasActiveJobFilter = computed(
     () =>
       Boolean(searchKeyword.value.trim()) ||
+      Boolean(query.exactJobCode) ||
+      Boolean(query.bizDate) ||
       Boolean(query.instanceStatus) ||
       Boolean(timePreset.value) ||
       Boolean(query.startDate) ||
@@ -743,7 +812,9 @@
   function clearJobFilters() {
     searchKeyword.value = ''
     query.jobCode = ''
+    query.exactJobCode = ''
     query.traceId = ''
+    query.bizDate = ''
     query.instanceStatus = ''
     timePreset.value = ''
     query.startDate = ''

@@ -2418,7 +2418,9 @@ export default {
     triggerConfirm: '触发',
     invalidJson: '请输入合法 JSON',
     triggerSubmitted: '已提交触发请求',
-    tabBasic: '基本信息',
+    tabBasic: '配置概览',
+    sectionExecution: '执行配置',
+    createWorkflow: '创建工作流',
     tabSchedule: '调度',
     workflowScheduleHint: '下方作业调度字段仅为历史兼容展示，当前触发计划由关联工作流定义维护。',
     tabResource: '资源',
@@ -2906,6 +2908,7 @@ export default {
   },
   jobInstanceList: {
     exactJobCodeHint: '精确匹配作业编码：{code}',
+    bizDateHint: '业务日：{date}',
     savedFilters: '已保存筛选',
     actionSteps: '步骤',
     saveCurrentFilter: '保存当前筛选',
@@ -3010,6 +3013,8 @@ export default {
     noDetailsTitle: '该任务尚未上报进度',
     noDetailsBody:
       '任务状态与最近心跳仍可查看。需要进度明细时，请确认任务已启用进度上报且 SDK 版本符合要求。',
+    noExtraMetricsTitle: '暂无更多进度指标',
+    noExtraMetricsBody: '当前任务状态与最近心跳时间已如上所示，运行过程未附带额外细分指标。',
   },
   dryRunDialog: {
     title: '演练 · {code}',
@@ -3875,6 +3880,10 @@ export default {
     stageLOAD: '入库',
     stageFEEDBACK: '反馈',
     stagePREPARE: '准备',
+    stageDISPATCH: '分发',
+    stageACK: '确认回执',
+    stageRETRY: '失败重试',
+    stageCOMPENSATE: '异常补偿',
     stageGENERATE: '生成',
     stageSTORE: '存储',
     stageREGISTER: '登记',

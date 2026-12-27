@@ -46,7 +46,7 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="ruleId" :label="t('notificationRulesTab.colId')" width="64" />
+      <el-table-column prop="ruleId" :label="t('notificationRulesTab.colId')" width="84" />
       <el-table-column prop="ruleName" :label="t('notificationRulesTab.colName')" min-width="160">
         <template #default="{ row }">
           <CopyableText v-if="row.ruleName" :text="String(row.ruleName)" />

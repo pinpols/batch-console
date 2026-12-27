@@ -46,7 +46,7 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="64" />
+      <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="84" />
       <el-table-column prop="name" :label="t('notificationWebhooksTab.colName')" min-width="140">
         <template #default="{ row }">
           <CopyableText v-if="row.name" :text="String(row.name)" />
@@ -169,7 +169,7 @@
         <template #empty>
           <EmptyState :description="t('common.noData')" :image-size="64" />
         </template>
-        <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="64" />
+        <el-table-column prop="id" :label="t('notificationWebhooksTab.colId')" width="84" />
         <el-table-column
           prop="eventType"
           :label="t('notificationWebhooksTab.logColEvent')"

@@ -44,7 +44,7 @@
         </el-form-item>
       </ListPageQueryBar>
     </template>
-    <el-table-column prop="id" :label="t('notificationDeliveryLogsTab.colId')" width="64">
+    <el-table-column prop="id" :label="t('notificationDeliveryLogsTab.colId')" width="84">
       <template #default="{ row }">{{ row.id ?? '—' }}</template>
     </el-table-column>
     <el-table-column

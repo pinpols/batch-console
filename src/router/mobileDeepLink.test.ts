@@ -22,4 +22,22 @@ describe('移动端深链映射', () => {
     if (typeof loader === 'function') await (loader as () => Promise<unknown>)()
     expect(router.getRoutes().some((route) => route.name === 'm-workflow-runs')).toBe(true)
   })
+
+  it('作业运行列表与详情映射到对应移动端页面', () => {
+    expect(resolveMobileTarget(location('/monitor/job-instances'))).toBe('/m/jobs')
+    expect(resolveMobileTarget(location('/monitor/job-instances/123'))).toBe('/m/jobs/123')
+  })
+
+  it('文件模板、渠道、到达组与流水线观测不伪装成普通文件列表', () => {
+    expect(resolveMobileTarget(location('/files/templates'))).toBe('/m/desktop-only')
+    expect(resolveMobileTarget(location('/files/channels'))).toBe('/m/desktop-only')
+    expect(resolveMobileTarget(location('/files/arrival-groups'))).toBe('/m/desktop-only')
+    expect(resolveMobileTarget(location('/files/pipeline-obs'))).toBe('/m/desktop-only')
+    expect(resolveMobileTarget(location('/files/list'))).toBe('/m/files')
+  })
+
+  it('综合查询与服务状态页映射到一致的移动端落点', () => {
+    expect(resolveMobileTarget(location('/observability/queries'))).toBe('/m/logs')
+    expect(resolveMobileTarget(location('/system/status'))).toBe('/m/system/status')
+  })
 })

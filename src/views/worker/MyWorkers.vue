@@ -36,9 +36,17 @@
               <CopyableText :text="row.workerCode" />
             </template>
           </el-table-column>
-          <el-table-column prop="workerGroup" :label="t('myWorkers.colGroup')" width="140">
+          <el-table-column prop="workerGroup" :label="t('myWorkers.colGroup')" width="152">
             <template #default="{ row }">
-              <CopyableText v-if="row.workerGroup" :text="row.workerGroup" />
+              <span v-if="row.workerGroup" class="my-workers__group">
+                <component
+                  :is="resolveWorkerTypeIcon(row.workerGroup)"
+                  :size="13"
+                  class="my-workers__group-icon"
+                  aria-hidden="true"
+                />
+                <CopyableText :text="row.workerGroup" />
+              </span>
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
@@ -65,6 +73,7 @@
 <script setup lang="ts">
   import { computed, ref } from 'vue'
   import { RefreshCw } from '@lucide/vue'
+  import { resolveWorkerTypeIcon } from '@/constants/semanticIcons'
   import { useI18n } from 'vue-i18n'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -153,3 +162,17 @@
     scope: () => tenant.tenantId,
   })
 </script>
+
+<style scoped>
+  .my-workers__group {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .my-workers__group-icon {
+    flex-shrink: 0;
+    color: var(--color-text-tertiary);
+  }
+</style>

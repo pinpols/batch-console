@@ -30,7 +30,7 @@
         <div v-if="summary" class="m-hero__kpi-strip">
           <component
             :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
-            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=FAILED' : undefined"
+            :to="canOpenMobile('m-jobs') ? '/m/jobs?statuses=FAILED,PARTIAL_FAILED' : undefined"
             class="m-hero__pill m-hero__kpi"
           >
             <strong

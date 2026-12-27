@@ -183,6 +183,7 @@ const stubs = {
   },
   ElButton: { template: '<button><slot /></button>' },
   RouterLink: true,
+  WorkflowNodeProfileRail: false,
 }
 function approval(no = 'AP-41') {
   return { approvalNo: no, approvalStatus: 'PENDING', payloadJson: '{}' }

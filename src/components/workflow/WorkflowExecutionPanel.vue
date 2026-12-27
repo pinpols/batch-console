@@ -1,6 +1,9 @@
 <template>
-  <SectionCard>
-    <template #header>
+  <component
+    :is="embedded ? 'div' : SectionCard"
+    :class="embedded ? 'execution-progress--embedded' : undefined"
+  >
+    <template v-if="!embedded" #header>
       <span>{{ t('workflowProgress.title') }}</span>
       <div class="execution-progress__actions">
         <LiveStatusBadge :status="status" :last-refreshed-at="lastRefreshedAt" />
@@ -41,8 +44,8 @@
           :closable="false"
         />
         <template v-else>
-          <div class="execution-progress__summary" role="status">
-            <span>{{
+          <div v-if="!embedded" class="execution-progress__summary" role="status">
+            <span v-if="showNodeTable">{{
               t('workflowProgress.rootStatus', { status: statusText(progress.runStatus) })
             }}</span>
             <span>{{
@@ -56,33 +59,37 @@
             }}</span>
           </div>
           <el-progress
+            v-if="!isTerminalRun"
             :percentage="totals.percentage"
+            :status="progressBarStatus"
+            :stroke-width="6"
             :aria-label="t('workflowProgress.completionLabel')"
           />
           <ExecutionAttentionLinks
+            v-if="!embedded"
             :items="attentionNodes"
-            :selected="selectedNode"
-            @select="selectedNode = $event"
+            :selected="activeSelectedNode"
+            @select="setSelectedNode"
           />
           <WorkflowExecutionFlowDag
-            v-if="!dagCollapsed"
+            v-if="embedded || !dagCollapsed"
             :nodes="progress.nodes"
             :edges="progress.edges"
-            :selected-node="selectedNode"
-            :status-text="statusText"
-            @select-node="selectedNode = $event"
+            :selected-node="activeSelectedNode"
+            :status-text="embedded ? compactStatusText : statusText"
+            :min-height="embedded ? 152 : showNodeTable ? undefined : 168"
+            :max-height="embedded ? 220 : showNodeTable ? undefined : 210"
+            :compact="embedded"
+            @select-node="setSelectedNode"
           />
-          <p v-if="!dagCollapsed" class="execution-progress__hint">
-            {{ t('workflowProgress.selectHint') }}
-          </p>
-          <p class="execution-progress__hint">{{ t('workflowProgress.denominatorHint') }}</p>
-          <div v-if="selectedNode" class="execution-progress__selection">
-            <span>{{ t('workflowProgress.selectedNode', { node: selectedNode }) }}</span>
-            <el-button text @click="selectedNode = null">{{
+          <div v-if="!embedded && activeSelectedNode" class="execution-progress__selection">
+            <span>{{ t('workflowProgress.selectedNode', { node: activeSelectedNode }) }}</span>
+            <el-button text @click="setSelectedNode(null)">{{
               t('workflowProgress.clearSelection')
             }}</el-button>
           </div>
           <el-table
+            v-if="showNodeTable && !embedded"
             :data="tableNodes"
             row-key="nodeCode"
             size="small"
@@ -148,7 +155,7 @@
         </template>
       </template>
     </DataState>
-  </SectionCard>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -168,13 +175,33 @@
   import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import type { components } from '@/types/api.generated'
   type Node = components['schemas']['WorkflowExecutionNodeProgress']
-  const props = defineProps<{ runId: number }>()
+  const props = withDefaults(
+    defineProps<{
+      runId: number
+      showNodeTable?: boolean
+      embedded?: boolean
+      selectedNode?: string | null
+    }>(),
+    {
+      showNodeTable: true,
+      embedded: false,
+      selectedNode: undefined,
+    },
+  )
   const emit = defineEmits<{
     snapshot: [value: DeepReadonly<components['schemas']['WorkflowExecutionProgress']>]
+    'update:selectedNode': [code: string | null]
   }>()
   const tenant = useTenantStore()
   const { t, te } = useI18n()
-  const selectedNode = ref<string | null>(null)
+  const localSelectedNode = ref<string | null>(null)
+  const activeSelectedNode = computed(() =>
+    props.selectedNode !== undefined ? props.selectedNode : localSelectedNode.value,
+  )
+  function setSelectedNode(code: string | null) {
+    localSelectedNode.value = code
+    emit('update:selectedNode', code)
+  }
   const dagCollapsed = useLocalBooleanPreference(STORAGE_KEYS.workflowRunDagCollapsed, false)
   const { progress, status, error, loading, lastRefreshedAt, refresh } =
     useWorkflowExecutionProgress(
@@ -185,16 +212,40 @@
   watch(progress, (value) => {
     if (value) emit('snapshot', value)
     if (
-      selectedNode.value &&
+      activeSelectedNode.value &&
       (!value?.snapshotAvailable ||
-        !value.nodes.some((node) => node.nodeCode === selectedNode.value))
-    )
-      selectedNode.value = null
+        !value.nodes.some((node) => node.nodeCode === activeSelectedNode.value))
+    ) {
+      if (props.selectedNode === undefined) localSelectedNode.value = null
+    }
   })
   watch([() => tenant.tenantId, () => props.runId], () => {
-    selectedNode.value = null
+    localSelectedNode.value = null
   })
+  const TERMINAL_RUN_STATUSES = new Set([
+    'SUCCESS',
+    'COMPLETED',
+    'SUCCEEDED',
+    'FAILED',
+    'PARTIAL_FAILED',
+    'ERROR',
+    'CANCELLED',
+    'CANCELED',
+    'TERMINATED',
+  ])
+  const isTerminalRun = computed(() =>
+    TERMINAL_RUN_STATUSES.has((progress.value?.runStatus ?? '').toUpperCase()),
+  )
   const totals = computed(() => executionTotals(progress.value?.nodes ?? []))
+  const progressBarStatus = computed<'' | 'success' | 'warning' | 'exception'>(() => {
+    const s = (progress.value?.runStatus ?? '').toUpperCase()
+    if (['FAILED', 'PARTIAL_FAILED', 'ERROR', 'CANCELLED', 'TERMINATED'].includes(s)) {
+      return 'exception'
+    }
+    if (['SUCCESS', 'COMPLETED', 'SUCCEEDED'].includes(s)) return 'success'
+    if (['WAITING', 'PAUSED'].includes(s)) return 'warning'
+    return ''
+  })
   const attentionNodes = computed(() =>
     (progress.value?.nodes ?? []).map((node) => {
       const state = executionNodeDisplayStatus(node)
@@ -208,11 +259,17 @@
   )
   const tableNodes = computed(() =>
     (progress.value?.nodes ?? [])
-      .filter((n) => !selectedNode.value || n.nodeCode === selectedNode.value)
+      .filter((n) => !activeSelectedNode.value || n.nodeCode === activeSelectedNode.value)
       .map((n) => ({ ...n, activeSteps: [...n.activeSteps] })),
   )
   function statusText(value: string) {
     return te(`workflowProgress.states.${value}`) ? t(`workflowProgress.states.${value}`) : value
+  }
+  function compactStatusText(value: string) {
+    if (value === 'NOT_EXECUTED' && te('monitor.stageNotTriggered')) {
+      return t('monitor.stageNotTriggered')
+    }
+    return statusText(value)
   }
   function partitionText(node: DeepReadonly<Node>) {
     return node.expectedPartitions != null && node.expectedPartitions > 0
@@ -222,6 +279,12 @@
 </script>
 
 <style scoped>
+  .execution-progress--embedded {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
   .execution-progress__actions,
   .execution-progress__selection,
   .execution-progress__summary {
@@ -231,7 +294,9 @@
     gap: var(--space-md);
   }
   .execution-progress__summary {
-    margin-block: var(--space-md);
+    margin: 0 0 6px;
+    font-size: 12.5px;
+    color: var(--color-text-secondary);
   }
   .execution-progress__selection span {
     min-width: 0;

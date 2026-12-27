@@ -5,6 +5,7 @@ interface FileListColumnDef {
   key: string
   label: string
   defaultHidden?: boolean
+  showAbove?: 'xl' | 'xxl'
 }
 
 interface FileListFilterState {
@@ -74,7 +75,7 @@ export function buildFileListColumnDefs(t: (key: string) => string): FileListCol
     { key: 'bizType', label: t('fileList.bizType') },
     { key: 'bizDate', label: t('fileList.bizDate') },
     { key: 'createdAt', label: t('fileList.colArrivedAt') },
-    { key: 'traceId', label: t('fileList.trace'), defaultHidden: true },
+    { key: 'traceId', label: t('fileList.trace'), defaultHidden: true, showAbove: 'xl' },
   ]
 }
 

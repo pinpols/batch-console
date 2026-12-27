@@ -213,6 +213,12 @@
   import type { PaginationMode } from '@/api/pagination'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
   import { resolveProTableFillHeight } from './proTableLayout'
+  import {
+    collectTableColumnMeasurements,
+    computeAutoFitPlan,
+    snapshotOriginalColumnSpec,
+    type ElTableColumnLike,
+  } from './proTableAutoFit'
   import { useResponsive } from '@/composables/useResponsive'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
 
@@ -221,6 +227,7 @@
    * - hideable:false → 必选列(状态/操作等),checkbox 灰显不可取消
    * - defaultHidden:true → 默认隐藏的工程字段(instanceNo/queue/trace 等)
    * - hideBelow:'compact'|'tablet' → 窄屏（≤1024px / ≤1280px）自动收起次要列，用户手动调整后优先尊重用户选择
+   * - showAbove:'xl'|'xxl' → 宽屏（容器宽 ≥1320px / ≥1560px，避开 1440×900 基准）自动展开高价值工程列，填补大屏留白
    */
   interface ProTableColumnDef {
     key: string
@@ -228,6 +235,7 @@
     hideable?: boolean
     defaultHidden?: boolean
     hideBelow?: 'compact' | 'tablet'
+    showAbove?: 'xl' | 'xxl'
   }
 
   const { t, locale } = useI18n({ useScope: 'global' })
@@ -289,6 +297,8 @@
       columnDefs?: ProTableColumnDef[]
       /** 表格自适应视口高度 */
       autoFillHeight?: boolean
+      /** 是否启用全局智能列宽（按表头与采样行内容动态防截断、防大屏空白拉伸，默认开启） */
+      autoFitColumns?: boolean
       /** 已勾选行数（配合 #bulk-actions 插槽展示底部悬浮批量操作条） */
       selectedCount?: number
     }>(),
@@ -307,6 +317,7 @@
       error: undefined,
       persistPageSize: false,
       autoFillHeight: false,
+      autoFitColumns: true,
       selectedCount: 0,
     },
   )
@@ -399,6 +410,7 @@
 
   const { isCompact, isDesktop } = useResponsive()
   const hasUserColumnOverride = ref(false)
+  const tableContainerWidth = ref(0)
   const columnDefMap = computed(() => {
     const map = new Map<string, ProTableColumnDef>()
     for (const def of props.columnDefs ?? []) {
@@ -415,10 +427,20 @@
     return false
   }
 
+  function isAutoShownByViewport(key: string): boolean {
+    if (hasUserColumnOverride.value) return false
+    const rule = columnDefMap.value.get(key)?.showAbove
+    if (!rule) return false
+    const width = tableContainerWidth.value
+    if (rule === 'xl') return width >= 1320
+    if (rule === 'xxl') return width >= 1560
+    return false
+  }
+
   function isColVisible(key: string): boolean {
     // 没启用列设置时一律可见,保证不接入的页面零影响
     if (!hasColumnSettings.value) return true
-    if (hiddenKeys.value.has(key)) return false
+    if (hiddenKeys.value.has(key)) return isAutoShownByViewport(key)
     return !isAutoHiddenByViewport(key)
   }
 
@@ -433,6 +455,7 @@
     if (!hasUserColumnOverride.value) {
       for (const item of props.columnDefs ?? []) {
         if (isAutoHiddenByViewport(item.key)) next.add(item.key)
+        if (isAutoShownByViewport(item.key)) next.delete(item.key)
       }
       hasUserColumnOverride.value = true
     }
@@ -449,13 +472,13 @@
   }
 
   function invertColumns() {
-    hasUserColumnOverride.value = true
     const next = new Set<string>()
     for (const def of props.columnDefs ?? []) {
-      // 必选列保持可见;其余取反
+      // 必选列保持可见;其余按当前实际显隐取反
       if (def.hideable === false) continue
-      if (!hiddenKeys.value.has(def.key)) next.add(def.key)
+      if (isColVisible(def.key)) next.add(def.key)
     }
+    hasUserColumnOverride.value = true
     hiddenKeys.value = next
     persistHidden()
   }
@@ -463,23 +486,22 @@
   function resetColumns() {
     hasUserColumnOverride.value = false
     hiddenKeys.value = defaultHiddenSet()
-    persistHidden()
+    try {
+      localStorage.removeItem(colStorageKey.value)
+    } catch {
+      /* localStorage 不可用 — 忽略 */
+    }
     clearPersistedColumnWidths()
+    scheduleAutoFit(true)
   }
 
   onMounted(loadHiddenFromStorage)
   // columnConfigId 切换(如同组件复用到不同页面)时重载持久化选择
   watch(() => props.columnConfigId, loadHiddenFromStorage)
 
-  // ── 列宽拖拽持久化(header-dragend)────────────────────────────────────────
+  // ── 列宽拖拽持久化(header-dragend) + 全局智能列宽(autoFitColumns)───────────
   // 用户拖拽表头调整列宽后按页面/表标识持久化，刷新不重置；列设置点击「重置」时同步清空。
-  interface DraggedTableColumn {
-    columnKey?: string
-    property?: string
-    label?: string
-    width?: string | number
-    realWidth?: number | null
-  }
+  type DraggedTableColumn = ElTableColumnLike
 
   const colWidthStorageKey = computed(
     () =>
@@ -510,30 +532,78 @@
     }
   }
 
-  function applyPersistedColumnWidths() {
-    if (!props.border) return
-    const saved = loadPersistedColumnWidths()
-    const keys = Object.keys(saved)
-    if (keys.length === 0) return
+  let lastAutoFitWidth = 0
+  let autoFitFrame: number | undefined
+
+  function applyPersistedAndAutoFitWidths(force = false) {
     const table = tableRef.value as unknown as {
+      $el?: HTMLElement
       store?: { states?: { columns?: { value?: DraggedTableColumn[] } } }
       doLayout?: () => void
     }
     const cols = table?.store?.states?.columns?.value
     if (!Array.isArray(cols) || cols.length === 0) return
+
+    const saved = props.border ? loadPersistedColumnWidths() : {}
+    const tableEl =
+      table.$el ?? (rootRef.value?.querySelector('.pro-table__table') as HTMLElement | null)
+
+    if (!props.autoFitColumns || !tableEl) {
+      let changed = false
+      for (const col of cols) {
+        const key = columnWidthKey(col)
+        const width = key ? saved[key] : undefined
+        if (width && col.width !== width) {
+          col.width = width
+          col.realWidth = width
+          changed = true
+        }
+      }
+      if (changed) table.doLayout?.()
+      return
+    }
+
+    const measured = collectTableColumnMeasurements(tableEl, cols, saved, columnWidthKey)
+    if (!measured || measured.containerWidth <= 0) return
+    if (!force && Math.abs(measured.containerWidth - lastAutoFitWidth) < 2) return
+    lastAutoFitWidth = measured.containerWidth
+
+    const plan = computeAutoFitPlan(measured.containerWidth, measured.inputs)
+    if (plan.items.length !== cols.length) return
+
     let changed = false
-    for (const col of cols) {
-      const key = columnWidthKey(col)
-      const width = key ? saved[key] : undefined
-      if (width && col.width !== width) {
-        col.width = width
-        col.realWidth = width
+    for (let i = 0; i < cols.length; i += 1) {
+      const col = cols[i]
+      const item = plan.items[i]
+      const spec = snapshotOriginalColumnSpec(col)
+      if (item.isPrimaryFlex) {
+        if (col.width !== undefined || col.minWidth !== spec.origMinWidth) {
+          col.width = undefined
+          col.minWidth = spec.origMinWidth
+          changed = true
+        }
+      } else if (col.width !== item.width) {
+        col.width = item.width
+        col.realWidth = item.width
         changed = true
       }
     }
     if (changed) {
       table.doLayout?.()
     }
+  }
+
+  function scheduleAutoFit(force = false) {
+    if (force) lastAutoFitWidth = 0
+    if (typeof requestAnimationFrame !== 'function') {
+      void nextTick(() => applyPersistedAndAutoFitWidths(force))
+      return
+    }
+    if (autoFitFrame !== undefined) cancelAnimationFrame(autoFitFrame)
+    autoFitFrame = requestAnimationFrame(() => {
+      autoFitFrame = undefined
+      applyPersistedAndAutoFitWidths(force)
+    })
   }
 
   function onHeaderDragend(newWidth: number, _oldWidth: number, column: DraggedTableColumn) {
@@ -559,10 +629,10 @@
   }
 
   onMounted(() => {
-    void nextTick(applyPersistedColumnWidths)
+    void nextTick(() => scheduleAutoFit(true))
   })
   watch(colWidthStorageKey, () => {
-    void nextTick(applyPersistedColumnWidths)
+    void nextTick(() => scheduleAutoFit(true))
   })
 
   const resolvedEmpty = computed(() => props.emptyText?.trim() || t('proTable.empty'))
@@ -678,10 +748,19 @@
     })
   }
 
+  function syncContainerWidth() {
+    const w = Math.floor(rootRef.value?.clientWidth ?? 0)
+    if (w > 0 && w !== tableContainerWidth.value) {
+      tableContainerWidth.value = w
+    }
+  }
+
   const scheduleRecompute = () =>
     nextTick(() => {
+      syncContainerWidth()
       recomputeFillHeight()
       syncHorizontalScrollRegion()
+      scheduleAutoFit(true)
       // 列布局/字体落位后宽度可能再变化，补一帧同步横向滚动区域语义。
       scheduleScrollRegionSync()
     })
@@ -690,8 +769,10 @@
     scheduleRecompute()
     if (typeof ResizeObserver !== 'undefined' && rootRef.value) {
       ro = new ResizeObserver(() => {
+        syncContainerWidth()
         recomputeFillHeight()
         syncHorizontalScrollRegion()
+        scheduleAutoFit(false)
       })
       ro.observe(rootRef.value)
       // 同步观察直接父级与 Tab/工作卡容器：上方异步摘要条（如 AI 治理概览卡）加载撑高时自动重算表高，消除外层滚动条
@@ -717,11 +798,16 @@
       cancelAnimationFrame(scrollRegionFrame)
       scrollRegionFrame = undefined
     }
+    if (autoFitFrame !== undefined) {
+      cancelAnimationFrame(autoFitFrame)
+      autoFitFrame = undefined
+    }
     window.removeEventListener('resize', scheduleRecompute)
   })
   // 数据/加载态变化(行数变了、筛选收起展开导致表格上移)后重算；列显隐/语言/分页变化时同步重测
   watch(
     () => [
+      props.data,
       props.data?.length,
       props.loading,
       props.autoFillHeight,

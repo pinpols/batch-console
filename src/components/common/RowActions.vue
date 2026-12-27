@@ -73,10 +73,12 @@
     Download,
     Eye,
     KeyRound,
+    PauseCircle,
     Pencil,
     Play,
     Power,
     RotateCcw,
+    SlidersHorizontal,
     Trash2,
   } from '@lucide/vue'
 
@@ -174,6 +176,8 @@
     designer: Pencil,
     'version-diff': Copy,
     validate: CircleCheck,
+    'active-run-limit': SlidersHorizontal,
+    'schedule-toggle': PauseCircle,
     init: Play,
     suspend: Ban,
     audit: Eye,
@@ -212,7 +216,6 @@
     min-width: 0;
     max-width: 100%;
   }
-
 
   .row-actions--nowrap {
     display: inline-flex;

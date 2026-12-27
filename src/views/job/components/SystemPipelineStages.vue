@@ -1,7 +1,17 @@
 <template>
   <template v-if="stages.length">
     <div class="system-pipeline-summary">
-      <el-tag size="small" effect="plain">{{ code }}</el-tag>
+      <el-tag size="small" effect="plain" class="system-pipeline-tag">
+        <span class="system-pipeline-tag__inner">
+          <component
+            :is="resolveWorkerTypeIcon(code)"
+            :size="12"
+            class="system-pipeline-tag__icon"
+            aria-hidden="true"
+          />
+          <span>{{ code }}</span>
+        </span>
+      </el-tag>
       <span>{{ t('jobDefinitionList.systemPipelineReadonly') }}</span>
     </div>
     <div
@@ -10,7 +20,17 @@
       :aria-label="t('jobDefinitionList.systemPipelineStagesLabel')"
     >
       <template v-for="(stage, index) in stages" :key="stage">
-        <el-tag size="small" effect="plain">{{ stage }}</el-tag>
+        <el-tag size="small" effect="plain" class="system-pipeline-tag">
+          <span class="system-pipeline-tag__inner">
+            <component
+              :is="resolveExecutionStepIcon('STAGE', stage)"
+              :size="12"
+              class="system-pipeline-tag__icon"
+              aria-hidden="true"
+            />
+            <span>{{ stage }}</span>
+          </span>
+        </el-tag>
         <span v-if="index < stages.length - 1" class="system-pipeline-arrow">→</span>
       </template>
     </div>
@@ -22,6 +42,7 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
+  import { resolveExecutionStepIcon, resolveWorkerTypeIcon } from '@/constants/semanticIcons'
 
   defineProps<{
     code: string
@@ -44,6 +65,17 @@
     margin-bottom: 10px;
     color: var(--color-text-secondary);
     font-size: 12px;
+  }
+
+  .system-pipeline-tag__inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .system-pipeline-tag__icon {
+    flex-shrink: 0;
+    opacity: 0.82;
   }
 
   .system-pipeline-arrow {

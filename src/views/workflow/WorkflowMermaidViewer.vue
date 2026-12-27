@@ -1,7 +1,11 @@
 <template>
   <PageContainer :style="workflowRunVisualCssVars">
-    <!-- 顶部统一监控英雄头：运行态补齐返回运行详情/AI 排障/刷新，定义态保持精简工具区 -->
-    <section class="monitor-hero" :class="`is-${viewerHeroTone}`" aria-live="polite">
+    <!-- 顶部统一监控英雄头：运行态补齐返回运行详情/AI 排障/刷新，定义态单行紧凑呈现 -->
+    <section
+      class="monitor-hero"
+      :class="[`is-${viewerHeroTone}`, { 'monitor-hero--compact-viewer': !runId }]"
+      aria-live="polite"
+    >
       <div class="monitor-hero__top">
         <div class="monitor-hero__identity">
           <span class="monitor-hero__beacon" aria-hidden="true">
@@ -11,9 +15,15 @@
             <div class="monitor-hero__title-row">
               <h1 class="monitor-hero__title">{{ title }}</h1>
               <span class="monitor-hero__id-chip">#{{ runId ? runId : id }}</span>
+              <span v-if="!runId && detail?.workflowCode" class="viewer-hero__meta mono">
+                {{ detail.workflowCode
+                }}<template v-if="detail?.nodes?.length">
+                  · {{ detail.nodes.length }} / {{ detail.edges?.length ?? 0 }}</template
+                >
+              </span>
               <StatusTag v-if="runId && runStatus" :value="runStatus" category="workflow" />
             </div>
-            <p v-if="description" class="monitor-hero__subtitle">{{ description }}</p>
+            <p v-if="runId && description" class="monitor-hero__subtitle">{{ description }}</p>
           </div>
         </div>
 
@@ -23,6 +33,7 @@
               {{ t('workflowMermaidViewer.backToRun', { id: runId }) }}
             </el-button>
             <AiTroubleshootButton
+              v-if="shouldShowAiTroubleshootForStatus(runStatus)"
               size="small"
               object-type="WORKFLOW_RUN"
               :object-id="runId"
@@ -32,6 +43,16 @@
             />
           </template>
           <template v-else>
+            <el-tooltip :content="t('common.refresh')" placement="bottom" :trigger-keys="[]">
+              <el-button
+                size="small"
+                class="viewer-hero__icon-btn"
+                :icon="Refresh"
+                :loading="loading || refresh.loading.value"
+                :aria-label="t('common.refresh')"
+                @click="refresh.run(reload)"
+              />
+            </el-tooltip>
             <el-button size="small" :icon="DocumentCopy" :disabled="!mermaidText" @click="copyText">
               {{ t('workflowMermaidViewer.btnCopyMermaid') }}
             </el-button>
@@ -45,14 +66,14 @@
         </div>
       </div>
 
-      <div v-if="detail || runId" class="monitor-meta-strip">
+      <div v-if="runId" class="monitor-meta-strip">
         <div v-if="detail?.workflowCode" class="monitor-meta-item">
           <span class="monitor-meta-item__label">{{ t('monitor.runDetailDefId') }}</span>
           <span class="monitor-meta-item__value monitor-meta-item__value--mono">
             {{ detail.workflowCode }} (#{{ id }})
           </span>
         </div>
-        <div v-if="runId" class="monitor-meta-item">
+        <div class="monitor-meta-item">
           <span class="monitor-meta-item__label">{{ t('monitor.runDetailRunId') }}</span>
           <button type="button" class="monitor-meta-item__btn" @click="goToRun">
             #{{ runId }}
@@ -68,9 +89,13 @@
     </section>
 
     <WorkflowExecutionPanel v-if="runId" :run-id="runId" @snapshot="onRunSnapshot" />
-    <!-- DAG 主体:工具栏 + chip Legend + 画布,所有控件收进 header 一行;
-         点击节点时右侧伸出 inspector panel(Dagster 风) -->
-    <SectionCard v-if="!runId" ref="dagCardRef" class="dag-card">
+    <!-- DAG 主体:Vue Flow 定义态直接展示画布，去掉多余的“DAG 视图”标题栏，为源码展开留足一屏空间 -->
+    <SectionCard
+      v-if="!runId"
+      ref="dagCardRef"
+      class="dag-card"
+      :class="{ 'dag-card--headless': useFlowDag }"
+    >
       <template #header>
         <div class="dag-header">
           <div class="dag-header__left">
@@ -312,7 +337,8 @@
                 :nodes="definitionFlowGraph.nodes"
                 :edges="definitionFlowGraph.edges"
                 :selected-node="selectedNodeMeta?.nodeCode ?? null"
-                :min-height="460"
+                :min-height="260"
+                :max-height="300"
                 @select-node="onSelectDefinitionNode"
               />
             </div>
@@ -481,6 +507,7 @@
   const refresh = useRefreshAction()
   import PageContainer from '@/components/common/PageContainer.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
+  import { shouldShowAiTroubleshootForStatus } from '@/utils/aiTroubleshootEligibility'
   import StatusTag from '@/components/common/StatusTag.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
   import DataState from '@/components/common/DataState.vue'

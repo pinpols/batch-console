@@ -975,8 +975,8 @@ router.beforeEach(async (to, from) => {
   // 移动设备访问桌面首页/深链时自动分流到移动端。?desktop=1 可强制留在桌面版。
   // 先处理首页场景，再按 MOBILE_DEEPLINK_MAP 把常见列表/详情降级到对应 /m/* 页，
   // 没有对应移动页的桌面深链回退到 MOBILE_HOME，而不是渲染桌面 20 列页。
-  const shouldResolveMobileRoute =
-    isMobile() && to.query.desktop !== '1' && !to.path.startsWith('/m')
+  const isAlreadyMobilePath = to.path === '/m' || to.path.startsWith('/m/')
+  const shouldResolveMobileRoute = isMobile() && to.query.desktop !== '1' && !isAlreadyMobilePath
   if (shouldResolveMobileRoute) {
     if (MOBILE_AUTO_REDIRECT_PATHS.has(to.path)) {
       return { path: MOBILE_HOME }

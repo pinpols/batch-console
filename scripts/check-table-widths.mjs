@@ -7,7 +7,8 @@
  * 3. 状态列（StatusTag）定宽过窄（enabled < 92px，其余枚举状态 < 116px）
  * 4. 单行起止时间区间（含两个 DatetimeText 且非 .cell-range/.cell-stack）定宽 < 240px
  * 5. 非 RowActions 按钮操作列过窄（>=2 按钮 < 156px；单按钮 < 100px）
- * 6. 短计数/类型/状态列误用 min-width 导致 1920px 大屏膨胀出 > 220px 空白黑洞
+ * 6. 数字主键 ID 列定宽 < 80px（导致表头折行或 5~6 位数字截断为 267...）
+ * 7. 短计数/类型/状态/当前节点列误用 min-width 导致 1920px 大屏膨胀出 > 220px 空白黑洞
  */
 import fs from 'node:fs'
 import path from 'node:path'
@@ -24,7 +25,38 @@ const SHORT_COLUMN_PROPS = new Set([
   'operationType',
   'sourceType',
   'relatedType',
+  'currentNodeCode',
+  'triggerType',
+  'runStatus',
+  'instanceStatus',
+  'status',
+  'enabled',
+  'priority',
+  'version',
+  'stageCode',
+  'jobType',
+  'workflowType',
+  'scheduleType',
+  'executionMode',
+  'actionType',
+  'deliveryStatus',
+  'channelType',
 ])
+
+const NUMERIC_ID_PROP_RE = /^(?:id|ruleId|runId|jobId|taskId|fileId|pipelineId|instanceId|definitionId|workflowDefinitionId|relatedJobInstanceId)$/
+
+function loadColWidthMap() {
+  const map = new Map()
+  const filePath = path.join(ROOT, 'src/constants/tableColumns.ts')
+  if (!fs.existsSync(filePath)) return map
+  const src = fs.readFileSync(filePath, 'utf8')
+  for (const m of src.matchAll(/\b([A-Z0-9_]+)\s*:\s*(\d+)\s*,/g)) {
+    map.set(m[1], Number(m[2]))
+  }
+  return map
+}
+
+const COL_WIDTH_MAP = loadColWidthMap()
 
 function walkVue(dir) {
   const out = []
@@ -111,6 +143,10 @@ function parseAttr(attrs, name) {
 
 function parseNum(val) {
   if (!val) return null
+  const colWidthMatch = val.match(/^COL_WIDTH\.([A-Z0-9_]+)$/)
+  if (colWidthMatch) {
+    return COL_WIDTH_MAP.get(colWidthMatch[1]) ?? null
+  }
   const n = Number(val)
   return Number.isFinite(n) ? n : null
 }
@@ -198,6 +234,9 @@ for (const filePath of files) {
       }
       if (!col.hasRowActions && col.btnCount === 1 && col.explicitWidth != null && col.explicitWidth < 100) {
         violations.push(`${loc} 单按钮操作列定宽 ${col.explicitWidth}px < 100px`)
+      }
+      if (NUMERIC_ID_PROP_RE.test(col.prop) && col.explicitWidth != null && col.explicitWidth < 80) {
+        violations.push(`${loc} 数字 ID 列 [${col.prop}] 定宽 ${col.explicitWidth}px < 80px`)
       }
       if (col.width == null && SHORT_COLUMN_PROPS.has(col.prop) && col.extraGot >= 220) {
         violations.push(

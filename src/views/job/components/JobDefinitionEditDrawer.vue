@@ -26,12 +26,7 @@
         show-icon
       >
         <template #default>
-          <el-button
-            link
-            type="primary"
-            class="jd-owner-hint__link"
-            @click="router.push('/workflow/definitions')"
-          >
+          <el-button link type="primary" class="jd-owner-hint__link" @click="openOwnerWorkflow">
             <span>{{ t('jobDefinitionList.openWorkflowDefinitions') }}</span>
             <ArrowUpRight :size="13" aria-hidden="true" />
           </el-button>
@@ -202,6 +197,20 @@
     } finally {
       saving.value = false
     }
+  }
+
+  function openOwnerWorkflow() {
+    visible.value = false
+    if (props.job?.defaultWorkflowDefinitionId) {
+      void router.push(`/workflow/viewer/${props.job.defaultWorkflowDefinitionId}`)
+      return
+    }
+    const code = props.job?.jobCode?.trim()
+    void router.push(
+      code
+        ? { path: '/workflow/definitions', query: { relatedJobCode: code } }
+        : '/workflow/definitions',
+    )
   }
 </script>
 

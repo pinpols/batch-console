@@ -40,6 +40,7 @@ export default {
     RUNNING: '运行中',
     COMPLETED: '已完成',
     FAILED: '失败',
+    NOT_EXECUTED: '未触发',
   },
   workerStatus: {
     ONLINE: '在线',
@@ -244,6 +245,10 @@ export default {
     CDC: 'CDC',
   },
   triggerType: {
+    SCHEDULED: '定时触发',
+    API: '接口触发',
+    CATCH_UP: '补跑触发',
+    RERUN: '重跑触发',
     CRON: 'Cron 定时',
     INTERVAL: '间隔',
     EVENT: '事件',

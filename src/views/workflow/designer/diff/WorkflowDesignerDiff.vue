@@ -13,6 +13,9 @@
   import { computed, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
+  import { ArrowLeft } from '@lucide/vue'
+  import PageContainer from '@/components/common/PageContainer.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import { useTenantStore } from '@/stores/tenant'
   import {
     workflowDesignerApi,
@@ -189,189 +192,244 @@
 </script>
 
 <template>
-  <div v-loading="loading" class="diff-page">
-    <div class="diff-page__header">
-      <el-button @click="back">{{ t('workflowDesignerPolish.diffBack') }}</el-button>
-      <span class="diff-page__title">{{ t('workflowDesignerPolish.diffViewerTitle') }}</span>
-      <el-select
-        v-model="selectedFromVersion"
-        :disabled="loading || versionRows.length < 2"
-        :placeholder="t('workflowDesignerPolish.diffFromPlaceholder')"
-        class="diff-page__version-select"
-      >
-        <el-option
-          v-for="row in versionRows"
-          :key="row.version"
-          :label="versionLabel(row)"
-          :value="row.version"
-          :disabled="row.version === selectedToVersion"
-        />
-      </el-select>
-      <span aria-hidden="true">→</span>
-      <el-select
-        v-model="selectedToVersion"
-        :disabled="loading || versionRows.length < 2"
-        :placeholder="t('workflowDesignerPolish.diffToPlaceholder')"
-        class="diff-page__version-select"
-      >
-        <el-option
-          v-for="row in versionRows"
-          :key="row.version"
-          :label="versionLabel(row)"
-          :value="row.version"
-          :disabled="row.version === selectedFromVersion"
-        />
-      </el-select>
-      <el-button
-        type="primary"
-        :disabled="loading || selectedFromVersion == null || selectedToVersion == null"
-        @click="applyVersionComparison"
-      >
-        {{ t('workflowDesignerPolish.diffCompare') }}
-      </el-button>
-    </div>
-
-    <el-result
-      v-if="loadError"
-      icon="warning"
-      :title="t('workflowDesignerPolish.diffUnavailableTitle')"
-      :sub-title="loadError"
-    >
-      <template #extra>
-        <el-button type="primary" @click="loadComparison">
-          {{ t('common.retry') }}
-        </el-button>
-      </template>
-    </el-result>
-
-    <template v-else>
-      <div class="diff-page__summary">
-        <span class="diff-summary diff-summary--added">
-          {{ t('workflowDesignerPolish.diffLegendAdded') }}: {{ diff.summary.added }}
-        </span>
-        <span class="diff-summary diff-summary--removed">
-          {{ t('workflowDesignerPolish.diffLegendRemoved') }}: {{ diff.summary.removed }}
-        </span>
-        <span class="diff-summary diff-summary--modified">
-          {{ t('workflowDesignerPolish.diffLegendModified') }}: {{ diff.summary.modified }}
-        </span>
-        <span class="diff-summary">
-          {{ t('workflowDesignerPolish.diffLegendUnchanged') }}: {{ diff.summary.unchanged }}
-        </span>
-      </div>
-
-      <div class="diff-page__canvases">
-        <div class="diff-canvas" :aria-label="t('workflowDesignerPolish.diffSideFrom')">
-          <div class="diff-canvas__title">
-            {{ t('workflowDesignerPolish.diffSideFrom') }}
-            (v{{ selectedFromVersion ?? fromVersion }})
-          </div>
-          <div class="diff-canvas__nodes">
-            <div
-              v-for="n in fromDefinition.nodes"
-              :key="n.nodeCode"
-              class="diff-node"
-              :class="nodeBoxClass(statusOfNodeInSide(diff, n.nodeCode, 'from'))"
-            >
-              <div class="diff-node__type">{{ n.nodeType }}</div>
-              <div class="diff-node__code">{{ n.nodeCode }}</div>
-            </div>
-            <div v-if="fromDefinition.nodes.length === 0" class="diff-canvas__empty">
-              {{ t('workflowDesignerPolish.diffEmptySide') }}
-            </div>
-          </div>
+  <PageContainer fit>
+    <section v-loading="loading" class="workspace-card diff-workspace-card">
+      <div class="workspace-card__header diff-page__header">
+        <div class="diff-page__controls">
+          <el-select
+            v-model="selectedFromVersion"
+            size="small"
+            :disabled="loading || versionRows.length < 2"
+            :placeholder="t('workflowDesignerPolish.diffFromPlaceholder')"
+            class="diff-page__version-select"
+          >
+            <el-option
+              v-for="row in versionRows"
+              :key="row.version"
+              :label="versionLabel(row)"
+              :value="row.version"
+              :disabled="row.version === selectedToVersion"
+            />
+          </el-select>
+          <span class="diff-page__arrow" aria-hidden="true">→</span>
+          <el-select
+            v-model="selectedToVersion"
+            size="small"
+            :disabled="loading || versionRows.length < 2"
+            :placeholder="t('workflowDesignerPolish.diffToPlaceholder')"
+            class="diff-page__version-select"
+          >
+            <el-option
+              v-for="row in versionRows"
+              :key="row.version"
+              :label="versionLabel(row)"
+              :value="row.version"
+              :disabled="row.version === selectedFromVersion"
+            />
+          </el-select>
+          <el-button
+            size="small"
+            type="primary"
+            :disabled="loading || selectedFromVersion == null || selectedToVersion == null"
+            @click="applyVersionComparison"
+          >
+            {{ t('workflowDesignerPolish.diffCompare') }}
+          </el-button>
         </div>
-        <div class="diff-canvas" :aria-label="t('workflowDesignerPolish.diffSideTo')">
-          <div class="diff-canvas__title">
-            {{ t('workflowDesignerPolish.diffSideTo') }} (v{{ selectedToVersion ?? toVersion }})
-          </div>
-          <div class="diff-canvas__nodes">
-            <div
-              v-for="n in toDefinition.nodes"
-              :key="n.nodeCode"
-              class="diff-node"
-              :class="nodeBoxClass(statusOfNodeInSide(diff, n.nodeCode, 'to'))"
-            >
-              <div class="diff-node__type">{{ n.nodeType }}</div>
-              <div class="diff-node__code">{{ n.nodeCode }}</div>
-            </div>
-            <div v-if="toDefinition.nodes.length === 0" class="diff-canvas__empty">
-              {{ t('workflowDesignerPolish.diffEmptySide') }}
-            </div>
-          </div>
+        <div class="diff-page__header-right">
+          <el-button size="small" :icon="ArrowLeft" @click="back">
+            {{ t('workflowDesignerPolish.diffBack') }}
+          </el-button>
         </div>
       </div>
 
-      <div class="diff-page__details">
-        <h4>{{ t('workflowDesignerPolish.diffDetailsTitle') }}</h4>
-        <table class="diff-table">
-          <thead>
-            <tr>
-              <th>{{ t('workflowDesignerPolish.diffColNodeCode') }}</th>
-              <th>{{ t('workflowDesignerPolish.diffColStatus') }}</th>
-              <th>{{ t('workflowDesignerPolish.diffColFrom') }}</th>
-              <th>{{ t('workflowDesignerPolish.diffColTo') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="entry in diff.nodes" :key="entry.nodeCode">
-              <td class="diff-table__code">{{ entry.nodeCode }}</td>
-              <td>
-                <span class="diff-badge" :class="`diff-badge--${entry.status}`">
-                  {{ t(`workflowDesignerPolish.diffStatus_${entry.status}`) }}
-                </span>
-              </td>
-              <td>{{ formatNodeSnapshot(entry.fromNode) }}</td>
-              <td>{{ formatNodeSnapshot(entry.toNode) }}</td>
-            </tr>
-            <tr
-              v-for="edge in changedEdges"
-              :key="`edge:${edge.edgeKey}`"
-              class="diff-table__edge-row"
-            >
-              <td class="diff-table__code">{{ edge.edgeKey }}</td>
-              <td>
-                <span class="diff-badge" :class="`diff-badge--${edge.status}`">
-                  {{ t(`workflowDesignerPolish.diffStatus_${edge.status}`) }}
-                </span>
-              </td>
-              <td>{{ formatEdgeSnapshot(edge.fromEdge) }}</td>
-              <td>{{ formatEdgeSnapshot(edge.toEdge) }}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="workspace-card__body diff-page__body">
+        <div v-if="loadError" class="diff-page__empty-wrap">
+          <EmptyState
+            :title="t('workflowDesignerPolish.diffUnavailableTitle')"
+            :description="loadError"
+          >
+            <div class="diff-page__empty-actions">
+              <el-button size="small" type="primary" @click="back">
+                {{ t('workflowDesignerPolish.diffBack') }}
+              </el-button>
+              <el-button size="small" @click="loadComparison">
+                {{ t('common.retry') }}
+              </el-button>
+            </div>
+          </EmptyState>
+        </div>
+
+        <template v-else>
+          <div class="diff-page__summary">
+            <span class="diff-summary diff-summary--added">
+              {{ t('workflowDesignerPolish.diffLegendAdded') }}: {{ diff.summary.added }}
+            </span>
+            <span class="diff-summary diff-summary--removed">
+              {{ t('workflowDesignerPolish.diffLegendRemoved') }}: {{ diff.summary.removed }}
+            </span>
+            <span class="diff-summary diff-summary--modified">
+              {{ t('workflowDesignerPolish.diffLegendModified') }}: {{ diff.summary.modified }}
+            </span>
+            <span class="diff-summary">
+              {{ t('workflowDesignerPolish.diffLegendUnchanged') }}: {{ diff.summary.unchanged }}
+            </span>
+          </div>
+
+          <div class="diff-page__canvases">
+            <div class="diff-canvas" :aria-label="t('workflowDesignerPolish.diffSideFrom')">
+              <div class="diff-canvas__title">
+                {{ t('workflowDesignerPolish.diffSideFrom') }}
+                (v{{ selectedFromVersion ?? fromVersion }})
+              </div>
+              <div class="diff-canvas__nodes">
+                <div
+                  v-for="n in fromDefinition.nodes"
+                  :key="n.nodeCode"
+                  class="diff-node"
+                  :class="nodeBoxClass(statusOfNodeInSide(diff, n.nodeCode, 'from'))"
+                >
+                  <div class="diff-node__type">{{ n.nodeType }}</div>
+                  <div class="diff-node__code">{{ n.nodeCode }}</div>
+                </div>
+                <div v-if="fromDefinition.nodes.length === 0" class="diff-canvas__empty">
+                  {{ t('workflowDesignerPolish.diffEmptySide') }}
+                </div>
+              </div>
+            </div>
+            <div class="diff-canvas" :aria-label="t('workflowDesignerPolish.diffSideTo')">
+              <div class="diff-canvas__title">
+                {{ t('workflowDesignerPolish.diffSideTo') }} (v{{ selectedToVersion ?? toVersion }})
+              </div>
+              <div class="diff-canvas__nodes">
+                <div
+                  v-for="n in toDefinition.nodes"
+                  :key="n.nodeCode"
+                  class="diff-node"
+                  :class="nodeBoxClass(statusOfNodeInSide(diff, n.nodeCode, 'to'))"
+                >
+                  <div class="diff-node__type">{{ n.nodeType }}</div>
+                  <div class="diff-node__code">{{ n.nodeCode }}</div>
+                </div>
+                <div v-if="toDefinition.nodes.length === 0" class="diff-canvas__empty">
+                  {{ t('workflowDesignerPolish.diffEmptySide') }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="diff-page__details">
+            <h4>{{ t('workflowDesignerPolish.diffDetailsTitle') }}</h4>
+            <table class="diff-table">
+              <thead>
+                <tr>
+                  <th>{{ t('workflowDesignerPolish.diffColNodeCode') }}</th>
+                  <th>{{ t('workflowDesignerPolish.diffColStatus') }}</th>
+                  <th>{{ t('workflowDesignerPolish.diffColFrom') }}</th>
+                  <th>{{ t('workflowDesignerPolish.diffColTo') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="entry in diff.nodes" :key="entry.nodeCode">
+                  <td class="diff-table__code">{{ entry.nodeCode }}</td>
+                  <td>
+                    <span class="diff-badge" :class="`diff-badge--${entry.status}`">
+                      {{ t(`workflowDesignerPolish.diffStatus_${entry.status}`) }}
+                    </span>
+                  </td>
+                  <td>{{ formatNodeSnapshot(entry.fromNode) }}</td>
+                  <td>{{ formatNodeSnapshot(entry.toNode) }}</td>
+                </tr>
+                <tr
+                  v-for="edge in changedEdges"
+                  :key="`edge:${edge.edgeKey}`"
+                  class="diff-table__edge-row"
+                >
+                  <td class="diff-table__code">{{ edge.edgeKey }}</td>
+                  <td>
+                    <span class="diff-badge" :class="`diff-badge--${edge.status}`">
+                      {{ t(`workflowDesignerPolish.diffStatus_${edge.status}`) }}
+                    </span>
+                  </td>
+                  <td>{{ formatEdgeSnapshot(edge.fromEdge) }}</td>
+                  <td>{{ formatEdgeSnapshot(edge.toEdge) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
       </div>
-    </template>
-  </div>
+    </section>
+  </PageContainer>
 </template>
 
 <style scoped>
-  .diff-page {
-    padding: 16px;
-    min-height: calc(100vh - 60px);
+  .diff-workspace-card {
+    flex: 1 1 0%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    border-radius: var(--radius-content);
+    border: 1px solid var(--color-border-light);
+    background: var(--color-bg-card);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
   }
   .diff-page__header {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 16px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--color-border);
+    justify-content: space-between;
+    gap: 10px 12px;
+    margin: 6px 10px;
+    padding: 6px 10px;
+    border-radius: var(--radius-button);
+    background: color-mix(in srgb, var(--color-bg-card) 74%, var(--color-bg-canvas) 26%);
   }
-  .diff-page__title {
-    font-size: 16px;
-    font-weight: 600;
+  html.dark .diff-page__header {
+    background: var(--surface-recessed);
   }
-  .diff-page__versions {
-    font-family: var(--font-mono);
-    color: var(--color-text-secondary);
+  .diff-page__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
   }
-
+  .diff-page__arrow {
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-xs);
+  }
+  .diff-page__header-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .diff-page__body {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .diff-page__empty-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+  }
+  .diff-page__empty-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
   .diff-page__version-select {
-    width: min(260px, 100%);
+    width: min(220px, 100%);
   }
   .diff-page__notice {
     font-size: 12px;

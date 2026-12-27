@@ -572,13 +572,13 @@
   .job-cell {
     display: flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
     white-space: nowrap;
   }
 
   .job-cell__name {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -587,12 +587,12 @@
   }
 
   .job-cell__code {
-    flex: 0 1 42%;
+    flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     color: var(--el-text-color-secondary);
-    font-size: var(--font-size-xs);
+    font-size: 11.5px;
     opacity: 0.85;
   }
 </style>

@@ -56,7 +56,12 @@ const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
   { prefix: '/jobs/definitions', to: '/m/desktop-only' },
   { prefix: '/observability/job-monitoring-policies', to: '/m/desktop-only' },
   { prefix: '/workflow/definitions', to: '/m/desktop-only' },
-  // 文件中心：列表 + 模板/渠道/到达组等子页统一降级到移动文件页
+  // 文件模板、渠道、到达组与流水线观测在移动端无完整维护/对象定位能力，显式提示切桌面并保留原地址
+  { prefix: '/files/templates', to: '/m/desktop-only' },
+  { prefix: '/files/channels', to: '/m/desktop-only' },
+  { prefix: '/files/arrival-groups', to: '/m/desktop-only' },
+  { prefix: '/files/pipeline-obs', to: '/m/desktop-only' },
+  // 文件列表：降级到移动文件页
   { prefix: '/files', to: '/m/files' },
   // 告警
   { prefix: '/observability/alerts', to: '/m/alerts' },
@@ -69,13 +74,15 @@ const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
   },
   // 投递失败 Outbox
   { prefix: '/observability/outbox', to: '/m/outbox' },
-  // 执行日志（旧 /logs 与 Trace 诊断页均落到移动日志页并保留 traceId 查询串）
+  // 执行日志（旧 /logs、综合查询与 Trace 诊断页均落到移动日志页并保留 traceId 查询串）
+  { prefix: '/observability/queries', to: '/m/logs' },
   { prefix: '/observability/trace', to: '/m/logs' },
   { prefix: '/logs', to: '/m/logs' },
   // Worker 节点
   { prefix: '/workers', to: '/m/workers' },
-  // 个人账户与改密页保留在移动端壳层内
+  // 个人账户与服务状态页保留在移动端壳层内
   { prefix: '/system/me', to: '/m/account' },
+  { prefix: '/system/status', to: '/m/system/status' },
   // 运维快照/控制面板
   { prefix: ROUTE_PATHS.opsSummary, to: MOBILE_HOME },
 ]

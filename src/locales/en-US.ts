@@ -2478,7 +2478,9 @@ const messages: Messages = {
     triggerConfirm: 'Trigger',
     invalidJson: 'Enter valid JSON',
     triggerSubmitted: 'Trigger request submitted',
-    tabBasic: 'Basic',
+    tabBasic: 'Overview',
+    sectionExecution: 'Execution config',
+    createWorkflow: 'Create workflow',
     tabSchedule: 'Schedule',
     workflowScheduleHint:
       'The Job schedule values below are retained for historical compatibility. The linked Workflow Definition is authoritative for triggering.',
@@ -2988,6 +2990,7 @@ const messages: Messages = {
   },
   jobInstanceList: {
     exactJobCodeHint: 'Exact job code: {code}',
+    bizDateHint: 'Biz date: {date}',
     savedFilters: 'Saved filters',
     actionSteps: 'Steps',
     saveCurrentFilter: 'Save current filter',
@@ -3069,6 +3072,9 @@ const messages: Messages = {
     noDetailsTitle: 'This task has not reported progress',
     noDetailsBody:
       'Task status and the latest heartbeat are still available. To view progress details, confirm reporting is enabled and the SDK version is supported.',
+    noExtraMetricsTitle: 'No additional progress metrics',
+    noExtraMetricsBody:
+      'Current task status and latest heartbeat time are shown above; no extra metric fields were reported.',
   },
   jobInstanceDetail: {
     stepStripTitle: 'Step durations',
@@ -4011,6 +4017,10 @@ const messages: Messages = {
     stageLOAD: 'Load',
     stageFEEDBACK: 'Feedback',
     stagePREPARE: 'Prepare',
+    stageDISPATCH: 'Dispatch',
+    stageACK: 'Acknowledge',
+    stageRETRY: 'Retry',
+    stageCOMPENSATE: 'Compensate',
     stageGENERATE: 'Generate',
     stageSTORE: 'Store',
     stageREGISTER: 'Register',

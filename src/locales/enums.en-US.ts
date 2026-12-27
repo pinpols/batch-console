@@ -40,6 +40,7 @@ export default {
     RUNNING: 'Running',
     COMPLETED: 'Completed',
     FAILED: 'Failed',
+    NOT_EXECUTED: 'Not triggered',
   },
   workerStatus: {
     ONLINE: 'Online',
@@ -244,6 +245,10 @@ export default {
     CDC: 'CDC',
   },
   triggerType: {
+    SCHEDULED: 'Scheduled',
+    API: 'API',
+    CATCH_UP: 'Catch-up',
+    RERUN: 'Rerun',
     CRON: 'Cron',
     INTERVAL: 'Interval',
     EVENT: 'Event',

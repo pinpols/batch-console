@@ -47,6 +47,7 @@ describe('STORAGE_KEYS', () => {
       jobInstanceAutoRefresh: 'batch-console:job-instance-auto-refresh',
       jobWizardDraftPrefix: 'batch-console:job-wizard-draft:',
       jobWizardRailCollapsed: 'batch-console:job-wizard-rail-collapsed',
+      monitorDetailRailCollapsed: 'batch-console:monitor-detail-rail-collapsed',
       jsonPreviewViewMode: 'batch-console:json-preview-view-mode',
       lastLoginMethod: 'batch-console:last-login-method',
       tenantPackageDraftPrefix: 'batch-console:tenant-package-draft:',

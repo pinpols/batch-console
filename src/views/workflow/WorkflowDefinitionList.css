@@ -6,6 +6,12 @@
   box-shadow: var(--table-fixed-shadow);
 }
 
+/* 统一第二个行内操作按钮（「作业定义」/「设计器」）为 4 个汉字等宽，保证所有行「更多」垂直对齐 */
+.workflow-definition-table :deep(.row-actions.row-actions > .el-button:nth-child(2)) {
+  min-width: calc(4em + 40px);
+  justify-content: center;
+}
+
 .detail-flow-dag {
   display: flex;
   flex-direction: column;
@@ -30,4 +36,35 @@
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
+}
+
+.detail-overview-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.detail-version-hint {
+  margin-left: auto;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-tertiary);
+}
+
+.detail-sub-block {
+  margin-top: 14px;
+}
+
+.detail-sub-block__title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.detail-job-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
