@@ -250,4 +250,50 @@ describe('移动文件状态筛选', () => {
       wrapper.unmount()
     }
   })
+
+  it('按后端权威契约展示文件大小与失败原因，空值不占位（M03）', async () => {
+    mocks.list.mockResolvedValueOnce({
+      records: [
+        {
+          id: 401,
+          fileName: 'settlement_20261227_detail.csv',
+          fileStatus: 'FAILED',
+          bizDate: '2026-12-27',
+          createdAt: '2026-12-27T01:00:00Z',
+          fileSizeBytes: 2_516_582,
+          failureReason: '第 12 行金额列格式非法',
+        },
+        {
+          id: 402,
+          fileName: 'empty_meta.csv',
+          fileStatus: 'RECEIVED',
+          bizDate: '2026-12-27',
+          createdAt: '2026-12-27T01:05:00Z',
+          fileSizeBytes: null,
+          failureReason: null,
+        },
+      ],
+      total: 2,
+    })
+    const wrapper = mount(MFileList, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          MSkeleton: true,
+          MPickerSheet: pickerSheet,
+          ElIcon: true,
+        },
+      },
+    })
+    try {
+      await flushPromises()
+      const cards = wrapper.findAll('.m-card')
+      expect(cards[0].get('.m-file-size').text()).toBe('2.4 MB')
+      expect(cards[0].get('.m-file-failure-reason').text()).toBe('第 12 行金额列格式非法')
+      expect(cards[1].find('.m-file-size').exists()).toBe(false)
+      expect(cards[1].find('.m-file-failure-reason').exists()).toBe(false)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })
