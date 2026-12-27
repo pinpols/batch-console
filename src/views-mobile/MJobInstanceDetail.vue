@@ -133,11 +133,11 @@
               </div>
               <div class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                <span>{{ fmtDatetime(row.startedAt) }}</span>
+                <MRelativeTime :value="row.startedAt" />
               </div>
               <div class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                <span>{{ fmtDatetime(row.finishedAt) }}</span>
+                <MRelativeTime :value="row.finishedAt" />
               </div>
               <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.traceId') }}</span>
@@ -407,6 +407,7 @@
   } from '@/api/taskHeartbeat'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import MJsonCard from './components/MJsonCard.vue'
   import { chipToCardTone } from './mobileCardTone'
   import { jobInstanceStatusChipClass, jobStepStatusChipClass } from './mobileJobStatus'
