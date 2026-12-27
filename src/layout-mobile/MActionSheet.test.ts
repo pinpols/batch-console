@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/locales'
-import { presentActionSheet } from './MActionSheet'
+import { presentActionMenu, presentActionSheet } from './MActionSheet'
 
 describe('MActionSheet', () => {
   beforeEach(() => {
@@ -75,6 +75,30 @@ describe('MActionSheet', () => {
     await expect(reopened).resolves.toBe(true)
     expect(document.activeElement).toBe(trigger)
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(document.querySelector('.m-action-sheet')).toBeNull()
+  })
+
+  it('presentActionMenu 支持多操作选项、危险态聚焦取消键与返回选中 id', async () => {
+    const pending = presentActionMenu({
+      title: '更多操作',
+      items: [
+        { id: 'silence', label: '静默 1 小时' },
+        { id: 'close', label: '关闭告警', style: 'destructive' },
+      ],
+    })
+
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('.m-action-sheet__btn'))
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      '静默 1 小时',
+      '关闭告警',
+      i18n.global.t('common.cancel'),
+    ])
+    // 含破坏性操作时默认聚焦取消键
+    expect(document.activeElement).toBe(buttons[2])
+
+    buttons[1].click()
+    vi.advanceTimersByTime(250)
+    await expect(pending).resolves.toBe('close')
     expect(document.querySelector('.m-action-sheet')).toBeNull()
   })
 })

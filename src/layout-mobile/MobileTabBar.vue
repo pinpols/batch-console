@@ -1,45 +1,47 @@
 <template>
-  <nav
-    v-if="tabs.length"
-    class="mobile-tab-bar"
-    :class="{ 'mobile-tab-bar--compact': compact }"
-    role="navigation"
-    :aria-label="t('nav.mobileTab.ariaLabel')"
-    :style="{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }"
-  >
-    <span
-      v-if="activeIndex >= 0"
-      class="mobile-tab-bar__indicator"
-      aria-hidden="true"
-      :style="indicatorStyle"
-    />
-    <router-link
-      v-for="tab in tabs"
-      :key="tab.path"
-      :to="tabTarget(tab.path)"
-      class="mobile-tab"
-      :class="{ 'mobile-tab--active': isActive(tab.path) }"
+  <div v-if="tabs.length" class="mobile-tab-bar-wrap">
+    <div class="mobile-tab-bar-scrim" aria-hidden="true" />
+    <nav
+      class="mobile-tab-bar"
+      :class="{ 'mobile-tab-bar--compact': compact }"
+      role="navigation"
+      :aria-label="t('nav.mobileTab.ariaLabel')"
+      :style="{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }"
     >
-      <div class="mobile-tab__icon-wrap">
-        <el-icon class="mobile-tab__icon">
-          <component :is="tab.icon" />
-        </el-icon>
-        <span
-          v-if="badgeOf(tab.path) > 0"
-          class="mobile-tab__badge"
-          :class="badgeToneClass(tab.path)"
-        >
-          {{ badgeOf(tab.path) > 99 ? '99+' : badgeOf(tab.path) }}
-        </span>
-        <span
-          v-else-if="tab.path === '/m/ops/summary' && badges.summaryBadge > 0"
-          class="mobile-tab__dot"
-          aria-hidden="true"
-        />
-      </div>
-      <span class="mobile-tab__label">{{ t(tab.labelKey) }}</span>
-    </router-link>
-  </nav>
+      <span
+        v-if="activeIndex >= 0"
+        class="mobile-tab-bar__indicator"
+        aria-hidden="true"
+        :style="indicatorStyle"
+      />
+      <router-link
+        v-for="tab in tabs"
+        :key="tab.path"
+        :to="tabTarget(tab.path)"
+        class="mobile-tab"
+        :class="{ 'mobile-tab--active': isActive(tab.path) }"
+      >
+        <div class="mobile-tab__icon-wrap">
+          <el-icon class="mobile-tab__icon">
+            <component :is="tab.icon" />
+          </el-icon>
+          <span
+            v-if="badgeOf(tab.path) > 0"
+            class="mobile-tab__badge"
+            :class="badgeToneClass(tab.path)"
+          >
+            {{ badgeOf(tab.path) > 99 ? '99+' : badgeOf(tab.path) }}
+          </span>
+          <span
+            v-else-if="tab.path === '/m/ops/summary' && badges.summaryBadge > 0"
+            class="mobile-tab__dot"
+            aria-hidden="true"
+          />
+        </div>
+        <span class="mobile-tab__label">{{ t(tab.labelKey) }}</span>
+      </router-link>
+    </nav>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -140,29 +142,47 @@
 </script>
 
 <style scoped>
-  /* 液态毛玻璃悬浮胶囊 Dock：紧贴底部安全区、高通透折射 + 顶部高光棱线 */
+  /* 底部渐隐遮罩：避免页面内容滚动到悬浮 Dock 下方时透出文字和按钮干扰导航 */
+  .mobile-tab-bar-scrim {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(76px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      color-mix(in srgb, var(--ios-bg-grouped) 72%, transparent) 38%,
+      color-mix(in srgb, var(--ios-bg-grouped) 96%, transparent) 78%,
+      var(--ios-bg-grouped) 100%
+    );
+    pointer-events: none;
+    z-index: calc(var(--z-tab-bar) - 1);
+  }
+
+  /* 磨砂悬浮胶囊 Dock：增强背景不透明度与模糊度，彻底避免底层内容透字 */
   .mobile-tab-bar {
     position: fixed;
-    left: 10px;
-    right: 10px;
-    bottom: max(6px, calc(env(safe-area-inset-bottom, 0px) - 26px));
+    left: 12px;
+    right: 12px;
+    bottom: max(8px, calc(env(safe-area-inset-bottom, 0px) - 22px));
     max-width: 368px;
     margin: 0 auto;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 2px;
     padding: 4px;
-    border-radius: 24px;
-    background: var(--m-liquid-bg);
-    backdrop-filter: var(--m-liquid-blur);
-    -webkit-backdrop-filter: var(--m-liquid-blur);
+    border-radius: 22px;
+    background: var(--m-dock-bg);
+    backdrop-filter: var(--m-dock-blur);
+    -webkit-backdrop-filter: var(--m-dock-blur);
     border: 1px solid var(--m-liquid-border);
     box-shadow: var(--m-liquid-shadow);
     transition:
-      max-width 0.24s cubic-bezier(0.32, 0.72, 0, 1),
-      padding 0.24s cubic-bezier(0.32, 0.72, 0, 1),
-      transform 0.24s cubic-bezier(0.32, 0.72, 0, 1),
-      border-radius 0.24s ease;
+      max-width 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+      padding 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+      transform 0.22s cubic-bezier(0.32, 0.72, 0, 1),
+      border-radius 0.22s ease;
     z-index: var(--z-tab-bar);
   }
 
@@ -211,7 +231,7 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    min-height: 42px;
+    min-height: var(--m-touch-primary, 44px);
     padding: 4px 4px 3px;
     border-radius: 18px;
     color: var(--ios-label-secondary);

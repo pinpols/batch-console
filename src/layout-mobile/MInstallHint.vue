@@ -3,8 +3,8 @@
        触发条件:
          - 检测到 iOS Safari
          - 不在 standalone 模式(还没加到桌面)
-         - localStorage 没有 "dismissed" 标记
-       关闭后 14 天内不再提示。Android 走 beforeinstallprompt(由浏览器自己弹)。 -->
+         - localStorage 没有长期关闭（'permanent'）或 30 天内关闭标记
+       延迟至首屏稳定浏览后（12s）再提示，不打断首屏应急排查。 -->
   <transition name="m-install-hint-fade">
     <div
       v-if="visible"
@@ -13,7 +13,7 @@
       :aria-label="t('mobile.installHint.title')"
     >
       <div class="m-install-hint__icon">
-        <el-icon :size="32"><DownloadIcon /></el-icon>
+        <el-icon :size="24"><DownloadIcon /></el-icon>
       </div>
       <div class="m-install-hint__body">
         <div class="m-install-hint__title">{{ t('mobile.installHint.title') }}</div>
@@ -23,8 +23,16 @@
           {{ t('mobile.installHint.step2') }}
           <strong>{{ t('mobile.installHint.step3') }}</strong>
         </div>
+        <button type="button" class="m-install-hint__forever" @click="dismissForever">
+          {{ t('mobile.installHint.dismissForever') }}
+        </button>
       </div>
-      <button class="m-install-hint__close" :aria-label="t('common.close')" @click="dismiss">
+      <button
+        type="button"
+        class="m-install-hint__close"
+        :aria-label="t('common.close')"
+        @click="dismiss"
+      >
         <el-icon><Close /></el-icon>
       </button>
     </div>
@@ -32,7 +40,7 @@
 </template>
 
 <script setup lang="ts">
-  import { onMounted, ref } from 'vue'
+  import { onMounted, onUnmounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { X as Close, Download as DownloadIcon, Share2 as Share } from '@lucide/vue'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
@@ -41,7 +49,10 @@
 
   const visible = ref(false)
   const DISMISS_KEY = STORAGE_KEYS.mobileInstallHintDismissedAt
-  const DISMISS_DAYS = 14
+  const PERMANENT_MARK = 'permanent'
+  const DISMISS_DAYS = 30
+  const SHOW_DELAY_MS = 12_000
+  let showTimer: ReturnType<typeof setTimeout> | null = null
 
   function isIosSafari(): boolean {
     if (typeof navigator === 'undefined') return false
@@ -65,6 +76,7 @@
     try {
       const raw = localStorage.getItem(DISMISS_KEY)
       if (!raw) return false
+      if (raw === PERMANENT_MARK) return true
       const at = Number(raw)
       if (!Number.isFinite(at)) return false
       return Date.now() - at < DISMISS_DAYS * 24 * 3600 * 1000
@@ -84,15 +96,30 @@
     }
   }
 
+  function dismissForever() {
+    visible.value = false
+    try {
+      localStorage.setItem(DISMISS_KEY, PERMANENT_MARK)
+    } catch {
+      /* private mode / quota */
+    }
+  }
+
   onMounted(() => {
-    // 等 SW 注册稳定再判断;不阻塞首屏
-    setTimeout(() => {
-      const shouldShowInstallHint =
-        isIosSafari() && !isInStandalone() && !recentlyDismissed()
+    // 延迟至首屏浏览稳定后再提示，避免刚进入值班页面就被安装提示打断
+    showTimer = setTimeout(() => {
+      const shouldShowInstallHint = isIosSafari() && !isInStandalone() && !recentlyDismissed()
       if (shouldShowInstallHint) {
         visible.value = true
       }
-    }, 1500)
+    }, SHOW_DELAY_MS)
+  })
+
+  onUnmounted(() => {
+    if (showTimer) {
+      clearTimeout(showTimer)
+      showTimer = null
+    }
   })
 </script>
 
@@ -149,11 +176,26 @@
     color: var(--color-primary);
     margin: 0 2px;
   }
+  .m-install-hint__forever {
+    margin-top: 6px;
+    padding: 4px 0;
+    min-height: 32px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-tertiary);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .m-install-hint__close {
     flex-shrink: 0;
-    width: 28px;
-    height: 28px;
-    border-radius: 14px;
+    width: var(--m-touch-min, 40px);
+    height: var(--m-touch-min, 40px);
+    margin: -6px -6px 0 0;
+    border-radius: 12px;
     background: transparent;
     border: none;
     color: var(--color-text-tertiary);
