@@ -80,6 +80,12 @@ function render() {
     global: {
       stubs: {
         MPullRefresh: { template: '<div><slot /></div>' },
+        MEmptyState: {
+          props: ['title', 'tone', 'primaryActionLabel'],
+          emits: ['primary'],
+          template:
+            '<div :role="tone === \'error\' ? \'alert\' : \'status\'"><span>{{ title }}</span><button v-if="primaryActionLabel" type="button" @click="$emit(\'primary\')">{{ primaryActionLabel }}</button></div>',
+        },
       },
     },
   })
