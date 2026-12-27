@@ -4,10 +4,16 @@
 
 **OtterFlow Console**（仓库 `batch-console`）是面向批量作业调度与文件编排场景的自托管 Web 控制台，作为 **OtterFlow Platform**（[`batch-platform`](https://github.com/pinpols/batch-platform)）的控制面前端，为多租户批处理平台提供桌面端与移动端一体化的配置编排、运行处置、实时观测与故障诊断体验。
 
-[![PR Gate](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml/badge.svg?event=pull_request)](https://github.com/pinpols/batch-console/actions/workflows/pr-gate.yml?query=event%3Apull_request)
-[![Full CI](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml/badge.svg?branch=main)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml?query=branch%3Amain)
+[![Full CI Gate](https://img.shields.io/github/actions/workflow/status/pinpols/batch-console/full-ci-gate.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=Full%20CI%20Gate)](https://github.com/pinpols/batch-console/actions/workflows/full-ci-gate.yml)
+[![CodeQL](https://img.shields.io/github/actions/workflow/status/pinpols/batch-console/codeql.yml?branch=main&style=flat-square&logo=github&logoColor=white&label=CodeQL)](https://github.com/pinpols/batch-console/actions/workflows/codeql.yml)
+[![Container Image](https://img.shields.io/github/actions/workflow/status/pinpols/batch-console/build-image.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=Container%20Image)](https://github.com/pinpols/batch-console/actions/workflows/build-image.yml)
+<br />
+[![License](https://img.shields.io/badge/license-Apache--2.0-3b82f6?style=flat-square)](LICENSE)
+![Node 24](https://img.shields.io/badge/Node-24-2ea44f?style=flat-square&logo=nodedotjs&logoColor=white)
+![Stack](https://img.shields.io/badge/Vue%203-TypeScript-42b883?style=flat-square&logo=vuedotjs&logoColor=white)
+![Deploy](https://img.shields.io/badge/deploy-Nginx%20%C2%B7%20PWA-555?style=flat-square)
 
-[快速开始](#快速开始) · [产品能力](#产品能力) · [用户指南](docs/user-guide/README.md) · [文档索引](docs/README.md) · [配对后端](https://github.com/pinpols/batch-platform)
+[快速开始](#快速开始) · [产品能力](#产品能力) · [架构与契约](#架构与契约) · [目录概览](#目录概览) · [文档](#文档) · [配对后端](https://github.com/pinpols/batch-platform) · [离线工具箱 OttoK](https://github.com/pinpols/batch-toolkit)
 
 ---
 
@@ -19,10 +25,25 @@
 
 ## 产品能力
 
-- **配置与编排**：管理作业、DAG 工作流、文件流水线、资源队列与租户配置包导入向导。
-- **运行与处置**：支持实例触发、重试、取消、批次日重放、补跑审批与死信补偿。
-- **可观测与诊断**：提供运行总览、SSE 实时进度、告警、Trace ID 排障、确定性诊断面板与 AI 运维助手。
-- **多租户与治理**：按租户与角色隔离数据与操作权限，内置审计日志、中英文切换、主题切换与 `/m/*` 移动端轻量处置界面。
+| 能力域           | 核心功能                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| **配置与编排**   | 管理作业、DAG 工作流、文件流水线、资源队列与租户配置包导入向导                                 |
+| **运行与处置**   | 支持实例触发、重试、取消、批次日重放、补跑审批与死信补偿                                       |
+| **可观测与诊断** | 提供运行总览、SSE 实时进度、告警、Trace ID 排障、确定性诊断面板与 AI 运维助手                  |
+| **多租户与治理** | 按租户与角色隔离数据与操作权限，内置审计日志、中英文切换、主题切换与 `/m/*` 移动端轻量处置界面 |
+
+## 架构与契约
+
+```mermaid
+flowchart LR
+  User["桌面端 / 移动端浏览器<br/>Vue 3 · PWA"] -->|"HTTPS / Nginx"| Console["OtterFlow Console<br/>batch-console"]
+  Console -->|"OpenAPI 强类型 REST · SSE"| API["OtterFlow Platform<br/>batch-console-api"]
+  Console -.->|"可选下载入口<br/>VITE_BATCH_TOOLKIT_DOWNLOAD_URL"| Toolkit["OttoK 离线工具箱<br/>batch-toolkit"]
+```
+
+- **契约零漂移**：客户端类型由配对后端 OpenAPI 规范自动生成（`npm run gen:api`），CI 门禁强制校验前后端契约同步。
+- **租户隔离与安全边界**：所有查询与操作严格绑定当前租户上下文与 RBAC 角色，切换租户时自动清空缓存并重载状态。
+- **零耦合工具箱入口**：配置 `VITE_BATCH_TOOLKIT_DOWNLOAD_URL` 即可在界面提供 [OttoK (`batch-toolkit`)](https://github.com/pinpols/batch-toolkit) 下载入口，不耦合其源码与发布节奏。
 
 ## 快速开始
 
