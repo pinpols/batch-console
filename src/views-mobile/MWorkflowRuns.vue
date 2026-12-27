@@ -251,7 +251,7 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { useRouter } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
   import { ChevronsDown, Loader2, OctagonX, Pause, Play } from '@lucide/vue'
@@ -280,6 +280,7 @@
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'
 
   const { t } = useI18n({ useScope: 'global' })
+  const route = useRoute()
   const router = useRouter()
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
@@ -322,19 +323,52 @@
     return Number.isFinite(ms) && ms >= 0 ? fmtDuration(ms) : '—'
   }
 
-  const keyword = ref('')
-  const searchOpen = ref(false)
+  function readQueryString(v: unknown): string {
+    const raw = Array.isArray(v) ? v[0] : v
+    return typeof raw === 'string' ? raw.trim() : ''
+  }
+
+  const initialWorkflowCode = readQueryString(route.query.workflowCode)
+  const initialTraceId = readQueryString(route.query.traceId)
+  const initialStatus = (
+    readQueryString(route.query.status) || readQueryString(route.query.runStatus)
+  ).toUpperCase()
+
+  // 显式路由深链条件独立保留，避免手机端跳转 /m/workflow-runs?workflowCode=...&status=...&traceId=... 丢失条件
+  const explicitWorkflowCode = ref(initialWorkflowCode)
+  const explicitTraceId = ref(initialTraceId)
+  const keyword = ref(initialWorkflowCode || initialTraceId)
+  const searchOpen = ref(Boolean(initialWorkflowCode || initialTraceId))
   const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
-  const statusFilter = ref('')
+  const statusFilter = ref(
+    ['RUNNING', 'FAILED', 'PAUSED'].includes(initialStatus) ? initialStatus : '',
+  )
   const actingId = ref<number | null>(null)
 
   function onSearchChange() {
+    const trimmed = keyword.value.trim()
+    if (explicitWorkflowCode.value && trimmed !== explicitWorkflowCode.value) {
+      explicitWorkflowCode.value = ''
+    }
+    if (
+      explicitTraceId.value &&
+      trimmed !== explicitTraceId.value &&
+      trimmed !== explicitWorkflowCode.value
+    ) {
+      explicitTraceId.value = ''
+    }
     collapseAllWallets()
     void refreshStatusTotals()
     void reset()
   }
 
-  const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
+  const topSearchActive = computed(
+    () =>
+      searchOpen.value ||
+      Boolean(keyword.value.trim()) ||
+      Boolean(explicitWorkflowCode.value) ||
+      Boolean(explicitTraceId.value),
+  )
 
   const { toggleSearch } = useMobileSearchToggle({ searchOpen, searchBarRef })
   useRegisterMobileTopSearch({
@@ -379,6 +413,14 @@
    * - 其余 → 按 workflowCode 查服务端
    */
   function resolveWorkflowSearch() {
+    const hasExplicitCode = Boolean(explicitWorkflowCode.value)
+    const hasExplicitTrace = Boolean(explicitTraceId.value)
+    if (hasExplicitCode || hasExplicitTrace) {
+      return {
+        ...(hasExplicitCode ? { workflowCode: explicitWorkflowCode.value } : {}),
+        ...(hasExplicitTrace ? { traceId: explicitTraceId.value } : {}),
+      }
+    }
     const raw = keyword.value.trim()
     if (!raw) return {}
     const runId = parseNumericIdInput(raw)

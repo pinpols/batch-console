@@ -37,6 +37,10 @@ export interface UseJobDefinitionEditDrawerOptions {
   canManageSystem: Ref<boolean>
   refetch: () => Promise<unknown>
   t: (key: string, params?: Record<string, unknown>) => string
+  /** 统一编辑抽屉回调：传入后旧编辑深链 (?action=edit&editId=...) 复用同一共享编辑器 */
+  onDeepLinkEdit?: (row: ConsoleJobDefinitionResponse) => void
+  /** 外部共享编辑抽屉是否已打开，避免重复触发深链回填 */
+  isExternalEditOpen?: () => boolean
 }
 
 import { RESOURCE_CODE_PATTERN } from '@/utils/resourceCode'
@@ -56,6 +60,8 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     canManageSystem,
     refetch,
     t,
+    onDeepLinkEdit,
+    isExternalEditOpen,
   } = options
 
   // 查看统一到详情页（/jobs/definitions/:id），列表抽屉只负责新建与编辑
@@ -251,24 +257,36 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     async ([action, editId, queryTenant]) => {
       const request = ++editLinkRequest
       const id = Number(editId)
-      const targetTenant = String(queryTenant || getTenantId())
-      const editLinkRequestIsEligible =
-        action === 'edit' &&
-        canMutateConfig.value &&
-        Number.isSafeInteger(id) &&
-        id > 0 &&
-        !!targetTenant &&
-        !jdVisible.value
-      if (!editLinkRequestIsEligible) return
+      const currentTenant = getTenantId()
+      const requestedTenant = typeof queryTenant === 'string' ? queryTenant.trim() : ''
+      const targetTenant = requestedTenant || currentTenant
+      const editAlreadyOpen = jdVisible.value || Boolean(isExternalEditOpen?.())
+      if (action !== 'edit' || !Number.isSafeInteger(id) || id <= 0 || editAlreadyOpen) return
+      if (!canMutateConfig.value) {
+        ElMessage.warning(t('common.permissionDenied'))
+        return
+      }
+      if (requestedTenant && currentTenant && requestedTenant !== currentTenant) {
+        ElMessage.warning(
+          t('jobDefinitionDetail.switchTenantForDetails', { tenant: requestedTenant }),
+        )
+        return
+      }
+      if (!targetTenant) return
       try {
         const row = await jobApi.getDefinition(id, targetTenant)
         if (request !== editLinkRequest || route.query.action !== 'edit') return
         await router.replace({
           query: { ...route.query, action: undefined, editId: undefined },
         })
-        if (route.path === '/jobs/definitions') openEdit(row)
+        if (route.path === '/jobs/definitions') {
+          if (onDeepLinkEdit) onDeepLinkEdit(row)
+          else openEdit(row)
+        }
       } catch {
-        // Keep the deep link intact so refresh can retry after a transient failure.
+        if (request === editLinkRequest) {
+          ElMessage.warning(t('jobDefinitionDetail.loadFailed'))
+        }
       }
     },
     { immediate: true },

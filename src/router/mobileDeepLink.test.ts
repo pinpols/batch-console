@@ -36,8 +36,20 @@ describe('移动端深链映射', () => {
     expect(resolveMobileTarget(location('/files/list'))).toBe('/m/files')
   })
 
-  it('综合查询与服务状态页映射到一致的移动端落点', () => {
+  it('综合查询仅执行日志落移动日志页，死信/重试/渠道回执保留桌面提示', () => {
     expect(resolveMobileTarget(location('/observability/queries'))).toBe('/m/logs')
+    expect(
+      resolveMobileTarget({
+        path: '/observability/queries',
+        query: { tab: 'logs' },
+      } as unknown as RouteLocationNormalized),
+    ).toBe('/m/logs')
+    expect(
+      resolveMobileTarget({
+        path: '/observability/queries',
+        query: { tab: 'deadLetters' },
+      } as unknown as RouteLocationNormalized),
+    ).toBe('/m/desktop-only')
     expect(resolveMobileTarget(location('/system/status'))).toBe('/m/system/status')
   })
 })

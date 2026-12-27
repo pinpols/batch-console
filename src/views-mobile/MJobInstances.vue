@@ -488,7 +488,9 @@
     cursor: null as string | null,
   })
 
-  const searchKeyword = ref(initialTraceId || initialJobCode)
+  // 显式深链 traceId 独立保留，避免短链路 ID 被自由搜索启发式误判为 jobCode 或在叠加 exactJobCode/bizDate 时被清空
+  const explicitTraceId = ref(initialTraceId)
+  const searchKeyword = ref(initialExactJobCode || initialJobCode || initialTraceId)
   const timePreset = ref<MobileTimePreset>('')
   const timePresets = computed<Array<{ value: MobileTimePreset; label: string }>>(() => [
     { value: '', label: t('mobile.jobs.timeAll') },
@@ -598,11 +600,25 @@
     query.tenantId = tenant.tenantId
     query.cursor = null
     const rawKw = searchKeyword.value.trim()
-    const numericId = parseNumericIdInput(rawKw)
-    const instanceNoMode = isInstanceNoInput(rawKw)
-    const traceMode = !instanceNoMode && isTraceIdInput(rawKw)
-    query.jobCode = !numericId && !instanceNoMode && !traceMode ? rawKw : ''
-    query.traceId = traceMode ? rawKw : ''
+    const hasExplicitTrace = Boolean(explicitTraceId.value)
+    const numericId =
+      hasExplicitTrace && rawKw === explicitTraceId.value ? null : parseNumericIdInput(rawKw)
+    const instanceNoMode =
+      hasExplicitTrace && rawKw === explicitTraceId.value ? false : isInstanceNoInput(rawKw)
+    const traceMode = !instanceNoMode && (hasExplicitTrace || isTraceIdInput(rawKw))
+    if (hasExplicitTrace) {
+      query.traceId = explicitTraceId.value
+      if (query.exactJobCode) {
+        query.jobCode = query.exactJobCode
+      } else if (rawKw && rawKw !== explicitTraceId.value && !numericId && !instanceNoMode) {
+        query.jobCode = rawKw
+      } else {
+        query.jobCode = ''
+      }
+    } else {
+      query.jobCode = !numericId && !instanceNoMode && !traceMode ? rawKw : ''
+      query.traceId = traceMode ? rawKw : ''
+    }
     try {
       if (numericId != null) {
         const detail = await instanceApi.detail(numericId, tenant.tenantId).catch(() => null)
@@ -729,10 +745,18 @@
   let kwTimer: ReturnType<typeof setTimeout> | null = null
   function onJobCodeInput(v: string) {
     searchKeyword.value = v
-    if (query.exactJobCode && v.trim() !== query.exactJobCode) {
+    const trimmed = v.trim()
+    if (query.exactJobCode && trimmed !== query.exactJobCode) {
       query.exactJobCode = ''
     }
-    if (v.trim()) startTaskPhaseForCurrentPath('search-result')
+    if (
+      explicitTraceId.value &&
+      trimmed !== explicitTraceId.value &&
+      trimmed !== query.exactJobCode
+    ) {
+      explicitTraceId.value = ''
+    }
+    if (trimmed) startTaskPhaseForCurrentPath('search-result')
     // 250ms 防抖,避免每个字符都请求
     if (kwTimer) clearTimeout(kwTimer)
     kwTimer = setTimeout(() => {
@@ -801,6 +825,7 @@
     () =>
       Boolean(searchKeyword.value.trim()) ||
       Boolean(query.exactJobCode) ||
+      Boolean(explicitTraceId.value) ||
       Boolean(query.bizDate) ||
       Boolean(query.instanceStatus) ||
       Boolean(timePreset.value) ||
@@ -813,6 +838,7 @@
     searchKeyword.value = ''
     query.jobCode = ''
     query.exactJobCode = ''
+    explicitTraceId.value = ''
     query.traceId = ''
     query.bizDate = ''
     query.instanceStatus = ''

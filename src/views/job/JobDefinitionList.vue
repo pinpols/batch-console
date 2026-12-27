@@ -1056,6 +1056,8 @@
     canManageSystem,
     refetch,
     t,
+    onDeepLinkEdit: openEditDrawer,
+    isExternalEditOpen: () => editDrawerVisible.value,
   })
 
   {

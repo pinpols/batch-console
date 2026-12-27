@@ -634,21 +634,14 @@
    * 迁移前对存量已开定时的单作业保持平滑兼容展示（按统一工作流呈现，不泄露托管壳概念），避免丢失调度入口。
    */
   const hasExplicitWorkflowCodeQuery = computed(() =>
-    Boolean(
-      (typeof route.query.workflowCode === 'string' && route.query.workflowCode.trim()) ||
-      filters.relatedJobCode.trim(),
-    ),
+    Boolean(filters.workflowCode.trim() || filters.relatedJobCode.trim()),
   )
   function isHiddenInternalShell(row: ConsoleWorkflowDefinitionResponse): boolean {
     if (hasExplicitWorkflowCodeQuery.value) return false
     return Boolean(row.singleJobDefinitionId) && !isScheduled(row)
   }
-  const displayedRows = computed(() => rows.value.filter((row) => !isHiddenInternalShell(row)))
-  const displayedTotal = computed(() => {
-    if (total.value <= pageSize.value) return displayedRows.value.length
-    const hiddenCount = rows.value.length - displayedRows.value.length
-    return Math.max(displayedRows.value.length, total.value - hiddenCount)
-  })
+  const displayedRows = computed(() => rows.value)
+  const displayedTotal = computed(() => total.value)
 
   /** 新建走配置包 Excel 导入向导(workflow_definition/node/edge 3 个 sheet 在同包内) */
   function goCreate() {
@@ -888,8 +881,8 @@
       version: filters.version,
     })
     return loadPaged(
-      (ctx) =>
-        workflowApi.listDefinitions({
+      async (ctx) => {
+        const baseParams = {
           tenantId: ctx.tenantId,
           workflowCode: ctx.query.workflowCode || undefined,
           relatedJobCode: ctx.query.relatedJobCode || undefined,
@@ -898,9 +891,50 @@
           workflowType: ctx.query.workflowType || undefined,
           singleJobWorkflow: ctx.query.singleJobWorkflow,
           version: ctx.query.version,
+        }
+        const firstPage = await workflowApi.listDefinitions({
+          ...baseParams,
           page: ctx.pageNo,
           pageSize: ctx.pageSize,
-        }),
+        })
+        if (hasExplicitWorkflowCodeQuery.value) return firstPage
+        const hasHiddenOnPage = firstPage.records.some(isHiddenInternalShell)
+        if (!hasHiddenOnPage && firstPage.total <= firstPage.records.length) {
+          return firstPage
+        }
+        // 单页已覆盖全量时直接本地剔除内部托管壳，零额外请求
+        if (firstPage.total <= firstPage.records.length && ctx.pageNo === 1) {
+          const visible = firstPage.records.filter((row) => !isHiddenInternalShell(row))
+          return {
+            records: visible,
+            total: visible.length,
+            page: 1,
+            pageSize: ctx.pageSize,
+          }
+        }
+        // 多页且存在未定时内部托管单作业壳时，经由 workflowApi.listDefinitions 拉齐全部匹配页，
+        // 先过滤不可见行再统一计数与切片，避免第 1 页全被托管壳占满导致用户工作流“漏查且无下一页”。
+        const batchSize = 100
+        const maxPages = Math.min(20, Math.ceil(firstPage.total / batchSize) || 1)
+        const allItems: ConsoleWorkflowDefinitionResponse[] = []
+        for (let p = 1; p <= maxPages; p++) {
+          const batch = await workflowApi.listDefinitions({
+            ...baseParams,
+            page: p,
+            pageSize: batchSize,
+          })
+          allItems.push(...batch.records)
+          if (allItems.length >= batch.total || batch.records.length < batchSize) break
+        }
+        const visible = allItems.filter((row) => !isHiddenInternalShell(row))
+        const start = Math.max(0, (ctx.pageNo - 1) * ctx.pageSize)
+        return {
+          records: visible.slice(start, start + ctx.pageSize),
+          total: visible.length,
+          page: ctx.pageNo,
+          pageSize: ctx.pageSize,
+        }
+      },
       (result) => {
         rows.value = result.records
         total.value = result.total
@@ -945,6 +979,20 @@
       filters.workflowType = ''
       filters.singleJobWorkflow = undefined
       filters.version = undefined
+      pendingOpenScheduleCode.value = ''
+      if (
+        route.query.workflowCode ||
+        route.query.relatedJobCode ||
+        route.query.jobCode ||
+        route.query.openSchedule
+      ) {
+        const nextQuery = { ...route.query }
+        delete nextQuery.workflowCode
+        delete nextQuery.relatedJobCode
+        delete nextQuery.jobCode
+        delete nextQuery.openSchedule
+        await router.replace({ query: nextQuery })
+      }
       resetPage()
       await load()
     })
