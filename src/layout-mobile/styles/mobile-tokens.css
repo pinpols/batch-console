@@ -111,7 +111,7 @@ html.dark .mobile-layout {
   --ios-blue-strong: var(--button-primary-soft-text, #93c5fd);
   --ios-green: var(--button-success-bg, #22c55e);
   --ios-orange: var(--button-warning-bg, #f59e0b);
-  --ios-red: var(--button-danger-bg, #ef4444);
+  --ios-red: var(--color-danger, #ff6b62);
   --ios-on-accent: #ffffff;
   --ios-on-danger: #ffffff;
   --ios-indigo: #818cf8;

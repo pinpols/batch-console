@@ -260,9 +260,14 @@
               </span>
             </div>
           </div>
-          <!-- 失败态：前置展示简短失败原因 -->
-          <div v-else-if="jobFailureReason(group.row)" class="m-job-failure-reason">
-            {{ jobFailureReason(group.row) }}
+          <!-- 失败态：主次分明（主体分类/错误码醒目置顶，正文摘要最多 2 行不漏字） -->
+          <div v-else-if="jobFailureDisplay(group.row)" class="m-job-failure-reason">
+            <div v-if="jobFailureDisplay(group.row)?.label" class="m-job-failure-reason__label">
+              {{ jobFailureDisplay(group.row)?.label }}
+            </div>
+            <span v-if="jobFailureDisplay(group.row)?.message" class="m-job-failure-reason__text">
+              {{ jobFailureDisplay(group.row)?.message }}
+            </span>
           </div>
           <div class="m-job-compact-meta">
             <span>{{ resolveEnumLabel('triggerType', jobInstanceTriggerSource(group.row)) }}</span>
@@ -351,6 +356,7 @@
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
+  import { decodeErrorEntities } from './mobileErrorText'
   import {
     isInstanceNoInput,
     isTraceIdInput,
@@ -835,14 +841,15 @@
 
   /**
    * 失败态摘要基于后端权威契约字段 `failureClass`（ADR-012）与 `resultSummary`
-   * （对齐后端 TaskOutcomeSummaryBuilder 输出的 lastErrorMessage / lastErrorCode）提取。
+   * （对齐后端 TaskOutcomeSummaryBuilder 输出的 lastErrorMessage / lastErrorCode）提取，
+   * 拆分为「主体分类/错误码」+「可读摘要」两层，确保手机端一眼看清主体。
    */
-  function jobFailureReason(row: ConsoleJobInstanceResponse): string {
-    if (row.instanceStatus !== 'FAILED' && row.instanceStatus !== 'PARTIAL_FAILED') return ''
-    const parts: string[] = []
-    if (row.failureClass) {
-      parts.push(resolveEnumLabel('failureClass', row.failureClass))
-    }
+  function jobFailureDisplay(
+    row: ConsoleJobInstanceResponse,
+  ): { label: string; message: string } | null {
+    if (row.instanceStatus !== 'FAILED' && row.instanceStatus !== 'PARTIAL_FAILED') return null
+    let label = row.failureClass ? resolveEnumLabel('failureClass', row.failureClass) : ''
+    let message = ''
     const rawSummary = row.resultSummary?.trim()
     if (rawSummary) {
       if (rawSummary.startsWith('{')) {
@@ -859,19 +866,18 @@
           (typeof obj?.lastErrorCode === 'string' && obj.lastErrorCode.trim()) ||
           (typeof obj?.errorCode === 'string' && obj.errorCode.trim()) ||
           ''
-        if (!row.failureClass && errCode && !errMsg.includes(errCode)) {
-          parts.push(errCode)
+        if (!label && errCode) {
+          label = errCode
         }
         if (errMsg) {
-          parts.push(errMsg)
-        } else if (errCode && !parts.includes(errCode)) {
-          parts.push(errCode)
+          message = decodeErrorEntities(errMsg)
         }
       } else {
-        parts.push(rawSummary)
+        message = decodeErrorEntities(rawSummary)
       }
     }
-    return parts.join(' · ')
+    if (!label && !message) return null
+    return { label, message }
   }
 
   async function openRunningActions(row: ConsoleJobInstanceResponse) {
@@ -1022,17 +1028,35 @@
 
   .m-job-failure-reason {
     margin-top: 8px;
-    padding: 7px 10px;
+    padding: 8px 10px;
     border-radius: 10px;
-    background: color-mix(in srgb, var(--ios-red) 8%, transparent);
-    border: 1px solid color-mix(in srgb, var(--ios-red) 20%, transparent);
-    color: var(--ios-red);
+    background: var(--color-danger-soft);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
+    border-left: 3px solid var(--color-danger);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .m-job-failure-reason__label {
     font-size: 12.5px;
-    line-height: 1.4;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--color-danger-text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-job-failure-reason__text {
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--ios-label-primary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    overflow-wrap: break-word;
   }
 
   .m-job-compact-meta {

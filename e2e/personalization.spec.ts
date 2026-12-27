@@ -215,25 +215,21 @@ test('清除已保存筛选只影响当前租户并保留其他租户、旧格�
   }
 })
 
-test('移动端账户页提供同样的偏好重置入口', async ({ page }) => {
+test('移动端账户页精简展示偏好（仅保留时区，不堆叠桌面端重置入口）', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await installPersonalizationMocks(page)
   await page.goto('/m/account', { waitUntil: 'domcontentloaded' })
   await expect(
-    page.getByRole('heading', { name: e2eText('myAccount.preferences.title') }),
+    page.getByRole('heading', { name: e2eText('mobile.account.sectionPreferences') }),
   ).toBeVisible({ timeout: 15_000 })
-  await seedCustomizedPreferences(page)
-  await page.reload({ waitUntil: 'domcontentloaded' })
-  expect(await readStorage(page, STORAGE_KEYS.theme)).toBe('dark')
-  await page.getByRole('button', { name: e2eText('myAccount.preferences.resetDisplay') }).click()
-  await confirmDialog(page)
   await expect(
-    page.getByRole('heading', { name: e2eText('myAccount.preferences.title') }),
-  ).toBeVisible({ timeout: 15_000 })
-  expect(await readStorage(page, STORAGE_KEYS.theme)).toBe('system')
-  expect(await readStorage(page, STORAGE_KEYS.themeAccent)).toBe('blue')
-  expect(
-    await readStorage(page, STORAGE_KEYS.savedFiltersScopedPrefix + `:ta:${CURRENT_USER}:alerts`),
-  ).toBe('current-tenant')
+    page.getByRole('button', { name: e2eText('layoutHeader.timezoneTooltip') }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: e2eText('myAccount.preferences.resetDisplay') }),
+  ).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: e2eText('myAccount.preferences.clearSavedFilters') }),
+  ).toHaveCount(0)
 })

@@ -1117,12 +1117,14 @@
 
   .m-wf-node__err {
     margin-top: 6px;
-    padding: 5px 9px;
-    border-radius: 8px;
-    background: color-mix(in srgb, var(--ios-red) 10%, transparent);
-    color: var(--ios-red);
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--color-danger-soft);
+    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
+    border-left: 3px solid var(--color-danger);
+    color: var(--color-danger-text);
     font-size: 12px;
-    line-height: 1.4;
-    word-break: break-word;
+    line-height: 1.45;
+    overflow-wrap: break-word;
   }
 </style>

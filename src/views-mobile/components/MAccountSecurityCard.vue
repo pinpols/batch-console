@@ -734,12 +734,14 @@
   }
 
   .m-sec__block {
+    --m-sec-action-w: 116px;
     margin-top: 10px;
     padding-top: 10px;
     border-top: 1px solid color-mix(in srgb, var(--m-border) 68%, transparent);
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;
   }
 
   .m-sec__settings-row {
@@ -775,15 +777,19 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 10px;
+    min-width: 0;
   }
 
   .m-sec__block-title {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
+    flex: 1;
     font-size: 13px;
     font-weight: 600;
+    line-height: 1.35;
     color: var(--ios-label);
   }
 
@@ -821,19 +827,20 @@
     flex-shrink: 0;
   }
 
-  /* 移动端安全操作按钮：扩大至 40px 易触高度，避免 24px 按钮在单手操作时误触 */
+  /* 移动端安全操作按钮：统一右侧操作列宽（116px）与 40px 易触高度，单/双按钮左右边缘齐平 */
   .m-sec__text-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 72px;
+    flex-shrink: 0;
+    min-width: var(--m-sec-action-w);
     min-height: var(--m-touch-min, 40px);
     height: auto;
-    padding: 0 12px;
+    padding: 0 10px;
     border-radius: 10px;
     border: 1px solid color-mix(in srgb, var(--m-border) 80%, transparent);
     background: color-mix(in srgb, var(--ios-fill) 45%, transparent);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 500;
     line-height: 1.2;
     white-space: nowrap;
@@ -842,9 +849,14 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  .m-sec__item-actions:has(.m-sec__text-btn:nth-child(2)) {
+    min-width: var(--m-sec-action-w);
+  }
+
   .m-sec__item-actions:has(.m-sec__text-btn:nth-child(2)) .m-sec__text-btn {
-    min-width: 60px;
-    padding: 0 10px;
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 0 6px;
   }
 
   .m-sec__text-btn:disabled {
@@ -923,6 +935,7 @@
     font-size: 12px;
     color: var(--ios-label-tertiary);
     font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
   }
 
   .m-sec__setup {
