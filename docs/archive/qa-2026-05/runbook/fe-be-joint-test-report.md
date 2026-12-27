@@ -92,7 +92,7 @@
 - `src/locales/zh-CN.ts` / `en-US.ts` (上批 i18n 落地)
 - (i18n 改过的) `QueueConfig.vue` / `QuotaPanel.vue` / `AlertRoutingPanel.vue` / `FileTemplateList.vue` / `PipelineDefinitionList.vue` 等 9 个
 
-**BE 修改 (~/Downloads/batch-platform)**:
+**BE 修改 (`../batch-platform`)**:
 - `batch-console-api/.../ConsoleApiExceptionHandler.java`
 - `batch-console-api/.../FileChannelConfigUpsertParam.java`
 - `batch-console-api/.../DefaultConsoleFileChannelApplicationService.java`
