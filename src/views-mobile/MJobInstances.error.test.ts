@@ -293,4 +293,104 @@ describe('移动作业列表加载', () => {
     expect(wrapper.text()).toContain('HIST_JOB')
     expect(wrapper.text()).toContain('worker timeout')
   })
+
+  it('按后端权威分区数展示实时进度与分区计数，无总分区数时保持不确定态不误加成功与失败数（M03）', async () => {
+    mocks.list.mockImplementation((query: { pageSize?: number }) => {
+      if (query.pageSize === 1) return Promise.resolve({ records: [], total: 2, hasMore: false })
+      return Promise.resolve({
+        records: [
+          {
+            id: 201,
+            jobCode: 'SETTLE_WITH_PARTS',
+            instanceNo: 'inst-201',
+            instanceStatus: 'RUNNING',
+            startedAt: '2026-12-27T01:00:00Z',
+            totalPartitions: 100,
+            completedPartitions: 72,
+          },
+          {
+            id: 202,
+            jobCode: 'SETTLE_NO_TOTAL',
+            instanceNo: 'inst-202',
+            instanceStatus: 'RUNNING',
+            startedAt: '2026-12-27T01:00:00Z',
+            totalPartitions: null,
+            completedPartitions: null,
+            resultSummary: JSON.stringify({ successPartitions: 3, failedPartitions: 1 }),
+          },
+        ],
+        total: 2,
+        hasMore: false,
+      })
+    })
+    const wrapper = render()
+    await flushPromises()
+    const cards = wrapper.findAll('.m-card')
+    expect(cards[0].get('.m-job-progress__pct').text()).toBe('72%')
+    expect(cards[0].get('.m-job-progress__partitions').text()).toContain(
+      'mobile.jobs.partitionsDone',
+    )
+    expect(cards[0].find('.m-job-progress__fill--indeterminate').exists()).toBe(false)
+
+    // 未提供权威 totalPartitions 时不得用 successPartitions + failedPartitions 伪造百分比
+    expect(cards[1].find('.m-job-progress__pct').exists()).toBe(false)
+    expect(cards[1].find('.m-job-progress__fill--indeterminate').exists()).toBe(true)
+  })
+
+  it('按 TaskOutcomeSummaryBuilder 真实 JSON 结构展示失败原因与错误码（有/无 failureClass 均覆盖，M03）', async () => {
+    mocks.list.mockImplementation((query: { pageSize?: number }) => {
+      if (query.pageSize === 1) return Promise.resolve({ records: [], total: 3, hasMore: false })
+      return Promise.resolve({
+        records: [
+          {
+            id: 301,
+            jobCode: 'FAIL_WITH_CLASS',
+            instanceNo: 'inst-301',
+            instanceStatus: 'FAILED',
+            failureClass: 'INFRA_TIMEOUT',
+            resultSummary: JSON.stringify({
+              jobInstanceId: 301,
+              lastErrorCode: 'ERR_TIMEOUT',
+              lastErrorMessage: '清算分区 3 超时',
+              successPartitions: 2,
+              failedPartitions: 1,
+            }),
+          },
+          {
+            id: 302,
+            jobCode: 'FAIL_NO_CLASS',
+            instanceNo: 'inst-302',
+            instanceStatus: 'FAILED',
+            resultSummary: JSON.stringify({
+              jobInstanceId: 302,
+              lastErrorCode: 'ERR_DQ_REJECT',
+              lastErrorMessage: '金额字段校验失败',
+              successPartitions: 0,
+              failedPartitions: 1,
+            }),
+          },
+          {
+            id: 303,
+            jobCode: 'FAIL_CODE_ONLY',
+            instanceNo: 'inst-303',
+            instanceStatus: 'PARTIAL_FAILED',
+            resultSummary: JSON.stringify({
+              jobInstanceId: 303,
+              lastErrorCode: 'ERR_LEASE_EXPIRED',
+            }),
+          },
+        ],
+        total: 3,
+        hasMore: false,
+      })
+    })
+    const wrapper = render()
+    await flushPromises()
+    const reasons = wrapper.findAll('.m-job-failure-reason').map((node) => node.text())
+    expect(reasons).toHaveLength(3)
+    expect(reasons[0]).toContain('清算分区 3 超时')
+    expect(reasons[1]).toContain('ERR_DQ_REJECT')
+    expect(reasons[1]).toContain('金额字段校验失败')
+    expect(reasons[2]).toContain('ERR_LEASE_EXPIRED')
+  })
 })

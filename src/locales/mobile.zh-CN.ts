@@ -322,6 +322,7 @@ export default {
     terminate: '终止',
     retryToast: '已下发重试',
     elapsed: '耗时 {duration}',
+    partitionsDone: '已完成 {completed}/{total} 分区',
     moreActions: '更多',
     moreActionsTitle: '作业控制操作',
     failureReason: '失败原因',

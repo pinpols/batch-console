@@ -202,9 +202,28 @@
               <div class="m-wallet-card__collapse-inner">
                 <div class="m-wallet-card__body">
                   <div v-if="row.bizType" class="m-card__sub">{{ row.bizType }}</div>
+                  <div v-if="fileFailureReason(row)" class="m-file-failure-reason">
+                    {{ fileFailureReason(row) }}
+                  </div>
                   <div v-if="hasFileSummaryLine(row)" class="m-file-compact-meta">
                     <span v-if="row.bizDate">{{ row.bizDate }}</span>
-                    <span v-if="row.bizDate && fileTimestamp(row)" aria-hidden="true">·</span>
+                    <span
+                      v-if="
+                        row.bizDate && (formatFileSize(row.fileSizeBytes) || fileTimestamp(row))
+                      "
+                      aria-hidden="true"
+                    >
+                      ·
+                    </span>
+                    <span v-if="formatFileSize(row.fileSizeBytes)" class="m-file-size">
+                      {{ formatFileSize(row.fileSizeBytes) }}
+                    </span>
+                    <span
+                      v-if="formatFileSize(row.fileSizeBytes) && fileTimestamp(row)"
+                      aria-hidden="true"
+                    >
+                      ·
+                    </span>
                     <MRelativeTime v-if="fileTimestamp(row)" :value="fileTimestamp(row)" />
                   </div>
                   <div v-if="row.traceId" class="m-card__meta">
@@ -240,9 +259,29 @@
             </span>
           </div>
           <div v-if="group.row.bizType" class="m-card__sub">{{ group.row.bizType }}</div>
+          <div v-if="fileFailureReason(group.row)" class="m-file-failure-reason">
+            {{ fileFailureReason(group.row) }}
+          </div>
           <div v-if="hasFileSummaryLine(group.row)" class="m-file-compact-meta">
             <span v-if="group.row.bizDate">{{ group.row.bizDate }}</span>
-            <span v-if="group.row.bizDate && fileTimestamp(group.row)" aria-hidden="true">·</span>
+            <span
+              v-if="
+                group.row.bizDate &&
+                (formatFileSize(group.row.fileSizeBytes) || fileTimestamp(group.row))
+              "
+              aria-hidden="true"
+            >
+              ·
+            </span>
+            <span v-if="formatFileSize(group.row.fileSizeBytes)" class="m-file-size">
+              {{ formatFileSize(group.row.fileSizeBytes) }}
+            </span>
+            <span
+              v-if="formatFileSize(group.row.fileSizeBytes) && fileTimestamp(group.row)"
+              aria-hidden="true"
+            >
+              ·
+            </span>
             <MRelativeTime v-if="fileTimestamp(group.row)" :value="fileTimestamp(group.row)" />
           </div>
           <div v-if="group.row.traceId" class="m-card__meta">
@@ -528,8 +567,22 @@
     return row.createdAt || row.updatedAt || null
   }
 
+  /** 将权威字段 fileSizeBytes 格式化为紧凑易读大小，空值不占位。 */
+  function formatFileSize(bytes?: number | null): string {
+    if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) return ''
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+  }
+
+  /** 失败文件直接前置展示后端投影的 failureReason，非失败或空值不渲染。 */
+  function fileFailureReason(row: ConsoleFileRecordResponse): string {
+    return row.failureReason?.trim() || ''
+  }
+
   function hasFileSummaryLine(row: ConsoleFileRecordResponse): boolean {
-    return Boolean(row.bizDate || fileTimestamp(row))
+    return Boolean(row.bizDate || formatFileSize(row.fileSizeBytes) || fileTimestamp(row))
   }
 
   function statusChipClass(status?: string | null): string {
@@ -581,6 +634,20 @@
     font-size: 12.5px;
     font-variant-numeric: tabular-nums;
     color: var(--ios-label-secondary);
+  }
+
+  .m-file-failure-reason {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ios-red) 10%, transparent);
+    color: var(--ios-red);
+    font-size: 12.5px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .m-file-error {

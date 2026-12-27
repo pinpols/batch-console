@@ -11191,6 +11191,13 @@ export interface components {
       createdAt: string
       /** Format: date-time */
       updatedAt: string
+      /**
+       * Format: int64
+       * @description 文件字节大小（来自 batch.file_record.file_size_bytes）。
+       */
+      fileSizeBytes?: number | null
+      /** @description 失败文件最近一条错误原因摘要（仅 fileStatus=FAILED 时由 batch.file_error_record 投影）。 */
+      failureReason?: string | null
     }
     /** @description File list domain summary counts (all derived from existing file_record columns). */
     ConsoleFileSummaryResponse: {
@@ -11818,6 +11825,16 @@ export interface components {
       failureClass?: string
       /** @description 根运行的触发类型（MANUAL / SCHEDULED 等）。工作流节点派发的子实例 triggerType 恒为 EVENT，用户关心的来源在根运行上；非工作流派发的实例为 null，以 triggerType 为准。 */
       rootTriggerType?: string | null
+      /**
+       * Format: int32
+       * @description 作业实例分区总数（只读投影自 batch.job_partition）。
+       */
+      totalPartitions?: number | null
+      /**
+       * Format: int32
+       * @description 作业实例已成功分区数（partition_status = SUCCESS，只读投影自 batch.job_partition）。
+       */
+      completedPartitions?: number | null
     }
     ConsoleJobExecutionLogResponse: {
       /** Format: int64 */

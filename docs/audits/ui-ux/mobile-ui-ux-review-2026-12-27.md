@@ -68,7 +68,7 @@
 
 ## 合并后复核（2026-12-27 08:42 北京时间启动）
 
-**当前结论**　三期合入 main，共 37 个变更文件。已发现 6 项待处理问题，优先修正作业查询条件和 MFA 粘贴归属。移动告警仅保留单条确认，批量确认已按产品决定下线。
+**08:42 初次复核结论**　三期合入 main，共 37 个变更文件。已发现 6 项待处理问题，优先修正作业查询条件和 MFA 粘贴归属。移动告警仅保留单条确认，批量确认已按产品决定下线。
 
 | PR | head → 合并提交 | GitHub 检查 | 复核重点 |
 | --- | --- | --- | --- |
@@ -89,14 +89,51 @@
 
 前端本地 main `ef4767d7e`，对比 `2e0221f0e`。Vitest 定向运行 src/layout-mobile、src/views-mobile、src/views/login 共 46 个文件 210 项通过。Chrome 中文浅色 320×640、375×812，模拟租户管理员及未登录用户，抽查告警、作业、文件、账户和登录，剪贴板延迟及时间推进为模拟。审批、作业详情以源码和定向测试为主。未验证真实手机、真实剪贴板权限弹窗、硬件 Passkey、外部身份提供方或生产写入。跳过的 CI 项不计入通过。
 
-### 复核问题整改闭环（2026-12-27 收口 PR）
+### 复核问题整改记录（2026-12-27，#583）
 
 | 编号 | 状态 | 整改与验证摘要 |
 | --- | --- | --- |
 | M01（P1） | 已修复 | `MJobInstances.vue` `clearJobFilters()` 同步清空 `query.startDate`、`query.endDate`、`jobCode`、`traceId`、`page`、`cursor` 后刷新；新增回归单测验证清空「今天」后请求无日期残留并恢复历史记录 |
 | M02（P1） | 已修复 | `Login.vue` `handlePasteMfaCode()` 读取剪贴板前快照 `challengeId`、`authFlowRevision` 与 `mfaInputVersion`，返回后严格核对存活态、加载态、挑战与手动输入版本；新增跨账号切换延迟剪贴板回归单测 |
-| M03（P2） | 已对齐契约 | 移除无后端契约支撑的扩展字段类型断言；`MJobInstances.vue` 改用权威字段 `failureClass`（ADR-012）与 `resultSummary`（安全解析）呈现失败原因与可用进度；`MFileList.vue` 改用权威字段 `createdAt`/`updatedAt` 呈现相对到达时间（若未来需展示 `fileSize` 或实时分区百分比，再由后端 OpenAPI 扩展） |
+| M03（P2） | 部分修复，见下方复测 | 移除无后端契约支撑的扩展字段类型断言；`MJobInstances.vue` 改用权威字段 `failureClass`（ADR-012）与 `resultSummary`（安全解析）呈现失败原因与可用进度；`MFileList.vue` 改用权威字段 `createdAt`/`updatedAt` 呈现相对到达时间（若未来需展示 `fileSize` 或实时分区百分比，再由后端 OpenAPI 扩展） |
 | M04（P2） | 已修复 | `MFileList.vue` `clearAllFiltersAndSearch()` 按是否触发 `watch([statusFilter, arrivalToday])` 决定是否显式 `reset(true)`，消除重复请求；新增单测验证仅发 1 次列表请求 |
 | M05（P2） | 已修复 | 新增共享引用计数分钟时钟 `useMinuteClock.ts`（60s 定时 + `visibilitychange` 前台恢复校正），`MRelativeTime.vue` 订阅后自动更新且不产生每行独立定时器；新增推进 3 分钟单测 |
 | M06（P2） | 已修复 | `MActionSheet.ts` 为 `presentActionSheet` 与 `presentActionMenu` 增加 `Tab` / `Shift+Tab` 焦点陷阱，Escape 关闭归还触发元素；新增键盘焦点循环单测 |
 | 自查 P2 收口 | 已修复 | `MMyAccount.vue` 清理残留死样式 `.m-account__pref-row`/`.m-account__pref-val`；`MAccountSecurityCard.vue` 密码行改为 44px 整行可点击入口；`MAlerts.vue` 链路折叠开关与 `MRelativeTime.vue` 扩大触控区；`Login.vue` 全输入框补齐移动端软键盘聚焦滚动与 Phase 3 单测 |
+
+### #583 合并后复测（2026-12-27 09:07 北京时间启动）
+
+**5/6 通过，M03 部分修复。** [#583](https://github.com/pinpols/batch-console/pull/583) 已合并到 main。前端 `ef4767d7e → 5cde53094`，共 17 个文件。配对后端 `091818f82`。两个 P1 原反例均未再出现。首轮证据保留，当前状态以本节为准。
+
+| 项目 | 结论 | 本轮复测证据 |
+| --- | --- | --- |
+| M01 作业日期 | 通过 | 375px 选择今天，再从空状态清除，最后一次 pageSize=15 请求已不带 startDate 或 endDate。组件测试覆盖历史失败记录重新出现。 |
+| M02 MFA 粘贴 | 通过 | 375px 模拟 A 等待剪贴板、取消、B 进入新挑战，释放旧读取后输入框仍为空，验证请求为 0。另一次等待中手动输入两位，迟到读取未覆盖，验证请求仍为 0。 |
+| M03 作业和文件摘要 | 部分修复 | 分类、纯文本失败信息及文件记录时间可用。按后端作业实例摘要结构复测，具体失败原因仍缺失，未证明实时进度和文件失败原因可用。 |
+| M04 文件重复请求 | 通过 | 375px 今日到达空状态清除后仅一笔无日期的 pageSize=15 列表请求，未计入独立计数请求。 |
+| M05 相对时间 | 通过 | 320px 固定告警时间戳，模拟时钟推进三分钟并触发 visibilitychange，显示由刚刚变为 3 分钟前。单测另覆盖分钟计时。 |
+| M06 菜单焦点 | 通过 | 320px 告警更多菜单，正反向 Tab 保持在菜单内，Escape 后焦点回到 alerts.more。共享弹层另有键盘回归。 |
+
+#### M03 的剩余差异与验收要求
+
+- 后端 `TaskOutcomeInstanceProgressor.java:210–218` 通过 `TaskOutcomeSummaryBuilder.java:71–80` 写入实例摘要，包含 `lastErrorMessage`、`lastErrorCode`、`successPartitions`、`failedPartitions`。前端 `MJobInstances.vue:797–819` 只提取 errorMessage、message 或 reason。375px 用上述后端结构模拟返回，失败卡有分类时只显示分类，无分类时没有失败摘要。现有 `MJobInstances.error.test.ts:253–297` 使用纯文本，未覆盖此 JSON 结构。建议优先展示可安全呈现的末次错误摘要或错误码，保留分类和纯文本回退，补有无分类两种用例。
+- `MJobInstances.vue:755–775` 在模拟 completedPartitions=1、totalPartitions=4 时显示 25%。上述后端实例摘要没有总数或 progressPercent，实测进入不定进度。保留耗时与不定进度作为降级，若要求实时百分比，需提供权威进度数据。不能将已完成与已失败数量相加当作总分区数。
+- `MFileList.vue:526–532` 使用 createdAt 或 updatedAt，已移除无契约支撑的文件大小、失败原因展示。记录时间不等同于实际接收时间。若仍要求第 3 节的文件大小、接收时间和失败原因，需要补列表契约或明确调整范围。
+
+#### 本次验证
+
+GitHub 显示 18 项成功、8 项跳过。定向 Vitest 46 文件 216/216 通过，类型、API 生成一致性、UI 反模式、CSS Token、文件规模及提交差异空白检查通过。Chrome 中文浅色模拟租户管理员和未登录用户，视口 320×640、375×812，使用本地 Vite 和模拟 API。后端核对生产代码及映射，未对接真实作业、实体手机或系统剪贴板授权弹窗。
+
+### M03 双仓契约闭环记录（2026-12-27）
+
+针对上轮复测中 M03 的剩余差异，已完成前后端双仓联动补齐：
+
+- **配对后端**（[pinpols/batch-platform#1672](https://github.com/pinpols/batch-platform/pull/1672)）：
+  - `ConsoleFileRecordResponse` 新增 `fileSizeBytes`（投影自 `batch.file_record.file_size_bytes`）与 `failureReason`（仅 `file_status = 'FAILED'` 时投影自 `batch.file_error_record` 最新错误，复用 `idx_file_error_record_tenant_file` 索引），无数据库迁移。
+  - `ConsoleJobInstanceResponse` 新增 `totalPartitions` 与 `completedPartitions`（投影自 `batch.job_partition` 分区总数与 `SUCCESS` 分区数），提供权威进度分母与分子。
+  - 同步更新 `docs/api/console-api.openapi.yaml`、`docs/api/console-api-protocol.md` 与 `scripts/db/platform-control-plane-grants.json`，新增 `ConsoleListSummaryProjectionTest`（7/7 通过）且 pre-commit 43/43 门禁与 pre-push 架构守卫通过。
+- **前端控制台**（`feat/mobile-m03-contract-alignment`）：
+  - 通过 `npm run gen:api` 重新生成 `src/types/api.generated.ts`。
+  - `MJobInstances.vue` 优先读取后端权威 `totalPartitions` / `completedPartitions` 渲染实时进度百分比与「已完成 X/Y 分区」计数（缺失时保持不确定态进度条，不误将 `successPartitions + failedPartitions` 相加作为总分区数）；失败原因优先提取 `TaskOutcomeSummaryBuilder` 真实摘要字段 `lastErrorMessage` / `lastErrorCode` 并保留 `failureClass` 与纯文本回退。
+  - `MFileList.vue` 恢复文件大小格式化（与业务日、相对到达时间合并为单行，空值不占位）以及失败文件前置 `.m-file-failure-reason` 展示。
+  - 新增 `MJobInstances.error.test.ts` 与 `MFileList.filter.test.ts` 回归单测（涵盖有/无 `failureClass`、仅 `lastErrorCode`、权威分区进度、缺失总分区数降级及文件大小/失败原因空值处理）；定向 Vitest 46 文件 219/219 通过，`check:i18n`、`check:css-tokens`、`check:ui-antipatterns`、`check:readability-calls`、`lint:check`、`typecheck`、`build:fast`、`check:docs`、`check:docs-freshness` 全部通过。
