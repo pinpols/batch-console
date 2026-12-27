@@ -324,6 +324,7 @@ export default {
     terminate: 'Terminate',
     retryToast: 'Retry dispatched',
     elapsed: 'Elapsed {duration}',
+    partitionsDone: '{completed}/{total} partitions',
     moreActions: 'More',
     moreActionsTitle: 'Job actions',
     failureReason: 'Failure reason',

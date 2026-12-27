@@ -252,6 +252,9 @@
               <span v-if="jobProgressPercent(group.row) !== null" class="m-job-progress__pct">
                 {{ jobProgressPercent(group.row) }}%
               </span>
+              <span v-if="jobPartitionText(group.row)" class="m-job-progress__partitions">
+                {{ jobPartitionText(group.row) }}
+              </span>
               <span v-if="jobElapsedText(group.row)" class="m-job-progress__elapsed">
                 {{ t('mobile.jobs.elapsed', { duration: jobElapsedText(group.row) }) }}
               </span>
@@ -749,10 +752,57 @@
   }
 
   /**
-   * 从契约字段 `resultSummary`（若为 JSON 且含进度统计）推算运行进度；
-   * 列表 DTO 未携带实时分区进度时返回 null，卡片展示不确定态进度条 + 真实已耗时。
+   * 返回权威分区进度统计（优先读取后端 DTO 投影字段 completedPartitions / totalPartitions）。
+   * 严禁将 successPartitions + failedPartitions 误拼为总分区数。
+   */
+  function jobPartitionSummary(
+    row: ConsoleJobInstanceResponse,
+  ): { completed: number; total: number } | null {
+    if (
+      typeof row.totalPartitions === 'number' &&
+      row.totalPartitions > 0 &&
+      typeof row.completedPartitions === 'number' &&
+      row.completedPartitions >= 0
+    ) {
+      return {
+        completed: Math.min(row.completedPartitions, row.totalPartitions),
+        total: row.totalPartitions,
+      }
+    }
+    const raw = row.resultSummary?.trim()
+    if (!raw || !raw.startsWith('{')) return null
+    const parsed = safeParseJson(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    const obj = parsed as Record<string, unknown>
+    const done = obj.completedPartitions
+    const totalParts = obj.totalPartitions
+    if (typeof done === 'number' && typeof totalParts === 'number' && totalParts > 0) {
+      return { completed: Math.max(0, Math.min(done, totalParts)), total: totalParts }
+    }
+    return null
+  }
+
+  function jobPartitionText(row: ConsoleJobInstanceResponse): string {
+    const partitions = jobPartitionSummary(row)
+    if (!partitions) return ''
+    return t('mobile.jobs.partitionsDone', {
+      completed: partitions.completed,
+      total: partitions.total,
+    })
+  }
+
+  /**
+   * 优先按后端权威分区数计算运行进度百分比，其次兼容 resultSummary.progressPercent；
+   * 无总分区数时返回 null，卡片展示不确定态进度条 + 真实已耗时。
    */
   function jobProgressPercent(row: ConsoleJobInstanceResponse): number | null {
+    const partitions = jobPartitionSummary(row)
+    if (partitions) {
+      const ratio = (partitions.completed / partitions.total) * 100
+      const rounded = Math.round(ratio)
+      const capped = Math.min(100, rounded)
+      return Math.max(0, capped)
+    }
     const raw = row.resultSummary?.trim()
     if (!raw || !raw.startsWith('{')) return null
     const parsed = safeParseJson(raw)
@@ -761,14 +811,6 @@
     const progress = obj.progressPercent
     if (typeof progress === 'number' && Number.isFinite(progress)) {
       const rounded = Math.round(progress)
-      const capped = Math.min(100, rounded)
-      return Math.max(0, capped)
-    }
-    const done = obj.completedPartitions
-    const totalParts = obj.totalPartitions
-    if (typeof done === 'number' && typeof totalParts === 'number' && totalParts > 0) {
-      const ratio = (done / totalParts) * 100
-      const rounded = Math.round(ratio)
       const capped = Math.min(100, rounded)
       return Math.max(0, capped)
     }
@@ -791,8 +833,8 @@
   }
 
   /**
-   * 失败态摘要基于后端权威契约字段 `failureClass`（ADR-012）与 `resultSummary` 提取，
-   * 不依赖后端未声明的扩展字段。
+   * 失败态摘要基于后端权威契约字段 `failureClass`（ADR-012）与 `resultSummary`
+   * （对齐后端 TaskOutcomeSummaryBuilder 输出的 lastErrorMessage / lastErrorCode）提取。
    */
   function jobFailureReason(row: ConsoleJobInstanceResponse): string {
     if (row.instanceStatus !== 'FAILED' && row.instanceStatus !== 'PARTIAL_FAILED') return ''
@@ -806,12 +848,24 @@
         const parsed = safeParseJson(rawSummary)
         const obj =
           parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
-        const msg =
-          (typeof obj?.errorMessage === 'string' && obj.errorMessage) ||
-          (typeof obj?.message === 'string' && obj.message) ||
-          (typeof obj?.reason === 'string' && obj.reason) ||
+        const errMsg =
+          (typeof obj?.lastErrorMessage === 'string' && obj.lastErrorMessage.trim()) ||
+          (typeof obj?.errorMessage === 'string' && obj.errorMessage.trim()) ||
+          (typeof obj?.message === 'string' && obj.message.trim()) ||
+          (typeof obj?.reason === 'string' && obj.reason.trim()) ||
           ''
-        if (msg.trim()) parts.push(msg.trim())
+        const errCode =
+          (typeof obj?.lastErrorCode === 'string' && obj.lastErrorCode.trim()) ||
+          (typeof obj?.errorCode === 'string' && obj.errorCode.trim()) ||
+          ''
+        if (!row.failureClass && errCode && !errMsg.includes(errCode)) {
+          parts.push(errCode)
+        }
+        if (errMsg) {
+          parts.push(errMsg)
+        } else if (errCode && !parts.includes(errCode)) {
+          parts.push(errCode)
+        }
       } else {
         parts.push(rawSummary)
       }
