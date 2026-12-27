@@ -1,23 +1,16 @@
 name: Frontend / Label-based auto-merge
 
-# 给同仓库 PR 打 `automerge` 标签后，登记 GitHub 原生 auto-merge（对齐后端 label-automerge.yml）。
+# 仅对仓库所有者（pinpols）提交的同仓非草稿 PR 自动登记 GitHub 原生 auto-merge（对齐四仓统一策略）。
 #
 # GitHub 原生 auto-merge 直接受新版 Ruleset（含 required checks 与分支保护）托管，
-# 不再调用已废弃的旧版 branches/main/protection 接口，也不监听高权限 `workflow_run`。
-#
-# 用法:
-#   1) 开 PR
-#   2) 审查通过后在 PR 页面（含 GitHub Mobile App）贴 label `automerge`
-#   3) 本 workflow 登记原生 auto-merge；Ruleset 必需检查全绿后由 GitHub 自动 squash merge
-#
-# 安全性:
-#   - 不跳过 required status checks
-#   - 仅处理本仓分支，fork PR 即使被贴标签也不会获得写权限执行路径
-#   - 撤销: 删除 `automerge` 标签或关闭 auto-merge 即可
+# 不监听高权限 `workflow_run`，且严格限定作者为 `github.repository_owner`：
+# - 外部贡献者、Fork PR 与机器人 PR 均不会触发自动合并
+# - 不跳过 required status checks，全绿后由 GitHub 自动 squash merge 并删除远端分支
+# - 撤销: 在 PR 页面点击 Disable auto-merge 或转为 Draft 即可
 
 on:
   pull_request:
-    types: [labeled, synchronize, reopened, ready_for_review]
+    types: [opened, labeled, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -31,19 +24,20 @@ jobs:
     name: PR checks / label auto-merge
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login == github.repository_owner &&
       github.event.pull_request.draft == false &&
-      contains(github.event.pull_request.labels.*.name, 'automerge')
+      github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       contents: write
       pull-requests: write
     steps:
-      - name: Enable squash auto-merge
+      - name: Enable squash auto-merge with branch deletion
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh pr merge --auto --squash "${PR_NUMBER}" --repo "${REPO}"
+          gh pr merge --auto --squash --delete-branch "${PR_NUMBER}" --repo "${REPO}"
