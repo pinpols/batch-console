@@ -579,6 +579,7 @@
   import type { WorkflowExecutionProgress } from '@/api/workflowRuns'
   import { computed, reactive, ref, shallowRef, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { ElMessage } from 'element-plus'
   import {
     Ban,
     Copy,
