@@ -87,7 +87,7 @@
               <span>{{ historyActionLabel(ev.action) }}</span>
             </span>
             <span class="m-sec__history-sub">
-              {{ historyClientSummary(ev) }} · {{ fmtDatetime(ev.occurredAt) }}
+              {{ historyClientSummary(ev) }} · <MRelativeTime :value="ev.occurredAt" />
             </span>
           </div>
           <span
@@ -113,6 +113,7 @@
   import { useAuthStore } from '@/stores/auth'
   import { useAccountSecurityState } from '@/composables/useAccountSecurityState'
   import { fmtDatetime } from '@/utils/datetime'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
 
   const { t } = useI18n({ useScope: 'global' })
   const auth = useAuthStore()

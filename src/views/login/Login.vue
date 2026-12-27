@@ -132,10 +132,24 @@
             maxlength="32"
             :placeholder="t('login.mfaCodePlaceholder')"
             autocomplete="one-time-code"
+            inputmode="text"
+            enterkeyhint="done"
             autocapitalize="characters"
             spellcheck="false"
+            @focus="onMobileFieldFocus"
             @input="onMfaCodeInput"
-          />
+          >
+            <template #suffix>
+              <button
+                type="button"
+                class="login-mfa-paste-btn"
+                data-track="login.mfaPaste"
+                @click="handlePasteMfaCode"
+              >
+                {{ t('login.mfaPaste') }}
+              </button>
+            </template>
+          </el-input>
         </el-form-item>
         <el-button
           type="primary"
@@ -148,6 +162,32 @@
           {{ loading ? t('login.submitting') : t('login.mfaSubmit') }}
         </el-button>
       </el-form>
+
+      <!-- 上次使用通行密钥登录且当前浏览器支持时，优先置顶展示 Passkey 一键登录 -->
+      <div v-if="!mfaChallengeId && prioritizePasskey" class="login-passkey-priority">
+        <el-button
+          type="primary"
+          class="login-submit login-passkey-primary"
+          size="large"
+          :loading="passkeyLoading"
+          :disabled="passkeyLoading"
+          data-track="login.passkeyPriority"
+          @click="handlePasskeyLogin"
+        >
+          <span class="login-submit__inner">
+            <Fingerprint v-if="!passkeyLoading" :size="16" aria-hidden="true" />
+            <span>{{
+              passkeyLoading ? t('login.passkeyVerifying') : t('login.passkeyLogin')
+            }}</span>
+            <span v-if="!passkeyLoading" class="login-last-used">
+              {{ t('login.lastUsed') }}
+            </span>
+          </span>
+        </el-button>
+        <div class="login-sso-divider">
+          <span>{{ t('login.passwordAlternative') }}</span>
+        </div>
+      </div>
 
       <el-form
         v-show="!mfaChallengeId"
@@ -232,12 +272,14 @@
         </el-button>
       </el-form>
 
-      <template v-if="!mfaChallengeId && (passkeyAvailable || oidcRegistrationId)">
+      <template
+        v-if="!mfaChallengeId && ((passkeyAvailable && !prioritizePasskey) || oidcRegistrationId)"
+      >
         <div class="login-sso-divider">
           <span>{{ t('login.alternative') }}</span>
         </div>
         <el-button
-          v-if="passkeyAvailable"
+          v-if="passkeyAvailable && !prioritizePasskey"
           class="login-sso"
           size="large"
           :loading="passkeyLoading"
@@ -453,6 +495,39 @@
         })
     }
   })
+
+  const prioritizePasskey = computed(
+    () => passkeyAvailable.value && lastLoginMethod.value === 'passkey',
+  )
+
+  function onMobileFieldFocus(event: FocusEvent) {
+    if (typeof window === 'undefined' || window.innerWidth > 768) return
+    const target = event.target as HTMLElement | null
+    if (target && typeof target.scrollIntoView === 'function') {
+      setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      }, 180)
+    }
+  }
+
+  async function handlePasteMfaCode() {
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
+      ElMessage.warning(t('login.mfaPasteUnavailable'))
+      return
+    }
+    try {
+      const raw = (await navigator.clipboard.readText()).trim()
+      const cleaned = raw.replace(/\s+/g, '')
+      if (!cleaned) {
+        ElMessage.warning(t('login.mfaPasteEmpty'))
+        return
+      }
+      mfaCode.value = cleaned.slice(0, 32)
+      onMfaCodeInput(mfaCode.value)
+    } catch {
+      ElMessage.warning(t('login.mfaPasteUnavailable'))
+    }
+  }
 
   function cancelMfaStep() {
     ++authFlowRevision
