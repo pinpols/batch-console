@@ -436,8 +436,12 @@ test('MUI-03 · alert and job detail navigate to mobile logs with full traceId a
     ),
   )
 
-  // 1) 从告警进入移动端日志再返回
+  // 1) 从告警进入移动端日志再返回（Trace ID 默认折叠，展开后可查看/复制完整 ID）
   await page.goto('/m/alerts')
+  const traceToggle = page.locator('.m-alert-card__trace-toggle').first()
+  await expect(traceToggle).toHaveAttribute('aria-expanded', 'false')
+  await traceToggle.click()
+  await expect(traceToggle).toHaveAttribute('aria-expanded', 'true')
   const alertTraceBtn = page.locator('.m-trace-row__id').first()
   await expect(alertTraceBtn).toHaveText(traceId)
   await page.getByRole('button', { name: e2eText('mobile.alerts.viewLogs') }).click()
@@ -483,14 +487,13 @@ test('MUI-08 · file list shows skeleton while loading and does not flash 0 coun
   })
 
   await page.goto('/m/files')
-  // 首屏加载中：应展示骨架屏，不展示到达统计条（不闪 0），不展示空态
+  // 首屏加载中：应展示骨架屏，今日到达计数未返回前不渲染数字（不闪 0），不展示空态
   await expect(page.locator('.m-skel')).toBeVisible()
-  await expect(page.locator('.m-arrival-strip')).toHaveCount(0)
+  await expect(page.locator('.m-file-subfilter__num')).toHaveCount(0)
   await expect(page.locator('.m-empty')).toHaveCount(0)
 
   // 释放响应后展示真实计数和文件卡片
   releaseFiles()
-  await expect(page.locator('.m-arrival-strip')).toBeVisible()
-  await expect(page.locator('.m-arrival-pill__val').first()).toHaveText('4')
+  await expect(page.locator('.m-file-subfilter__num').first()).toHaveText('4')
   await expect(page.locator('.m-card').filter({ hasText: FIXTURES.files[0].fileName })).toBeVisible()
 })

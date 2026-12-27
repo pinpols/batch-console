@@ -124,9 +124,9 @@
 
 GitHub 显示 18 项成功、8 项跳过。定向 Vitest 46 文件 216/216 通过，类型、API 生成一致性、UI 反模式、CSS Token、文件规模及提交差异空白检查通过。Chrome 中文浅色模拟租户管理员和未登录用户，视口 320×640、375×812，使用本地 Vite 和模拟 API。后端核对生产代码及映射，未对接真实作业、实体手机或系统剪贴板授权弹窗。
 
-### M03 双仓契约闭环记录（2026-12-27）
+### M03 双仓契约实施记录（2026-12-27，历史）
 
-针对上轮复测中 M03 的剩余差异，已完成前后端双仓联动补齐：
+以下保留当时的实施记录。10:46 复核发现当前后端主干缺少投影，M03 仅部分通过，详见文末。
 
 - **配对后端**（[pinpols/batch-platform#1672](https://github.com/pinpols/batch-platform/pull/1672)）：
   - `ConsoleFileRecordResponse` 新增 `fileSizeBytes`（投影自 `batch.file_record.file_size_bytes`）与 `failureReason`（仅 `file_status = 'FAILED'` 时投影自 `batch.file_error_record` 最新错误，复用 `idx_file_error_record_tenant_file` 索引），无数据库迁移。
@@ -137,3 +137,43 @@ GitHub 显示 18 项成功、8 项跳过。定向 Vitest 46 文件 216/216 通�
   - `MJobInstances.vue` 优先读取后端权威 `totalPartitions` / `completedPartitions` 渲染实时进度百分比与「已完成 X/Y 分区」计数（缺失时保持不确定态进度条，不误将 `successPartitions + failedPartitions` 相加作为总分区数）；失败原因优先提取 `TaskOutcomeSummaryBuilder` 真实摘要字段 `lastErrorMessage` / `lastErrorCode` 并保留 `failureClass` 与纯文本回退。
   - `MFileList.vue` 恢复文件大小格式化（与业务日、相对到达时间合并为单行，空值不占位）以及失败文件前置 `.m-file-failure-reason` 展示。
   - 新增 `MJobInstances.error.test.ts` 与 `MFileList.filter.test.ts` 回归单测（涵盖有/无 `failureClass`、仅 `lastErrorCode`、权威分区进度、缺失总分区数降级及文件大小/失败原因空值处理）；定向 Vitest 46 文件 219/219 通过，`check:i18n`、`check:css-tokens`、`check:ui-antipatterns`、`check:readability-calls`、`lint:check`、`typecheck`、`build:fast`、`check:docs`、`check:docs-freshness` 全部通过。
+
+## 前端十项复核（2026-12-27 10:46 北京时间启动）
+
+**优先处理 M03 双仓契约漂移。** 前端 main `e423f34a` 与本轮起点 `44ef28d6` 及功能提交 `c148cadc` 的 src 一致。配对后端 main `70fbce6e4`。审查期间两仓有文档和 CI 分支切换，收尾核对前端 src、后端 Console API 和 OpenAPI 在上述基线间无变化。仅记录评审，未更改截图基线、业务代码或运行服务。
+
+### 当前问题与验收
+
+- **P1 M03 部分修复，跨仓交付仍阻塞。** 前端 `api.generated.ts:11198–11200,11832–11837` 已有 fileSizeBytes、failureReason、totalPartitions、completedPartitions。GitHub 显示后端 #1673、#1674 已合并，但复核时远端 main 与本地 main 的 OpenAPI 文件对象均为 `670ddef8d535bb39ab9ea369bf1c374066d3f94c`，对应的 ConsoleFileRecordResponse、ConsoleJobInstanceResponse 缺少这四个字段。实际运行 gen:api:check 失败，差异正是这四项。未查明历史合并内容缺失的原因。
+  - 320px 用现有后端字段模拟，lastErrorMessage 已可展示，作业无分区百分比，文件没有大小与失败摘要。375px 注入新契约后可见 25%、1/4 分区及文件失败原因。差异由响应数据决定。
+  - 本地 5173 返回的前端模块已含新逻辑。18080 运行的 console.jar 构建于 12 月 26 日 21:37，两个 DTO 的 class 中也无新增字段。应先核对并恢复后端投影、权限和 OpenAPI，再重建、重启 Console API，执行真实列表联验及 API 漂移检查。保留主干缺字段时的降级表现，避免仅覆盖生成类型。
+- **P2 M07 手机端偏好重置入口缺失。** `MMyAccount.vue:63–106` 和 390px 页面仅提供外观、时区。与 `docs/engineering/personalization.md` 和 `e2e/personalization.spec.ts:218` 不一致。建议恢复确认后重置展示偏好、仅清当前租户已保存筛选的独立操作，验证保留其他租户、草稿和会话。
+- **P2 M08 未完成分区显示 100%。** `MJobInstances.vue:798–804` 对百分比四舍五入。320px、375px 用新字段模拟 999/1000，运行中卡片均显示 100%。建议仅在完成数达到总数时显示 100%，补 0/1、199/200、999/1000 和全部完成边界。本项在分区数据可用时触发。
+- **P2 M09 测试与新版入口脱节。** `mobile-accessibility.spec.ts:396,463` 两项失败。告警 ID 需先展开，文件计数已在今日到达按钮内。浏览器另验展开后能取得完整 ID 并跳转到带完整 traceId 的日志 URL，文件按钮显示返回计数。建议更新定位，保留日志返回、加载时无零值闪烁和键盘断言。审批查询栏在 1280px 出现「更多筛选」，旧用例直接在表单内填关键词超时，需验证展开后的输入及筛选结果。
+
+### 1–10 规范与证据
+
+| 领域 | 本轮结论 |
+| --- | --- |
+| 1 响应式布局 | 抽查 320/375px 作业、文件，320px 告警和账户、375px 登录、1440px 桌面账户，无整页横向溢出。125% 和 200% 等效视口测试通过。 |
+| 2 数据响应式 | 清除作业日期后请求无残留，文件清除只发一笔列表请求。相对时间切回前台后由刚刚变为 3 分钟前。M03 数据供给尚缺。 |
+| 3 公共复用 | 架构、调用可读性、规模、CSS Token、UI 反模式通过。作业卡模板对同一行多次求进度和解析摘要，可在行数据变化时统一计算。 |
+| 4 多分支集成 | 前端 #586 的页面逻辑已在主干，后端当前内容与生成文件不符，详见 M03。 |
+| 5 交互与枚举 | 告警焦点与 MFA 跨账号迟到粘贴回归通过。双语键及枚举单测通过。模拟缺枚举元数据时显示原始分类码，真实词条待验。分区进度见 M08。 |
+| 6 视觉基线 | 6 项仅作业进度通过。登录、审批操作列、危险确认和手机审批叠卡出现截图差异，审批查询栏超时。手机折叠叠卡从 370×155 变为 364×155，左侧色条消失，需复核是否符合设计。未自动更新截图，差异不直接等同业务缺陷。 |
+| 7 无障碍与动效 | EX02 等桌面快捷键与动效套件 21/21，告警菜单 Tab 和 Shift+Tab 循环、Escape 焦点归还通过。移动用例阻塞见 M09。 |
+| 8 组件展示边界 | showcaseBoundary 单测通过，独立临时目录构建成功，未发现 showcase 命名产物。 |
+| 9 可观测性与可靠性 | 14/14 模拟可靠性场景通过，含手机隐藏恢复、资源释放、故障与任务性能。发布兼容单测 5/5，新构建预缓存 612 项，兼容检查通过。未做跨版本回滚演练。 |
+| 10 个性化 | 租户筛选、偏好存储和同步单测通过。手机账户缺少重置入口，见 M07。 |
+
+定向 Vitest 56 文件 281/281，类型检查通过。Chromium 动效、移动可用性、个性化合计 36/39。视觉和可靠性分开统计。本地 Chrome、模拟接口，手工抽查使用中文浅色租户管理员和登录前用户。未做真实业务写入、外部 IdP、实体手机或生产联验。
+
+### 十项复核问题整改与验证（2026-12-27 11:05）
+
+| 编号 | 状态 | 整改与验证摘要 |
+| --- | --- | --- |
+| M03（P1） | 已恢复并重启 18080 | 排查确认远端历史重写导致 `#1674` 遗落于主干；已基于最新 `origin/main`（`8eeef616e`）恢复全部 13 个文件并提交自动合并 PR [pinpols/batch-platform#1678](https://github.com/pinpols/batch-platform/pull/1678)；已执行 `BUILD=1 bash scripts/local/restart.sh console` 重建 `console.jar` 并重启 18080（`/actuator/health` UP，`javap` 核实 `ConsoleFileRecordResponse` 与 `ConsoleJobInstanceResponse` 均含全部 4 个字段），`npm run gen:api:check` 通过（`✓ in sync`）。 |
+| M07（P2） | 已修复 | `MMyAccount.vue` 偏好设置分组恢复 `myAccount.preferences.title` 标题，并按 iOS 设置整行交互补齐「恢复默认偏好」与「清除已保存筛选」两个 44px 入口（均带 `ElMessageBox.confirm` 二次确认，隔离其他租户/草稿/会话）；`e2e/personalization.spec.ts` 3/3 通过、`MMyAccount.test.ts` 4/4 通过。 |
+| M08（P2） | 已修复 | `MJobInstances.vue` `jobProgressPercent()` 改为仅当 `completed >= total` 时返回 `100%`，未完成前 `Math.floor` 并上限 `99%`；`MJobInstances.error.test.ts` 补齐 `0/1`（`0%`）、`199/200`（`99%`）、`999/1000`（`99%`）、`1000/1000`（`100%`）边界断言，10/10 通过。 |
+| M09（P2） | 已修复 | 坚持「不为了测试假绿而破坏业务」红线，更新 `e2e/mobile-accessibility.spec.ts` 的 `MUI-03`（先展开折叠链路再核对完整 Trace 与日志跳转/返回）与 `MUI-08`（核对加载中无零值闪烁及「今日到达」真实计数），15/15 通过；同步更新 `e2e/visual-regression.spec.ts` 审批查询栏用例以真实展开 1280px 下的「更多筛选」Popover 并验证输入，消除超时。 |
+| 视觉回归基线（6 项） | 差异已复核，未自动覆盖 | `job-progress-bars-light-zh.png` 通过；其余 4 项（`login-dark-zh.png`、`approval-actions-light-zh.png`、`danger-confirm-revoke-api-key-light-zh.png`、`mobile-approvals-wallet-stack-collapsed-zh.png`）均为既定 UI 演进导致的像素/尺寸变化（其中手机叠卡由 370×155 变为 364×155 系 Phase 1 水平边距调整所致），遵循规范未自动 `--update-snapshots`，待人工确认后统一刷新基线。 |
