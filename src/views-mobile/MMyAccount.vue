@@ -57,14 +57,14 @@
       @change-password="openPasswordSheet"
     />
 
-    <!-- 偏好设置分组（iOS 设置风格：外观 + 时区整行可点击） -->
+    <!-- 偏好设置分组（iOS 设置风格：外观 + 时区 + 偏好重置整行可点击） -->
     <section
       v-show="activeTab === 'factors'"
       class="m-settings-group"
       aria-labelledby="m-display-pref-title"
     >
       <h2 id="m-display-pref-title" class="m-settings-group__label">
-        {{ t('mobile.account.sectionPreferences') }}
+        {{ t('myAccount.preferences.title') }}
       </h2>
       <div class="m-list">
         <button
@@ -94,6 +94,33 @@
           </span>
           <span class="m-settings-row__right">
             <span class="m-settings-row__val">{{ timezoneOptionLabel(currentTimezone) }}</span>
+            <ChevronRight :size="16" class="m-account__pref-chevron" aria-hidden="true" />
+          </span>
+        </button>
+        <button
+          type="button"
+          class="m-list__row m-list__row--clickable m-settings-row m-settings-row--btn"
+          @click="confirmResetDisplayPreferences"
+        >
+          <span class="m-settings-row__key">
+            <RotateCcw :size="16" class="m-settings-row__icon" aria-hidden="true" />
+            <span>{{ t('myAccount.preferences.resetDisplay') }}</span>
+          </span>
+          <span class="m-settings-row__right">
+            <ChevronRight :size="16" class="m-account__pref-chevron" aria-hidden="true" />
+          </span>
+        </button>
+        <button
+          type="button"
+          class="m-list__row m-list__row--clickable m-settings-row m-settings-row--btn"
+          :disabled="!canResetSavedFilters"
+          @click="confirmClearSavedFilters"
+        >
+          <span class="m-settings-row__key">
+            <Trash2 :size="16" class="m-settings-row__icon" aria-hidden="true" />
+            <span>{{ t('myAccount.preferences.clearSavedFilters') }}</span>
+          </span>
+          <span class="m-settings-row__right">
             <ChevronRight :size="16" class="m-account__pref-chevron" aria-hidden="true" />
           </span>
         </button>
@@ -305,7 +332,7 @@
   import { computed, onMounted, reactive, ref } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     Check,
     ChevronRight,
@@ -318,6 +345,7 @@
     RotateCcw,
     Sparkles,
     SunMoon,
+    Trash2,
   } from '@lucide/vue'
   import { authApi } from '@/api/auth'
   import { currentAuthSession } from '@/api/authSession'
@@ -326,6 +354,8 @@
   import { useTabsStore } from '@/stores/tabs'
   import { useTenantStore } from '@/stores/tenant'
   import { useCopy } from '@/composables/useCopy'
+  import { resetSavedFiltersForScope } from '@/composables/useSavedFilters'
+  import { resetDisplayPreferences } from '@/utils/personalization'
   import {
     displayTimezone,
     getDisplayTimezoneOptions,
@@ -367,6 +397,47 @@
         return t('mobile.appBar.themeFollowSystem')
     }
   })
+
+  const canResetSavedFilters = computed(() =>
+    Boolean(tenant.tenantId && auth.userInfo?.userId != null && auth.userInfo.userId !== ''),
+  )
+
+  async function confirmResetDisplayPreferences() {
+    try {
+      await ElMessageBox.confirm(
+        t('myAccount.preferences.resetDisplayMessage'),
+        t('myAccount.preferences.resetDisplayTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+    } catch {
+      return
+    }
+    resetDisplayPreferences()
+    window.location.reload()
+  }
+
+  async function confirmClearSavedFilters() {
+    if (!canResetSavedFilters.value) return
+    try {
+      await ElMessageBox.confirm(
+        t('myAccount.preferences.clearSavedFiltersMessage'),
+        t('myAccount.preferences.clearSavedFiltersTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.confirm'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+    } catch {
+      return
+    }
+    resetSavedFiltersForScope(tenant.tenantId, String(auth.userInfo?.userId ?? ''))
+    window.location.reload()
+  }
 
   function changeThemePreference(val: string) {
     if (val === 'system' || val === 'light' || val === 'dark') {

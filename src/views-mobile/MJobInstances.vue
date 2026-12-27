@@ -793,15 +793,16 @@
 
   /**
    * 优先按后端权威分区数计算运行进度百分比，其次兼容 resultSummary.progressPercent；
+   * 仅当已完成分区数达到总数时显示 100%，未完成前向下取整并上限 99%，避免 999/1000 误报 100%。
    * 无总分区数时返回 null，卡片展示不确定态进度条 + 真实已耗时。
    */
   function jobProgressPercent(row: ConsoleJobInstanceResponse): number | null {
     const partitions = jobPartitionSummary(row)
     if (partitions) {
-      const ratio = (partitions.completed / partitions.total) * 100
-      const rounded = Math.round(ratio)
-      const capped = Math.min(100, rounded)
-      return Math.max(0, capped)
+      if (partitions.completed >= partitions.total) return 100
+      if (partitions.completed <= 0) return 0
+      const floored = Math.floor((partitions.completed / partitions.total) * 100)
+      return Math.max(0, Math.min(99, floored))
     }
     const raw = row.resultSummary?.trim()
     if (!raw || !raw.startsWith('{')) return null

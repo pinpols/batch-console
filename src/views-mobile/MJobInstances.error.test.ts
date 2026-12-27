@@ -294,9 +294,9 @@ describe('移动作业列表加载', () => {
     expect(wrapper.text()).toContain('worker timeout')
   })
 
-  it('按后端权威分区数展示实时进度与分区计数，无总分区数时保持不确定态不误加成功与失败数（M03）', async () => {
+  it('按后端权威分区数展示实时进度与分区计数，未完成边界不误报 100%，无总分区数时保持不确定态（M03/M08）', async () => {
     mocks.list.mockImplementation((query: { pageSize?: number }) => {
-      if (query.pageSize === 1) return Promise.resolve({ records: [], total: 2, hasMore: false })
+      if (query.pageSize === 1) return Promise.resolve({ records: [], total: 6, hasMore: false })
       return Promise.resolve({
         records: [
           {
@@ -318,8 +318,44 @@ describe('移动作业列表加载', () => {
             completedPartitions: null,
             resultSummary: JSON.stringify({ successPartitions: 3, failedPartitions: 1 }),
           },
+          {
+            id: 203,
+            jobCode: 'SETTLE_ZERO_OF_ONE',
+            instanceNo: 'inst-203',
+            instanceStatus: 'RUNNING',
+            startedAt: '2026-12-27T01:00:00Z',
+            totalPartitions: 1,
+            completedPartitions: 0,
+          },
+          {
+            id: 204,
+            jobCode: 'SETTLE_199_OF_200',
+            instanceNo: 'inst-204',
+            instanceStatus: 'RUNNING',
+            startedAt: '2026-12-27T01:00:00Z',
+            totalPartitions: 200,
+            completedPartitions: 199,
+          },
+          {
+            id: 205,
+            jobCode: 'SETTLE_999_OF_1000',
+            instanceNo: 'inst-205',
+            instanceStatus: 'RUNNING',
+            startedAt: '2026-12-27T01:00:00Z',
+            totalPartitions: 1000,
+            completedPartitions: 999,
+          },
+          {
+            id: 206,
+            jobCode: 'SETTLE_ALL_DONE',
+            instanceNo: 'inst-206',
+            instanceStatus: 'RUNNING',
+            startedAt: '2026-12-27T01:00:00Z',
+            totalPartitions: 1000,
+            completedPartitions: 1000,
+          },
         ],
-        total: 2,
+        total: 6,
         hasMore: false,
       })
     })
@@ -335,6 +371,12 @@ describe('移动作业列表加载', () => {
     // 未提供权威 totalPartitions 时不得用 successPartitions + failedPartitions 伪造百分比
     expect(cards[1].find('.m-job-progress__pct').exists()).toBe(false)
     expect(cards[1].find('.m-job-progress__fill--indeterminate').exists()).toBe(true)
+
+    // M08 边界：0/1 -> 0%，199/200 -> 99%，999/1000 -> 99%，仅 1000/1000 -> 100%
+    expect(cards[2].get('.m-job-progress__pct').text()).toBe('0%')
+    expect(cards[3].get('.m-job-progress__pct').text()).toBe('99%')
+    expect(cards[4].get('.m-job-progress__pct').text()).toBe('99%')
+    expect(cards[5].get('.m-job-progress__pct').text()).toBe('100%')
   })
 
   it('按 TaskOutcomeSummaryBuilder 真实 JSON 结构展示失败原因与错误码（有/无 failureClass 均覆盖，M03）', async () => {

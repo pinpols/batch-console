@@ -6,6 +6,10 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-27
+
+- **明确「禁止为测试假绿破坏业务」红线**：在 [`AGENTS.md`](../AGENTS.md) 测试边界中新增硬性约束，要求测试失败时先区分真实业务/契约缺陷与旧测试未适配已确认的新版交互，禁止通过回退正常业务功能、放宽校验、删减需求或弱化断言来换取测试通过。
+
 ### 2026-12-26
 
 - **移动端防桌面组件硬塞与结构性质量门禁（三层防线对齐）**：在 `scripts/lib/ui-antipatterns-guard.mjs` 新增 5 条全仓零存量移动端规则：`mobile-desktop-view-vue-import`（禁止直接导入桌面 `@/views/**/*.vue`）、`mobile-desktop-heavy-widget`（禁止嵌入 `el-table` / `SectionCard` 等桌面重型容器）、`mobile-view-single-root`（路由页顶层必须单一稳定根节点防止 `<Transition>+<KeepAlive>` 切页叠影）、`mobile-teleport-to-body`（禁止脱离 `.mobile-layout` 作用域导致移动端 Token 丢失，支持 `mobile-teleport-ok` 豁免）与 `mobile-tabs-position-override`（禁止覆盖 `.m-tabs` 吸顶悬浮），同步更新 [`AGENTS.md`](../AGENTS.md) 与单测 `scripts/tests/ui-antipatterns.test.mjs`。

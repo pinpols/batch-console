@@ -105,6 +105,7 @@
 - 视觉回归基线 `npm run test:e2e:visual` 固定审批操作列、审批查询栏、作业进度条、危险确认、手机叠卡与登录入口；禁止自动更新截图基线，差异须人工复核并记录原因、影响状态与回退点。无条件跳过须按 `quarantine: issue=... owner=@... expires=YYYY-MM-DD` 登记并由 `check:test:quarantine` 守护，隔离项不计通过。
 - 写测试前阅读 [`docs/testing/README.md`](docs/testing/README.md)，复用既有 helper 和测试约定。
 - 行为变更优先先写能表达用户可观察验收条件的测试，并在可行时确认目标测试先因该行为失败，再实现；按风险选最小有效层级，状态/异步/契约优先组件或真实浏览器路径。文档、格式和纯机械变更不强制测试先行。测试执行范围按用户请求和对应 Skill 决定。
+- **严禁为了测试假绿而破坏或削弱业务逻辑与交互设计（红线）**：测试失败时必须先区分「真实业务/契约缺陷」与「旧测试未适配已确认的新版交互」；不得通过回退正常业务功能、放宽校验、删减需求或弱化断言来换取测试通过。
 - 测试输入与配置优先复用权威来源和共享 fixture；契约断言保留独立预期值，避免实现与期望同源而漏检漂移。Vitest、Playwright 和 storage-state 脚本中的持久化键、平台服务地址及 localStorage 桩由 `check:test-fixture-sources` 守护。详见 [`docs/testing/README.md` §9.1](docs/testing/README.md#91-测试数据与配置来源)。
 
 ## 目录速查

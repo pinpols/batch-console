@@ -92,7 +92,21 @@ test.describe('业务状态视觉基线', () => {
     await expect(
       queryBar.getByRole('button', { name: e2eText('common.search'), exact: true }),
     ).toBeEnabled({ timeout: 10_000 })
-    await queryBar.getByPlaceholder(e2eText('approvals.keywordPlaceholder')).fill('APR-2026')
+    const keywordInput = queryBar.getByPlaceholder(e2eText('approvals.keywordPlaceholder'))
+    if (await keywordInput.isVisible()) {
+      await keywordInput.fill('APR-2026')
+    } else {
+      const moreTrigger = queryBar.locator('.query-more-trigger')
+      await expect(moreTrigger).toBeVisible()
+      await moreTrigger.click()
+      const popover = page.locator('.query-more-popover').filter({ has: page.getByPlaceholder(e2eText('approvals.keywordPlaceholder')) }).first()
+      await expect(popover).toBeVisible()
+      const overflowKeyword = popover.getByPlaceholder(e2eText('approvals.keywordPlaceholder'))
+      await overflowKeyword.fill('APR-2026')
+      await expect(overflowKeyword).toHaveValue('APR-2026')
+      await moreTrigger.click()
+      await expect(popover).toBeHidden()
+    }
 
     await waitForVisualReady(page, queryBar)
     await expect(queryBar).toHaveScreenshot('approval-query-bar-light-zh.png')
