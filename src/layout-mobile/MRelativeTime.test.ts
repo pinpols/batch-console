@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import MRelativeTime from './MRelativeTime.vue'
 import { fmtDatetime } from '@/utils/datetime'
+
+enableAutoUnmount(afterEach)
 
 vi.mock('vue-i18n', async (importOriginal) => ({
   ...(await importOriginal<typeof import('vue-i18n')>()),
@@ -53,5 +55,23 @@ describe('MRelativeTime', () => {
 
     expect(wrapper.find('button').exists()).toBe(false)
     expect(wrapper.text()).toBe('-')
+  })
+
+  it('停留 3 分钟后通过共享分钟时钟自动刷新相对时间（M05）', async () => {
+    const wrapper = mount(MRelativeTime, {
+      props: {
+        value: '2026-12-27T11:59:40Z',
+      },
+    })
+
+    const btn = wrapper.find('button.m-rel-time')
+    const initialText = btn.text()
+
+    vi.advanceTimersByTime(180_000)
+    await wrapper.vm.$nextTick()
+
+    expect(btn.text()).not.toBe(initialText)
+    expect(btn.text()).toContain('3')
+    wrapper.unmount()
   })
 })

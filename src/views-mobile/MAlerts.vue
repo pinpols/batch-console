@@ -848,15 +848,17 @@
   .m-alert-card__trace-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 3px;
     margin-left: auto;
-    padding: 2px 6px;
+    min-height: 36px;
+    padding: 0 10px;
+    margin-block: -6px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 8px;
     background: transparent;
     color: var(--ios-blue);
     font-family: inherit;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 500;
     cursor: pointer;
   }
