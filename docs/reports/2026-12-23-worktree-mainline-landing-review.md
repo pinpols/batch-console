@@ -15,7 +15,7 @@
 
 | 编号 | 工作树 / 分支 | 主线状态 | 依据 |
 | --- | --- | --- | --- |
-| ①–④ | `Downloads/batch-console-responsive-governance`（桌面响应式）、`-data-reactivity`（数据响应式）、`-reuse-governance`（公共抽取）、`governance-integration`（集成） | 已合入 #535 `a5344ea16` | 主线包含 `.fit-dashboard`、`useCursorList`、`useLatestListLoad`、`useSystemStatusPage`、`tableColumns`、`fit-dashboard.css`、`FileList.arrival.test.ts` 租户切换回归等；工作树残留差异见第 3 节 |
+| ①–④ | `batch-console-responsive-governance`（桌面响应式）、`-data-reactivity`（数据响应式）、`-reuse-governance`（公共抽取）、`governance-integration`（集成） | 已合入 #535 `a5344ea16` | 主线包含 `.fit-dashboard`、`useCursorList`、`useLatestListLoad`、`useSystemStatusPage`、`tableColumns`、`fit-dashboard.css`、`FileList.arrival.test.ts` 租户切换回归等；工作树残留差异见第 3 节 |
 | ⑤ | `-interaction-reliability`（`fix/interaction-reliability-governance`） | 经 #536 合入 | 12 个改动文件内容全部在主线；仅 `CHANGELOG.md`、`docs/reports/README.md` 冲突 |
 | ⑥ | `-visual-regression`（`fix/visual-regression-governance`） | 经 #536 合入 | 视觉基线报告、截图资产、`cross-navigation` 空 storageState、`visual-fixtures` 均在主线；主线版本含集成补充 |
 | ⑦ | `-accessibility-motion`（`fix/accessibility-motion`） | 经 #536 合入 | `e2e/accessibility-motion.spec.ts` 在主线且补登记 `quarantine: issue=todo-master-FE-UX03-EX02 ...` 声明；报告为并集版本 |
@@ -66,7 +66,7 @@
 ## 4. 风险与待办
 
 1. **源树分支不可再次合并**：1–10 均已由 #535–#538 squash 合入；各源工作树分支仍保留历史提交，直接合并会重复提交并与主线 `ProTable.vue`、`FileList.vue`、`theme.ts` 等产生冲突。后续需求从最新 `main` 建短期分支。
-2. **主工作区存在未提交另线改动**：`Downloads/batch-console` 工作区仍在 `4d27c8d60`，有 `src/constants/theme.ts`（favicon 主色）、`src/views-mobile/MApprovals.vue`、`public/app-bootstrap.js`、`docs/engineering/design-tokens.md`、`e2e/support/mobile-mocks.ts` 的未提交修改，以及 `ui-ux-governance.md`、`frontend-experience-benchmark.md`、`mobile-responsive-verification.md`、`src/router/mobileRouteInventory.ts`、`e2e/support/mobile-shell-checks.ts` 等未跟踪文件与截图资产。这些不在 `origin/main` 且落后主线 1 个提交（#538 已修改 `theme.ts`、`ProTable.vue` 等），后续需先同步 `main` 再并集处理，不能当作已合入主线。
+2. **主工作区存在未提交另线改动**：主工作区 `batch-console` 仍在 `4d27c8d60`，有 `src/constants/theme.ts`（favicon 主色）、`src/views-mobile/MApprovals.vue`、`public/app-bootstrap.js`、`docs/engineering/design-tokens.md`、`e2e/support/mobile-mocks.ts` 的未提交修改，以及 `ui-ux-governance.md`、`frontend-experience-benchmark.md`、`mobile-responsive-verification.md`、`src/router/mobileRouteInventory.ts`、`e2e/support/mobile-shell-checks.ts` 等未跟踪文件与截图资产。这些不在 `origin/main` 且落后主线 1 个提交（#538 已修改 `theme.ts`、`ProTable.vue` 等），后续需先同步 `main` 再并集处理，不能当作已合入主线。
 3. **真实后端与剩余矩阵未验收**：`docs/engineering/responsive-layout-governance.md` 已记 R0–R5 本地落地，但 `docs/reports/2026-12-21-desktop-responsive-acceptance-matrix.md` 仍有 120 处“未验证/待验证”标记；真实后端联调、119 入口全量矩阵、真机/PWA、Staging 与回滚演练待后续执行。
 4. **待决策项未关闭**：EX02（减少动态效果关闭侧栏状态脉冲）6 项断言仍为 `test.fixme` 隔离，不计通过；D08（FE-UX05 七日/八日口径）仍待业务确认，本轮未改接口参数或页面口径；个性化方案的租户策略下发、用户偏好服务端同步、多标签页实时同步尚未实施。
 5. **复核边界**：本次仅验证 `origin/main` 现状与各工作树相对主线的落地差距，未运行 `build`、发布兼容、全量 Harness、完整 E2E 与真实后端回归。
