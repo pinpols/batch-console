@@ -205,6 +205,7 @@
             :placeholder="t('login.usernamePlaceholder')"
             size="large"
             autocomplete="username webauthn"
+            @focus="onMobileFieldFocus"
           >
             <template #prefix>
               <el-icon><User /></el-icon>
@@ -230,6 +231,7 @@
             size="large"
             show-password
             autocomplete="current-password"
+            @focus="onMobileFieldFocus"
           >
             <template #prefix>
               <el-icon><Lock /></el-icon>
@@ -410,6 +412,7 @@
 
   let active = true
   let authFlowRevision = 0
+  let mfaInputVersion = 0
 
   onBeforeUnmount(() => {
     active = false
@@ -434,6 +437,7 @@
   const mfaTrustedDeviceEligible = ref(false)
 
   function resetMfaState() {
+    ++mfaInputVersion
     mfaChallengeId.value = ''
     mfaCode.value = ''
     mfaTrustDevice.value = false
@@ -450,6 +454,7 @@
   }
 
   function onMfaCodeInput(val: unknown) {
+    ++mfaInputVersion
     if (typeof val === 'string' && /^\d{6}$/.test(val.trim()) && !loading.value) {
       void handleMfaVerify()
     }
@@ -511,12 +516,23 @@
   }
 
   async function handlePasteMfaCode() {
+    if (!mfaChallengeId.value || loading.value) return
     if (typeof navigator === 'undefined' || !navigator.clipboard?.readText) {
       ElMessage.warning(t('login.mfaPasteUnavailable'))
       return
     }
+    const expectedChallengeId = mfaChallengeId.value
+    const expectedRevision = authFlowRevision
+    const expectedInputVersion = mfaInputVersion
+    const isStale = () =>
+      !active ||
+      loading.value ||
+      mfaChallengeId.value !== expectedChallengeId ||
+      authFlowRevision !== expectedRevision ||
+      mfaInputVersion !== expectedInputVersion
     try {
       const raw = (await navigator.clipboard.readText()).trim()
+      if (isStale()) return
       const cleaned = raw.replace(/\s+/g, '')
       if (!cleaned) {
         ElMessage.warning(t('login.mfaPasteEmpty'))
@@ -525,6 +541,7 @@
       mfaCode.value = cleaned.slice(0, 32)
       onMfaCodeInput(mfaCode.value)
     } catch {
+      if (isStale()) return
       ElMessage.warning(t('login.mfaPasteUnavailable'))
     }
   }

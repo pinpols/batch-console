@@ -1,9 +1,9 @@
 # 移动端 UI / UX 体验评审与三阶段优化方案
 
 - **评审日期**：2026-12-27
-- **代码基线**：`batch-console` `main`（`2e0221f0e`）
+- **初评代码基线**：`batch-console` `main`（`2e0221f0e`）
 - **检查范围**：Chrome 320px、375px 模拟视口 + 模拟业务数据（告警中心、作业实例、文件列表、我的账户、登录页）
-- **证据边界**：阶段记录，基于 Chrome 模拟视口与模拟业务数据，尚未完成真实 iPhone / Android 真机验收；代码落地按三阶段分 PR 推进并逐阶段回填状态。
+- **证据边界**：阶段记录，基于 Chrome 模拟视口与模拟业务数据，尚未完成真实 iPhone / Android 真机验收；三阶段已合并，最新发现见文末合并后复核。
 
 ---
 
@@ -62,6 +62,41 @@
 
 | 阶段 | 范围 | 状态 | 说明 |
 | --- | --- | --- | --- |
-| 第一阶段：全局体验优化 | 触控区域统一（40–44px）、底部导航防透字遮罩与留白、卡片磨砂降噪与字阶/间距收敛、`MEmptyState` / `MRelativeTime` / `presentActionMenu` 共享基础设施、`MInstallHint` 延迟与长期关闭 | 已实施（本轮 PR） | 长期规范已同步回填至 [移动端开发范式](../../engineering/mobile-ui-paradigm.md) |
-| 第二阶段：核心业务页面 | 告警中心、作业实例及详情、文件列表、审批页面 | 已实施（第二阶段 PR） | 告警密度重构与底部「更多」菜单、作业运行进度条/耗时与失败原因前置、文件中间省略与空字段去噪、全量接入 `MRelativeTime` 与 `MEmptyState` |
-| 第三阶段：账户与个性化 | 我的账户设置化改造、登录体验优化、深色模式与无障碍复核 | 已实施（第三阶段 PR） | 我的账户 iOS 设置分组（账号信息 / 登录与安全 40px+ 触控区 / 偏好设置外观与时区 / 退出登录）、登录页 Passkey 置顶优先与 MFA 一键粘贴/软键盘适配；真实 iPhone / Android 真机验收待人工复核 |
+| 第一阶段：全局体验优化 | 触控区域统一（40–44px）、底部导航防透字遮罩与留白、卡片磨砂降噪与字阶/间距收敛、`MEmptyState` / `MRelativeTime` / `presentActionMenu` 共享基础设施、`MInstallHint` 延迟与长期关闭 | 已合并（#580） | 长期规范已同步回填至 [移动端开发范式](../../engineering/mobile-ui-paradigm.md) |
+| 第二阶段：核心业务页面 | 告警中心、作业实例及详情、文件列表、审批页面 | 已合并（#581） | 告警密度重构与底部「更多」菜单、作业运行进度条/耗时与失败原因前置、文件中间省略与空字段去噪、全量接入 `MRelativeTime` 与 `MEmptyState` |
+| 第三阶段：账户与个性化 | 我的账户设置化改造、登录体验优化、深色模式与无障碍复核 | 已合并（#582） | 我的账户 iOS 设置分组（账号信息 / 登录与安全 40px+ 触控区 / 偏好设置外观与时区 / 退出登录）、登录页 Passkey 置顶优先与 MFA 一键粘贴/软键盘适配；真实 iPhone / Android 真机验收待人工复核 |
+
+## 合并后复核（2026-12-27 08:42 北京时间启动）
+
+**当前结论**　三期合入 main，共 37 个变更文件。已发现 6 项待处理问题，优先修正作业查询条件和 MFA 粘贴归属。移动告警仅保留单条确认，批量确认已按产品决定下线。
+
+| PR | head → 合并提交 | GitHub 检查 | 复核重点 |
+| --- | --- | --- | --- |
+| [#580](https://github.com/pinpols/batch-console/pull/580) | `13f1e6448` → `6737c76e5` | 18 成功，9 跳过 | 触控区、底栏、安装提示、空状态、相对时间和操作菜单 |
+| [#581](https://github.com/pinpols/batch-console/pull/581) | `c3fd68142` → `5ee99062c` | 18 成功，8 跳过 | 告警单条操作、作业列表及详情、文件和审批 |
+| [#582](https://github.com/pinpols/batch-console/pull/582) | `89e1e0272` → `ef4767d7e` | 18 成功，8 跳过 | 账户分组、偏好、退出、Passkey 排序、MFA 粘贴 |
+
+### 业务与交互问题
+
+1. **P1 M01 作业清空筛选后仍漏查历史记录（#581）。** `MJobInstances.vue:444–450,731–740`。375px 进入搜索，选今天，空状态点清除筛选，界面变为全部时间，但最后一笔 pageSize=15 请求仍带 startDate 和 endDate，均为 2026-12-27。仅清了 timePreset，日期仍在 query 中。建议统一重置查询条件再刷新，验证列表、统计、下一页均无旧日期，能显示前一天记录。
+2. **P1 M02 迟到的粘贴结果会提交给新挑战（#582）。** `Login.vue:452–455,513–545`。375px 模拟账号 A 等待剪贴板读取，返回并用 B 进入第二次验证，再释放 A 的六位模拟码。未在 B 输入，仍观测到针对 B 的一次验证请求。失败会结束当前挑战，未发现登录绕过。建议读取前记录 challengeId、authFlowRevision 和输入版本，返回时核对页面存活、挑战、手动编辑和提交状态。换账号、取消、手动改写后旧读取不得填入或发起请求。
+3. **P2 M03 列表无法展示承诺的进度与失败原因（#581）。** `MJobInstances.vue:242–264,742–763,781–789` 和 `MFileList.vue:529–584` 通过类型断言读取额外字段。配对后端 `091818f82` 的 ConsoleQueryController、ConsoleJobInstanceResponse、ConsoleFileRecordResponse 及生成类型均未提供作业 progressPercent、completedPartitions、totalPartitions、failureReason 等或文件 fileSize、receivedAt、failureReason 等字段。作业列表只能显示不定进度，失败原因分支没有数据。建议先明确列表摘要契约，必要时补后端并重新生成类型，避免每行请求详情。拿实际列表结构验证已知与未知进度、失败和无原因的展示。
+4. **P2 M04 文件空状态清除触发重复查询（#581）。** `MFileList.vue:419–425,514–517`。375px 今日到达无结果，点击空状态清除筛选，连续两笔相同的 pageSize=15 无条件列表请求，已排除 pageSize=1 的计数请求。显式 reset 和组合 watch 重复触发。让一个入口负责刷新，分别验证只清关键词、只清日期、同时清状态时各发一笔。
+5. **P2 M05 相对时间不会随停留时长更新（#580、#581）。** `MRelativeTime.vue:39–41` 仅依赖传入值，`datetime.ts:345–358` 读取 Date.now()。320px 保持告警时间戳不变，将页面时钟推进 3 分钟，切到完整时间再切回仍显示刚刚。建议共享分钟时钟并在页面恢复可见时校正，覆盖审批、告警及作业卡片，避免每行单独计时。
+6. **P2 M06 操作菜单焦点可离开弹层（#580、#581）。** `MActionSheet.ts:220–222,275–280,319–331`。320px 打开告警更多，焦点正确落在取消。按一次 Tab 离开弹层，继续可到背景品牌和搜索。建议复用移动对话框焦点管理，正反向 Tab 始终在菜单内，Escape 关闭后归还触发按钮。补作业终止菜单同场景。
+
+### 验证边界
+
+前端本地 main `ef4767d7e`，对比 `2e0221f0e`。Vitest 定向运行 src/layout-mobile、src/views-mobile、src/views/login 共 46 个文件 210 项通过。Chrome 中文浅色 320×640、375×812，模拟租户管理员及未登录用户，抽查告警、作业、文件、账户和登录，剪贴板延迟及时间推进为模拟。审批、作业详情以源码和定向测试为主。未验证真实手机、真实剪贴板权限弹窗、硬件 Passkey、外部身份提供方或生产写入。跳过的 CI 项不计入通过。
+
+### 复核问题整改闭环（2026-12-27 收口 PR）
+
+| 编号 | 状态 | 整改与验证摘要 |
+| --- | --- | --- |
+| M01（P1） | 已修复 | `MJobInstances.vue` `clearJobFilters()` 同步清空 `query.startDate`、`query.endDate`、`jobCode`、`traceId`、`page`、`cursor` 后刷新；新增回归单测验证清空「今天」后请求无日期残留并恢复历史记录 |
+| M02（P1） | 已修复 | `Login.vue` `handlePasteMfaCode()` 读取剪贴板前快照 `challengeId`、`authFlowRevision` 与 `mfaInputVersion`，返回后严格核对存活态、加载态、挑战与手动输入版本；新增跨账号切换延迟剪贴板回归单测 |
+| M03（P2） | 已对齐契约 | 移除无后端契约支撑的扩展字段类型断言；`MJobInstances.vue` 改用权威字段 `failureClass`（ADR-012）与 `resultSummary`（安全解析）呈现失败原因与可用进度；`MFileList.vue` 改用权威字段 `createdAt`/`updatedAt` 呈现相对到达时间（若未来需展示 `fileSize` 或实时分区百分比，再由后端 OpenAPI 扩展） |
+| M04（P2） | 已修复 | `MFileList.vue` `clearAllFiltersAndSearch()` 按是否触发 `watch([statusFilter, arrivalToday])` 决定是否显式 `reset(true)`，消除重复请求；新增单测验证仅发 1 次列表请求 |
+| M05（P2） | 已修复 | 新增共享引用计数分钟时钟 `useMinuteClock.ts`（60s 定时 + `visibilitychange` 前台恢复校正），`MRelativeTime.vue` 订阅后自动更新且不产生每行独立定时器；新增推进 3 分钟单测 |
+| M06（P2） | 已修复 | `MActionSheet.ts` 为 `presentActionSheet` 与 `presentActionMenu` 增加 `Tab` / `Shift+Tab` 焦点陷阱，Escape 关闭归还触发元素；新增键盘焦点循环单测 |
+| 自查 P2 收口 | 已修复 | `MMyAccount.vue` 清理残留死样式 `.m-account__pref-row`/`.m-account__pref-val`；`MAccountSecurityCard.vue` 密码行改为 44px 整行可点击入口；`MAlerts.vue` 链路折叠开关与 `MRelativeTime.vue` 扩大触控区；`Login.vue` 全输入框补齐移动端软键盘聚焦滚动与 Phase 3 单测 |

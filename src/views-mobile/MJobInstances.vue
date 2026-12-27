@@ -359,6 +359,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { instanceApi } from '@/api/instance'
+  import { safeParseJson } from '@/utils/safeJson'
   import {
     completeListTaskPhase,
     currentTaskPath,
@@ -725,13 +726,21 @@
       Boolean(searchKeyword.value.trim()) ||
       Boolean(query.instanceStatus) ||
       Boolean(timePreset.value) ||
+      Boolean(query.startDate) ||
+      Boolean(query.endDate) ||
       Boolean(query.slaBreached),
   )
 
   function clearJobFilters() {
     searchKeyword.value = ''
+    query.jobCode = ''
+    query.traceId = ''
     query.instanceStatus = ''
     timePreset.value = ''
+    query.startDate = ''
+    query.endDate = ''
+    query.page = 1
+    query.cursor = null
     if (query.slaBreached) {
       clearSlaFilter()
       return
@@ -739,23 +748,26 @@
     void load(true)
   }
 
+  /**
+   * 从契约字段 `resultSummary`（若为 JSON 且含进度统计）推算运行进度；
+   * 列表 DTO 未携带实时分区进度时返回 null，卡片展示不确定态进度条 + 真实已耗时。
+   */
   function jobProgressPercent(row: ConsoleJobInstanceResponse): number | null {
-    const extra = row as ConsoleJobInstanceResponse & {
-      progressPercent?: number | null
-      completedPartitions?: number | null
-      totalPartitions?: number | null
-    }
-    if (typeof extra.progressPercent === 'number' && Number.isFinite(extra.progressPercent)) {
-      const rounded = Math.round(extra.progressPercent)
+    const raw = row.resultSummary?.trim()
+    if (!raw || !raw.startsWith('{')) return null
+    const parsed = safeParseJson(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    const obj = parsed as Record<string, unknown>
+    const progress = obj.progressPercent
+    if (typeof progress === 'number' && Number.isFinite(progress)) {
+      const rounded = Math.round(progress)
       const capped = Math.min(100, rounded)
       return Math.max(0, capped)
     }
-    if (
-      typeof extra.completedPartitions === 'number' &&
-      typeof extra.totalPartitions === 'number' &&
-      extra.totalPartitions > 0
-    ) {
-      const ratio = (extra.completedPartitions / extra.totalPartitions) * 100
+    const done = obj.completedPartitions
+    const totalParts = obj.totalPartitions
+    if (typeof done === 'number' && typeof totalParts === 'number' && totalParts > 0) {
+      const ratio = (done / totalParts) * 100
       const rounded = Math.round(ratio)
       const capped = Math.min(100, rounded)
       return Math.max(0, capped)
@@ -778,14 +790,33 @@
     return `${hours}h ${minutes % 60}m`
   }
 
+  /**
+   * 失败态摘要基于后端权威契约字段 `failureClass`（ADR-012）与 `resultSummary` 提取，
+   * 不依赖后端未声明的扩展字段。
+   */
   function jobFailureReason(row: ConsoleJobInstanceResponse): string {
     if (row.instanceStatus !== 'FAILED' && row.instanceStatus !== 'PARTIAL_FAILED') return ''
-    const extra = row as ConsoleJobInstanceResponse & {
-      errorMessage?: string | null
-      failureReason?: string | null
-      errorMsg?: string | null
+    const parts: string[] = []
+    if (row.failureClass) {
+      parts.push(resolveEnumLabel('failureClass', row.failureClass))
     }
-    return (extra.failureReason || extra.errorMessage || extra.errorMsg || '').trim()
+    const rawSummary = row.resultSummary?.trim()
+    if (rawSummary) {
+      if (rawSummary.startsWith('{')) {
+        const parsed = safeParseJson(rawSummary)
+        const obj =
+          parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
+        const msg =
+          (typeof obj?.errorMessage === 'string' && obj.errorMessage) ||
+          (typeof obj?.message === 'string' && obj.message) ||
+          (typeof obj?.reason === 'string' && obj.reason) ||
+          ''
+        if (msg.trim()) parts.push(msg.trim())
+      } else {
+        parts.push(rawSummary)
+      }
+    }
+    return parts.join(' · ')
   }
 
   async function openRunningActions(row: ConsoleJobInstanceResponse) {
