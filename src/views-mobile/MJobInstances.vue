@@ -79,12 +79,22 @@
       </div>
 
       <MSkeleton v-if="loading && rows.length === 0" :count="4" />
-      <div v-else-if="!loadError && rows.length === 0" class="m-empty">
-        {{ slaBreachedOnly ? t('mobile.jobs.slaEmpty') : t('mobile.jobs.empty') }}
-      </div>
+      <MEmptyState
+        v-else-if="!loadError && rows.length === 0"
+        :tone="hasActiveJobFilter ? 'search' : 'empty'"
+        :title="slaBreachedOnly ? t('mobile.jobs.slaEmpty') : t('mobile.jobs.empty')"
+        :description="t('mobile.jobs.emptyDesc')"
+        :primary-action-label="
+          hasActiveJobFilter ? t('mobile.emptyState.clearFilters') : t('mobile.emptyState.refresh')
+        "
+        :loading="loading"
+        @primary="hasActiveJobFilter ? clearJobFilters() : load(true)"
+      />
       <div v-if="loadError" class="m-empty m-load-error" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
-        <button class="m-btn" type="button" @click="() => load()">{{ t('common.retry') }}</button>
+        <button class="m-btn m-btn--primary" type="button" @click="() => load()">
+          {{ t('common.retry') }}
+        </button>
       </div>
 
       <template v-for="group in jobDisplayGroups" :key="group.key">
@@ -169,11 +179,15 @@
                     <div class="m-run-meta__group m-run-meta__times">
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmtDatetime(row.startedAt) }}</span>
+                        <span class="m-run-meta__value">
+                          <MRelativeTime :value="row.startedAt" />
+                        </span>
                       </div>
-                      <div class="m-run-meta__item">
+                      <div v-if="row.finishedAt" class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmtDatetime(row.finishedAt) }}</span>
+                        <span class="m-run-meta__value">
+                          <MRelativeTime :value="row.finishedAt" />
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -206,7 +220,10 @@
             </span>
           </div>
           <div class="m-card__sub m-job-card__instance">
-            <span class="m-job-card__instance-label">{{ t('mobile.jobs.instanceNo') }}</span>
+            <span v-if="group.row.bizDate" class="m-job-card__bizdate">{{
+              group.row.bizDate
+            }}</span>
+            <span v-if="group.row.bizDate" aria-hidden="true">·</span>
             <button
               type="button"
               class="m-copy-text"
@@ -216,33 +233,42 @@
               {{ group.row.instanceNo }}
             </button>
           </div>
-          <div class="m-run-meta">
-            <div class="m-run-meta__group">
-              <div class="m-run-meta__item">
-                <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
-                <span class="m-run-meta__value">{{ group.row.bizDate }}</span>
-              </div>
-              <div class="m-run-meta__item">
-                <span class="m-card__meta-key">{{ t('mobile.jobs.trigger') }}</span>
-                <span class="m-run-meta__value">{{
-                  resolveEnumLabel('triggerType', jobInstanceTriggerSource(group.row))
-                }}</span>
-              </div>
-              <div class="m-run-meta__item">
-                <span class="m-card__meta-key">{{ t('mobile.jobs.priority') }}</span>
-                <span class="m-run-meta__value">{{ group.row.priority }}</span>
-              </div>
+          <!-- 运行中：突出进度条与已耗时 -->
+          <div v-if="group.row.instanceStatus === 'RUNNING'" class="m-job-progress">
+            <div class="m-job-progress__track" aria-hidden="true">
+              <div
+                class="m-job-progress__fill"
+                :class="{
+                  'm-job-progress__fill--indeterminate': jobProgressPercent(group.row) === null,
+                }"
+                :style="
+                  jobProgressPercent(group.row) !== null
+                    ? { width: `${jobProgressPercent(group.row)}%` }
+                    : undefined
+                "
+              />
             </div>
-            <div class="m-run-meta__group m-run-meta__times">
-              <div class="m-run-meta__item">
-                <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmtDatetime(group.row.startedAt) }}</span>
-              </div>
-              <div class="m-run-meta__item">
-                <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmtDatetime(group.row.finishedAt) }}</span>
-              </div>
+            <div class="m-job-progress__meta">
+              <span v-if="jobProgressPercent(group.row) !== null" class="m-job-progress__pct">
+                {{ jobProgressPercent(group.row) }}%
+              </span>
+              <span v-if="jobElapsedText(group.row)" class="m-job-progress__elapsed">
+                {{ t('mobile.jobs.elapsed', { duration: jobElapsedText(group.row) }) }}
+              </span>
             </div>
+          </div>
+          <!-- 失败态：前置展示简短失败原因 -->
+          <div v-else-if="jobFailureReason(group.row)" class="m-job-failure-reason">
+            {{ jobFailureReason(group.row) }}
+          </div>
+          <div class="m-job-compact-meta">
+            <span>{{ resolveEnumLabel('triggerType', jobInstanceTriggerSource(group.row)) }}</span>
+            <span v-if="group.row.startedAt" aria-hidden="true">·</span>
+            <MRelativeTime v-if="group.row.startedAt" :value="group.row.startedAt" />
+            <template v-if="jobElapsedText(group.row) && group.row.instanceStatus !== 'RUNNING'">
+              <span aria-hidden="true">·</span>
+              <span>{{ t('mobile.jobs.elapsed', { duration: jobElapsedText(group.row) }) }}</span>
+            </template>
           </div>
           <div
             v-if="
@@ -254,6 +280,7 @@
           >
             <button
               v-if="group.row.instanceStatus === 'FAILED'"
+              type="button"
               class="m-btn m-btn--primary"
               :disabled="writesFrozen"
               data-track="jobs.retry"
@@ -264,13 +291,14 @@
             </button>
             <button
               v-if="group.row.instanceStatus === 'RUNNING'"
-              class="m-btn m-btn--plain-danger"
+              type="button"
+              class="m-btn"
               :disabled="writesFrozen"
-              data-track="jobs.terminate"
-              @click="terminate(group.row)"
+              data-track="jobs.more"
+              @click="openRunningActions(group.row)"
             >
-              <OctagonX :size="16" aria-hidden="true" />
-              {{ t('mobile.jobs.terminate') }}
+              <MoreHorizontal :size="16" aria-hidden="true" />
+              {{ t('mobile.jobs.moreActions') }}
             </button>
           </div>
         </div>
@@ -308,9 +336,11 @@
   import { jobInstanceStatusChipClass } from './mobileJobStatus'
   import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
-  import { ChevronsDown, Loader2, OctagonX, RotateCcw } from '@lucide/vue'
+  import { ChevronsDown, Loader2, MoreHorizontal, RotateCcw } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
-  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+  import { confirmActionSheet, presentActionMenu } from '@/layout-mobile/MActionSheet'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
@@ -335,7 +365,6 @@
     startTaskPhaseForCurrentPath,
   } from '@/utils/taskPerformance'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
-  import { fmtDatetime } from '@/utils/datetime'
 
   const route = useRoute()
   const router = useRouter()
@@ -691,6 +720,83 @@
     )
   }
 
+  const hasActiveJobFilter = computed(
+    () =>
+      Boolean(searchKeyword.value.trim()) ||
+      Boolean(query.instanceStatus) ||
+      Boolean(timePreset.value) ||
+      Boolean(query.slaBreached),
+  )
+
+  function clearJobFilters() {
+    searchKeyword.value = ''
+    query.instanceStatus = ''
+    timePreset.value = ''
+    if (query.slaBreached) {
+      clearSlaFilter()
+      return
+    }
+    void load(true)
+  }
+
+  function jobProgressPercent(row: ConsoleJobInstanceResponse): number | null {
+    const extra = row as ConsoleJobInstanceResponse & {
+      progressPercent?: number | null
+      completedPartitions?: number | null
+      totalPartitions?: number | null
+    }
+    if (typeof extra.progressPercent === 'number' && Number.isFinite(extra.progressPercent)) {
+      const rounded = Math.round(extra.progressPercent)
+      const capped = Math.min(100, rounded)
+      return Math.max(0, capped)
+    }
+    if (
+      typeof extra.completedPartitions === 'number' &&
+      typeof extra.totalPartitions === 'number' &&
+      extra.totalPartitions > 0
+    ) {
+      const ratio = (extra.completedPartitions / extra.totalPartitions) * 100
+      const rounded = Math.round(ratio)
+      const capped = Math.min(100, rounded)
+      return Math.max(0, capped)
+    }
+    return null
+  }
+
+  function jobElapsedText(row: ConsoleJobInstanceResponse): string {
+    if (!row.startedAt) return ''
+    const startMs = new Date(row.startedAt).getTime()
+    if (!Number.isFinite(startMs)) return ''
+    const endMs = row.finishedAt ? new Date(row.finishedAt).getTime() : Date.now()
+    if (!Number.isFinite(endMs) || endMs < startMs) return ''
+    const totalSeconds = Math.floor((endMs - startMs) / 1000)
+    if (totalSeconds < 60) return `${totalSeconds}s`
+    const minutes = Math.floor(totalSeconds / 60)
+    const seconds = totalSeconds % 60
+    if (minutes < 60) return `${minutes}m ${seconds}s`
+    const hours = Math.floor(minutes / 60)
+    return `${hours}h ${minutes % 60}m`
+  }
+
+  function jobFailureReason(row: ConsoleJobInstanceResponse): string {
+    if (row.instanceStatus !== 'FAILED' && row.instanceStatus !== 'PARTIAL_FAILED') return ''
+    const extra = row as ConsoleJobInstanceResponse & {
+      errorMessage?: string | null
+      failureReason?: string | null
+      errorMsg?: string | null
+    }
+    return (extra.failureReason || extra.errorMessage || extra.errorMsg || '').trim()
+  }
+
+  async function openRunningActions(row: ConsoleJobInstanceResponse) {
+    const picked = await presentActionMenu<'terminate'>({
+      title: t('mobile.jobs.moreActionsTitle'),
+      message: `${row.jobCode} · ${row.instanceNo}`,
+      items: [{ id: 'terminate', label: t('mobile.jobs.terminate'), style: 'destructive' }],
+    })
+    if (picked === 'terminate') await terminate(row)
+  }
+
   function terminate(row: ConsoleJobInstanceResponse) {
     return runInstanceAction(
       row,
@@ -763,6 +869,95 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .m-job-card__bizdate {
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+    color: var(--ios-label-secondary);
+  }
+
+  .m-job-progress {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .m-job-progress__track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--ios-fill-tertiary);
+    overflow: hidden;
+  }
+
+  .m-job-progress__fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ios-blue), var(--m-progress-blue-end));
+    transition: width 0.25s ease;
+  }
+
+  .m-job-progress__fill--indeterminate {
+    width: 38%;
+    animation: m-job-progress-slide 1.5s ease-in-out infinite;
+  }
+
+  @keyframes m-job-progress-slide {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(300%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .m-job-progress__fill--indeterminate {
+      animation: none;
+      width: 60%;
+    }
+  }
+
+  .m-job-progress__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ios-label-secondary);
+  }
+
+  .m-job-progress__pct {
+    font-weight: 600;
+    color: var(--ios-blue);
+  }
+
+  .m-job-failure-reason {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ios-red) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ios-red) 20%, transparent);
+    color: var(--ios-red);
+    font-size: 12.5px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .m-job-compact-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--ios-label-tertiary);
+    font-variant-numeric: tabular-nums;
   }
 
   .m-filter-chip {

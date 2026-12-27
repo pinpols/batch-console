@@ -68,15 +68,17 @@
       </transition>
 
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
-      <div v-else-if="!loadError && filtered.length === 0" class="m-empty">
-        {{
-          t(
-            keyword.trim() || filter !== 'all'
-              ? 'mobile.common.emptyForSearch'
-              : 'mobile.alerts.empty',
-          )
-        }}
-      </div>
+      <MEmptyState
+        v-else-if="!loadError && filtered.length === 0"
+        :tone="hasActiveFilter ? 'search' : 'empty'"
+        :title="t(hasActiveFilter ? 'mobile.common.emptyForSearch' : 'mobile.alerts.empty')"
+        :description="t('mobile.alerts.emptyDesc')"
+        :primary-action-label="
+          hasActiveFilter ? t('mobile.emptyState.clearFilters') : t('mobile.emptyState.refresh')
+        "
+        :loading="loading"
+        @primary="hasActiveFilter ? clearAlertFilters() : load(true)"
+      />
 
       <!-- 同类告警合并：与桌面端同一规则，只展示最新一条，其余可展开 -->
       <template v-for="group in alertGroups" :key="group.key">
@@ -85,89 +87,99 @@
           :key="row.id"
           :class="[
             'm-card',
+            'm-alert-card',
             chipToCardTone(severityChipClass(row.severity)),
             { 'm-card--stacked': group.rows.length > 1 && !expandedGroups.has(group.key) },
           ]"
         >
-          <div class="m-card__row">
-            <div class="m-card__title">
-              {{ alertTitle(row) }}
-            </div>
+          <div class="m-alert-card__top">
             <span :class="['m-chip', severityChipClass(row.severity)]">
               {{ resolveEnumLabel('severity', row.severity) }}
             </span>
+            <span v-if="filter === 'all'" class="m-alert-card__status-tag">
+              {{ resolveEnumLabel('alertStatus', row.status) }}
+            </span>
+            <MRelativeTime class="m-alert-card__time" :value="row.lastSeenAt" />
           </div>
-          <div v-if="alertSubtitle(row)" class="m-card__sub">{{ alertSubtitle(row) }}</div>
-          <div class="m-card__meta">
-            <div>
-              <span class="m-card__meta-key">{{ t('common.status') }}</span>
-              <span>{{ resolveEnumLabel('alertStatus', row.status) }}</span>
-            </div>
-            <div>
-              <span class="m-card__meta-key">{{ t('mobile.alerts.occurrences') }}</span>
-              <span>{{ row.occurrenceCount }}</span>
-            </div>
-            <div class="m-card__meta-wide m-card__meta-inline">
-              <span class="m-card__meta-key">{{ t('mobile.alerts.lastSeen') }}</span>
-              <span>{{ fmtDatetime(row.lastSeenAt) }}</span>
-            </div>
-            <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline m-trace-row">
-              <span class="m-card__meta-key">{{ t('common.trace') }}</span>
-              <button
-                type="button"
-                class="m-copy-text m-mono m-trace-row__id"
-                :aria-label="`${t('common.copy')} ${t('common.trace')} ${row.traceId}`"
-                @click.stop="copy(row.traceId, 'traceId')"
-              >
-                {{ row.traceId }}
-              </button>
-              <button
-                type="button"
-                class="m-inline-pill"
-                @click="$router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
-              >
-                <ScanSearch :size="12" aria-hidden="true" />
-                <span>{{ t('mobile.alerts.viewLogs') }}</span>
-              </button>
-            </div>
+          <div class="m-card__title m-alert-card__title">
+            {{ alertTitle(row) }}
+          </div>
+          <div class="m-alert-card__summary">
+            <span v-if="alertSubtitle(row)" class="m-alert-card__source">
+              {{ alertSubtitle(row) }}
+            </span>
+            <span v-if="alertSubtitle(row)" class="m-alert-card__sep" aria-hidden="true">·</span>
+            <span class="m-alert-card__count">
+              {{ t('mobile.alerts.occurrenceTimes', { n: row.occurrenceCount ?? 1 }) }}
+            </span>
+            <button
+              v-if="row.traceId"
+              type="button"
+              class="m-alert-card__trace-toggle"
+              :aria-expanded="expandedTraces.has(row.id)"
+              @click.stop="toggleTrace(row.id)"
+            >
+              <span>{{ t('mobile.alerts.traceDetails') }}</span>
+              <ChevronDown
+                :size="12"
+                aria-hidden="true"
+                class="m-alert-card__trace-chevron"
+                :class="{ 'm-alert-card__trace-chevron--open': expandedTraces.has(row.id) }"
+              />
+            </button>
+          </div>
+          <div v-if="row.traceId && expandedTraces.has(row.id)" class="m-alert-trace-fold">
+            <button
+              type="button"
+              class="m-copy-text m-mono m-trace-row__id"
+              :aria-label="`${t('common.copy')} ${t('common.trace')} ${row.traceId}`"
+              @click.stop="copy(row.traceId, 'traceId')"
+            >
+              {{ row.traceId }}
+            </button>
           </div>
           <div
-            v-if="row.status === 'OPEN' || row.status === 'ACKED'"
+            v-if="row.traceId || row.status === 'OPEN' || row.status === 'ACKED'"
             class="m-card__actions m-alert-actions"
           >
-            <AiTroubleshootButton
-              variant="mobile-btn"
-              class="m-btn--plain-primary m-alert-actions__ai"
-              :page-type="row.traceId ? 'trace' : undefined"
-              :label="alertTitle(row)"
-              :prompt="
-                t('aiPanel.promptAlert', { type: alertTitle(row), trace: row.traceId || '—' })
-              "
-              :target-route="
-                row.traceId ? `/m/logs?traceId=${encodeURIComponent(row.traceId)}` : undefined
-              "
-            />
-            <template v-if="canMutateConfig && row.status === 'OPEN'">
+            <div class="m-alert-actions__left">
               <button
-                class="m-btn m-btn--plain-danger"
-                :disabled="writesFrozen || loading || isAlertActionBusy(row)"
-                data-track="alerts.close"
-                @click="close(row)"
+                v-if="row.traceId"
+                type="button"
+                class="m-btn m-btn--plain-primary m-alert-actions__trace"
+                @click="$router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
               >
-                <CircleX :size="16" aria-hidden="true" />
-                {{ t('mobile.alerts.close') }}
+                <ScanSearch :size="15" aria-hidden="true" />
+                <span>{{ t('mobile.alerts.viewLogs') }}</span>
+              </button>
+              <AiTroubleshootButton
+                v-if="row.status === 'OPEN' || row.status === 'ACKED'"
+                variant="mobile-btn"
+                class="m-btn--plain-primary m-alert-actions__ai"
+                :page-type="row.traceId ? 'trace' : undefined"
+                :label="alertTitle(row)"
+                :prompt="
+                  t('aiPanel.promptAlert', { type: alertTitle(row), trace: row.traceId || '—' })
+                "
+                :target-route="
+                  row.traceId ? `/m/logs?traceId=${encodeURIComponent(row.traceId)}` : undefined
+                "
+              />
+            </div>
+            <div v-if="canMutateConfig && row.status === 'OPEN'" class="m-alert-actions__right">
+              <button
+                type="button"
+                class="m-btn"
+                :disabled="writesFrozen || loading || isAlertActionBusy(row)"
+                data-track="alerts.more"
+                @click="openMoreActions(row)"
+              >
+                <MoreHorizontal :size="16" aria-hidden="true" />
+                {{ t('mobile.alerts.moreActions') }}
               </button>
               <button
-                class="m-btn m-btn--plain-warning"
-                :disabled="writesFrozen || loading || isAlertActionBusy(row)"
-                data-track="alerts.silence"
-                @click="silence(row)"
-              >
-                <BellOff :size="16" aria-hidden="true" />
-                {{ t('mobile.alerts.silence') }}
-              </button>
-              <button
-                class="m-btn m-btn--plain-primary"
+                type="button"
+                class="m-btn m-btn--primary"
                 :disabled="writesFrozen || loading || isAlertActionBusy(row)"
                 data-track="alerts.ack"
                 @click="ack(row)"
@@ -175,7 +187,7 @@
                 <CircleCheck :size="16" aria-hidden="true" />
                 {{ t('mobile.alerts.ack') }}
               </button>
-            </template>
+            </div>
           </div>
         </div>
         <button
@@ -200,12 +212,16 @@
           />
         </button>
       </template>
-      <div v-if="loadError" class="m-alert-error" role="alert">
-        <span>{{ t('mobile.common.loadFail') }}</span>
-        <button class="m-btn" type="button" :disabled="loading" @click="load(retryReset)">
-          {{ t('common.retry') }}
-        </button>
-      </div>
+      <MEmptyState
+        v-if="loadError"
+        class="m-alert-error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :description="t('mobile.emptyState.loadFailedDesc')"
+        :primary-action-label="t('common.retry')"
+        :loading="loading"
+        @primary="load(retryReset)"
+      />
       <div v-if="rows.length > 0 && !loadError" class="m-load-more">
         <button
           v-if="hasMore"
@@ -231,16 +247,17 @@
   import { chipToCardTone } from './mobileCardTone'
   import { useI18n } from 'vue-i18n'
   import {
-    BellOff,
     ChevronDown,
     ChevronsDown,
     CircleCheck,
-    CircleX,
     Loader2,
+    MoreHorizontal,
     ScanSearch,
   } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
-  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+  import { confirmActionSheet, presentActionMenu } from '@/layout-mobile/MActionSheet'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
@@ -261,7 +278,6 @@
   import { queryAlertsPage } from '@/api/alertsQuery'
   import { acknowledgeAlert, silenceAlert, closeAlert } from '@/api/alertsCommands'
   import type { ConsoleAlertEventResponse } from '@/types/console-api'
-  import { fmtDatetime } from '@/utils/datetime'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { usePermission } from '@/composables/usePermission'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
@@ -410,6 +426,46 @@
 
   const alertGroups = computed(() => groupSimilarAlerts(filtered.value))
   const expandedGroups = ref(new Set<string>())
+  const expandedTraces = ref(new Set<number>())
+  const hasActiveFilter = computed(
+    () =>
+      Boolean(keyword.value.trim()) ||
+      Boolean(severityFilter.value) ||
+      Boolean(timePreset.value) ||
+      filter.value !== 'all',
+  )
+
+  function clearAlertFilters() {
+    keyword.value = ''
+    severityFilter.value = ''
+    timePreset.value = ''
+    if (filter.value !== 'all') {
+      filter.value = 'all'
+      return
+    }
+    resetListForQueryChange()
+    void load(true)
+  }
+
+  function toggleTrace(id: number) {
+    const next = new Set(expandedTraces.value)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    expandedTraces.value = next
+  }
+
+  async function openMoreActions(row: ConsoleAlertEventResponse) {
+    const picked = await presentActionMenu<'silence' | 'close'>({
+      title: t('mobile.alerts.moreActionsTitle'),
+      message: alertTitle(row),
+      items: [
+        { id: 'silence', label: t('mobile.alerts.silence') },
+        { id: 'close', label: t('mobile.alerts.close'), style: 'destructive' },
+      ],
+    })
+    if (picked === 'silence') await silence(row)
+    else if (picked === 'close') await close(row)
+  }
   function visibleGroupRows(group: AlertGroup<ConsoleAlertEventResponse>) {
     return expandedGroups.value.has(group.key) ? group.rows : group.rows.slice(0, 1)
   }
@@ -736,19 +792,114 @@
 </script>
 
 <style scoped>
-  .m-alert-actions {
+  .m-alert-card {
+    padding: 12px 14px;
+  }
+
+  .m-alert-card__top {
+    display: flex;
     align-items: center;
+    gap: 6px;
+  }
+
+  .m-alert-card__status-tag {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--ios-label-tertiary);
+  }
+
+  .m-alert-card__time {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--ios-label-tertiary);
+  }
+
+  .m-alert-card__title {
+    margin-top: 6px;
+  }
+
+  .m-alert-card__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+    font-size: 12.5px;
+    color: var(--ios-label-secondary);
+    line-height: 1.4;
+  }
+
+  .m-alert-card__source {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-alert-card__sep {
+    color: var(--ios-label-tertiary);
+  }
+
+  .m-alert-card__count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .m-alert-card__trace-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ios-blue);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .m-alert-card__trace-chevron {
+    transition: transform 0.16s ease;
+  }
+
+  .m-alert-card__trace-chevron--open {
+    transform: rotate(180deg);
+  }
+
+  .m-alert-trace-fold {
+    display: flex;
+    align-items: center;
+    margin-top: 6px;
+    padding: 4px 10px;
+    border-radius: 10px;
+    background: var(--ios-fill-quaternary);
+  }
+
+  .m-alert-actions {
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .m-alert-actions__left,
+  .m-alert-actions__right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .m-alert-actions__right {
+    margin-left: auto;
   }
 
   .m-alert-actions__ai {
-    margin-right: auto;
+    margin-right: 0;
   }
   .m-alert-error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding-block: 24px;
+    margin-top: 4px;
   }
 
   .m-search-wrap {

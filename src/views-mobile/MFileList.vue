@@ -130,9 +130,27 @@
       />
 
       <MSkeleton v-if="loading && rows.length === 0" :count="4" />
-      <div v-else-if="!loading && !error && rows.length === 0" class="m-empty">
-        {{ t(statusFilter ? 'mobile.common.emptyForSearch' : 'empty.default') }}
-      </div>
+      <MEmptyState
+        v-else-if="!loading && !error && rows.length === 0"
+        :tone="statusFilter || arrivalToday || keyword.trim() ? 'search' : 'empty'"
+        :title="
+          t(
+            statusFilter || arrivalToday || keyword.trim()
+              ? 'mobile.common.emptyForSearch'
+              : 'empty.default',
+          )
+        "
+        :primary-action-label="
+          statusFilter || arrivalToday || keyword.trim()
+            ? t('mobile.files.clearFilter')
+            : t('mobile.emptyState.refresh')
+        "
+        @primary="
+          statusFilter || arrivalToday || keyword.trim()
+            ? clearAllFiltersAndSearch()
+            : onPullRefresh()
+        "
+      />
 
       <template v-for="group in fileDisplayGroups" :key="group.key">
         <div v-if="group.type === 'wallet'" class="m-wallet-stack">
@@ -154,7 +172,12 @@
             @keydown.space.self.prevent="toggleWallet(row.id)"
           >
             <div class="m-card__row m-wallet-card__tab">
-              <div class="m-card__title">{{ row.fileName ?? '—' }}</div>
+              <div class="m-card__title m-file-name" :title="row.fileName ?? undefined">
+                <span class="m-file-name__head">{{ splitFileName(row.fileName).head }}</span>
+                <span v-if="splitFileName(row.fileName).tail" class="m-file-name__tail">{{
+                  splitFileName(row.fileName).tail
+                }}</span>
+              </div>
               <div class="m-wallet-card__tab-right">
                 <span
                   v-if="!isWalletExpanded(row.id) && row.bizDate"
@@ -178,24 +201,20 @@
             >
               <div class="m-wallet-card__collapse-inner">
                 <div class="m-wallet-card__body">
-                  <div class="m-card__sub">{{ row.bizType ?? '—' }}</div>
-                  <div class="m-card__meta">
-                    <div>
-                      <span class="m-card__meta-key">{{ t('mobile.files.bizDate') }}</span>
-                      <span>{{ row.bizDate ?? '—' }}</span>
-                    </div>
-                    <div>
-                      <span class="m-card__meta-key">{{ t('mobile.files.size') }}</span>
-                      <span>{{ fileSizeLabel(row) }}</span>
-                    </div>
-                    <div class="m-card__meta-wide m-card__meta-inline">
-                      <span class="m-card__meta-key">{{ t('mobile.files.received') }}</span>
-                      <span>{{ receivedAtLabel(row) }}</span>
-                    </div>
-                    <div
-                      v-if="row.traceId"
-                      class="m-card__meta-wide m-card__meta-inline m-file-trace"
+                  <div v-if="row.bizType" class="m-card__sub">{{ row.bizType }}</div>
+                  <div v-if="hasFileSummaryLine(row)" class="m-file-compact-meta">
+                    <span v-if="row.bizDate">{{ row.bizDate }}</span>
+                    <span v-if="row.bizDate && hasFileSize(row)" aria-hidden="true">·</span>
+                    <span v-if="hasFileSize(row)">{{ fileSizeLabel(row) }}</span>
+                    <span
+                      v-if="(row.bizDate || hasFileSize(row)) && receivedAtValue(row)"
+                      aria-hidden="true"
+                      >·</span
                     >
+                    <MRelativeTime v-if="receivedAtValue(row)" :value="receivedAtValue(row)" />
+                  </div>
+                  <div v-if="row.traceId" class="m-card__meta">
+                    <div class="m-card__meta-wide m-card__meta-inline m-file-trace">
                       <span class="m-card__meta-key">{{ t('common.trace') }}</span>
                       <code class="m-file-trace__full-value">{{ row.traceId }}</code>
                       <button
@@ -216,29 +235,33 @@
 
         <div v-else :class="['m-card', chipToCardTone(statusChipClass(group.row.fileStatus))]">
           <div class="m-card__row">
-            <div class="m-card__title">{{ group.row.fileName ?? '—' }}</div>
+            <div class="m-card__title m-file-name" :title="group.row.fileName ?? undefined">
+              <span class="m-file-name__head">{{ splitFileName(group.row.fileName).head }}</span>
+              <span v-if="splitFileName(group.row.fileName).tail" class="m-file-name__tail">{{
+                splitFileName(group.row.fileName).tail
+              }}</span>
+            </div>
             <span :class="['m-chip', statusChipClass(group.row.fileStatus)]">
               {{ resolveEnumLabel('fileStatus', group.row.fileStatus) }}
             </span>
           </div>
-          <div class="m-card__sub">{{ group.row.bizType ?? '—' }}</div>
-          <div class="m-card__meta">
-            <div>
-              <span class="m-card__meta-key">{{ t('mobile.files.bizDate') }}</span>
-              <span>{{ group.row.bizDate ?? '—' }}</span>
-            </div>
-            <div>
-              <span class="m-card__meta-key">{{ t('mobile.files.size') }}</span>
-              <span>{{ fileSizeLabel(group.row) }}</span>
-            </div>
-            <div class="m-card__meta-wide m-card__meta-inline">
-              <span class="m-card__meta-key">{{ t('mobile.files.received') }}</span>
-              <span>{{ receivedAtLabel(group.row) }}</span>
-            </div>
-            <div
-              v-if="group.row.traceId"
-              class="m-card__meta-wide m-card__meta-inline m-file-trace"
+          <div v-if="group.row.bizType" class="m-card__sub">{{ group.row.bizType }}</div>
+          <div v-if="fileFailureReason(group.row)" class="m-file-failure-reason">
+            {{ fileFailureReason(group.row) }}
+          </div>
+          <div v-if="hasFileSummaryLine(group.row)" class="m-file-compact-meta">
+            <span v-if="group.row.bizDate">{{ group.row.bizDate }}</span>
+            <span v-if="group.row.bizDate && hasFileSize(group.row)" aria-hidden="true">·</span>
+            <span v-if="hasFileSize(group.row)">{{ fileSizeLabel(group.row) }}</span>
+            <span
+              v-if="(group.row.bizDate || hasFileSize(group.row)) && receivedAtValue(group.row)"
+              aria-hidden="true"
+              >·</span
             >
+            <MRelativeTime v-if="receivedAtValue(group.row)" :value="receivedAtValue(group.row)" />
+          </div>
+          <div v-if="group.row.traceId" class="m-card__meta">
+            <div class="m-card__meta-wide m-card__meta-inline m-file-trace">
               <span class="m-card__meta-key">{{ t('common.trace') }}</span>
               <code class="m-file-trace__full-value">{{ group.row.traceId }}</code>
               <button
@@ -288,6 +311,8 @@
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import MPickerSheet from '@/layout-mobile/MPickerSheet.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import {
@@ -305,7 +330,6 @@
   import { fileStatusColor } from '@/constants/status'
   import type { FileStatus } from '@/types'
   import type { ConsoleFileRecordResponse, ConsoleFileSummaryResponse } from '@/types/console-api'
-  import { fmtDatetime } from '@/utils/datetime'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const { copy } = useCopy()
@@ -390,6 +414,14 @@
   function clearAllFilters() {
     arrivalToday.value = false
     statusFilter.value = ''
+  }
+
+  function clearAllFiltersAndSearch() {
+    keyword.value = ''
+    arrivalToday.value = false
+    statusFilter.value = ''
+    collapseAllWallets()
+    void reset(true)
   }
 
   // 顶部 4 格统计快筛已覆盖的 3 个状态
@@ -494,18 +526,67 @@
    * schema 未声明。模板里渲染时通过这个 helper 把 row 转成允许任意字段的 view 类型,
    * 既不破坏严格类型,又允许 UI 渐进展示。
    */
-  function extraOf(row: unknown): { fileSize?: number | null; receivedAt?: string | null } {
-    return (row as { fileSize?: number | null; receivedAt?: string | null }) ?? {}
+  function extraOf(row: unknown): {
+    fileSize?: number | null
+    receivedAt?: string | null
+    errorMessage?: string | null
+    failureReason?: string | null
+    remark?: string | null
+  } {
+    return (
+      (row as {
+        fileSize?: number | null
+        receivedAt?: string | null
+        errorMessage?: string | null
+        failureReason?: string | null
+        remark?: string | null
+      }) ?? {}
+    )
+  }
+
+  /** 将长文件名拆分为可省略前缀 + 保留日期与扩展名的尾段，DOM 文本完整保留便于无障碍与测试匹配。 */
+  function splitFileName(name?: string | null): { head: string; tail: string } {
+    if (!name) return { head: '—', tail: '' }
+    if (name.length <= 22) return { head: name, tail: '' }
+    const dotIndex = name.lastIndexOf('.')
+    const keepTail = dotIndex > 0 && name.length - dotIndex <= 8 ? name.length - dotIndex + 8 : 12
+    const splitAt = Math.max(8, name.length - keepTail)
+    return {
+      head: name.slice(0, splitAt),
+      tail: name.slice(splitAt),
+    }
+  }
+
+  function hasFileSize(row: unknown): boolean {
+    const fileSize = extraOf(row).fileSize
+    return fileSize !== null && fileSize !== undefined
+  }
+
+  function receivedAtValue(row: unknown): string | null {
+    return extraOf(row).receivedAt ?? null
+  }
+
+  function hasFileSummaryLine(row: ConsoleFileRecordResponse): boolean {
+    return Boolean(row.bizDate || hasFileSize(row) || receivedAtValue(row))
+  }
+
+  function fileFailureReason(row: ConsoleFileRecordResponse): string {
+    const status = (row.fileStatus || '').toUpperCase()
+    const isAbnormal =
+      status === 'FAILED' ||
+      status === 'MISSING' ||
+      status === 'LATE' ||
+      status === 'DELAYED' ||
+      status === 'DUPLICATE' ||
+      status === 'REJECTED'
+    if (!isAbnormal) return ''
+    const extra = extraOf(row)
+    return (extra.failureReason || extra.errorMessage || extra.remark || '').trim()
   }
 
   function fileSizeLabel(row: unknown): string {
     const fileSize = extraOf(row).fileSize
     return formatSize(fileSize)
-  }
-
-  function receivedAtLabel(row: unknown): string {
-    const receivedAt = extraOf(row).receivedAt
-    return fmtDatetime(receivedAt)
   }
 
   function formatSize(bytes?: number | null) {
@@ -524,6 +605,9 @@
   }
 
   function statusChipClass(status?: string | null): string {
+    const upper = (status || '').toUpperCase()
+    if (upper === 'MISSING') return 'm-chip--danger'
+    if (upper === 'LATE' || upper === 'DELAYED' || upper === 'DUPLICATE') return 'm-chip--warning'
     const color = status ? fileStatusColor[status as FileStatus] : undefined
     switch (color) {
       case 'success':
@@ -541,6 +625,51 @@
 </script>
 
 <style scoped>
+  .m-file-name {
+    display: flex;
+    align-items: baseline;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .m-file-name__head {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-file-name__tail {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .m-file-failure-reason {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--ios-red) 8%, transparent);
+    border: 1px solid color-mix(in srgb, var(--ios-red) 20%, transparent);
+    color: var(--ios-red);
+    font-size: 12.5px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .m-file-compact-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ios-label-secondary);
+  }
+
   .m-file-error {
     display: flex;
     flex-direction: column;
