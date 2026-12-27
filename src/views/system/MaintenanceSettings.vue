@@ -385,8 +385,8 @@
     align-items: center;
     box-sizing: border-box;
     width: 100%;
-    margin: 0 0 14px;
-    padding: 16px 20px;
+    margin: 0 0 10px;
+    padding: 12px 16px;
     border: 1px solid color-mix(in srgb, var(--mt-tone) 24%, var(--color-border-light));
     border-radius: var(--radius-content);
     background: linear-gradient(
@@ -544,8 +544,8 @@
   .mt-section {
     display: grid;
     grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
-    gap: 12px 32px;
-    padding: clamp(14px, 1.7dvh, 20px) clamp(16px, 1.8vw, 24px);
+    gap: 10px 28px;
+    padding: clamp(10px, 1.3dvh, 16px) clamp(14px, 1.6vw, 22px);
   }
 
   .mt-section + .mt-section {
@@ -576,7 +576,7 @@
   }
 
   .mt-section__body :deep(.el-form-item) {
-    margin-bottom: clamp(8px, 1.1dvh, 14px);
+    margin-bottom: clamp(6px, 0.9dvh, 12px);
   }
 
   .mt-section__body--pair :deep(.el-form-item) {
@@ -672,6 +672,22 @@
     font-size: var(--font-size-sm);
     font-weight: 400;
     line-height: 1.5;
+  }
+
+  @media (max-height: 780px) and (min-width: 961px) {
+    .mt-status {
+      margin-bottom: 8px;
+      padding: 10px 14px;
+    }
+
+    .mt-section {
+      gap: 8px 24px;
+      padding: 9px 16px;
+    }
+
+    .mt-modes :deep(.mt-mode.el-radio) {
+      padding: 7px 10px;
+    }
   }
 
   @media (max-width: 960px) {
