@@ -551,6 +551,39 @@
   }
 }
 
+.login-passkey-priority {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 4px;
+}
+
+.login-mfa-paste-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  color: var(--color-primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease;
+}
+
+.login-mfa-paste-btn:hover {
+  background: color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+
+.login-mfa-paste-btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-primary) 55%, transparent);
+  outline-offset: 2px;
+}
+
 @media (max-width: 768px) {
   /* 防止 iOS Safari 聚焦 font-size < 16px 输入框时自动放大页面 */
   .login-form :deep(.el-input__inner) {

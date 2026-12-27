@@ -1,6 +1,23 @@
 <template>
   <div class="m-page m-account">
-    <!-- 复用全站移动端液态玻璃 .m-tabs（吸顶悬浮），单实例 v-show 切换零抖动 -->
+    <!-- 账号信息分组（iOS 设置风格） -->
+    <section class="m-settings-group" aria-labelledby="m-account-info-heading">
+      <h2 id="m-account-info-heading" class="m-settings-group__label">
+        {{ t('mobile.account.sectionInfo') }}
+      </h2>
+      <div class="m-list">
+        <div class="m-list__row m-settings-row">
+          <span class="m-settings-row__key">{{ t('mobile.account.username') }}</span>
+          <span class="m-settings-row__val">{{ auth.userInfo?.username || '—' }}</span>
+        </div>
+        <div class="m-list__row m-settings-row">
+          <span class="m-settings-row__key">{{ t('mobile.account.currentTenant') }}</span>
+          <span class="m-settings-row__val" translate="no">{{ tenant.tenantId || '—' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 复用全站移动端吸顶分段 .m-tabs，单实例 v-show 切换零抖动 -->
     <div ref="accountTablistRef" class="m-tabs" role="tablist">
       <button
         id="m-account-tab-factors"
@@ -40,23 +57,63 @@
       @change-password="openPasswordSheet"
     />
 
-    <!-- 值班查日志/告警刚需：展示时区（随安全与设备 Tab 显示，v-show 零重建） -->
-    <section v-show="activeTab === 'factors'" class="m-card" aria-labelledby="m-display-pref-title">
-      <div class="m-account__section-head">
-        <Globe2 :size="16" aria-hidden="true" />
-        <h2 id="m-display-pref-title">{{ t('mobile.appBar.timezone') }}</h2>
+    <!-- 偏好设置分组（iOS 设置风格：外观 + 时区整行可点击） -->
+    <section
+      v-show="activeTab === 'factors'"
+      class="m-settings-group"
+      aria-labelledby="m-display-pref-title"
+    >
+      <h2 id="m-display-pref-title" class="m-settings-group__label">
+        {{ t('mobile.account.sectionPreferences') }}
+      </h2>
+      <div class="m-list">
+        <button
+          type="button"
+          class="m-list__row m-list__row--clickable m-settings-row m-settings-row--btn"
+          :aria-label="t('mobile.account.appearance')"
+          @click="themePickerOpen = true"
+        >
+          <span class="m-settings-row__key">
+            <SunMoon :size="16" class="m-settings-row__icon" aria-hidden="true" />
+            <span>{{ t('mobile.account.appearance') }}</span>
+          </span>
+          <span class="m-settings-row__right">
+            <span class="m-settings-row__val">{{ themeLabel }}</span>
+            <ChevronRight :size="16" class="m-account__pref-chevron" aria-hidden="true" />
+          </span>
+        </button>
+        <button
+          type="button"
+          class="m-list__row m-list__row--clickable m-settings-row m-settings-row--btn"
+          :aria-label="t('layoutHeader.timezoneTooltip')"
+          @click="timezonePickerOpen = true"
+        >
+          <span class="m-settings-row__key">
+            <Globe2 :size="16" class="m-settings-row__icon" aria-hidden="true" />
+            <span>{{ t('mobile.appBar.timezone') }}</span>
+          </span>
+          <span class="m-settings-row__right">
+            <span class="m-settings-row__val">{{ timezoneOptionLabel(currentTimezone) }}</span>
+            <ChevronRight :size="16" class="m-account__pref-chevron" aria-hidden="true" />
+          </span>
+        </button>
       </div>
+      <p class="m-account__hint m-settings-group__hint">
+        {{ t('layoutHeader.timezoneScopeHint') }}
+      </p>
+    </section>
+
+    <div class="m-account__logout-wrap">
       <button
         type="button"
-        class="m-account__pref-row"
-        :aria-label="t('layoutHeader.timezoneTooltip')"
-        @click="timezonePickerOpen = true"
+        class="m-btn m-btn--plain-danger m-account__logout-btn"
+        data-track="account.logout"
+        @click="handleLogout"
       >
-        <span class="m-account__pref-val">{{ timezoneOptionLabel(currentTimezone) }}</span>
-        <ChevronRight :size="16" class="m-account__pref-chevron" aria-hidden="true" />
+        <LogOut :size="16" aria-hidden="true" />
+        <span>{{ t('mobile.account.logout') }}</span>
       </button>
-      <p class="m-account__hint">{{ t('layoutHeader.timezoneScopeHint') }}</p>
-    </section>
+    </div>
 
     <!-- 原生底部抽屉改密：留在 .mobile-layout 内以继承全部移动端 Token 与 .m-btn/.m-inline-pill 样式 -->
     <div
@@ -226,6 +283,14 @@
     </div>
 
     <MPickerSheet
+      v-model:open="themePickerOpen"
+      :title="t('mobile.account.appearance')"
+      :model-value="app.themePreference"
+      :options="themePickerOptions"
+      @select="changeThemePreference"
+    />
+
+    <MPickerSheet
       v-model:open="timezonePickerOpen"
       :title="t('mobile.appBar.timezone')"
       :model-value="currentTimezone"
@@ -249,11 +314,17 @@
     EyeOff,
     Globe2,
     KeyRound,
+    LogOut,
     RotateCcw,
     Sparkles,
+    SunMoon,
   } from '@lucide/vue'
   import { authApi } from '@/api/auth'
+  import { currentAuthSession } from '@/api/authSession'
+  import { useAppStore } from '@/stores/app'
   import { useAuthStore } from '@/stores/auth'
+  import { useTabsStore } from '@/stores/tabs'
+  import { useTenantStore } from '@/stores/tenant'
   import { useCopy } from '@/composables/useCopy'
   import {
     displayTimezone,
@@ -275,7 +346,50 @@
   const route = useRoute()
   const router = useRouter()
   const auth = useAuthStore()
+  const app = useAppStore()
+  const tenant = useTenantStore()
+  const tabsStore = useTabsStore()
   const { copy } = useCopy()
+
+  const themePickerOpen = ref(false)
+  const themePickerOptions = computed<MobilePickerOption[]>(() => [
+    { value: 'system', label: t('mobile.appBar.themeFollowSystem') },
+    { value: 'light', label: t('mobile.appBar.themeLight') },
+    { value: 'dark', label: t('mobile.appBar.themeDark') },
+  ])
+  const themeLabel = computed(() => {
+    switch (app.themePreference) {
+      case 'light':
+        return t('mobile.appBar.themeLight')
+      case 'dark':
+        return t('mobile.appBar.themeDark')
+      default:
+        return t('mobile.appBar.themeFollowSystem')
+    }
+  })
+
+  function changeThemePreference(val: string) {
+    if (val === 'system' || val === 'light' || val === 'dark') {
+      app.setThemePreference(val)
+    }
+  }
+
+  async function handleLogout() {
+    const session = currentAuthSession()
+    try {
+      await confirmActionSheet(t('mobile.appBar.confirmLogout'), t('mobile.appBar.logout'), {
+        type: 'warning',
+        confirmButtonText: t('mobile.appBar.logoutConfirmText'),
+        cancelButtonText: t('common.cancel'),
+      })
+    } catch {
+      return
+    }
+    const applied = await auth.logout(session)
+    if (!applied) return
+    tabsStore.clear()
+    void router.push('/login')
+  }
 
   const ACCOUNT_TABS = ['factors', 'session'] as const
   type AccountTab = (typeof ACCOUNT_TABS)[number]
@@ -505,6 +619,85 @@
     align-items: center;
     gap: 10px;
     padding-top: 6px;
+  }
+
+  .m-settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .m-settings-group__label {
+    margin: 0;
+    padding: 0 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ios-label-tertiary);
+    letter-spacing: 0.01em;
+  }
+
+  .m-settings-group__hint {
+    margin: 2px 12px 0;
+  }
+
+  .m-settings-row {
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  .m-settings-row--btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+  }
+
+  .m-settings-row--btn:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--ios-blue) 55%, transparent);
+    outline-offset: -2px;
+  }
+
+  .m-settings-row__key {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ios-label-primary);
+    font-weight: 500;
+    flex-shrink: 0;
+  }
+
+  .m-settings-row__icon {
+    color: var(--ios-blue);
+    flex-shrink: 0;
+  }
+
+  .m-settings-row__right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .m-settings-row__val {
+    color: var(--ios-label-secondary);
+    font-size: 13.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-account__logout-wrap {
+    margin-top: 6px;
+    padding-bottom: 4px;
+  }
+
+  .m-account__logout-btn {
+    width: 100%;
+    min-height: var(--m-touch-primary, 44px);
+    font-size: 15px;
+    font-weight: 600;
   }
 
   .m-account__section-head {
