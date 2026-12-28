@@ -9,6 +9,7 @@
       <template v-if="!isStandaloneOfflineStatus">
         <MaintenanceBanner />
         <DegradationBanner />
+        <TenantSwitchRecoveryBanner />
         <NoTenantBanner />
         <PasswordNoticeBanner />
         <LayoutHeader @open-palette="paletteOpen = true" />
@@ -95,6 +96,7 @@
   import ErrorBoundary from '@/components/common/ErrorBoundary.vue'
   import MaintenanceBanner from '@/components/common/MaintenanceBanner.vue'
   import DegradationBanner from '@/components/common/DegradationBanner.vue'
+  import TenantSwitchRecoveryBanner from '@/components/common/TenantSwitchRecoveryBanner.vue'
   import NoTenantBanner from '@/components/common/NoTenantBanner.vue'
   import PasswordNoticeBanner from '@/components/common/PasswordNoticeBanner.vue'
   import SwUpdatePrompt from '@/components/common/SwUpdatePrompt.vue'

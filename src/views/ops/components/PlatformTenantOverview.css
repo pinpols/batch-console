@@ -278,6 +278,14 @@
   max-width: 100%;
 }
 
+.po-metric-pair {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .po-tenant-cell__name {
   font-weight: 600;
   color: var(--color-text-primary);

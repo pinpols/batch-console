@@ -8,7 +8,7 @@ export default {
   dlqColTrace: 'Trace ID',
   dlqTraceFiltered: 'No dead-letter records match this trace',
   tabDeadLetters: 'Dead letters',
-  tabRetries: 'Retry records',
+  tabRetries: 'Business retries',
   tabExecLogs: 'Execution logs',
   tabChannelReceipts: 'Channel receipts',
   eventCatalogTabEventTypes: 'Event types',
@@ -43,7 +43,7 @@ export default {
   eventCatalogSchemaMissingTitle: 'Schema not registered',
   eventCatalogSchemaMissingDescription:
     'This event type does not currently have a schema definition to display.',
-  outboxTabRetry: 'Retry records',
+  outboxTabRetry: 'Event redelivery',
   outboxTabDelivery: 'Delivery records',
   outboxKeywordLabel: 'Keyword',
   outboxRetryKeywordPlaceholder: 'Event type or Key (fuzzy)',
@@ -71,6 +71,8 @@ export default {
   outboxRetryDetailTitle: 'Retry detail',
   outboxDeliveryDetailTitle: 'Delivery detail',
   outboxBulkRepublish: 'Bulk republish',
+  outboxBulkRepublishDedupConfirm:
+    '{rows} retry logs selected, deduplicated to {events} unique events. Proceed with republish?',
   outboxBulkRepublishNone:
     'No republishable events selected (already sent or given-up events cannot be republished)',
   outboxEmptyTitle: 'No outbox events',

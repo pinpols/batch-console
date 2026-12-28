@@ -93,6 +93,7 @@ export default {
   detailEnabled: '启用状态',
   detailActiveRunLimit: '单日活跃运行上限',
   actionActiveRunLimit: '并发上限',
+  searchNarrowHint: '当前定义数量较多，请按工作流编码或名称缩小查询范围。',
   activeRunLimitTitle: '设置单日活跃运行上限 · {code}',
   activeRunLimitLabel: '同业务日最大活跃运行数',
   activeRunLimitHint:

@@ -1,6 +1,6 @@
 export default {
   opsSummary: {
-    title: '控制面板',
+    title: '运行概览',
     description: '查看当前租户的待办提醒、今日运行、运行趋势、状态分布与 SLA 用量。',
   },
   approvals: { title: '审批中心', description: '集中处理配置发布、重跑与补跑审批申请。' },
@@ -8,7 +8,7 @@ export default {
     title: '报表中心',
     description: '查看近 7 日执行趋势与 SLA 概览，并按需导出配置、调度、运行与审计报表。',
   },
-  selfService: { title: '自助服务', description: '查询配额与用量，提交重跑、补偿与配额申请。' },
+  selfService: { title: '我的服务', description: '查询配额与用量，提交重跑、补偿与配额申请。' },
   jobsDefinitions: { title: '作业定义', description: '维护作业定义、执行模式和调度规则。' },
   observabilityJobMonitoringPolicies: {
     title: '告警策略',
@@ -38,8 +38,8 @@ export default {
     description: '查询工作流运行历史，并进入节点明细。',
   },
   schedulerSnapshot: {
-    title: '调度快照',
-    description: '查看调度器配额策略、资源队列负载、Worker 节点采样、快照历史与依赖等待。',
+    title: '调度概览',
+    description: '查看调度器生效配额、资源队列负载、Worker 节点采样、快照历史与依赖等待。',
   },
   filesList: {
     title: '文件列表',
@@ -66,8 +66,8 @@ export default {
     description: '跟踪配置发布单状态，处理发布、审批和回滚。',
   },
   configManagement: {
-    title: '变更与同步',
-    description: '查看配置变更记录，管理密钥版本与跨环境配置同步。',
+    title: '配置发布与同步',
+    description: '集中管理配置发布单、变更日志、密钥版本与跨环境配置同步。',
   },
   systemTags: { title: '标签管理', description: '维护资源标签，并按标签检索关联对象。' },
   configTenantPackage: {
@@ -98,7 +98,10 @@ export default {
     title: '用量与容量',
     description: '查看租户按日使用量与采用趋势，以及按租户、作业或 Worker 聚合的容量画像。',
   },
-  observabilityOutbox: { title: 'Outbox', description: '查看 Outbox 投递状态与重试记录。' },
+  observabilityOutbox: {
+    title: '事件投递',
+    description: '查看系统事件 Outbox 投递状态与重投记录。',
+  },
   observabilityTrace: {
     title: '链路诊断',
     description:
@@ -109,12 +112,12 @@ export default {
     description: '按结果版本或业务键查询证据链，并校验资产分区就绪状态。',
   },
   systemNotifications: {
-    title: '通知投递',
+    title: '通知配置与投递',
     description: '管理通知渠道、订阅规则、Webhook 与路由模拟，追踪投递日志、终态恢复和事件目录。',
   },
   observabilityQueries: {
-    title: '综合查询',
-    description: '集中查询执行日志、死信队列、重试记录与渠道回执。',
+    title: '日志与链路',
+    description: '集中查询执行日志、链路追踪、死信队列、业务重试记录与渠道回执。',
   },
   systemEventCatalog: {
     title: '事件目录',
@@ -149,7 +152,7 @@ export default {
     description: '维护业务日历，标注工作日、节假日与特殊日。',
   },
   systemTenants: {
-    title: '租户实例',
+    title: '租户管理',
     description: '管理租户的创建、状态、批量初始化和配置复制。',
   },
   systemUserAccounts: {
@@ -179,7 +182,7 @@ export default {
   systemApiKeys: { title: 'API Key', description: '创建、查看和吊销控制台 API Key。' },
   systemAiChat: { title: 'AI 助手', description: '与 AI 助手对话，并追踪历史调用记录。' },
   opsDiagnostic: {
-    title: '运维诊断',
+    title: '平台诊断',
     description: '排查 Kafka、Outbox 与集群健康状态，支持应急修复与取证包导出。',
   },
   opsShardCatalog: {

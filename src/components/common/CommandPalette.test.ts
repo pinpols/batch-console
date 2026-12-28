@@ -180,7 +180,6 @@ describe('CommandPalette', () => {
     const wrapper = render([
       { key: 'jobs', path: '/monitor/job-instances?status=FAILED', title: 'Jobs', lastAccessAt: 1 },
     ])
-    await wrapper.get('.cp-filter').trigger('click')
     expect(wrapper.findAll('[role="option"]')).toHaveLength(1)
     expect(wrapper.get('input').attributes('aria-activedescendant')).toBe(
       'command-palette-option-0',
@@ -210,7 +209,6 @@ describe('CommandPalette', () => {
         },
       ],
     })
-    await wrapper.get('.cp-filter').trigger('click')
     expect(wrapper.text()).toContain('Account')
     expect(wrapper.text()).toContain('Permissions')
     expect(wrapper.text()).toContain('Assistant')
@@ -229,13 +227,12 @@ describe('CommandPalette', () => {
         lastAccessAt: 1,
       },
     ])
-    await wrapper.get('.cp-filter').trigger('click')
     expect(wrapper.text()).toContain('Job runs')
     expect(wrapper.text()).not.toContain('作业运行')
     wrapper.unmount()
   })
 
-  it('默认仅展示侧栏隐藏项，输入搜索词可检索并展示非隐藏项与实体', async () => {
+  it('默认全局检索全部入口，开启仅看侧栏隐藏项时在空词与有词搜索下均一致生效', async () => {
     const wrapper = render([
       { key: 'private', path: '/system/tenants', title: 'Private', lastAccessAt: 2 },
       { key: 'channel', path: '/files/channels', title: 'Channel', lastAccessAt: 1 },
@@ -260,7 +257,13 @@ describe('CommandPalette', () => {
     expect(filter.element.parentElement?.classList.contains('cp-header')).toBe(true)
     expect(filter.element.nextElementSibling?.classList.contains('cp-kbd--close')).toBe(true)
     expect(wrapper.find('.cp-filters').exists()).toBe(false)
-    // 默认开启仅看侧栏隐藏项
+    // 默认全局搜索，不强制勾选「仅看侧栏隐藏项」
+    expect(filter.attributes('aria-pressed')).toBe('false')
+    expect(wrapper.text()).toContain('Templates')
+    expect(wrapper.text()).toContain('Channel')
+
+    // 手动勾选仅看侧栏隐藏项后，空词与输入搜索词均严格遵守范围
+    await filter.trigger('click')
     expect(filter.attributes('aria-pressed')).toBe('true')
     expect(wrapper.find('[role="img"][aria-label="palette.sidebarHidden"]').exists()).toBe(true)
     expect(wrapper.findAll('[role="option"]')).toHaveLength(1)
@@ -268,23 +271,15 @@ describe('CommandPalette', () => {
     expect(wrapper.text()).not.toContain('Templates')
     expect(wrapper.text()).not.toContain('Private')
 
-    // 输入搜索词后可搜出非隐藏菜单和服务端实体
     mocks.jobs.mockResolvedValueOnce({ records: [] })
     await wrapper.get('input').setValue('Templates')
     await vi.advanceTimersByTimeAsync(300)
-    expect(wrapper.text()).toContain('Templates')
-    expect(mocks.jobs).toHaveBeenCalledOnce()
+    expect(wrapper.text()).not.toContain('Templates')
 
-    // 搜索隐藏项同样可达
+    // 搜索隐藏项依然可达
     await wrapper.get('input').setValue('Chan')
     await wrapper.get('input').trigger('keydown.enter')
     expect(mocks.push).toHaveBeenCalledWith('/files/channels')
-
-    // 手动关闭过滤后空搜索也展示全部项
-    await wrapper.get('input').setValue('')
-    await filter.trigger('click')
-    expect(filter.attributes('aria-pressed')).toBe('false')
-    expect(wrapper.text()).toContain('Templates')
     wrapper.unmount()
   })
 
@@ -429,5 +424,82 @@ describe('CommandPalette', () => {
     await adminWrapper.get('input').setValue('新建作业向导')
     expect(adminWrapper.text()).toContain('jobDefinitionWizard.pageTitle')
     adminWrapper.unmount()
+  })
+
+  it('搜索触发器与发布管理只推荐单一聚合页签入口，且保留带参数的最近访问', async () => {
+    mocks.translations = {
+      'page.schedulerSnapshot.title': '调度概览',
+      'page.systemTriggers.title': '触发器',
+      'page.configManagement.title': '配置发布与同步',
+      'page.configReleases.title': '发布管理',
+    }
+    const wrapper = render([
+      { key: 'legacy-triggers', path: '/system/triggers', title: '触发器', lastAccessAt: 10 },
+      { key: 'legacy-releases', path: '/config/releases', title: '发布管理', lastAccessAt: 9 },
+      {
+        key: 'legacy-triggers-q',
+        path: '/system/triggers?workflowCode=WF_A',
+        title: '触发器',
+        lastAccessAt: 8,
+      },
+      {
+        key: 'legacy-releases-q',
+        path: '/config/releases?key=KEY_A',
+        title: '发布管理',
+        lastAccessAt: 7,
+      },
+    ])
+    await wrapper.setProps({
+      groups: [
+        {
+          key: 'scheduling',
+          title: '调度资源',
+          icon: { render: () => null },
+          children: [
+            { path: '/scheduler/snapshot', title: '调度概览' },
+            { path: '/system/triggers', title: '触发器', hidden: true },
+          ],
+        },
+        {
+          key: 'system',
+          title: '平台管理',
+          icon: { render: () => null },
+          children: [
+            { path: '/config/management', title: '配置发布与同步' },
+            { path: '/config/releases', title: '发布管理', hidden: true },
+          ],
+        },
+      ],
+    })
+
+    await wrapper.get('input').setValue('触发器')
+    const triggerOptions = wrapper.findAll('[role="option"]')
+    const plainTriggerOptions = triggerOptions.filter((el) => !el.text().includes('WF_A'))
+    const paramTriggerOptions = triggerOptions.filter((el) => el.text().includes('WF_A'))
+    expect(plainTriggerOptions).toHaveLength(1)
+    expect(plainTriggerOptions[0].text()).toContain('触发器')
+    await plainTriggerOptions[0].trigger('click')
+    expect(mocks.push).toHaveBeenLastCalledWith('/scheduler/snapshot?tab=triggers')
+    // 带查询参数的旧路径访问记录保留筛选条件并统一落到聚合页签
+    expect(paramTriggerOptions).toHaveLength(1)
+    expect(paramTriggerOptions[0].text()).toContain('触发器 · WF_A')
+    await paramTriggerOptions[0].trigger('click')
+    expect(mocks.push).toHaveBeenLastCalledWith(
+      '/scheduler/snapshot?tab=triggers&workflowCode=WF_A',
+    )
+
+    await wrapper.get('input').setValue('发布管理')
+    const releaseOptions = wrapper.findAll('[role="option"]')
+    const plainReleaseOptions = releaseOptions.filter((el) => !el.text().includes('KEY_A'))
+    const paramReleaseOptions = releaseOptions.filter((el) => el.text().includes('KEY_A'))
+    expect(plainReleaseOptions).toHaveLength(1)
+    expect(plainReleaseOptions[0].text()).toContain('发布管理')
+    await plainReleaseOptions[0].trigger('click')
+    expect(mocks.push).toHaveBeenLastCalledWith('/config/management?tab=releases')
+    expect(paramReleaseOptions).toHaveLength(1)
+    expect(paramReleaseOptions[0].text()).toContain('发布管理 · KEY_A')
+    await paramReleaseOptions[0].trigger('click')
+    expect(mocks.push).toHaveBeenLastCalledWith('/config/management?tab=releases&key=KEY_A')
+    wrapper.unmount()
   })
 })

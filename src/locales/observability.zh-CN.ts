@@ -9,7 +9,7 @@ export default {
   dlqTraceFiltered: '当前链路未匹配到死信记录',
   // 可观测查询页签
   tabDeadLetters: '死信队列',
-  tabRetries: '重试记录',
+  tabRetries: '业务重试记录',
   tabExecLogs: '执行日志',
   tabChannelReceipts: '渠道回执',
   // 事件目录
@@ -44,7 +44,7 @@ export default {
   eventCatalogSchemaMissingTitle: 'Schema 未登记',
   eventCatalogSchemaMissingDescription: '该事件类型当前没有可展示的 Schema 定义。',
   // 发件箱列表
-  outboxTabRetry: '重试记录',
+  outboxTabRetry: '事件重投记录',
   outboxTabDelivery: '投递记录',
   outboxKeywordLabel: '关键字',
   outboxRetryKeywordPlaceholder: '搜索事件类型或 Key',
@@ -71,6 +71,8 @@ export default {
   outboxRetryDetailTitle: '重试详情',
   outboxDeliveryDetailTitle: '投递详情',
   outboxBulkRepublish: '批量重投',
+  outboxBulkRepublishDedupConfirm:
+    '已选 {rows} 条重试记录，按事件去重后涉及 {events} 个唯一事件，确认执行补发？',
   outboxBulkRepublishNone: '没有可重投的事件（已发布/已放弃的事件不可重投）',
   outboxEmptyTitle: '暂无 Outbox 事件',
   outboxRetryEmptyDescription: '当前范围内没有待重试或重试中的事件。',

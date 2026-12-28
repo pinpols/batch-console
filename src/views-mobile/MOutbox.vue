@@ -16,10 +16,10 @@
           type="button"
           role="tab"
           :data-filter="option.value"
-          :aria-selected="filter === option.value"
+          :aria-selected="!explicitStatusSet.length && filter === option.value"
           class="m-tab"
-          :class="{ 'm-tab--active': filter === option.value }"
-          @click="filter = option.value as OutboxFilter"
+          :class="{ 'm-tab--active': !explicitStatusSet.length && filter === option.value }"
+          @click="selectFilter(option.value as OutboxFilter)"
         >
           <span class="m-tab__label">{{ option.label }}</span>
           <span
@@ -29,6 +29,14 @@
           >
             {{ counts[option.value] > 99 ? '99+' : counts[option.value] }}
           </span>
+        </button>
+      </div>
+
+      <!-- 显式多状态筛选指示条（如 FAILED,EXHAUSTED），避免误亮单页签并允许清除 -->
+      <div v-if="explicitStatusSet.length" class="m-filter-chip">
+        <span class="m-filter-chip__label">{{ explicitStatusChipLabel }}</span>
+        <button type="button" class="m-filter-chip__clear" @click="clearExplicitStatusFilter">
+          {{ t('mobile.common.clear') }}
         </button>
       </div>
 
@@ -200,6 +208,7 @@
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
+  import { useRouter } from 'vue-router'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { chipToCardTone } from './mobileCardTone'
   import { useWalletStack } from './composables/useWalletStack'
@@ -223,6 +232,7 @@
   import { fmtDatetime } from '@/utils/datetime'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const router = useRouter()
   const tenant = useTenantStore()
   const { canMutateConfig } = usePermission()
   const { writesFrozen } = useWriteAvailability()
@@ -248,7 +258,81 @@
     { flush: 'sync' },
   )
   type OutboxFilter = 'all' | 'failed' | 'giveup' | 'pending' | 'published'
-  const filter = ref<OutboxFilter>('failed')
+
+  function readQueryText(raw: unknown): string {
+    const first = Array.isArray(raw) ? raw[0] : raw
+    return typeof first === 'string' ? first.trim() : ''
+  }
+
+  function normalizeRetryStatus(raw: string): string {
+    const upper = raw.trim().toUpperCase()
+    if (upper === 'GIVE_UP') return 'EXHAUSTED'
+    if (upper === 'PENDING' || upper === 'NEW') return 'WAITING'
+    if (upper === 'PUBLISHED') return 'SUCCESS'
+    return upper
+  }
+
+  function statusToFilter(status: string): OutboxFilter | null {
+    if (status === 'FAILED') return 'failed'
+    if (status === 'EXHAUSTED') return 'giveup'
+    if (status === 'WAITING') return 'pending'
+    if (status === 'SUCCESS') return 'published'
+    return null
+  }
+
+  function filterToQueryStatus(next: OutboxFilter): string {
+    if (next === 'failed') return 'FAILED'
+    if (next === 'giveup') return 'EXHAUSTED'
+    if (next === 'pending') return 'WAITING'
+    if (next === 'published') return 'SUCCESS'
+    return ''
+  }
+
+  const initialRawStatus =
+    readQueryText(router?.currentRoute?.value?.query?.statuses) ||
+    readQueryText(router?.currentRoute?.value?.query?.status)
+  const initialTokens = initialRawStatus
+    ? Array.from(new Set(initialRawStatus.split(',').map(normalizeRetryStatus).filter(Boolean)))
+    : []
+  const explicitStatusSet = ref<string[]>(initialTokens.length > 1 ? initialTokens : [])
+  const initialTabFilter: OutboxFilter =
+    initialTokens.length === 1
+      ? (statusToFilter(initialTokens[0]) ?? 'all')
+      : initialTokens.length > 1
+        ? 'all'
+        : 'failed'
+  const filter = ref<OutboxFilter>(initialTabFilter)
+
+  const explicitStatusChipLabel = computed(() =>
+    explicitStatusSet.value.map((s) => resolveEnumLabel('outboxPublishStatus', s)).join(' / '),
+  )
+
+  function syncOutboxUrlStatus() {
+    const cur = router?.currentRoute?.value
+    if (!cur || typeof router.replace !== 'function') return
+    const q: Record<string, unknown> = { ...cur.query }
+    delete q.status
+    delete q.statuses
+    if (explicitStatusSet.value.length > 1) {
+      q.status = explicitStatusSet.value.join(',')
+    } else {
+      const mapped = filterToQueryStatus(filter.value)
+      if (mapped) q.status = mapped
+    }
+    void router.replace({ path: cur.path, query: q as Record<string, string> })
+  }
+
+  function selectFilter(next: OutboxFilter) {
+    explicitStatusSet.value = []
+    filter.value = next
+    syncOutboxUrlStatus()
+  }
+
+  function clearExplicitStatusFilter() {
+    explicitStatusSet.value = []
+    filter.value = 'all'
+    syncOutboxUrlStatus()
+  }
 
   const filterOptions = computed(() => [
     { value: 'failed', label: t('mobile.outbox.filterFailed') },
@@ -274,6 +358,10 @@
   }
 
   const filtered = computed(() => {
+    if (explicitStatusSet.value.length) {
+      const wanted = new Set(explicitStatusSet.value)
+      return rows.value.filter((r) => wanted.has(String(r.retryStatus ?? '').toUpperCase()))
+    }
     if (filter.value === 'all') return rows.value
     if (filter.value === 'failed') return rows.value.filter((r) => r.retryStatus === 'FAILED')
     if (filter.value === 'giveup') return rows.value.filter((r) => r.retryStatus === 'EXHAUSTED')

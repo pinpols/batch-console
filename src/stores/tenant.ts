@@ -4,14 +4,34 @@ import { ref, watch } from 'vue'
 import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { readCompositionGuard } from '@/utils/compositionGuard'
+import { safeParseJson } from '@/utils/safeJson'
+
+const MAX_RECENT_TENANTS = 5
+
+function loadRecentTenants(): string[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.recentTenants)
+    if (!raw) return []
+    const parsed = safeParseJson(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .slice(0, MAX_RECENT_TENANTS)
+  } catch {
+    return []
+  }
+}
 
 export const useTenantStore = defineStore('tenant', () => {
   readCompositionGuard()
   const tenantId = ref(localStorage.getItem(STORAGE_KEYS.tenantId) ?? '')
+  const recentTenantIds = ref<string[]>(loadRecentTenants())
   const changeGuards = new Map<symbol, { hasChanges: () => boolean; revision: () => number }>()
   let guardRevision = 0
   const revision = ref(0)
   const tenantSwitchPending = ref(false)
+  const tenantSwitching = ref(false)
+  const tenantSwitchError = ref<{ targetTenantId: string; previousTenantId: string } | null>(null)
   watch(
     tenantId,
     () => {
@@ -20,11 +40,42 @@ export const useTenantStore = defineStore('tenant', () => {
     { flush: 'sync' },
   )
 
+  function recordRecentTenant(id: string) {
+    const val = id.trim()
+    if (!val) return
+    const next = [val, ...recentTenantIds.value.filter((item) => item !== val)].slice(
+      0,
+      MAX_RECENT_TENANTS,
+    )
+    recentTenantIds.value = next
+    try {
+      localStorage.setItem(STORAGE_KEYS.recentTenants, JSON.stringify(next))
+    } catch {
+      /* 存储受限时静默降级为内存最近列表 */
+    }
+  }
+
+  function setTenantSwitching(switching: boolean) {
+    tenantSwitching.value = switching
+  }
+
+  function setTenantSwitchError(err: { targetTenantId: string; previousTenantId: string } | null) {
+    tenantSwitchError.value = err
+  }
+
+  function clearTenantSwitchError() {
+    tenantSwitchError.value = null
+  }
+
   function setTenantId(id: string) {
     const val = id.trim()
     // 持久化默认租户供新标签和下次加载初始化。
-    if (val) localStorage.setItem(STORAGE_KEYS.tenantId, val)
-    else localStorage.removeItem(STORAGE_KEYS.tenantId)
+    if (val) {
+      localStorage.setItem(STORAGE_KEYS.tenantId, val)
+      recordRecentTenant(val)
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.tenantId)
+    }
     tenantId.value = val
   }
 
@@ -46,6 +97,7 @@ export const useTenantStore = defineStore('tenant', () => {
     id: string,
     confirm: () => Promise<boolean>,
     onDraftChanged?: () => void,
+    options?: { beforeCommit?: () => Promise<boolean | void> },
   ): Promise<boolean> {
     if (typeof id !== 'string') return false
     const next = id.trim()
@@ -53,6 +105,7 @@ export const useTenantStore = defineStore('tenant', () => {
       !next ||
       next === tenantId.value ||
       tenantSwitchPending.value ||
+      tenantSwitching.value ||
       !isSharedAuthRevisionCurrent()
     )
       return false
@@ -81,6 +134,10 @@ export const useTenantStore = defineStore('tenant', () => {
         onDraftChanged?.()
         return false
       }
+      if (options?.beforeCommit) {
+        const proceed = await options.beforeCommit()
+        if (proceed === false) return false
+      }
       setTenantId(next)
       return true
     } catch {
@@ -93,9 +150,16 @@ export const useTenantStore = defineStore('tenant', () => {
 
   return {
     tenantId,
+    recentTenantIds,
     revision,
     tenantSwitchPending,
+    tenantSwitching,
+    tenantSwitchError,
     setTenantId,
+    recordRecentTenant,
+    setTenantSwitching,
+    setTenantSwitchError,
+    clearTenantSwitchError,
     registerTenantChangeGuard,
     requestTenantSwitch,
   }

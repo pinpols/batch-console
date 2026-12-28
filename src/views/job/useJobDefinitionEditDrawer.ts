@@ -5,7 +5,13 @@
  */
 import { computed, reactive, ref, watch, type Ref } from 'vue'
 import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
-import { ElMessage, type FormInstance, type FormItemRule, type FormRules } from 'element-plus'
+import {
+  ElMessage,
+  ElMessageBox,
+  type FormInstance,
+  type FormItemRule,
+  type FormRules,
+} from 'element-plus'
 import { jobApi } from '@/api/job'
 import { useDirtyForm } from '@/composables/useDirtyForm'
 import { useDrawerAutoClose } from '@/composables/useDrawerAutoClose'
@@ -203,9 +209,11 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     if (!valid) return
     createSaving.value = true
     try {
-      await jobApi.createDefinition({
+      const submittedCode = createForm.jobCode.trim()
+      const createdEnabled = createForm.enabled
+      const createdId = await jobApi.createDefinition({
         tenantId: getTenantId(),
-        jobCode: createForm.jobCode.trim(),
+        jobCode: submittedCode,
         jobName: createForm.jobName.trim() || undefined,
         jobType: trimmedText(createForm.jobType),
         scheduleType: 'MANUAL',
@@ -218,17 +226,38 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
         executionMode: createForm.executionMode,
         watermarkField:
           createForm.executionMode === 'INCREMENTAL' ? createForm.watermarkField.trim() : '',
-        enabled: createForm.enabled,
+        enabled: createdEnabled,
       })
-      ElMessage.success(t('jobDefinitionList.createSuccess', { code: createForm.jobCode }))
       createDirty.markPristine()
       jdVisible.value = false
-      filters.jobCode = createForm.jobCode.trim()
-      page.value = 1
-      await refetch()
+      const statusLabel = createdEnabled
+        ? t('jobDefinitionList.optEnabled')
+        : t('jobDefinitionList.optDisabled')
+      void refetch()
       void router.replace({
-        query: { ...route.query, action: undefined, jobCode: filters.jobCode },
+        query: { ...route.query, action: undefined },
       })
+      if (typeof createdId === 'number' && createdId > 0) {
+        try {
+          await ElMessageBox.confirm(
+            t('jobDefinitionList.createReceiptMessage', {
+              code: submittedCode,
+              status: statusLabel,
+            }),
+            t('jobDefinitionList.createReceiptTitle'),
+            {
+              type: 'success',
+              confirmButtonText: t('jobDefinitionList.createReceiptOpenDetail'),
+              cancelButtonText: t('jobDefinitionList.createReceiptStay'),
+            },
+          )
+          void router.push(`/jobs/definitions/${createdId}`)
+        } catch {
+          /* 用户选择留在当前列表，保留来源筛选条件 */
+        }
+      } else {
+        ElMessage.success(t('jobDefinitionList.createSuccess', { code: submittedCode }))
+      }
     } finally {
       createSaving.value = false
     }
@@ -318,6 +347,25 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     }
   }
 
+  async function confirmLeaveCreate(): Promise<boolean> {
+    if (!createDirty.isDirty.value) return true
+    try {
+      await ElMessageBox.confirm(
+        t('common.unsavedChangesMessage'),
+        t('common.unsavedChangesTitle'),
+        {
+          type: 'warning',
+          confirmButtonText: t('common.discardChanges'),
+          cancelButtonText: t('common.cancel'),
+        },
+      )
+      createDirty.markPristine()
+      return true
+    } catch {
+      return false
+    }
+  }
+
   return {
     jdVisible,
     jdMode,
@@ -341,5 +389,6 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     openEdit,
     submitCreate,
     submitEdit,
+    confirmLeaveCreate,
   }
 }

@@ -105,17 +105,19 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     if (!action.isCurrent() || !opts.isTerminal.value) return
     rerunLoading.value = true
     try {
-      await instanceApi.retry(r.instanceNo, action.tenantId, r.jobCode, r.bizDate)
+      const commandNo = await instanceApi.retry(r.instanceNo, action.tenantId, r.jobCode, r.bizDate)
       if (!action.isCurrent()) return
+      const receiptSuffix =
+        typeof commandNo === 'string' && commandNo.trim() ? ` (${commandNo.trim()})` : ''
       showCreateSuccess({
         title: opts.t('monitor.rerunSuccessTitle'),
-        message: opts.t('monitor.rerunSuccessMessage', { no: r.instanceNo, code: r.jobCode }),
+        message: `${opts.t('monitor.rerunSuccessMessage', { no: r.instanceNo, code: r.jobCode })}${receiptSuffix}`,
         primary: {
           label: opts.t('monitor.rerunGoList'),
           onClick: () => {
             void opts.router.push({
               path: ROUTE_PATHS.jobInstances,
-              query: { jobCode: r.jobCode, startDate: r.bizDate, endDate: r.bizDate },
+              query: { exactJobCode: r.jobCode, bizDate: r.bizDate, range: 'all' },
             })
           },
         },

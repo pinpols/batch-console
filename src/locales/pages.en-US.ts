@@ -1,6 +1,6 @@
 export default {
   opsSummary: {
-    title: 'Dashboard',
+    title: 'Operations overview',
     description: 'View tenant pending tasks, today runs, run trends, distributions and SLA usage.',
   },
   approvals: {
@@ -13,7 +13,7 @@ export default {
       'View 7-day execution trends and SLA overview, and export config, scheduler, runtime and audit reports.',
   },
   selfService: {
-    title: 'Self-service',
+    title: 'My services',
     description: 'Check quotas and usage; submit reruns, retries and quota requests.',
   },
   jobsDefinitions: {
@@ -57,9 +57,9 @@ export default {
     description: 'Browse workflow run history and dive into node detail.',
   },
   schedulerSnapshot: {
-    title: 'Scheduler snapshot',
+    title: 'Scheduler overview',
     description:
-      'View live scheduler quota policies, queue load, worker samples, snapshot history and dependency waits.',
+      'View live effective quotas, queue load, worker samples, snapshot history and dependency waits.',
   },
   filesList: {
     title: 'Files',
@@ -87,8 +87,8 @@ export default {
     description: 'Track release tickets and handle publish, approval and rollback.',
   },
   configManagement: {
-    title: 'Changes & sync',
-    description: 'View config change logs, manage secrets and run cross-environment sync.',
+    title: 'Config releases & sync',
+    description: 'Manage config releases, change logs, secrets and cross-environment sync.',
   },
   systemTags: {
     title: 'Tags',
@@ -124,8 +124,8 @@ export default {
     description: 'View daily tenant usage trends and capacity profiles by tenant, job or worker.',
   },
   observabilityOutbox: {
-    title: 'Outbox',
-    description: 'View Outbox dispatch status and retry records.',
+    title: 'Event delivery',
+    description: 'View system event Outbox dispatch status and redelivery records.',
   },
   observabilityTrace: {
     title: 'Trace diagnostic',
@@ -143,8 +143,9 @@ export default {
       'Manage notification channels, subscriptions, webhooks and route previews; track delivery logs, terminal recovery and the event catalog.',
   },
   observabilityQueries: {
-    title: 'Unified query',
-    description: 'Search execution logs, dead letters, retry records and channel receipts.',
+    title: 'Logs & traces',
+    description:
+      'Search execution logs, traces, dead letters, business retries and channel receipts.',
   },
   systemEventCatalog: {
     title: 'Event catalog',
@@ -218,7 +219,7 @@ export default {
     description: 'Chat with the AI assistant and trace historical calls.',
   },
   opsDiagnostic: {
-    title: 'Ops diagnostics',
+    title: 'Platform diagnostics',
     description:
       'Diagnose Kafka, Outbox and cluster health, with remediation and forensic bundle export.',
   },

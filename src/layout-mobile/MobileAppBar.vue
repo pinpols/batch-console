@@ -423,13 +423,7 @@
   }
 
   async function handleTenantSwitch(newTenantId: string) {
-    if (!(await switchTenant(newTenantId))) return
-    ElMessage.success(t('mobile.appBar.switchedTenant', { id: newTenantId }))
-    try {
-      await auth.fetchMe()
-    } catch (err) {
-      if (import.meta.env.DEV) console.warn('[mobile tenant-switch] fetchMe failed:', err)
-    }
+    await switchTenant(newTenantId)
   }
 </script>
 

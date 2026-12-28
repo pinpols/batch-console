@@ -122,6 +122,13 @@ const navigationGroupsByKey = {
         icon: Grid,
       },
       {
+        title: pageTitle('/self-service'),
+        path: '/self-service',
+        minRole: 'VIEWER',
+        authorities: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_TENANT_USER'],
+        icon: Zap,
+      },
+      {
         title: pageTitle('/approvals'),
         path: '/approvals',
         minRole: 'OPERATOR',
@@ -129,13 +136,6 @@ const navigationGroupsByKey = {
         icon: Check,
       },
       { title: pageTitle('/reports'), path: '/reports', minRole: 'VIEWER', icon: DataAnalysis },
-      {
-        title: pageTitle('/self-service'),
-        path: '/self-service',
-        minRole: 'VIEWER',
-        authorities: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_TENANT_USER'],
-        icon: Zap,
-      },
     ],
   },
   monitor: {
@@ -176,19 +176,19 @@ const navigationGroupsByKey = {
         path: '/observability/trace',
         minRole: 'VIEWER',
         icon: Search,
-      },
-      {
-        title: pageTitle('/observability/usage'),
-        path: '/observability/usage',
-        minRole: 'VIEWER',
-        authorities: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
-        icon: DataAnalysis,
+        hidden: true,
       },
       {
         title: pageTitle('/ops/diagnostic'),
         path: '/ops/diagnostic',
         minRole: 'ADMIN',
         icon: Tools,
+      },
+      {
+        title: pageTitle('/observability/outbox'),
+        path: '/observability/outbox',
+        minRole: 'OPERATOR',
+        icon: Promotion,
       },
       {
         title: pageTitle('/observability/lineage'),
@@ -201,7 +201,7 @@ const navigationGroupsByKey = {
   },
   alerting: {
     key: 'alerting',
-    title: '告警投递',
+    title: '告警与通知',
     icon: Bell,
     minRole: 'VIEWER',
     children: [
@@ -232,12 +232,6 @@ const navigationGroupsByKey = {
         titleKey: 'nav.menuNotificationDelivery',
         minRole: 'OPERATOR',
         icon: Bell,
-      },
-      {
-        title: pageTitle('/observability/outbox'),
-        path: '/observability/outbox',
-        minRole: 'OPERATOR',
-        icon: Promotion,
       },
     ],
   },
@@ -345,6 +339,7 @@ const navigationGroupsByKey = {
         minRole: 'OPERATOR',
         subGroup: 'schedulingRuntime',
         icon: Timer,
+        hidden: true,
       },
       {
         title: pageTitle('/workers/management'),
@@ -389,6 +384,14 @@ const navigationGroupsByKey = {
         subGroup: 'schedulingRules',
         icon: Briefcase,
       },
+      {
+        title: pageTitle('/observability/usage'),
+        path: '/observability/usage',
+        minRole: 'VIEWER',
+        authorities: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
+        subGroup: 'schedulingRules',
+        icon: DataAnalysis,
+      },
     ],
   },
   system: {
@@ -416,6 +419,7 @@ const navigationGroupsByKey = {
         minRole: 'VIEWER',
         authorities: ['ROLE_ADMIN', 'ROLE_TENANT_ADMIN', 'ROLE_AUDITOR'],
         icon: Upload,
+        hidden: true,
       },
       {
         title: pageTitle('/config/management'),
@@ -452,6 +456,7 @@ const navigationGroupsByKey = {
         minRole: 'VIEWER',
         capabilities: ['AI_ASSISTANT_USE'],
         icon: Sparkles,
+        hidden: true,
       },
       {
         title: pageTitle('/system/api-keys'),

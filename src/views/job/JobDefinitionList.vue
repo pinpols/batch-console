@@ -24,19 +24,7 @@
           />
         </div>
         <div class="workspace-card__bar-right job-header-actions">
-          <el-tooltip
-            :content="
-              canWriteSystem ? t('jobDefinitionList.headerBundleTip') : t('common.permissionDenied')
-            "
-            placement="top"
-            :trigger-keys="[]"
-          >
-            <span>
-              <el-button :icon="Upload" :disabled="!canWriteSystem" @click="openBundleImport">
-                {{ t('jobDefinitionList.headerBundle') }}
-              </el-button>
-            </span>
-          </el-tooltip>
+          <!-- 统一「新建作业」主入口：主动作打开统一表单，下拉收口向导与配置包导入 -->
           <el-tooltip
             :content="
               canMutateConfig
@@ -47,28 +35,29 @@
             :trigger-keys="[]"
           >
             <span>
-              <el-button :icon="Plus" :disabled="!canMutateConfig" @click="openCreate">
-                {{ t('jobDefinitionList.headerQuickCreate') }}
-              </el-button>
-            </span>
-          </el-tooltip>
-          <!-- 两种新增面向不同任务：向导可一并创建关联对象，快速表单只建作业本身 -->
-          <el-tooltip
-            :content="
-              canWriteSystem ? t('jobDefinitionList.headerNewTip') : t('common.permissionDenied')
-            "
-            placement="top"
-            :trigger-keys="[]"
-          >
-            <span>
-              <el-button
+              <el-dropdown
+                split-button
                 type="primary"
-                :icon="Plus"
-                :disabled="!canWriteSystem"
-                @click="router.push('/jobs/definitions/new')"
+                trigger="click"
+                :disabled="!canMutateConfig"
+                @click="openCreate"
+                @command="onCreateMenuCommand"
               >
-                {{ t('jobDefinitionList.headerNew') }}
-              </el-button>
+                <span class="job-create-btn-label">
+                  <el-icon><Plus /></el-icon>
+                  {{ t('jobDefinitionList.headerNew') }}
+                </span>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="wizard" :disabled="!canWriteSystem">
+                      {{ t('jobDefinitionList.headerNewWizard') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="bundle" :disabled="!canWriteSystem" :icon="Upload">
+                      {{ t('jobDefinitionList.headerBundle') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </span>
           </el-tooltip>
         </div>
@@ -348,17 +337,11 @@
       >
         <el-alert
           class="jd-owner-hint"
-          :title="t('jobDefinitionList.workflowOwnsScheduleHint')"
+          :title="t('jobDefinitionList.createScheduleAfterSaveHint')"
           type="info"
           :closable="false"
           show-icon
-        >
-          <template #default>
-            <el-button link type="primary" @click="openOwnerWorkflow(createForm.jobCode)">
-              {{ t('jobDefinitionList.openWorkflowDefinitions') }}
-            </el-button>
-          </template>
-        </el-alert>
+        />
         <FormSection :title="t('jobConfigBasic.groupBasic')" :columns="2">
           <el-form-item
             class="form-block__full"
@@ -411,7 +394,7 @@
                 v-if="!queueOptions.length"
                 link
                 type="primary"
-                @click="router.push('/governance/queues')"
+                @click="openQueuesFromCreate"
               >
                 {{ t('jobDefinitionList.queueGoCreate') }}
               </el-button>
@@ -573,8 +556,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useJobDefinitionsPaged } from '@/composables/queries/useJobDefinitionsPaged'
-  import { workflowApi } from '@/api/workflow'
-  import { todayBusinessDate } from '@/utils/datetime'
+  import { triggerJobWithReceipt } from './triggerJobWithReceipt'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useEnumLabel } from '@/composables/useEnumLabel'
@@ -621,6 +603,19 @@
     scheduleType: '',
   })
   // Worker 组、队列、调度类型收在“更多筛选”里，有值时按钮显示数量
+  watch(
+    () => tenant.tenantId,
+    () => {
+      // 切换租户时清除原租户对象级筛选条件（作业编码/名称/队列/Worker 组），保留通用启用状态筛选
+      filters.jobCode = ''
+      filters.jobName = ''
+      filters.queueCode = ''
+      filters.workerGroup = ''
+      page.value = 1
+    },
+    { flush: 'sync' },
+  )
+
   watch(
     () => route.query.jobCode,
     (jobCode) => {
@@ -944,37 +939,17 @@
       const workflowDefinitionId = row.defaultWorkflowDefinitionId ?? 0
       const requestTenantId = tenant.tenantId
       const triggerPayload = parseJsonSafe(payloadText) as Record<string, unknown>
-      const idempotencyKey =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `job-trigger-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-      const requestReceipt = await jobApi.trigger(
+      await triggerJobWithReceipt({
         workflowDefinitionId,
-        requestTenantId,
-        triggerPayload,
-        idempotencyKey,
-      )
-      // 尽量通过幂等键取回本次触发的 traceId 与业务日，精确定位本次运行而不落到模糊 jobCode 列表
-      const triggerStatus =
-        workflowDefinitionId > 0
-          ? await workflowApi
-              .triggerStatus(workflowDefinitionId, requestTenantId, idempotencyKey)
-              .catch(() => null)
-          : null
-      const traceId = triggerStatus?.traceId?.trim() || ''
-      const bizDate = triggerStatus?.bizDate?.trim() || todayBusinessDate()
-      const receiptSuffix =
-        typeof requestReceipt === 'string' && requestReceipt.trim()
-          ? ` (${requestReceipt.trim()})`
-          : ''
-      showCreateSuccess({
-        title: t('jobDefinitionList.triggerSuccessTitle'),
-        message: `${t('jobDefinitionList.triggerSuccessMessage', { code: row.jobCode })}${receiptSuffix}`,
-        primary: {
-          label: t('jobDefinitionList.triggerSuccessPrimary'),
-          onClick: () => goInstances(row.jobCode, traceId ? { traceId } : { bizDate }),
+        tenantId: requestTenantId,
+        jobCode: row.jobCode,
+        payload: triggerPayload,
+        router,
+        t,
+        isCurrent: () => tenant.tenantId === requestTenantId,
+        onBeforeNavigate: () => {
+          jdVisible.value = false
         },
-        secondary: { label: t('jobDefinitionList.triggerSuccessSecondary') },
       })
     } catch {
       // 错误 toast 由 API interceptor 统一展示；这里负责吞掉已处理异常，避免全局 unhandled rejection。
@@ -1046,6 +1021,7 @@
     onJdCancel,
     onJdSave,
     openCreate,
+    confirmLeaveCreate,
   } = useJobDefinitionEditDrawer({
     route,
     router,
@@ -1066,6 +1042,20 @@
     if (q.action === 'create') {
       openCreate()
       void router.replace({ query: { ...route.query, action: undefined } })
+    }
+  }
+
+  async function openQueuesFromCreate() {
+    if (!(await confirmLeaveCreate())) return
+    jdVisible.value = false
+    void router.push('/governance/queues')
+  }
+
+  function onCreateMenuCommand(command: string) {
+    if (command === 'wizard' && canWriteSystem.value) {
+      void router.push('/jobs/definitions/new')
+    } else if (command === 'bundle' && canWriteSystem.value) {
+      openBundleImport()
     }
   }
 

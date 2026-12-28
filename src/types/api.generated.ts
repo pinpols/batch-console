@@ -1149,6 +1149,23 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/jobs/compensations/{commandNo}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Query compensation or rerun command status by commandNo */
+    get: operations['getCompensationCommandStatus']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/jobs/workflow-node/replay-preview': {
     parameters: {
       query?: never
@@ -15953,6 +15970,28 @@ export interface components {
     CommonResponseConsoleFilePresignUpload: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleFilePresignUploadResponse']
     }
+    ConsoleCompensationCommandStatusResponse: {
+      commandNo: string
+      tenantId: string
+      compensationType?: string | null
+      commandStatus: string
+      jobCode?: string | null
+      /** Format: date */
+      bizDate?: string | null
+      /** Format: int64 */
+      newJobInstanceId?: number | null
+      newInstanceNo?: string | null
+      traceId?: string | null
+      errorCode?: string | null
+      errorMessage?: string | null
+      /** Format: date-time */
+      createdAt?: string | null
+      /** Format: date-time */
+      finishedAt?: string | null
+    }
+    CommonResponseConsoleCompensationCommandStatus: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleCompensationCommandStatusResponse']
+    }
   }
   responses: never
   parameters: {
@@ -17523,6 +17562,30 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseString']
+        }
+      }
+    }
+  }
+  getCompensationCommandStatus: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header?: never
+      path: {
+        commandNo: string
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Compensation command status and newly created job instance reference */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleCompensationCommandStatus']
         }
       }
     }
@@ -21948,6 +22011,12 @@ export interface operations {
         pageSize?: components['parameters']['PageSizeQuery']
         /** @description Filter by job code (partial match) */
         jobCode?: components['parameters']['JobCodeFilter']
+        /** @description Filter by job display name (case-insensitive substring match). */
+        jobName?: string
+        /** @description Filter by target worker group. */
+        workerGroup?: string
+        /** @description Filter by scheduler resource queue code. */
+        queueCode?: string
         /** @description Filter by exact job code (for dependency lookup). */
         exactJobCode?: string
         /** @description Filter jobs that directly depend on this job code. */
@@ -22019,6 +22088,8 @@ export interface operations {
         eventKey?: components['parameters']['EventKeyFilter']
         /** @description Filter by retry status (exact match) */
         retryStatus?: components['parameters']['RetryStatusFilter']
+        /** @description 逗号分隔的多重试状态过滤（如 FAILED,EXHAUSTED） */
+        retryStatuses?: string
       }
       header?: never
       path?: never
@@ -22061,6 +22132,8 @@ export interface operations {
         eventKey?: components['parameters']['EventKeyFilter']
         /** @description Filter by delivery status (exact match) */
         deliveryStatus?: components['parameters']['DeliveryStatusFilter']
+        /** @description 逗号分隔的多投递状态过滤（如 FAILED,DEAD_LETTER） */
+        deliveryStatuses?: string
         /** @description Filter by target topic (case-insensitive literal substring match) */
         targetTopic?: components['parameters']['TargetTopicFilter']
         traceId?: string
@@ -22391,6 +22464,12 @@ export interface operations {
         pageSize?: components['parameters']['PageSizeQuery']
         /** @description Filter by job code (partial match) */
         jobCode?: components['parameters']['JobCodeFilter']
+        /** @description Filter by job display name (case-insensitive substring match). */
+        jobName?: string
+        /** @description Filter by target worker group. */
+        workerGroup?: string
+        /** @description Filter by scheduler resource queue code. */
+        queueCode?: string
         /** @description Filter by exact job code; takes precedence over the partial jobCode filter. */
         exactJobCode?: string
         /** @description Exact match on the job instance number (e.g. `inst-20261203T140009Z-4800de13be2c4b90`); partial input is not matched. */
@@ -22602,6 +22681,8 @@ export interface operations {
         relatedJobCode?: string
         /** @description Filter managed single-job workflows versus composed workflows. */
         singleJobWorkflow?: boolean
+        /** @description Exclude unscheduled system-managed single-job shell workflows before pagination. */
+        excludeSystemShell?: boolean
         version?: number
         /** @description Filter by enabled status. Defaults to true (only enabled records returned unless overridden). */
         enabled?: boolean

@@ -221,17 +221,14 @@
       </div>
     </el-dialog>
 
-    <!-- Outbox 补救：高危低频操作，居中弹窗承载 -->
+    <!-- Outbox 补救：诊断侧仅保留历史清理与跳转事件投递补发（补发统一收口到事件投递页） -->
     <OutboxRemediationDialog
       v-model="remediationDialogVisible"
       :cleanup-disable-reason="cleanupDisableReason"
-      :republish-disable-reason="republishDisableReason"
       :writes-frozen="writesFrozen"
       :cleaning="cleaning"
-      :republishing="republishing"
       @open-outbox="openOutboxEvents"
       @cleanup="doCleanup"
-      @republish="doRepublish"
     />
 
     <!-- 取证包导出：管理员低频导出工具，居中弹窗承载 -->
@@ -379,7 +376,7 @@
   } from 'vue'
   import { routeLocationKey, routerKey } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { ElMessage, ElMessageBox } from 'element-plus'
+  import { ElMessage } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import {
@@ -401,7 +398,7 @@
     Wrench as Tools,
     TriangleAlert as Warning,
   } from '@lucide/vue'
-  import { getKafkaLag, getOutboxStats, cleanupOutbox, republishOutbox } from '@/api/ops'
+  import { getKafkaLag, getOutboxStats, cleanupOutbox } from '@/api/ops'
   import {
     getClusterDiagnostic,
     getShedLockStatus,
@@ -432,7 +429,6 @@
   import OutboxRemediationDialog from './components/OutboxRemediationDialog.vue'
   import { fmtClockTime } from '@/utils/datetime'
   import { createOpsDiagnosticSummaries, hasDiagnosticCardIssue } from './opsDiagnosticPresentation'
-  import { positiveLongId } from '@/utils/positiveLongId'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const activeRouter = inject(routerKey, null)
@@ -1025,15 +1021,12 @@
   }
 
   // ──────────────────────────────────────────────
-  // 补救卡片:cleanup + republish
+  // 补救卡片：保留历史清理，失败/放弃事件补发统一收口到事件投递页
   // ──────────────────────────────────────────────
   const cleaning = ref(false)
-  const republishing = ref(false)
 
   /**
-   * 前置条件:Outbox 补救按钮在不满足条件时禁用,tooltip 给出原因。
-   *  - 清理:需 ADMIN + 统计中存在已发布或已放弃事件，保留期由服务端判断
-   *  - 重发布:需 ADMIN + 统计中存在失败或已放弃事件
+   * 前置条件：清理需 ADMIN + 统计中存在已发布或已放弃事件，保留期由服务端判断。
    */
   const isAdmin = computed(() => auth.role === 'ADMIN')
 
@@ -1048,23 +1041,6 @@
       return sum + (eligible ? Number(row.count ?? 0) : 0)
     }, 0)
     if (total === 0) return t('opsDiagnostic.cleanupNoTargets')
-    return ''
-  })
-
-  const republishDisableReason = computed<string>(() => {
-    if (writesFrozen.value) return maintenanceWriteReason.value ?? ''
-    if (!isAdmin.value) return t('opsDiagnostic.needAdmin')
-    const stats = cardOutboxStats.data as Record<string, unknown> | null
-    if (!stats) return t('opsDiagnostic.needOutboxStats')
-    const breakdown = Array.isArray(stats.statusBreakdown) ? stats.statusBreakdown : []
-    const republishableEventCount = breakdown.reduce(
-      (sum: number, row: Record<string, unknown>) => {
-        const eligible = row.publishStatus === 'FAILED' || row.publishStatus === 'GIVE_UP'
-        return sum + (eligible ? Number(row.count ?? 0) : 0)
-      },
-      0,
-    )
-    if (republishableEventCount === 0) return t('opsDiagnostic.republishNoTargets')
     return ''
   })
 
@@ -1089,49 +1065,6 @@
       /* cancel */
     } finally {
       cleaning.value = false
-    }
-  }
-
-  async function doRepublish() {
-    if (!ensureWriteAvailable()) return
-    const tenantId = tenant.tenantId
-    const revision = tenantRevision
-    try {
-      const { value: idsText } = await ElMessageBox.prompt(
-        t('opsDiagnostic.republishPromptText'),
-        t('opsDiagnostic.republishPromptTitle'),
-        {
-          inputPattern: /^\s*\d+(\s*,\s*\d+)*\s*$/,
-          inputErrorMessage: t('opsDiagnostic.republishPromptError'),
-          type: 'warning',
-        },
-      )
-      if (!tenantId || revision !== tenantRevision || !isAdmin.value || !ensureWriteAvailable())
-        return
-      const parts = idsText.split(',').map((value: string) => value.trim())
-      const ids = parts.map(positiveLongId)
-      if (ids.some((id: string | null) => id === null)) {
-        ElMessage.warning(t('opsDiagnostic.noValidIds'))
-        return
-      }
-      republishing.value = true
-      const result = await republishOutbox(tenantId, ids as string[])
-      if (revision !== tenantRevision) return
-      if (result.resetCount < result.requestedCount) {
-        ElMessage.warning(
-          t('opsDiagnostic.republishPartialToast', {
-            requested: result.requestedCount,
-            reset: result.resetCount,
-          }),
-        )
-      } else {
-        ElMessage.success(t('opsDiagnostic.republishDoneToast', { n: result.resetCount }))
-      }
-      void cardOutboxStats.run()
-    } catch {
-      /* cancel */
-    } finally {
-      republishing.value = false
     }
   }
 

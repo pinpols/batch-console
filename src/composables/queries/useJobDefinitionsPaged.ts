@@ -26,6 +26,10 @@ export function useJobDefinitionsPaged(args: {
   const effectiveTenantId = computed(() => tenant.tenantId)
 
   return useQuery({
+    enabled: computed(
+      () =>
+        Boolean(effectiveTenantId.value) && !tenant.tenantSwitching && !tenant.tenantSwitchError,
+    ),
     queryKey: computed(() => [
       'job-definitions-paged',
       effectiveTenantId.value,

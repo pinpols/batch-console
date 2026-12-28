@@ -1,0 +1,5 @@
+- **租户切换连续性、信息架构 M01–M07 菜单与路由守卫治理、以及配置发布精准定位**（`useTenantSwitch.ts`、`useRouteOwnership.ts`、`CommandPalette.vue`、`navigation.ts`、`SchedulerSnapshot.vue`、`ConfigManagement.vue`、`ConfigReleaseListPanel.vue`、`WorkerManagement.vue`）：
+  - 原子化租户切换流程与权限失败恢复横幅，消除旧租户对象残留与跨租户误查；
+  - 新增 `useRouteOwnership` 并在 8 个 `KeepAlive` 页签页接入激活重同步，修复跨页回写 URL 与缓存返回落错页签；
+  - 收敛一/二/三级菜单与命令面板去重（保留带参历史筛选并规范落到聚合页签），将触发器整合入调度概览、发布管理整合入配置发布与同步；
+  - 修复配置发布指定 `?id=` 跨页定位与缺失/筛选冲突时的误选首行风险，补齐无权限深链提示与 Worker 筛选 URL 同步。

@@ -1135,7 +1135,11 @@
   watch(
     () => tenant.tenantId,
     () => {
-      traceDraft.value = query.traceId
+      // 切换租户时清除原租户的对象级过滤条件（作业编码/链路 ID），保留通用任务筛选（状态/业务日/时间范围）
+      query.jobCode = ''
+      query.exactJobCode = ''
+      query.traceId = ''
+      traceDraft.value = ''
       query.tenantId = tenant.tenantId
       resetPage()
       rows.value = []

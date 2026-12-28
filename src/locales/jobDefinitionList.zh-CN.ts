@@ -6,6 +6,7 @@ export default {
   emptyDescription: '暂无作业定义，可通过配置包批量导入或手工新建。',
   emptyGoImport: '去批量导入配置包',
   headerNew: '新建作业',
+  headerNewWizard: '向导新建（含关联配置）',
   headerNewTip: '按步骤配置基础信息、调度与执行策略，可一并创建关联资源。',
   headerQuickCreateTip:
     '在当前页只填写作业本身的字段，不创建关联对象。适合已有渠道、工作流时快速新增。',
@@ -79,6 +80,13 @@ export default {
   drawerEditTitleWithCode: '编辑作业「{code}」',
   workflowOwnsScheduleHint:
     '调度由关联的工作流定义统一管理；请到工作流定义中设置时间、日历和上游依赖。',
+  createScheduleAfterSaveHint:
+    '定时调度由所属工作流统一维护；新建作业默认停用，请先保存作业，再前往详情启用或配置工作流调度。',
+  createReceiptTitle: '作业已创建',
+  createReceiptMessage:
+    '作业「{code}」已创建（当前状态：{status}）。可直接查看详情，或留在当前列表继续操作。',
+  createReceiptOpenDetail: '查看新作业详情',
+  createReceiptStay: '留在当前列表',
   openWorkflowDefinitions: '打开工作流定义',
   fieldJobCode: '作业编码',
   fieldJobName: '作业名称',

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { COMMAND_SUB_ENTRIES } from './commandSubEntries'
 import { navigationGroups, navigationItemTitleKey } from './navigation'
 import { authorityRoles } from './role'
 
@@ -18,7 +19,7 @@ describe('navigation role authorities', () => {
       '文件管理',
       '调度资源',
       '运行监控',
-      '告警投递',
+      '告警与通知',
       '平台管理',
     ])
     expect(item('/jobs/definitions').path).toBe('/jobs/definitions')
@@ -37,15 +38,17 @@ describe('navigation role authorities', () => {
     const visible = scheduling.children.filter((child) => !child.hidden)
     expect(
       visible.filter((child) => child.subGroup === 'schedulingRuntime').map((child) => child.path),
-    ).toEqual([
-      '/scheduler/snapshot',
-      '/scheduler/batch-days',
-      '/system/triggers',
-      '/workers/management',
-    ])
+    ).toEqual(['/scheduler/snapshot', '/scheduler/batch-days', '/workers/management'])
+    expect(item('/system/triggers').hidden).toBe(true)
+    expect(
+      COMMAND_SUB_ENTRIES.some(
+        (entry) =>
+          entry.id === 'snapshot-triggers' && entry.to === '/scheduler/snapshot?tab=triggers',
+      ),
+    ).toBe(true)
     expect(
       visible.filter((child) => child.subGroup === 'schedulingRules').map((child) => child.path),
-    ).toEqual(['/governance/calendars', '/governance/quota'])
+    ).toEqual(['/governance/calendars', '/governance/quota', '/observability/usage'])
     expect(item('/governance/windows').hidden).toBe(true)
     expect(item('/governance/queues').hidden).toBe(true)
   })

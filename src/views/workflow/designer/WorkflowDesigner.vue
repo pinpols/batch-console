@@ -142,6 +142,12 @@
   /** 路由离开会销毁当前画布；确认离开时自动暂存本地草稿，取消时保留草稿、编辑锁和续租。 */
   async function confirmCanvasDiscard(): Promise<boolean> {
     if (!hasUnsavedChanges()) return true
+    // 租户切换编排器已通过 useTenantChangeGuard 完成一次放弃确认，不再弹出二次重复确认
+    if (tenantStore.tenantSwitching) {
+      inspectorRef.value?.flushDraft?.()
+      localDraft.saveCurrentDraft()
+      return true
+    }
     try {
       await ElMessageBox.confirm(
         t('workflowDesignerMvp.localDraft.leaveMessage'),

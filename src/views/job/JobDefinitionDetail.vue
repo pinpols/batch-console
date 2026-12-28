@@ -592,8 +592,7 @@
   import { instanceApi } from '@/api/instance'
   import { governanceApi, type GovernanceAlertRoutingRow } from '@/api/governance'
   import { workflowApi } from '@/api/workflow'
-  import { showCreateSuccess } from '@/composables/useCreateSuccess'
-  import { todayBusinessDate } from '@/utils/datetime'
+  import { triggerJobWithReceipt } from './triggerJobWithReceipt'
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import type { ConsoleWorkflowDefinitionResponse } from '@/types/console-api'
   import { useTenantStore } from '@/stores/tenant'
@@ -948,48 +947,16 @@
       const workflowDefinitionId = sourceJob.defaultWorkflowDefinitionId ?? 0
       const requestTenantId = sourceJob.tenantId
       const triggerPayload = parseJsonSafe(payloadText) as Record<string, unknown>
-      const idempotencyKey =
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `job-trigger-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
-      const requestReceipt = await jobApi.trigger(
+      await triggerJobWithReceipt({
         workflowDefinitionId,
-        requestTenantId,
-        triggerPayload,
-        idempotencyKey,
-      )
-      if (!isCurrent()) return
-      const triggerStatus =
-        workflowDefinitionId > 0
-          ? await workflowApi
-              .triggerStatus(workflowDefinitionId, requestTenantId, idempotencyKey)
-              .catch(() => null)
-          : null
-      if (!isCurrent()) return
-      const traceId = triggerStatus?.traceId?.trim() || ''
-      const bizDate = triggerStatus?.bizDate?.trim() || todayBusinessDate()
-      const receiptSuffix =
-        typeof requestReceipt === 'string' && requestReceipt.trim()
-          ? ` (${requestReceipt.trim()})`
-          : ''
-      showCreateSuccess({
-        title: t('jobDefinitionList.triggerSuccessTitle'),
-        message: `${t('jobDefinitionList.triggerSuccessMessage', { code: sourceJob.jobCode })}${receiptSuffix}`,
-        primary: {
-          label: t('jobDefinitionList.triggerSuccessPrimary'),
-          onClick: () => {
-            void router.push({
-              path: ROUTE_PATHS.jobInstances,
-              query: {
-                exactJobCode: sourceJob.jobCode,
-                ...(traceId ? { traceId } : { bizDate }),
-                range: 'all',
-              },
-            })
-          },
-        },
-        secondary: { label: t('jobDefinitionList.triggerSuccessSecondary') },
+        tenantId: requestTenantId,
+        jobCode: sourceJob.jobCode,
+        payload: triggerPayload,
+        router,
+        t,
+        isCurrent,
       })
+      if (!isCurrent()) return
       runsLoaded.value = false
       if (activeTab.value === 'runs') await loadRuns()
     } finally {

@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   warning: vi.fn(),
   fetchMe: vi.fn(),
+  replace: vi.fn(),
+  route: { path: '/', fullPath: '/', matched: [], meta: {}, query: {} as Record<string, string> },
 }))
 
 vi.mock('element-plus', () => ({
@@ -18,8 +20,8 @@ vi.mock('element-plus', () => ({
 }))
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: (key: string) => key, te: () => false }) }))
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ path: '/', fullPath: '/', matched: [], meta: {} }),
-  useRouter: () => ({ resolve: vi.fn(), push: vi.fn() }),
+  useRoute: () => mocks.route,
+  useRouter: () => ({ resolve: vi.fn(), push: vi.fn(), replace: mocks.replace }),
 }))
 vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({ userInfo: { permissions: [] }, fetchMe: mocks.fetchMe }),
@@ -41,6 +43,10 @@ beforeEach(() => {
   mocks.success.mockReset()
   mocks.warning.mockReset()
   mocks.fetchMe.mockReset().mockResolvedValue(undefined)
+  mocks.replace.mockReset().mockResolvedValue(undefined)
+  mocks.route.path = '/'
+  mocks.route.fullPath = '/'
+  mocks.route.query = {}
 })
 
 describe('顶栏租户切换', () => {
@@ -90,7 +96,61 @@ describe('顶栏租户切换', () => {
     expect(tenant.tenantId).toBe('tenant-b')
     expect(storage.get(STORAGE_KEYS.tenantId)).toBe('tenant-b')
     expect(mocks.fetchMe).toHaveBeenCalledTimes(1)
-    expect(mocks.success).toHaveBeenCalledTimes(1)
+    // 普通成功切换静默完成（顶栏租户变化本身即反馈），不弹冗余成功 Toast
+    expect(mocks.success).not.toHaveBeenCalled()
+    scope.stop()
+  })
+
+  it('详情页切换租户先于 tenantId 变更执行路由回落，避免用旧实例 ID 查询新租户', async () => {
+    const tenant = useTenantStore()
+    tenant.setTenantId('tenant-a')
+    mocks.route.path = '/monitor/job-instances/1001'
+    mocks.route.fullPath = '/monitor/job-instances/1001'
+    let tenantDuringReplace = ''
+    mocks.replace.mockImplementationOnce(async () => {
+      tenantDuringReplace = tenant.tenantId
+    })
+    const scope = effectScope()
+    const header = scope.run(() => useHeaderLogic())!
+
+    await header.handleTenantSwitch('tenant-b')
+    expect(tenantDuringReplace).toBe('tenant-a')
+    expect(tenant.tenantId).toBe('tenant-b')
+    expect(mocks.fetchMe).toHaveBeenCalledTimes(1)
+    expect(mocks.replace).toHaveBeenCalledWith({ path: '/monitor/job-instances', query: {} })
+    scope.stop()
+  })
+
+  it('权限刷新失败时记录恢复状态，支持重试或回退原租户', async () => {
+    const tenant = useTenantStore()
+    tenant.setTenantId('tenant-a')
+    mocks.fetchMe.mockRejectedValueOnce(new Error('500'))
+    const scope = effectScope()
+    const header = scope.run(() => useHeaderLogic())!
+
+    await header.handleTenantSwitch('tenant-b')
+    expect(tenant.tenantId).toBe('tenant-b')
+    expect(tenant.tenantSwitchError).toEqual({
+      targetTenantId: 'tenant-b',
+      previousTenantId: 'tenant-a',
+    })
+    expect(mocks.warning).toHaveBeenCalledWith('nav.switchTenantRefreshFailed')
+    scope.stop()
+  })
+
+  it('路由导航被取消时中止租户切换并完整保留原租户', async () => {
+    const tenant = useTenantStore()
+    tenant.setTenantId('tenant-a')
+    mocks.route.path = '/workflow/designer/42'
+    mocks.route.fullPath = '/workflow/designer/42'
+    mocks.replace.mockResolvedValueOnce({ type: 8, message: 'Navigation aborted' })
+    const scope = effectScope()
+    const header = scope.run(() => useHeaderLogic())!
+
+    await header.handleTenantSwitch('tenant-b')
+    expect(tenant.tenantId).toBe('tenant-a')
+    expect(tenant.tenantSwitching).toBe(false)
+    expect(mocks.fetchMe).not.toHaveBeenCalled()
     scope.stop()
   })
 })

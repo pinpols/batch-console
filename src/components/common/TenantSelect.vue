@@ -13,7 +13,7 @@
     :fit-input-width="fitInputWidth"
     :clearable="clearable"
     :remote-method="search"
-    :loading="searching"
+    :loading="searching || loading"
     :placeholder="placeholder || t('common.searchTenant')"
     :aria-label="ariaLabel || placeholder || t('common.searchTenant')"
     :size="size"
@@ -29,26 +29,55 @@
     <template v-if="$slots.prefix" #prefix>
       <slot name="prefix" />
     </template>
-    <el-option
-      v-for="tenant in options"
-      :key="tenant.tenantId"
-      :label="tenant.tenantId"
-      :value="tenant.tenantId"
-    >
-      <div class="tenant-option" :title="optionLabel(tenant)">
-        <span class="tenant-option__id">{{ tenant.tenantId }}</span>
-        <span v-if="showName && tenant.tenantName" class="tenant-option__name">{{
-          tenant.tenantName
-        }}</span>
-        <span
-          v-if="tenant.status && tenant.status !== 'ACTIVE'"
-          class="tenant-option__status"
-          :data-status="tenant.status"
+    <template v-if="shouldGroupOptions">
+      <el-option-group v-for="group in groupedOptions" :key="group.key" :label="group.label">
+        <el-option
+          v-for="tenant in group.items"
+          :key="tenant.tenantId"
+          :label="optionDisplayLabel(tenant)"
+          :value="tenant.tenantId"
         >
-          {{ resolveEnumLabel('tenantStatus', tenant.status) }}
-        </span>
-      </div>
-    </el-option>
+          <div class="tenant-option" :title="optionLabel(tenant)">
+            <span v-if="showName && tenant.tenantName" class="tenant-option__primary">{{
+              tenant.tenantName
+            }}</span>
+            <span class="tenant-option__code">{{ tenant.tenantId }}</span>
+            <span
+              v-if="tenant.status && tenant.status !== 'ACTIVE'"
+              class="tenant-option__status"
+              :data-status="tenant.status"
+            >
+              {{ resolveEnumLabel('tenantStatus', tenant.status) }}
+            </span>
+          </div>
+        </el-option>
+      </el-option-group>
+    </template>
+    <template v-else>
+      <el-option
+        v-for="tenant in options"
+        :key="tenant.tenantId"
+        :label="optionDisplayLabel(tenant)"
+        :value="tenant.tenantId"
+      >
+        <div class="tenant-option" :title="optionLabel(tenant)">
+          <span v-if="showName && tenant.tenantName" class="tenant-option__primary">{{
+            tenant.tenantName
+          }}</span>
+          <span
+            :class="showName && tenant.tenantName ? 'tenant-option__code' : 'tenant-option__id'"
+            >{{ tenant.tenantId }}</span
+          >
+          <span
+            v-if="tenant.status && tenant.status !== 'ACTIVE'"
+            class="tenant-option__status"
+            :data-status="tenant.status"
+          >
+            {{ resolveEnumLabel('tenantStatus', tenant.status) }}
+          </span>
+        </div>
+      </el-option>
+    </template>
   </el-select>
 </template>
 
@@ -58,6 +87,7 @@
   import { useI18n } from 'vue-i18n'
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { listTenants, type Tenant } from '@/api/tenants'
+  import { useTenantStore } from '@/stores/tenant'
 
   const props = withDefaults(
     defineProps<{
@@ -76,8 +106,12 @@
       fitInputWidth?: boolean
       /** 是否显示清空按钮（顶栏切换器不可置空，关闭可避免悬停抖动） */
       clearable?: boolean
-      /** 是否在下拉项中展示租户名称（顶栏紧凑切换可只展示 ID，悬停看全称且仍支持按名称搜索） */
+      /** 是否在下拉项中展示租户名称 */
       showName?: boolean
+      /** 是否按「当前租户 / 最近使用 / 全部租户」分组（用于顶栏全局切换器） */
+      groupRecent?: boolean
+      /** 外部加载态（如租户切换刷新权限期间） */
+      loading?: boolean
     }>(),
     {
       modelValue: '',
@@ -91,11 +125,14 @@
       fitInputWidth: false,
       clearable: true,
       showName: true,
+      groupRecent: false,
+      loading: false,
     },
   )
 
   const { t } = useI18n({ useScope: 'global' })
   const { resolveEnumLabel } = useEnumLabel()
+  const tenantStore = useTenantStore()
 
   const emit = defineEmits<{
     'update:modelValue': [value: string]
@@ -266,8 +303,50 @@
   }
 
   function optionLabel(tenant: Tenant) {
-    return tenant.tenantName ? `${tenant.tenantId} ${tenant.tenantName}` : tenant.tenantId
+    return tenant.tenantName ? `${tenant.tenantName} (${tenant.tenantId})` : tenant.tenantId
   }
+
+  function optionDisplayLabel(tenant: Tenant) {
+    if (props.groupRecent && props.showName && tenant.tenantName) {
+      return tenant.tenantName
+    }
+    return tenant.tenantId
+  }
+
+  const shouldGroupOptions = computed(
+    () => props.groupRecent && !hasQuery.value && options.value.length > 0,
+  )
+
+  const groupedOptions = computed(() => {
+    if (!shouldGroupOptions.value) return []
+    const currentId = props.modelValue?.trim() || ''
+    const byId = new Map(options.value.map((item) => [item.tenantId, item]))
+    const currentMatch = currentId ? byId.get(currentId) : undefined
+    const currentItems = currentMatch ? [currentMatch] : []
+    const recentItems: Tenant[] = []
+    for (const recentId of tenantStore.recentTenantIds) {
+      if (recentId === currentId) continue
+      const match = byId.get(recentId)
+      if (match) recentItems.push(match)
+      if (recentItems.length >= 3) break
+    }
+    const usedIds = new Set<string>([
+      ...currentItems.map((item) => item.tenantId),
+      ...recentItems.map((item) => item.tenantId),
+    ])
+    const restItems = options.value.filter((item) => !usedIds.has(item.tenantId))
+    const groups: Array<{ key: string; label: string; items: Tenant[] }> = []
+    if (currentItems.length) {
+      groups.push({ key: 'current', label: t('common.tenantGroupCurrent'), items: currentItems })
+    }
+    if (recentItems.length) {
+      groups.push({ key: 'recent', label: t('common.tenantGroupRecent'), items: recentItems })
+    }
+    if (restItems.length) {
+      groups.push({ key: 'all', label: t('common.tenantGroupAll'), items: restItems })
+    }
+    return groups
+  })
 
   onMounted(() => void fetchTenants())
   onBeforeUnmount(() => {
@@ -284,6 +363,26 @@
     width: 100%;
     min-width: 0;
     line-height: 1.25;
+  }
+
+  .tenant-option__primary {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+  }
+
+  .tenant-option__code {
+    flex: 0 0 auto;
+    color: var(--color-text-tertiary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
   }
 
   .tenant-option__id {
@@ -330,9 +429,9 @@
     max-width: 100%;
   }
 
-  :global(.tenant-select-popper:not(.tenant-select-popper--header)) {
-    min-width: min(240px, calc(100vw - 32px));
-    max-width: min(320px, calc(100vw - 32px));
+  :global(.tenant-select-popper) {
+    min-width: min(260px, calc(100vw - 32px));
+    max-width: min(340px, calc(100vw - 32px));
   }
 
   :global(.tenant-select-popper .el-select-dropdown__list) {

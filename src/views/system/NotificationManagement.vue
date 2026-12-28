@@ -74,6 +74,7 @@
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useI18n } from 'vue-i18n'
   import { Plus } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -130,11 +131,14 @@
     return tabs[0] ?? 'eventCatalog'
   }
   const activeTab = ref<NotificationTab>(tabFromQuery(route.query.tab))
-  watch([() => route.query.tab, availableTabs], ([tab]) => {
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/system/notifications')
+  watch([() => route.query.tab, availableTabs, isOwnedActive], ([tab, , ownedActive]) => {
+    if (!ownedActive) return
     const selected = tabFromQuery(tab)
     if (selected !== activeTab.value) activeTab.value = selected
   })
   watch(activeTab, (tab) => {
+    if (!isOwnedRouteActive()) return
     if (route.query.tab !== tab) void router.replace({ query: { ...route.query, tab } })
   })
   const channelsTabRef = ref<CreateTabExpose | null>(null)

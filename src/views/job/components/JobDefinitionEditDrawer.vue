@@ -56,7 +56,7 @@
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRouter } from 'vue-router'
-  import { ElMessage, type FormInstance } from 'element-plus'
+  import { ElMessage, ElMessageBox, type FormInstance } from 'element-plus'
   import { ArrowUpRight } from '@lucide/vue'
   import { jobApi } from '@/api/job'
   import { getMetaQueues, type MetaOption } from '@/api/meta'
@@ -207,8 +207,23 @@
 
   async function openOwnerWorkflow() {
     if (saving.value) return
-    const discarded = await editDirty.confirmDiscard()
-    if (!discarded) return
+    // useDirtyForm.confirmDiscard 按普通关闭约定恒返 true；跨页跳转须显式二次确认防止丢失未保存编辑
+    if (editDirty.isDirty.value) {
+      try {
+        await ElMessageBox.confirm(
+          t('common.unsavedChangesMessage'),
+          t('common.unsavedChangesTitle'),
+          {
+            type: 'warning',
+            confirmButtonText: t('common.discardChanges'),
+            cancelButtonText: t('common.cancel'),
+          },
+        )
+      } catch {
+        return
+      }
+      editDirty.markPristine()
+    }
     visible.value = false
     if (props.job?.defaultWorkflowDefinitionId) {
       void router.push(`/workflow/viewer/${props.job.defaultWorkflowDefinitionId}`)

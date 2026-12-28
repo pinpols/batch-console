@@ -21,9 +21,9 @@
           :key="opt.value"
           type="button"
           role="tab"
-          :aria-selected="(query.instanceStatus || '') === opt.value"
+          :aria-selected="isStatusTabActive(opt.value)"
           class="m-tab"
-          :class="{ 'm-tab--active': (query.instanceStatus || '') === opt.value }"
+          :class="{ 'm-tab--active': isStatusTabActive(opt.value) }"
           @click="onStatusTab(opt.value)"
         >
           <span class="m-tab__label">{{ opt.label }}</span>
@@ -63,6 +63,14 @@
           </button>
         </div>
       </transition>
+
+      <!-- 显式非页签状态筛选指示条：避免误亮「全部」，并允许一键清除 -->
+      <div v-if="explicitStatusChipLabel" class="m-filter-chip">
+        <span class="m-filter-chip__label">{{ explicitStatusChipLabel }}</span>
+        <button type="button" class="m-filter-chip__clear" @click="clearExplicitStatusFilter">
+          {{ t('mobile.common.clear') }}
+        </button>
+      </div>
 
       <!-- SLA 违约筛选指示条:服务端按 deadline_at<now AND active status 过滤 -->
       <div v-if="slaBreachedOnly" class="m-filter-chip">
@@ -356,7 +364,16 @@
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
-  import { decodeErrorEntities } from './mobileErrorText'
+  import {
+    FAILED_JOB_STATUS_CSV,
+    FAILED_JOB_STATUS_SET,
+    buildMobileJobRouteQuery,
+    buildMobileJobStatusParam,
+    matchesMobileJobStatus,
+    resolveInitialMobileJobStatus,
+    type MobileJobStatusFilter,
+  } from './mobileJobStatusFilter'
+  import { jobElapsedText, jobPartitionSummary, jobProgressPercent } from './mobileJobCardFormat'
   import {
     isInstanceNoInput,
     isTraceIdInput,
@@ -381,6 +398,7 @@
   const { t, te } = useI18n({ useScope: 'global' })
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
+  import { decodeErrorEntities } from './mobileErrorText'
   import { useEnumLabel } from '@/composables/useEnumLabel'
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
 
@@ -425,44 +443,42 @@
     return ''
   }
 
-  const FAILED_JOB_STATUS_CSV = 'FAILED,PARTIAL_FAILED'
-  const FAILED_JOB_STATUS_SET = new Set(['FAILED', 'PARTIAL_FAILED'])
-
   function readRouteText(v: unknown): string {
     const raw = Array.isArray(v) ? v[0] : v
     return typeof raw === 'string' ? raw.trim() : ''
   }
 
-  function resolveInitialStatusTab(): string {
-    const statusesCsv = readRouteText(route.query.statuses).toUpperCase()
-    if (statusesCsv) {
-      const parts = statusesCsv
+  const initialStatusFilter = resolveInitialMobileJobStatus(
+    readRouteText(route.query.status),
+    readRouteText(route.query.statuses),
+  )
+  const explicitStatus = ref(initialStatusFilter.explicitStatus)
+  const explicitStatuses = ref(initialStatusFilter.explicitStatuses)
+  const hasNonTabExplicitStatus = computed(() =>
+    Boolean(explicitStatus.value || (explicitStatuses.value && !query.instanceStatus)),
+  )
+  function isStatusTabActive(tabValue: string): boolean {
+    if (hasNonTabExplicitStatus.value) return false
+    return (query.instanceStatus || '') === tabValue
+  }
+  const explicitStatusChipLabel = computed(() => {
+    if (explicitStatus.value) {
+      return resolveEnumLabel('instanceStatus', explicitStatus.value)
+    }
+    if (explicitStatuses.value && !query.instanceStatus) {
+      return explicitStatuses.value
         .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-      if (parts.some((s) => FAILED_JOB_STATUS_SET.has(s))) return 'FAILED'
-      if (parts.length === 1) return parts[0]
+        .map((s) => resolveEnumLabel('instanceStatus', s))
+        .join(' / ')
     }
-    const single = readRouteText(route.query.status).toUpperCase()
-    if (FAILED_JOB_STATUS_SET.has(single)) return 'FAILED'
-    return single
-  }
-
-  function buildStatusQueryParam(tabStatus: string): {
-    instanceStatus?: string
-    instanceStatuses?: string
-  } {
-    if (tabStatus === 'FAILED') {
-      return { instanceStatuses: FAILED_JOB_STATUS_CSV }
+    return ''
+  })
+  function currentStatusFilter(): MobileJobStatusFilter {
+    return {
+      tab: query.instanceStatus,
+      explicitStatus: explicitStatus.value,
+      explicitStatuses: explicitStatuses.value,
     }
-    return tabStatus ? { instanceStatus: tabStatus } : {}
-  }
-
-  function matchesStatusTab(rowStatus: string | null | undefined, tabStatus: string): boolean {
-    if (!tabStatus) return true
-    const normalized = String(rowStatus ?? '').toUpperCase()
-    if (tabStatus === 'FAILED') return FAILED_JOB_STATUS_SET.has(normalized)
-    return normalized === tabStatus
   }
 
   // SLA 违约筛选:BE 已支持 slaBreached=true 服务端过滤 (deadline_at<now AND active)
@@ -478,7 +494,7 @@
     exactJobCode: initialExactJobCode,
     traceId: initialTraceId,
     bizDate: initialBizDate,
-    instanceStatus: resolveInitialStatusTab(),
+    instanceStatus: initialStatusFilter.tab,
     startDate: readRouteText(route.query.startDate),
     endDate: readRouteText(route.query.endDate),
     slaBreached: slaBreachedOnly.value,
@@ -505,11 +521,13 @@
     const range = resolveTimePresetRange(preset)
     query.startDate = range.startDate ?? ''
     query.endDate = range.endDate ?? ''
+    syncJobFiltersToUrl()
     void load(true)
   }
 
   function toggleSlaQuick() {
     query.slaBreached = !query.slaBreached
+    syncJobFiltersToUrl()
     void load(true)
   }
 
@@ -630,7 +648,8 @@
         statusTotals.value = {
           ALL: matched.length,
           RUNNING: matched.filter((r) => r.instanceStatus === 'RUNNING').length,
-          FAILED: matched.filter((r) => matchesStatusTab(r.instanceStatus, 'FAILED')).length,
+          FAILED: matched.filter((r) => FAILED_JOB_STATUS_SET.has(String(r.instanceStatus ?? '')))
+            .length,
           SUCCESS: matched.filter((r) => r.instanceStatus === 'SUCCESS').length,
         }
         completeListTaskPhase('success', taskPath)
@@ -651,12 +670,15 @@
         statusTotals.value = {
           ALL: allMatched.length,
           RUNNING: allMatched.filter((r) => r.instanceStatus === 'RUNNING').length,
-          FAILED: allMatched.filter((r) => matchesStatusTab(r.instanceStatus, 'FAILED')).length,
+          FAILED: allMatched.filter((r) =>
+            FAILED_JOB_STATUS_SET.has(String(r.instanceStatus ?? '')),
+          ).length,
           SUCCESS: allMatched.filter((r) => r.instanceStatus === 'SUCCESS').length,
         }
-        const filtered = query.instanceStatus
-          ? allMatched.filter((r) => matchesStatusTab(r.instanceStatus, query.instanceStatus))
-          : allMatched
+        const statusFilter = currentStatusFilter()
+        const filtered = allMatched.filter((r) =>
+          matchesMobileJobStatus(r.instanceStatus, statusFilter),
+        )
         rows.value = filtered
         total.value = filtered.length
         query.cursor = null
@@ -665,13 +687,14 @@
         return
       }
       query.page = 1
-      const { instanceStatus: activeStatusTab, ...restQuery } = query
+      const { instanceStatus: _tab, ...restQuery } = query
+      void _tab
       const res = await instanceApi.list({
         ...restQuery,
         jobCode: restQuery.exactJobCode ? undefined : restQuery.jobCode,
         exactJobCode: restQuery.exactJobCode || undefined,
         bizDate: restQuery.bizDate || undefined,
-        ...buildStatusQueryParam(activeStatusTab),
+        ...buildMobileJobStatusParam(currentStatusFilter()),
       })
       if (sequence !== requestSequence) return
       rows.value = res.records
@@ -703,13 +726,14 @@
     loadMoreError.value = false
     const nextPage = query.cursor ? query.page : query.page + 1
     try {
-      const { instanceStatus: activeStatusTab, ...restQuery } = query
+      const { instanceStatus: _tab, ...restQuery } = query
+      void _tab
       const res = await instanceApi.list({
         ...restQuery,
         jobCode: restQuery.exactJobCode ? undefined : restQuery.jobCode,
         exactJobCode: restQuery.exactJobCode || undefined,
         bizDate: restQuery.bizDate || undefined,
-        ...buildStatusQueryParam(activeStatusTab),
+        ...buildMobileJobStatusParam(currentStatusFilter()),
         page: nextPage,
       })
       if (sequence !== requestSequence) return
@@ -735,9 +759,41 @@
     router.push(`/m/jobs/${row.id}`)
   }
 
+  function syncJobFiltersToUrl() {
+    const nextQuery = buildMobileJobRouteQuery({
+      currentQuery: route.query as Record<string, unknown>,
+      filter: currentStatusFilter(),
+      exactJobCode: query.exactJobCode,
+      explicitTraceId: explicitTraceId.value,
+      searchKeyword: searchKeyword.value,
+      isTraceId: isTraceIdInput,
+      startDate: query.startDate,
+      endDate: query.endDate,
+      slaBreached: query.slaBreached,
+    })
+    void router.replace({ path: route.path, query: nextQuery })
+  }
+
+  function clearExplicitStatusFilter() {
+    explicitStatus.value = ''
+    explicitStatuses.value = ''
+    query.instanceStatus = ''
+    syncJobFiltersToUrl()
+    void load(true)
+  }
+
   function onStatusTab(status: string) {
-    if ((query.instanceStatus || '') === status) return
+    if (
+      (query.instanceStatus || '') === status &&
+      !explicitStatus.value &&
+      !explicitStatuses.value
+    ) {
+      return
+    }
+    explicitStatus.value = ''
+    explicitStatuses.value = ''
     query.instanceStatus = status
+    syncJobFiltersToUrl()
     // 同租户切换状态档保留旧列表直到新响应返回，避免骨架屏闪屏
     void load(true)
   }
@@ -760,6 +816,7 @@
     // 250ms 防抖,避免每个字符都请求
     if (kwTimer) clearTimeout(kwTimer)
     kwTimer = setTimeout(() => {
+      syncJobFiltersToUrl()
       load()
     }, 250)
   }
@@ -826,6 +883,8 @@
       Boolean(searchKeyword.value.trim()) ||
       Boolean(query.exactJobCode) ||
       Boolean(explicitTraceId.value) ||
+      Boolean(explicitStatus.value) ||
+      Boolean(explicitStatuses.value) ||
       Boolean(query.bizDate) ||
       Boolean(query.instanceStatus) ||
       Boolean(timePreset.value) ||
@@ -839,6 +898,8 @@
     query.jobCode = ''
     query.exactJobCode = ''
     explicitTraceId.value = ''
+    explicitStatus.value = ''
+    explicitStatuses.value = ''
     query.traceId = ''
     query.bizDate = ''
     query.instanceStatus = ''
@@ -847,42 +908,23 @@
     query.endDate = ''
     query.page = 1
     query.cursor = null
-    if (query.slaBreached) {
-      clearSlaFilter()
-      return
+    query.slaBreached = false
+    const q: Record<string, unknown> = { ...route.query }
+    for (const key of [
+      'status',
+      'statuses',
+      'jobCode',
+      'exactJobCode',
+      'traceId',
+      'bizDate',
+      'startDate',
+      'endDate',
+      'slaBreached',
+    ]) {
+      delete q[key]
     }
+    void router.replace({ path: route.path, query: q as Record<string, string> })
     void load(true)
-  }
-
-  /**
-   * 返回权威分区进度统计（优先读取后端 DTO 投影字段 completedPartitions / totalPartitions）。
-   * 严禁将 successPartitions + failedPartitions 误拼为总分区数。
-   */
-  function jobPartitionSummary(
-    row: ConsoleJobInstanceResponse,
-  ): { completed: number; total: number } | null {
-    if (
-      typeof row.totalPartitions === 'number' &&
-      row.totalPartitions > 0 &&
-      typeof row.completedPartitions === 'number' &&
-      row.completedPartitions >= 0
-    ) {
-      return {
-        completed: Math.min(row.completedPartitions, row.totalPartitions),
-        total: row.totalPartitions,
-      }
-    }
-    const raw = row.resultSummary?.trim()
-    if (!raw || !raw.startsWith('{')) return null
-    const parsed = safeParseJson(raw)
-    if (!parsed || typeof parsed !== 'object') return null
-    const obj = parsed as Record<string, unknown>
-    const done = obj.completedPartitions
-    const totalParts = obj.totalPartitions
-    if (typeof done === 'number' && typeof totalParts === 'number' && totalParts > 0) {
-      return { completed: Math.max(0, Math.min(done, totalParts)), total: totalParts }
-    }
-    return null
   }
 
   function jobPartitionText(row: ConsoleJobInstanceResponse): string {
@@ -892,48 +934,6 @@
       completed: partitions.completed,
       total: partitions.total,
     })
-  }
-
-  /**
-   * 优先按后端权威分区数计算运行进度百分比，其次兼容 resultSummary.progressPercent；
-   * 仅当已完成分区数达到总数时显示 100%，未完成前向下取整并上限 99%，避免 999/1000 误报 100%。
-   * 无总分区数时返回 null，卡片展示不确定态进度条 + 真实已耗时。
-   */
-  function jobProgressPercent(row: ConsoleJobInstanceResponse): number | null {
-    const partitions = jobPartitionSummary(row)
-    if (partitions) {
-      if (partitions.completed >= partitions.total) return 100
-      if (partitions.completed <= 0) return 0
-      const floored = Math.floor((partitions.completed / partitions.total) * 100)
-      return Math.max(0, Math.min(99, floored))
-    }
-    const raw = row.resultSummary?.trim()
-    if (!raw || !raw.startsWith('{')) return null
-    const parsed = safeParseJson(raw)
-    if (!parsed || typeof parsed !== 'object') return null
-    const obj = parsed as Record<string, unknown>
-    const progress = obj.progressPercent
-    if (typeof progress === 'number' && Number.isFinite(progress)) {
-      const rounded = Math.round(progress)
-      const capped = Math.min(100, rounded)
-      return Math.max(0, capped)
-    }
-    return null
-  }
-
-  function jobElapsedText(row: ConsoleJobInstanceResponse): string {
-    if (!row.startedAt) return ''
-    const startMs = new Date(row.startedAt).getTime()
-    if (!Number.isFinite(startMs)) return ''
-    const endMs = row.finishedAt ? new Date(row.finishedAt).getTime() : Date.now()
-    if (!Number.isFinite(endMs) || endMs < startMs) return ''
-    const totalSeconds = Math.floor((endMs - startMs) / 1000)
-    if (totalSeconds < 60) return `${totalSeconds}s`
-    const minutes = Math.floor(totalSeconds / 60)
-    const seconds = totalSeconds % 60
-    if (minutes < 60) return `${minutes}m ${seconds}s`
-    const hours = Math.floor(minutes / 60)
-    return `${hours}h ${minutes % 60}m`
   }
 
   /**
@@ -998,6 +998,11 @@
   watch(
     () => tenant.tenantId,
     () => {
+      searchKeyword.value = ''
+      query.jobCode = ''
+      query.exactJobCode = ''
+      query.traceId = ''
+      explicitTraceId.value = ''
       statusTotals.value = {}
     },
     { flush: 'sync' },
@@ -1005,193 +1010,4 @@
   useTenantReload(load)
 </script>
 
-<style scoped>
-  .m-load-error {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .m-job-card__instance {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    min-width: 0;
-    margin-top: 2px;
-  }
-
-  .m-job-card__instance-label {
-    flex-shrink: 0;
-    color: var(--ios-label-tertiary);
-    font-size: 12px;
-  }
-
-  .m-job-card__detail,
-  .m-job-card__instance .m-copy-text {
-    min-width: 44px;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    line-height: inherit;
-    text-align: left;
-  }
-
-  .m-job-card__detail {
-    font-family: inherit;
-    cursor: pointer;
-  }
-
-  .m-job-card__detail:focus-visible,
-  .m-job-card__instance .m-copy-text:focus-visible {
-    outline: 2px solid var(--ios-blue);
-    outline-offset: 2px;
-  }
-
-  .m-job-card__instance .m-copy-text {
-    min-width: 44px;
-    min-height: 24px;
-    color: var(--ios-label-secondary);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .m-job-card__bizdate {
-    flex-shrink: 0;
-    font-variant-numeric: tabular-nums;
-    color: var(--ios-label-secondary);
-  }
-
-  .m-job-progress {
-    margin-top: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .m-job-progress__track {
-    height: 6px;
-    border-radius: 999px;
-    background: var(--ios-fill-tertiary);
-    overflow: hidden;
-  }
-
-  .m-job-progress__fill {
-    height: 100%;
-    border-radius: 999px;
-    background: linear-gradient(90deg, var(--ios-blue), var(--m-progress-blue-end));
-    transition: width 0.25s ease;
-  }
-
-  .m-job-progress__fill--indeterminate {
-    width: 38%;
-    animation: m-job-progress-slide 1.5s ease-in-out infinite;
-  }
-
-  @keyframes m-job-progress-slide {
-    0% {
-      transform: translateX(-100%);
-    }
-    100% {
-      transform: translateX(300%);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .m-job-progress__fill--indeterminate {
-      animation: none;
-      width: 60%;
-    }
-  }
-
-  .m-job-progress__meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 12px;
-    font-variant-numeric: tabular-nums;
-    color: var(--ios-label-secondary);
-  }
-
-  .m-job-progress__pct {
-    font-weight: 600;
-    color: var(--ios-blue);
-  }
-
-  .m-job-failure-reason {
-    margin-top: 8px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: var(--color-danger-soft);
-    border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
-    border-left: 3px solid var(--color-danger);
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .m-job-failure-reason__label {
-    font-size: 12.5px;
-    font-weight: 600;
-    line-height: 1.35;
-    color: var(--color-danger-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .m-job-failure-reason__text {
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--ios-label-primary);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    overflow-wrap: break-word;
-  }
-
-  .m-job-compact-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    margin-top: 6px;
-    font-size: 12px;
-    color: var(--ios-label-tertiary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .m-filter-chip {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin: 4px 0 8px;
-    padding: 8px 12px;
-    border-radius: 10px;
-    background: var(--color-warning-light);
-    color: var(--color-warning);
-    font-size: 13px;
-    line-height: 1.4;
-  }
-  .m-filter-chip__label {
-    flex: 1;
-    min-width: 0;
-  }
-  .m-filter-chip__clear {
-    flex-shrink: 0;
-    padding: 4px 10px;
-    border: none;
-    border-radius: 8px;
-    background: rgb(0 0 0 / 6%);
-    color: inherit;
-    font-size: 12px;
-    cursor: pointer;
-  }
-</style>
+<style scoped src="./MJobInstances.css"></style>

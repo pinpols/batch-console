@@ -45,7 +45,7 @@ describe('commandSubEntries', () => {
 
   it('subEntriesForSidebarPath 仅返回该父路径下允许在侧栏悬浮展示的子入口', () => {
     const notif = subEntriesForSidebarPath('/system/notifications')
-    expect(notif.length).toBeGreaterThanOrEqual(5)
+    expect(notif.length).toBe(3)
     expect(notif.every((item) => item.parentPath === '/system/notifications')).toBe(true)
     expect(notif.every((item) => item.showInSidebar !== false)).toBe(true)
     // 三级子 Tab（catalogTab）不在侧栏一级悬浮列表中重复展开

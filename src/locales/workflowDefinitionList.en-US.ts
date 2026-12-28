@@ -96,6 +96,7 @@ export default {
   detailEnabled: 'Enabled',
   detailActiveRunLimit: 'Active run limit / day',
   actionActiveRunLimit: 'Active run limit',
+  searchNarrowHint: 'Too many definitions to scan across pages; narrow by workflow code or name.',
   activeRunLimitTitle: 'Active run limit · {code}',
   activeRunLimitLabel: 'Max active runs per business date',
   activeRunLimitHint:

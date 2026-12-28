@@ -46,6 +46,14 @@
       </div>
 
       <div class="workspace-card__body">
+        <el-alert
+          v-if="truncatedScan"
+          class="workflow-scan-alert"
+          :title="t('workflowDefinitionList.searchNarrowHint')"
+          type="warning"
+          :closable="false"
+          show-icon
+        />
         <ProTable
           auto-fill-height
           ref="bulkTable"
@@ -897,13 +905,18 @@
           page: ctx.pageNo,
           pageSize: ctx.pageSize,
         })
-        if (hasExplicitWorkflowCodeQuery.value) return firstPage
+        if (hasExplicitWorkflowCodeQuery.value) {
+          truncatedScan.value = false
+          return firstPage
+        }
         const hasHiddenOnPage = firstPage.records.some(isHiddenInternalShell)
         if (!hasHiddenOnPage && firstPage.total <= firstPage.records.length) {
+          truncatedScan.value = false
           return firstPage
         }
         // 单页已覆盖全量时直接本地剔除内部托管壳，零额外请求
         if (firstPage.total <= firstPage.records.length && ctx.pageNo === 1) {
+          truncatedScan.value = false
           const visible = firstPage.records.filter((row) => !isHiddenInternalShell(row))
           return {
             records: visible,
@@ -912,8 +925,8 @@
             pageSize: ctx.pageSize,
           }
         }
-        // 多页且存在未定时内部托管单作业壳时，经由 workflowApi.listDefinitions 拉齐全部匹配页，
-        // 先过滤不可见行再统一计数与切片，避免第 1 页全被托管壳占满导致用户工作流“漏查且无下一页”。
+        // 多页且存在未定时内部托管单作业壳时，经由 workflowApi.listDefinitions 拉齐匹配页（上限 20 页防大租户性能雪崩）；
+        // 服务端分页过滤归口 BE-IA-1228-02 / BE-WF-1227-02；若存在截断则始终提示缩小筛选，不静默少计。
         const batchSize = 100
         const maxPages = Math.min(20, Math.ceil(firstPage.total / batchSize) || 1)
         const allItems: ConsoleWorkflowDefinitionResponse[] = []
@@ -927,6 +940,11 @@
           if (allItems.length >= batch.total || batch.records.length < batchSize) break
         }
         const visible = allItems.filter((row) => !isHiddenInternalShell(row))
+        const truncated = allItems.length < firstPage.total
+        truncatedScan.value = truncated
+        if (truncated) {
+          ElMessage.warning(t('workflowDefinitionList.searchNarrowHint'))
+        }
         const start = Math.max(0, (ctx.pageNo - 1) * ctx.pageSize)
         return {
           records: visible.slice(start, start + ctx.pageSize),
@@ -946,10 +964,10 @@
         }
         live.markRefreshed()
       },
-      { onError: () => live.markRefreshed() },
     )
   }
 
+  const truncatedScan = ref(false)
   const enabledSegmentValue = computed(() =>
     filters.enabled === true ? 'ENABLED' : filters.enabled === false ? 'DISABLED' : 'ALL',
   )
@@ -1075,6 +1093,13 @@
   watch(
     () => tenant.tenantId,
     () => {
+      // 切换租户时清除原租户对象级筛选条件（工作流编码/名称/关联作业编码/版本），保留通用启用状态筛选
+      filters.tenantId = tenant.tenantId
+      filters.workflowCode = ''
+      filters.workflowName = ''
+      filters.relatedJobCode = ''
+      filters.version = undefined
+      pendingOpenScheduleCode.value = ''
       rows.value = []
       total.value = 0
       bulkSelection.clear()

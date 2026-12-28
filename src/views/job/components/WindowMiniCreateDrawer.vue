@@ -94,7 +94,8 @@
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-  import { governanceApi, type GovernanceBatchWindowSavePayload } from '@/api/governance'
+  import { type GovernanceBatchWindowSavePayload } from '@/api/governance'
+  import { createGovernanceBatchWindow } from '@/composables/governanceResourceMutations'
   import { useDirtyForm } from '@/composables/useDirtyForm'
   import { useFormFocus } from '@/composables/useFormFocus'
   import { userErrorMessage } from '@/utils/userErrorMessage'
@@ -233,19 +234,12 @@
       ) {
         return
       }
-      // 在发出请求前锁定提交快照，避免保存中修改输入框导致成功回填与后端实际入库编码错位
-      const submittedCode = (form.windowCode ?? '').trim()
       const payload: GovernanceBatchWindowSavePayload = {
         ...form,
-        windowCode: submittedCode,
+        windowCode: (form.windowCode ?? '').trim(),
         tenantId: targetTenant,
       }
-      const created = await governanceApi.createBatchWindow(payload)
-      const finalCode = created?.windowCode || submittedCode
-      // 按实际写入租户失效窗口元数据缓存，确保当前表单与其它页面立即看到新建项
-      if (queryClient && targetTenant) {
-        void queryClient.invalidateQueries({ queryKey: ['console-meta', 'windows', targetTenant] })
-      }
+      const finalCode = await createGovernanceBatchWindow(payload, queryClient)
       if (!submitScope.isCurrent(scope) || !visible.value) return
       ElMessage.success(t('jobConfigBasic.miniWindowCreated', { code: finalCode }))
       emit('created', finalCode)

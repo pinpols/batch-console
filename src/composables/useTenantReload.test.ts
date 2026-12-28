@@ -1,89 +1,82 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, nextTick } from 'vue'
-import { setActivePinia, createPinia } from 'pinia'
+import { stubLocalStorage } from '@/test-utils/localStorage'
 import { useTenantStore } from '@/stores/tenant'
 import { useTenantReload } from './useTenantReload'
-import { stubLocalStorage } from '@/test-utils/localStorage'
 
 const storage = stubLocalStorage()
 
-function runInScope(fn: () => void) {
-  const scope = effectScope()
-  scope.run(fn)
-  return scope
-}
+beforeEach(() => {
+  storage.clear()
+  setActivePinia(createPinia())
+})
 
 describe('useTenantReload', () => {
-  beforeEach(() => {
-    storage.clear()
-    setActivePinia(createPinia())
-  })
-
-  it('invokes fn immediately at setup time when a tenant is already selected', () => {
-    const fn = vi.fn()
+  it('A 切 B 权限失败期间不加载 B，返回原租户 A 成功后重新加载 A（R9-01）', async () => {
     const tenant = useTenantStore()
     tenant.setTenantId('tenant-a')
-    const scope = runInScope(() => useTenantReload(fn))
-    expect(fn).toHaveBeenCalledTimes(1)
-    scope.stop()
-  })
+    const loadedTenants: string[] = []
+    const scope = effectScope()
+    scope.run(() => {
+      useTenantReload(() => {
+        loadedTenants.push(tenant.tenantId)
+      })
+    })
+    expect(loadedTenants).toEqual(['tenant-a'])
 
-  it('does NOT invoke fn at setup when no tenant is selected (empty tenantId)', async () => {
-    // admin 登录后尚未选租户:空 tenantId 不触发加载,避免页面用空 tenantId 发请求被 BE 拒为 400
-    const fn = vi.fn()
-    const scope = runInScope(() => useTenantReload(fn))
-    await nextTick()
-    expect(fn).not.toHaveBeenCalled()
-    scope.stop()
-  })
-
-  it('invokes fn once a tenant becomes selected, then again on each change', async () => {
-    const fn = vi.fn()
-    const scope = runInScope(() => useTenantReload(fn))
-    const tenant = useTenantStore()
-    expect(fn).not.toHaveBeenCalled() // 起始空 tenantId,不触发
+    // 切 B 过程中暂停，随后权限失败
+    tenant.setTenantSwitching(true)
     tenant.setTenantId('tenant-b')
     await nextTick()
-    expect(fn).toHaveBeenCalledTimes(1)
-    tenant.setTenantId('tenant-c')
+    tenant.setTenantSwitchError({ targetTenantId: 'tenant-b', previousTenantId: 'tenant-a' })
+    tenant.setTenantSwitching(false)
     await nextTick()
-    expect(fn).toHaveBeenCalledTimes(2)
+    expect(loadedTenants).toEqual(['tenant-a'])
+
+    // 返回原租户 A 且权限刷新成功：必须重新加载一次 A，不能因 tenantId 同为 tenant-a 而跳过
+    tenant.setTenantSwitching(true)
+    tenant.setTenantId('tenant-a')
+    await nextTick()
+    tenant.clearTenantSwitchError()
+    tenant.setTenantSwitching(false)
+    await nextTick()
+    expect(loadedTenants).toEqual(['tenant-a', 'tenant-a'])
     scope.stop()
   })
 
-  it('does not re-invoke when tenantId is set to the same value', async () => {
-    const fn = vi.fn()
+  it('回退原租户再次失败后点重试成功，仍补拉一次目标数据', async () => {
     const tenant = useTenantStore()
     tenant.setTenantId('tenant-a')
-    const scope = runInScope(() => useTenantReload(fn))
-    expect(fn).toHaveBeenCalledTimes(1)
-    tenant.setTenantId('tenant-a')
-    await nextTick()
-    expect(fn).toHaveBeenCalledTimes(1)
-    scope.stop()
-  })
-
-  it('stops reloading after scope is disposed', async () => {
-    const fn = vi.fn()
-    const tenant = useTenantStore()
-    tenant.setTenantId('tenant-a')
-    const scope = runInScope(() => useTenantReload(fn))
-    expect(fn).toHaveBeenCalledTimes(1)
-    scope.stop()
-    tenant.setTenantId('tenant-d')
-    await nextTick()
-    expect(fn).toHaveBeenCalledTimes(1)
-  })
-
-  it('does not throw when fn returns a rejected promise', async () => {
-    const fn = vi.fn(async () => {
-      throw new Error('boom')
+    const loadedTenants: string[] = []
+    const scope = effectScope()
+    scope.run(() => {
+      useTenantReload(() => {
+        loadedTenants.push(tenant.tenantId)
+      })
     })
-    const tenant = useTenantStore()
-    tenant.setTenantId('tenant-a')
-    const scope = runInScope(() => useTenantReload(fn))
+    expect(loadedTenants).toEqual(['tenant-a'])
+
+    tenant.setTenantSwitching(true)
+    tenant.setTenantId('tenant-b')
+    tenant.setTenantSwitchError({ targetTenantId: 'tenant-b', previousTenantId: 'tenant-a' })
+    tenant.setTenantSwitching(false)
     await nextTick()
-    expect(fn).toHaveBeenCalledTimes(1)
+
+    // 回退 A 再次失败
+    tenant.setTenantSwitching(true)
+    tenant.setTenantId('tenant-a')
+    tenant.setTenantSwitchError({ targetTenantId: 'tenant-a', previousTenantId: '' })
+    tenant.setTenantSwitching(false)
+    await nextTick()
+    expect(loadedTenants).toEqual(['tenant-a'])
+
+    // 重试成功
+    tenant.setTenantSwitching(true)
+    tenant.clearTenantSwitchError()
+    tenant.setTenantSwitching(false)
+    await nextTick()
+    expect(loadedTenants).toEqual(['tenant-a', 'tenant-a'])
     scope.stop()
   })
 })

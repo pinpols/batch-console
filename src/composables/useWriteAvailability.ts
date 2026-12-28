@@ -2,10 +2,19 @@ import { computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
+import { useTenantStore } from '@/stores/tenant'
 
 function tryUseAppStore(): ReturnType<typeof useAppStore> | null {
   try {
     return useAppStore()
+  } catch {
+    return null
+  }
+}
+
+function tryUseTenantStore(): ReturnType<typeof useTenantStore> | null {
+  try {
+    return useTenantStore()
   } catch {
     return null
   }
@@ -19,16 +28,21 @@ function tryUseAppStore(): ReturnType<typeof useAppStore> | null {
  */
 export function useWriteAvailability() {
   const app = tryUseAppStore()
+  const tenant = tryUseTenantStore()
   const { t } = useI18n({ useScope: 'global' })
 
-  const writesFrozen = computed(() => Boolean(app?.writesFrozen))
-  const disabledReason = computed(() =>
-    writesFrozen.value ? t('maintenance.writeBlocked') : undefined,
+  const tenantUnverified = computed(() =>
+    Boolean(tenant?.tenantSwitching || tenant?.tenantSwitchError),
   )
+  const writesFrozen = computed(() => Boolean(app?.writesFrozen || tenantUnverified.value))
+  const disabledReason = computed(() => {
+    if (tenantUnverified.value) return t('nav.switchTenantRefreshFailed')
+    return app?.writesFrozen ? t('maintenance.writeBlocked') : undefined
+  })
 
   function ensureWriteAvailable(): boolean {
     if (!writesFrozen.value) return true
-    ElMessage.warning(t('maintenance.writeBlocked'))
+    ElMessage.warning(disabledReason.value || t('maintenance.writeBlocked'))
     return false
   }
 
