@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { computed, defineComponent, h, reactive, ref } from 'vue'
+import { computed, defineComponent, h, inject, provide, reactive, ref } from 'vue'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
@@ -161,6 +161,42 @@ const stubs = {
     props: ['loading', 'disabled'],
     template: '<button :disabled="disabled"><slot /></button>',
   },
+  ElDropdown: defineComponent({
+    name: 'ElDropdown',
+    props: ['disabled'],
+    emits: ['click', 'command'],
+    setup(props, { slots, emit }) {
+      provide('dropdownCommand', (cmd: string) => emit('command', cmd))
+      return () =>
+        h('div', [
+          h(
+            'button',
+            { disabled: props.disabled, onClick: () => emit('click') },
+            slots.default?.(),
+          ),
+          slots.dropdown?.(),
+        ])
+    },
+  }),
+  ElDropdownMenu: pass,
+  ElDropdownItem: defineComponent({
+    name: 'ElDropdownItem',
+    props: ['command', 'disabled'],
+    setup(props, { slots }) {
+      const dispatch = inject<(cmd: string) => void>('dropdownCommand')
+      return () =>
+        h(
+          'button',
+          {
+            disabled: props.disabled,
+            onClick: () => {
+              if (!props.disabled && props.command) dispatch?.(props.command)
+            },
+          },
+          slots.default?.(),
+        )
+    },
+  }),
   ElSelect: {
     name: 'ElSelect',
     props: ['modelValue'],
@@ -1104,9 +1140,9 @@ describe('作业包与普通作业创建的权限边界', () => {
     const wrapper = shallowMount(DefinitionList, { global: { stubs } })
     await flushPromises()
     const action = (label: string) =>
-      wrapper.findAll('button').find((button) => button.text() === label)!
-    expect(action('jobDefinitionList.headerQuickCreate').attributes('disabled')).toBeUndefined()
-    expect(action('jobDefinitionList.headerNew').attributes('disabled')).toBeDefined()
+      wrapper.findAll('button').find((button) => button.text().includes(label))!
+    expect(action('jobDefinitionList.headerNew').attributes('disabled')).toBeUndefined()
+    expect(action('jobDefinitionList.headerNewWizard').attributes('disabled')).toBeDefined()
     expect(action('jobDefinitionList.headerBundle').attributes('disabled')).toBeDefined()
   })
 })

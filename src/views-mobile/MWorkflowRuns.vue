@@ -20,14 +20,24 @@
           type="button"
           role="tab"
           class="m-tab"
-          :class="{ 'm-tab--active': statusFilter === tab.value }"
-          :aria-selected="statusFilter === tab.value"
+          :class="{ 'm-tab--active': isStatusTabActive(tab.value) }"
+          :aria-selected="isStatusTabActive(tab.value)"
           @click="selectStatus(tab.value)"
         >
           <span class="m-tab__label">{{ t(tab.labelKey) }}</span>
           <span v-if="tab.badge > 0" class="m-tab__badge" :class="badgeToneFor(tab.value)">
             {{ tab.badge > 99 ? '99+' : tab.badge }}
           </span>
+        </button>
+      </div>
+
+      <!-- 显式非页签状态筛选指示条：避免误亮「全部」，并允许一键清除 -->
+      <div v-if="explicitRunStatus" class="m-filter-chip">
+        <span class="m-filter-chip__label">
+          {{ resolveEnumLabel('workflowRunStatus', explicitRunStatus) }}
+        </span>
+        <button type="button" class="m-filter-chip__clear" @click="clearExplicitRunStatus">
+          {{ t('mobile.common.clear') }}
         </button>
       </div>
 
@@ -250,7 +260,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
@@ -334,16 +344,55 @@
     readQueryString(initialQuery?.status) || readQueryString(initialQuery?.runStatus)
   ).toUpperCase()
 
-  // 显式路由深链条件独立保留，避免手机端跳转 /m/workflow-runs?workflowCode=...&status=...&traceId=... 丢失条件
+  // 显式路由深链条件独立保留，非页签状态（如 SUCCESS / TERMINATED）不丢弃，切换页签时再清除
   const explicitWorkflowCode = ref(initialWorkflowCode)
   const explicitTraceId = ref(initialTraceId)
+  const explicitRunStatus = ref(
+    initialStatus && !['RUNNING', 'FAILED', 'PAUSED'].includes(initialStatus) ? initialStatus : '',
+  )
   const keyword = ref(initialWorkflowCode || initialTraceId)
   const searchOpen = ref(Boolean(initialWorkflowCode || initialTraceId))
   const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
   const statusFilter = ref(
     ['RUNNING', 'FAILED', 'PAUSED'].includes(initialStatus) ? initialStatus : '',
   )
+  const effectiveRunStatus = computed(
+    () => statusFilter.value || explicitRunStatus.value || undefined,
+  )
   const actingId = ref<number | null>(null)
+
+  function isStatusTabActive(tabValue: string): boolean {
+    if (explicitRunStatus.value) return false
+    return statusFilter.value === tabValue
+  }
+
+  function clearExplicitRunStatus() {
+    explicitRunStatus.value = ''
+    statusFilter.value = ''
+    syncWorkflowUrlFilters()
+    collapseAllWallets()
+    void reset()
+  }
+
+  function syncWorkflowUrlFilters() {
+    const cur = router?.currentRoute?.value
+    if (!cur || typeof router.replace !== 'function') return
+    const q: Record<string, unknown> = { ...cur.query }
+    delete q.status
+    delete q.runStatus
+    delete q.workflowCode
+    delete q.traceId
+    if (statusFilter.value) q.status = statusFilter.value
+    else if (explicitRunStatus.value) q.status = explicitRunStatus.value
+    const trimmed = keyword.value.trim()
+    if (explicitWorkflowCode.value) q.workflowCode = explicitWorkflowCode.value
+    if (explicitTraceId.value) q.traceId = explicitTraceId.value
+    if (!explicitWorkflowCode.value && !explicitTraceId.value && trimmed) {
+      if (isTraceIdInput(trimmed)) q.traceId = trimmed
+      else q.workflowCode = trimmed
+    }
+    void router.replace({ path: cur.path, query: q as Record<string, string> })
+  }
 
   function onSearchChange() {
     const trimmed = keyword.value.trim()
@@ -357,6 +406,7 @@
     ) {
       explicitTraceId.value = ''
     }
+    syncWorkflowUrlFilters()
     collapseAllWallets()
     void refreshStatusTotals()
     void reset()
@@ -487,15 +537,16 @@
         const detail = await instanceApi
           .workflowRunDetail(parsed.runId, tenant.tenantId)
           .catch(() => null)
+        const targetStatus = effectiveRunStatus.value
         const matched =
-          detail && (!statusFilter.value || detail.runStatus === statusFilter.value) ? [detail] : []
+          detail && (!targetStatus || detail.runStatus === targetStatus) ? [detail] : []
         return { rows: matched, total: matched.length }
       }
       const result = await instanceApi.workflowRuns({
         tenantId: tenant.tenantId,
         workflowCode: parsed.workflowCode,
         traceId: parsed.traceId,
-        runStatus: statusFilter.value || undefined,
+        runStatus: effectiveRunStatus.value,
         page,
         pageSize,
       })
@@ -530,8 +581,10 @@
   }
 
   function selectStatus(val: string) {
-    if (statusFilter.value === val) return
+    if (statusFilter.value === val && !explicitRunStatus.value) return
+    explicitRunStatus.value = ''
     statusFilter.value = val
+    syncWorkflowUrlFilters()
     collapseAllWallets()
     void reset()
   }
@@ -617,6 +670,17 @@
       'mobile.workflowRuns.terminated',
     )
   }
+
+  watch(
+    () => tenant.tenantId,
+    () => {
+      keyword.value = ''
+      explicitWorkflowCode.value = ''
+      explicitTraceId.value = ''
+      statusTotals.value = {}
+    },
+    { flush: 'sync' },
+  )
 
   useTenantReload(() => {
     collapseAllWallets()

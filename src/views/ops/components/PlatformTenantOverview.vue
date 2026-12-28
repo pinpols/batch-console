@@ -297,27 +297,41 @@
               </template>
             </el-table-column>
 
-            <el-table-column :label="t('platformOverview.colFailedSla')" width="128" align="right">
+            <el-table-column :label="t('platformOverview.colFailedSla')" width="144" align="right">
               <template #default="{ row }">
                 <template v-if="!row.__placeholder">
-                  <button
-                    v-if="row.failedJobs > 0 || row.slaBreaches > 0"
-                    type="button"
-                    class="po-metric-pill is-danger"
-                    :disabled="switchingTenantId === row.tenantId"
-                    @click.stop="
-                      drillIntoTenant(
-                        row.tenantId,
-                        row.tenantName,
-                        row.failedJobs > 0
-                          ? '/monitor/job-instances?instanceStatus=FAILED'
-                          : '/monitor/job-instances?slaBreached=1&range=all',
-                      )
-                    "
-                  >
-                    {{ row.failedJobs }}
-                    <span v-if="row.slaBreaches > 0">/ SLA {{ row.slaBreaches }}</span>
-                  </button>
+                  <div v-if="row.failedJobs > 0 || row.slaBreaches > 0" class="po-metric-pair">
+                    <button
+                      v-if="row.failedJobs > 0"
+                      type="button"
+                      class="po-metric-pill is-danger"
+                      :disabled="switchingTenantId === row.tenantId"
+                      @click.stop="
+                        drillIntoTenant(
+                          row.tenantId,
+                          row.tenantName,
+                          '/monitor/job-instances?statuses=FAILED,PARTIAL_FAILED&range=all',
+                        )
+                      "
+                    >
+                      {{ row.failedJobs }}
+                    </button>
+                    <button
+                      v-if="row.slaBreaches > 0"
+                      type="button"
+                      class="po-metric-pill is-warning"
+                      :disabled="switchingTenantId === row.tenantId"
+                      @click.stop="
+                        drillIntoTenant(
+                          row.tenantId,
+                          row.tenantName,
+                          '/monitor/job-instances?slaBreached=1&range=all',
+                        )
+                      "
+                    >
+                      SLA {{ row.slaBreaches }}
+                    </button>
+                  </div>
                   <span v-else class="po-zero-val">0</span>
                 </template>
               </template>
@@ -527,7 +541,7 @@
       void drillIntoTenant(
         target.tenantId,
         target.tenantName,
-        '/monitor/job-instances?instanceStatus=FAILED',
+        '/monitor/job-instances?statuses=FAILED,PARTIAL_FAILED&range=all',
       )
       return
     }
@@ -535,21 +549,20 @@
       void drillIntoTenant(
         target.tenantId,
         target.tenantName,
-        '/monitor/job-instances?instanceStatus=RUNNING',
+        '/monitor/job-instances?status=RUNNING&range=all',
       )
       return
     }
     void drillIntoTenant(target.tenantId, target.tenantName, '/ops/summary?tab=daily')
   }
 
-  async function drillIntoTenant(tenantId: string, tenantName: string, targetPath: string) {
+  async function drillIntoTenant(tenantId: string, _tenantName: string, targetPath: string) {
     if (switchingTenantId.value) return
     switchingTenantId.value = tenantId
     try {
       if (tenant.tenantId !== tenantId) {
-        const ok = await switchTenant(tenantId)
+        const ok = await switchTenant(tenantId, { skipRouteAdjust: true })
         if (!ok) return
-        ElMessage.success(t('platformOverview.switchedToast', { tenant: tenantName || tenantId }))
       }
       if (targetPath === '/ops/summary?tab=daily') {
         emit('enterTenantDaily', tenantId)

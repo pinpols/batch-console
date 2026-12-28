@@ -138,6 +138,20 @@
             </el-button>
           </div>
 
+          <el-alert
+            v-if="blockedTabNotice"
+            class="snapshot-blocked-alert"
+            type="warning"
+            show-icon
+            closable
+            :title="
+              blockedTabNotice === 'triggers'
+                ? t('schedulerSnapshot.blockedTriggersNotice')
+                : t('schedulerSnapshot.blockedWaitsNotice')
+            "
+            @close="blockedTabNotice = null"
+          />
+
           <el-tabs v-model="activePanel" class="pill-tabs pill-tabs--nav-only">
             <el-tab-pane v-for="tab in kpiTabs" :key="tab.key" :name="tab.key">
               <template #label>
@@ -151,6 +165,13 @@
               <template #label>
                 <span class="pill-tab-label">
                   <span>{{ t('dependencyWaits.title') }}</span>
+                </span>
+              </template>
+            </el-tab-pane>
+            <el-tab-pane v-if="canManageTriggers" name="triggers">
+              <template #label>
+                <span class="pill-tab-label">
+                  <span>{{ t('page.systemTriggers.title') }}</span>
                 </span>
               </template>
             </el-tab-pane>
@@ -583,6 +604,13 @@
           >
             <DependencyWaitPanel embedded />
           </div>
+          <div
+            v-if="canManageTriggers && activePanel === 'triggers'"
+            id="snapshot-triggers"
+            class="detail-pane"
+          >
+            <TriggerList />
+          </div>
         </div>
       </div>
     </div>
@@ -620,6 +648,7 @@
   } from '@/api/scheduler'
   import { toPageResult } from '@/api/adapters'
   import { useTenantStore } from '@/stores/tenant'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { usePermission } from '@/composables/usePermission'
@@ -636,6 +665,7 @@
   import EmptyState from '@/components/common/EmptyState.vue'
   import SchedulerQueueTable from './components/SchedulerQueueTable.vue'
   import DependencyWaitPanel from './components/DependencyWaitPanel.vue'
+  import TriggerList from '@/components/scheduler/TriggerListPanel.vue'
   import type {
     ConsoleSchedulerSnapshotHistoryResponse,
     ConsoleSchedulerSnapshotResponse,
@@ -645,7 +675,7 @@
   const route = useRoute()
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()
-  type PanelKey = 'policies' | 'queues' | 'workers' | 'history' | 'waits'
+  type PanelKey = 'policies' | 'queues' | 'workers' | 'history' | 'waits' | 'triggers'
   type KpiPanelKey = 'policies' | 'queues' | 'workers' | 'history'
   type KpiVariant = 'primary' | 'success' | 'warning' | 'info'
 
@@ -670,22 +700,48 @@
       hasPermission(role),
     ),
   )
-  const validPanels = new Set<PanelKey>(['policies', 'queues', 'workers', 'history', 'waits'])
+  const canManageTriggers = computed(() => canOpenPath('/system/triggers'))
+  const validPanels = new Set<PanelKey>([
+    'policies',
+    'queues',
+    'workers',
+    'history',
+    'waits',
+    'triggers',
+  ])
+  const blockedTabNotice = ref<'triggers' | 'waits' | null>(null)
   function resolvePanelFromQuery(raw: unknown): PanelKey {
     const value = typeof raw === 'string' ? (raw as PanelKey) : 'queues'
     if (value === 'waits' && !canReadWaits.value) return 'queues'
+    if (value === 'triggers' && !canManageTriggers.value) return 'queues'
     return validPanels.has(value) ? value : 'queues'
   }
   const activePanel = ref<PanelKey>(resolvePanelFromQuery(route.query.tab))
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/scheduler/snapshot')
 
   watch(
-    () => route.query.tab,
-    (tab) => {
+    [() => route.query.tab, canReadWaits, canManageTriggers, isOwnedActive],
+    ([tab, , , ownedActive]) => {
+      if (!ownedActive) return
+      const rawTab = typeof tab === 'string' ? tab : ''
+      const blocked =
+        (rawTab === 'triggers' && !canManageTriggers.value) ||
+        (rawTab === 'waits' && !canReadWaits.value)
       const next = resolvePanelFromQuery(tab)
+      if (blocked) {
+        blockedTabNotice.value = rawTab === 'triggers' ? 'triggers' : 'waits'
+        if (activePanel.value !== next) activePanel.value = next
+        const nextQuery: Record<string, unknown> = { ...route.query, tab: next }
+        delete nextQuery.waitTab
+        void router.replace({ query: nextQuery as Record<string, string> })
+        return
+      }
       if (next !== activePanel.value) activePanel.value = next
     },
+    { immediate: true },
   )
   watch(activePanel, (tab) => {
+    if (!isOwnedRouteActive()) return
     const nextQuery: Record<string, unknown> = { ...route.query, tab }
     if (tab !== 'waits') delete nextQuery.waitTab
     if (route.query.tab !== tab || (tab !== 'waits' && route.query.waitTab)) {
@@ -737,13 +793,13 @@
     () => [
       {
         key: 'policies',
-        label: t('schedulerSnapshot.kpiPolicies'),
+        label: t('schedulerSnapshot.subEffectiveQuota'),
         value: snap.value?.policies?.length ?? 0,
         variant: 'primary',
       },
       {
         key: 'queues',
-        label: t('schedulerSnapshot.kpiQueues'),
+        label: t('schedulerSnapshot.subQueuesLoad'),
         value: snap.value?.queues?.length ?? 0,
         variant: 'success',
       },
@@ -903,252 +959,4 @@
   }
 </script>
 
-<style scoped>
-  .snapshot-overview {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .snapshot-meta-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px 16px;
-    padding: 10px 14px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-card);
-  }
-
-  .snapshot-meta-bar__left,
-  .snapshot-meta-bar__right {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .snapshot-meta-bar__sep {
-    display: inline-block;
-    width: 1px;
-    height: 16px;
-    background: var(--color-border-light);
-    margin: 0 2px;
-  }
-
-  .snapshot-meta-bar__title {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--color-text-primary);
-  }
-
-  .snapshot-meta-bar__time {
-    font-size: 12px;
-    font-family: var(--font-mono);
-    color: var(--color-text-tertiary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .snapshot-health-chip {
-    display: inline-flex;
-    align-items: center;
-    height: 26px;
-    padding: 0 10px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--color-border-light);
-    background: var(--color-bg-subtle);
-    color: var(--color-text-secondary);
-    font-size: 12px;
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    cursor: pointer;
-    transition:
-      border-color 0.14s ease,
-      background-color 0.14s ease,
-      color 0.14s ease;
-  }
-
-  .snapshot-health-chip:hover {
-    border-color: var(--color-border-strong, var(--color-border));
-    background: var(--color-bg-card);
-    color: var(--color-text-primary);
-  }
-
-  .snapshot-health-chip.is-danger {
-    border-color: var(--el-color-danger-light-5);
-    background: var(--el-color-danger-light-9);
-    color: var(--el-color-danger-dark-2);
-  }
-
-  .snapshot-health-chip.is-warning {
-    border-color: var(--el-color-warning-light-5);
-    background: var(--el-color-warning-light-9);
-    color: var(--el-color-warning-dark-2);
-  }
-
-  .mt {
-    margin-top: 14px;
-  }
-
-  .snapshot-alert {
-    margin-bottom: var(--space-md);
-  }
-
-  .snapshot-alert__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-  }
-
-  .snapshot-empty-actions {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
-  }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-md);
-    flex-wrap: wrap;
-  }
-
-  .card-title {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-sm);
-    font-size: 14px;
-    font-weight: 650;
-    color: var(--color-text-primary);
-  }
-
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 999px;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-text-primary) 4%, transparent);
-  }
-
-  .dot--primary {
-    background: var(--color-primary);
-  }
-  .dot--success {
-    background: var(--color-success);
-  }
-  .dot--warning {
-    background: var(--color-warning);
-  }
-  .dot--info {
-    background: var(--color-text-tertiary);
-  }
-
-  .snapshot-workbench {
-    margin-top: 0;
-  }
-
-  .snapshot-tab-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .snapshot-tab-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 20px;
-    height: 18px;
-    padding: 0 6px;
-    border-radius: var(--radius-pill);
-    background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border-light);
-    font-size: var(--font-size-xs);
-    font-weight: 600;
-    color: var(--color-text-secondary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .detail-pane {
-    min-width: 0;
-  }
-
-  .cell-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .cell-main {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-wrap: nowrap;
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-  }
-
-  .snap-group-chip {
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-secondary);
-    padding: 0 5px;
-    border-radius: var(--radius-sm);
-    background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border-light);
-  }
-
-  .snap-num-stack {
-    align-items: flex-end;
-  }
-
-  .snap-num-pair {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: var(--font-size-xs);
-    white-space: nowrap;
-  }
-
-  .cell-sub {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-  }
-
-  .snapshot-history-table :deep(.el-table__cell) {
-    padding-block: 5px;
-  }
-
-  @media (max-width: 1120px) {
-    .kpis--five {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 960px) {
-    .kpis,
-    .kpis--five {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (max-width: 520px) {
-    .kpis,
-    .kpis--five {
-      grid-template-columns: 1fr;
-    }
-  }
-</style>
+<style scoped src="./SchedulerSnapshot.css"></style>

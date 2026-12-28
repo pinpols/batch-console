@@ -7,12 +7,20 @@ import MWorkflowRuns from './MWorkflowRuns.vue'
 
 const mocks = vi.hoisted(() => ({
   push: vi.fn(),
+  replace: vi.fn(),
+  currentRoute: { value: { path: '/m/workflows', query: {} as Record<string, string> } },
   focus: vi.fn(),
   reset: vi.fn(),
   definitions: vi.fn(),
   workflowRuns: vi.fn(),
 }))
-vi.mock('vue-router', () => ({ useRouter: () => ({ push: mocks.push }) }))
+vi.mock('vue-router', () => ({
+  useRouter: () => ({
+    push: mocks.push,
+    replace: mocks.replace,
+    currentRoute: mocks.currentRoute,
+  }),
+}))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: 'tenant-a' }) }))
 vi.mock('@/composables/usePermission', () => ({
   usePermission: () => ({ canWriteSystem: ref(false) }),
@@ -78,6 +86,8 @@ const MSearchBarStub = defineComponent({
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   mocks.push.mockReset()
+  mocks.replace.mockReset()
+  mocks.currentRoute.value = { path: '/m/workflows', query: {} }
   mocks.focus.mockReset()
   mocks.reset.mockReset().mockResolvedValue(undefined)
   mocks.definitions.mockReset().mockResolvedValue([])
@@ -110,5 +120,42 @@ describe('移动工作流运行搜索', () => {
     triggerMobileTopSearch()
     await flushPromises()
     expect((wrapper.get('.search-stub').element as HTMLInputElement).value).toBe('trace-abc')
+  })
+
+  it('显式非页签状态过滤不高亮全部页签并展示状态指示条', async () => {
+    mocks.currentRoute.value = { path: '/m/workflows', query: { status: 'SUCCESS' } }
+    const wrapper = shallowMount(MWorkflowRuns, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          MSearchBar: MSearchBarStub,
+        },
+      },
+    })
+    await flushPromises()
+    const activeTabs = wrapper.findAll('.m-tab--active')
+    expect(activeTabs).toHaveLength(0)
+    expect(wrapper.find('.m-filter-chip').text()).toContain('SUCCESS')
+  })
+
+  it('修改搜索条件同步写入 URL，避免刷新丢失筛选条件', async () => {
+    mocks.currentRoute.value = { path: '/m/workflows', query: { workflowCode: 'WF_OLD' } }
+    const wrapper = shallowMount(MWorkflowRuns, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          MSearchBar: MSearchBarStub,
+        },
+      },
+    })
+    await flushPromises()
+    const input = wrapper.get('.search-stub')
+    await input.setValue('WF_NEW')
+    wrapper.findComponent(MSearchBarStub).vm.$emit('search', 'WF_NEW')
+    await flushPromises()
+    expect(mocks.replace).toHaveBeenCalledWith({
+      path: '/m/workflows',
+      query: { workflowCode: 'WF_NEW' },
+    })
   })
 })

@@ -65,7 +65,8 @@
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-  import { governanceApi, type GovernanceCalendarSavePayload } from '@/api/governance'
+  import { type GovernanceCalendarSavePayload } from '@/api/governance'
+  import { createGovernanceCalendar } from '@/composables/governanceResourceMutations'
   import { useDirtyForm } from '@/composables/useDirtyForm'
   import { useFormFocus } from '@/composables/useFormFocus'
   import { userErrorMessage } from '@/utils/userErrorMessage'
@@ -191,21 +192,12 @@
       ) {
         return
       }
-      // 在发出请求前锁定提交快照，避免保存中修改输入框导致成功回填与后端实际入库编码错位
-      const submittedCode = (form.calendarCode ?? '').trim()
       const payload: GovernanceCalendarSavePayload = {
         ...form,
-        calendarCode: submittedCode,
+        calendarCode: (form.calendarCode ?? '').trim(),
         tenantId: targetTenant,
       }
-      const created = await governanceApi.createCalendar(payload)
-      const finalCode = created?.calendarCode || submittedCode
-      // 按实际写入租户失效日历元数据缓存，确保当前表单与其它页面立即看到新建项
-      if (queryClient && targetTenant) {
-        void queryClient.invalidateQueries({
-          queryKey: ['console-meta', 'calendars', targetTenant],
-        })
-      }
+      const finalCode = await createGovernanceCalendar(payload, queryClient)
       if (!submitScope.isCurrent(scope) || !visible.value) return
       ElMessage.success(t('jobConfigBasic.miniCalendarCreated', { code: finalCode }))
       emit('created', finalCode)

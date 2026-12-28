@@ -265,8 +265,8 @@
   const inputRef = ref<{ focus: () => void } | null>(null)
   const resultsRef = ref<HTMLElement | null>(null)
   const q = ref('')
-  // 默认打开仅展示侧栏隐藏入口；输入搜索词后自动检索并展示全部（含非隐藏）页面与实体
-  const hiddenOnly = ref(true)
+  // 默认全局搜索；用户显式勾选「仅看侧栏隐藏」时在空词与有词检索下均一致生效
+  const hiddenOnly = ref(false)
   const activeIndex = ref(0)
 
   const aiAssistantStore = useAiAssistantStore()
@@ -275,37 +275,121 @@
     return !aiAssistantStore.available && displayPath(path) === '/system/ai-chat'
   }
 
+  // 旧独立路径到聚合页签的规范化映射：用于最近访问与子入口统一去重，避免同一维护任务出现两次
+  const LEGACY_CANONICAL_PATH_MAP: Record<string, string> = {
+    '/ops/batch-day-replay': '/scheduler/batch-days?tab=replay',
+    '/system/triggers': '/scheduler/snapshot?tab=triggers',
+    '/config/releases': '/config/management?tab=releases',
+    '/system/tags': '/system/settings?tab=tags',
+    '/system/parameters': '/system/settings?tab=parameters',
+    '/system/maintenance': '/system/settings?tab=maintenance',
+    '/system/atomic-task-types': '/system/settings?tab=atomic-task-types',
+    '/ops/shard-catalog': '/system/settings?tab=shards',
+  }
+
+  function canonicalizePalettePath(rawPath: string): string {
+    const base = displayPath(rawPath)
+    const mapped = LEGACY_CANONICAL_PATH_MAP[base]
+    if (!mapped) return rawPath
+    const queryIdx = rawPath.indexOf('?')
+    if (queryIdx < 0) return mapped
+    const extra = new URLSearchParams(rawPath.slice(queryIdx + 1))
+    const [mappedBase, mappedQuery = ''] = mapped.split('?')
+    const merged = new URLSearchParams(mappedQuery)
+    extra.forEach((value, key) => {
+      if (key !== 'tab' || !merged.has('tab')) {
+        merged.set(key, value)
+      }
+    })
+    const serialized = merged.toString()
+    return serialized ? `${mappedBase}?${serialized}` : mappedBase
+  }
+
+  function extractRecentFilterSuffix(rawPath: string): string {
+    const queryIdx = rawPath.indexOf('?')
+    if (queryIdx < 0) return ''
+    const params = new URLSearchParams(rawPath.slice(queryIdx + 1))
+    const prioritized = ['key', 'workflowCode', 'jobCode', 'id', 'name', 'workerCode', 'status']
+    for (const k of prioritized) {
+      const val = params.get(k)?.trim()
+      if (val) return val
+    }
+    return ''
+  }
+
   const recentItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => {
     const sorted = props.recentTabs
-      .filter((tab) => !isAiPathBlocked(tab.path) && canOpenPath(tab.path))
+      .filter(
+        (tab) =>
+          !isAiPathBlocked(tab.path) &&
+          displayPath(tab.path) !== '/observability/alert-routings' &&
+          canOpenPath(tab.path),
+      )
       .sort((a, b) => (b.lastAccessAt ?? 0) - (a.lastAccessAt ?? 0))
     return sorted.slice(0, 8).map((tab) => {
+      const canonical = canonicalizePalettePath(tab.path)
       const key = `recent:${tab.key}`
-      const titlePath = displayPath(tab.path)
-      const title = resolvePageTitle(titlePath, tab.title)
+      const filterSuffix = extractRecentFilterSuffix(tab.path)
+      const isLegacyMapped = displayPath(tab.path) in LEGACY_CANONICAL_PATH_MAP
+      const baseTitle = isLegacyMapped
+        ? resolvePageTitle(displayPath(tab.path), tab.title)
+        : resolvePageTitle(displayPath(canonical), tab.title)
+      const title = filterSuffix ? `${baseTitle} · ${filterSuffix}` : baseTitle
       return {
         key,
         title,
-        subtitle: displayPath(tab.path),
+        subtitle: canonical,
         meta: t('palette.metaRecent'),
-        path: tab.path,
+        path: canonical,
         sidebarHidden: isSidebarHiddenPath(tab.path),
         source: 'recent' as const,
       }
     })
   })
 
+  // 已收敛到聚合页签的隐藏旧独立路径不再在命令面板与聚合子入口重复出现
+  const SUPERSEDED_LEGACY_SEARCH_PATHS = new Set<string>([
+    '/ops/batch-day-replay',
+    '/system/triggers',
+    '/config/releases',
+    '/system/tags',
+    '/system/parameters',
+    '/system/maintenance',
+    '/system/atomic-task-types',
+    '/ops/shard-catalog',
+    '/files/channels',
+    '/governance/queues',
+    '/governance/windows',
+  ])
+
+  const MENU_EXTRA_SEARCH_ALIASES: Record<string, string> = {
+    '/ops/summary': '控制面板 首页 仪表盘 运行概览 dashboard',
+    '/self-service': '自助服务 我的服务 配额申请',
+    '/workflow/definitions': '定时 定时调度 计划 调度 cron schedule',
+    '/scheduler/snapshot': '调度快照 调度概览 队列负载 生效配额',
+    '/observability/queries': '综合查询 链路诊断 日志与链路 执行日志 trace',
+    '/ops/diagnostic': '运维诊断 平台诊断 健康检查',
+    '/observability/outbox': 'Outbox 事件投递 重投 补发',
+    '/system/notifications': '通知投递 通知配置与投递 告警通知',
+  }
+
   const menuItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => {
     const out: Omit<PaletteItem, 'globalIndex'>[] = []
+    const canAuditHistory =
+      typeof auth.hasPermission === 'function' &&
+      (auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_AUDITOR'))
     for (const g of props.groups) {
       for (const c of g.children) {
         if (isAiPathBlocked(c.path)) continue
+        if (SUPERSEDED_LEGACY_SEARCH_PATHS.has(c.path)) continue
+        if (c.path === '/observability/alert-routings' && !canAuditHistory) continue
         const groupKey = `nav.group.${g.key}`
         const titleKey = navigationItemTitleKey(c)
+        const extraAliases = MENU_EXTRA_SEARCH_ALIASES[c.path] ?? ''
         out.push({
           key: `menu:${c.path}`,
           title: te(titleKey) ? t(titleKey) : c.title,
-          searchText: `${c.title} ${resolvePageTitle(c.path, c.title)}`,
+          searchText: `${c.title} ${resolvePageTitle(c.path, c.title)} ${extraAliases}`.trim(),
           subtitle: te(groupKey) ? t(groupKey) : g.title,
           meta: t('palette.metaMenu'),
           path: c.path,
@@ -530,7 +614,13 @@
       base.push(...entityItems.value, ...recentItems.value, ...menuItems.value)
     }
 
-    const scoped = !term && hiddenOnly.value ? base.filter((it) => it.sidebarHidden) : base
+    // 历史预留告警路由不进入空词默认推荐，仅在显式搜索时对管理员/审计员可见
+    const withoutArchivedEmpty = !term
+      ? base.filter((it) => displayPath(it.path) !== '/observability/alert-routings')
+      : base
+    const scoped = hiddenOnly.value
+      ? withoutArchivedEmpty.filter((it) => it.sidebarHidden)
+      : withoutArchivedEmpty
     const filtered = term
       ? scoped.filter((it) => {
           if (isJump && it.source === 'jump') return true
@@ -545,10 +635,26 @@
 
     const seen = new Set<string>()
     const deduped = filtered.filter((it) => {
-      const k =
-        it.source === 'recent' || it.source === 'menu'
-          ? `page:${displayPath(it.path)}`
-          : `${it.source}:${it.path}`
+      // 菜单项、最近访问与子入口按规范化目标地址（仅保留有效 ?tab= 子页区分，普通过滤 query 归并到基础路径）统一去重
+      const normalizedPath = canonicalizePalettePath(it.path)
+      let k: string
+      if (it.source === 'subentry') {
+        k = `page:${normalizedPath}`
+      } else if (it.source === 'recent' || it.source === 'menu') {
+        const [base, qs] = normalizedPath.split('?', 2)
+        const hasFilterParam =
+          Boolean(term) &&
+          it.source === 'recent' &&
+          Boolean(extractRecentFilterSuffix(normalizedPath))
+        const tabParam = qs ? new URLSearchParams(qs).get('tab') : null
+        k = hasFilterParam
+          ? `page:${normalizedPath}`
+          : tabParam
+            ? `page:${base}?tab=${tabParam}`
+            : `page:${base}`
+      } else {
+        k = `${it.source}:${it.path}`
+      }
       if (seen.has(k)) return false
       seen.add(k)
       return true

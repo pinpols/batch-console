@@ -7,6 +7,7 @@ export default {
     'Job definitions are the scheduling unit. The common way is bulk import via a tenant config package. Admins can also create them manually.',
   emptyGoImport: 'Open bulk import',
   headerNew: 'New job',
+  headerNewWizard: 'Wizard (with related config)',
   headerNewTip:
     'Step-by-step wizard for basics, schedule, execution and triggers; it can also create related file channels, templates, workflows and alert routes. Best for first-time setup.',
   headerQuickCreateTip:
@@ -82,6 +83,13 @@ export default {
   drawerEditTitleWithCode: 'Edit Job "{code}"',
   workflowOwnsScheduleHint:
     'Scheduling is managed by the linked workflow. Configure its timing, calendar, and upstream dependency in Workflow Definitions.',
+  createScheduleAfterSaveHint:
+    'Schedules are owned by workflows. New jobs are created disabled by default — save first, then open details to enable or configure workflow scheduling.',
+  createReceiptTitle: 'Job created',
+  createReceiptMessage:
+    'Job "{code}" has been created (status: {status}). Open details now or stay on the current list.',
+  createReceiptOpenDetail: 'View new job',
+  createReceiptStay: 'Stay on list',
   openWorkflowDefinitions: 'Open Workflow Definitions',
   fieldJobCode: 'Job Code',
   fieldJobName: 'Name',

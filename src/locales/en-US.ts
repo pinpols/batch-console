@@ -184,6 +184,9 @@ const messages: Messages = {
     viewJson: 'View JSON',
     search: 'Search',
     searchTenant: 'Search tenants',
+    tenantGroupCurrent: 'Current tenant',
+    tenantGroupRecent: 'Recently used',
+    tenantGroupAll: 'All tenants',
     clear: 'Clear',
     filter: 'Filter',
     export: 'Export',
@@ -936,6 +939,11 @@ const messages: Messages = {
     logout: 'Sign out',
     profile: 'Profile',
     switchTenant: 'Switch tenant',
+    switchTenantRefreshFailed: 'Tenant switched, but refreshing permissions failed. Please retry.',
+    switchTenantRecoveryBanner:
+      'Switched to tenant "{tenant}", but permissions failed to refresh. Writes are paused.',
+    switchTenantRetryAuth: 'Retry permissions',
+    switchTenantRevert: 'Back to {tenant}',
     switchTheme: 'Switch theme',
     switchLocale: 'Switch language',
     commandPalette: 'Command palette',
@@ -1006,7 +1014,7 @@ const messages: Messages = {
       // 为现有七个侧栏分组提供以任务为导向的标签
       workspace: 'Workspace',
       monitor: 'Run monitoring',
-      alerting: 'Alerts & delivery',
+      alerting: 'Alerts & Notifications',
       definitions: 'Prepare jobs',
       files: 'File management',
       scheduling: 'Scheduling & resources',
@@ -2890,6 +2898,13 @@ const messages: Messages = {
     catchUpDisabledTip: 'Approve/reject is temporarily unavailable',
   },
   schedulerSnapshot: {
+    subEffectiveQuota: 'Effective quotas',
+    subQueuesLoad: 'Queue load',
+    blockedTriggersNotice:
+      'You do not have permission to access Triggers. Switched to Scheduler Overview.',
+    blockedWaitsNotice:
+      'You do not have permission to access Dependency Waits. Switched to Scheduler Overview.',
+    backToOverview: 'Dismiss',
     partitionCapacity: 'Partitions / Limit',
     partitionCapacityUnknown: 'No limit or data unavailable',
     attentionTitle: 'Needs attention',
@@ -4367,6 +4382,11 @@ const messages: Messages = {
     toggleSidebar: 'Toggle sidebar',
     notificationCenter: 'Notification center',
     switchTenant: 'Switch tenant',
+    switchTenantRefreshFailed: 'Tenant switched, but refreshing permissions failed. Please retry.',
+    switchTenantRecoveryBanner:
+      'Switched to tenant "{tenant}", but permissions failed to refresh. Writes are paused.',
+    switchTenantRetryAuth: 'Retry permissions',
+    switchTenantRevert: 'Back to {tenant}',
     toggleLanguage: 'Switch language (ZH / EN)',
     toggleTheme: 'Cycle color theme',
     toggleFullscreen: 'Enter / exit fullscreen',

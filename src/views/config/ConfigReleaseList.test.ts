@@ -2,11 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { computed, defineComponent, h, reactive, ref } from 'vue'
 import { enableAutoUnmount, flushPromises, shallowMount } from '@vue/test-utils'
-import ConfigReleaseList from './ConfigReleaseList.vue'
+import ConfigReleaseList from '@/components/config/ConfigReleaseListPanel.vue'
 
 const mocks = vi.hoisted(() => ({
   state: null as unknown as { tenantId: string; writer: boolean; writesFrozen: boolean },
   auth: null as unknown as { userInfo: { username: string } },
+  route: null as unknown as { path: string; query: Record<string, string> },
+  replace: vi.fn(),
+  push: vi.fn(),
   list: vi.fn(),
   create: vi.fn(),
   rollback: vi.fn(),
@@ -19,6 +22,10 @@ const mocks = vi.hoisted(() => ({
   prompt: vi.fn(),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.state }))
+vi.mock('vue-router', () => ({
+  useRoute: () => mocks.route,
+  useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
+}))
 vi.mock('@/composables/useTenantChangeGuard', () => ({ useTenantChangeGuard: () => {} }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => mocks.auth }))
 vi.mock('@/composables/usePermission', () => ({
@@ -143,6 +150,9 @@ async function fillCreate(wrapper: ReturnType<typeof render>) {
 beforeEach(() => {
   mocks.state = reactive({ tenantId: 'tenant-a', writer: true, writesFrozen: false })
   mocks.auth = reactive({ userInfo: { username: 'operator' } })
+  mocks.route = reactive({ path: '/config/management', query: {} as Record<string, string> })
+  mocks.replace.mockReset()
+  mocks.push.mockReset()
   mocks.list.mockReset().mockResolvedValue([row()])
   for (const fn of [
     mocks.create,
@@ -385,5 +395,29 @@ describe('配置发布的租户与异步操作边界', () => {
       configPayloadJson: '{}',
       reason: undefined,
     })
+  })
+
+  it('URL 指定第二页发布 ID 时自动定位到该页选中目标，指定不存在 ID 时禁止回退首行且不暴露回滚按钮', async () => {
+    const twentyRows = Array.from({ length: 20 }, (_, i) => ({
+      ...row('PUBLISHED', `CHECK_${100 + i}`),
+      id: 100 + i,
+      configName: `Check ${100 + i}`,
+    }))
+    mocks.list.mockResolvedValue(twentyRows)
+
+    // 1. 第二页目标 ID=119：必须选中 CHECK_119 而非首行 CHECK_100
+    mocks.route.query = { tab: 'releases', id: '119' }
+    const wrapperPage2 = render()
+    await flushPromises()
+    expect(wrapperPage2.get('.cr-panel__key').text()).toBe('CHECK_119')
+    expect(wrapperPage2.text()).toContain('configReleaseList.actionRollback')
+
+    // 2. 不存在的目标 ID=999：不得选中 CHECK_100，也不得渲染任何回滚按钮
+    mocks.route.query = { tab: 'releases', id: '999' }
+    const wrapperMissing = render()
+    await flushPromises()
+    expect(wrapperMissing.find('.cr-panel__key').exists()).toBe(false)
+    expect(wrapperMissing.find('.cr-panel--missing').exists()).toBe(true)
+    expect(wrapperMissing.text()).not.toContain('configReleaseList.actionRollback')
   })
 })

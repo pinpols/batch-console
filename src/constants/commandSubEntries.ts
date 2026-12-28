@@ -106,17 +106,27 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     id: 'snapshot-policies',
     parentPath: ROUTE_PATHS.schedulerSnapshot,
     to: '/scheduler/snapshot?tab=policies',
-    titleKey: 'schedulerSnapshot.kpiPolicies',
+    titleKey: 'schedulerSnapshot.subEffectiveQuota',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
-    keywords: ['policy', 'policies', '策略', '配额策略', 'fairshare'],
+    keywords: ['policy', 'policies', '策略', '生效配额', '配额策略', 'fairshare'],
   },
   {
     id: 'snapshot-queues',
     parentPath: ROUTE_PATHS.schedulerSnapshot,
     to: '/scheduler/snapshot?tab=queues',
-    titleKey: 'schedulerSnapshot.kpiQueues',
+    titleKey: 'schedulerSnapshot.subQueuesLoad',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
-    keywords: ['queue', 'queues', '队列', '资源队列', '并发', '突发', 'burst'],
+    keywords: [
+      'queue',
+      'queues',
+      '队列',
+      '查看队列负载',
+      '队列负载',
+      '资源队列',
+      '并发',
+      '突发',
+      'burst',
+    ],
   },
   {
     id: 'snapshot-workers',
@@ -142,6 +152,15 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'dependencyWaits.title',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
     keywords: ['wait', 'dependency', '依赖等待', '阻塞'],
+  },
+  {
+    id: 'snapshot-triggers',
+    parentPath: ROUTE_PATHS.schedulerSnapshot,
+    accessPath: '/system/triggers',
+    to: '/scheduler/snapshot?tab=triggers',
+    titleKey: 'page.systemTriggers.title',
+    breadcrumbKeys: ['page.schedulerSnapshot.title'],
+    keywords: ['trigger', 'triggers', 'cron', '定时', '触发器', '定时触发', '暂停', '恢复'],
   },
   {
     id: 'snapshot-waits-graph',
@@ -208,6 +227,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'notificationManagement.tabWebhooks',
     breadcrumbKeys: ['page.systemNotifications.title'],
     keywords: ['webhook', 'callback', '回调', '签名'],
+    showInSidebar: false,
   },
   {
     id: 'notify-route-preview',
@@ -217,6 +237,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'notificationManagement.tabRoutePreview',
     breadcrumbKeys: ['page.systemNotifications.title'],
     keywords: ['route', 'simulate', 'preview', '路由模拟', '演练'],
+    showInSidebar: false,
   },
   {
     id: 'notify-delivery-logs',
@@ -233,6 +254,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'notificationManagement.tabTerminalDeliveries',
     breadcrumbKeys: ['page.systemNotifications.title'],
     keywords: ['terminal', 'recover', 'replay', '终态通知', '终态恢复', '重发'],
+    showInSidebar: false,
   },
   {
     id: 'notify-event-catalog',
@@ -241,6 +263,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'notificationManagement.tabEventCatalog',
     breadcrumbKeys: ['page.systemNotifications.title'],
     keywords: ['event', 'catalog', 'kafka', '事件目录'],
+    showInSidebar: false,
   },
   {
     id: 'notify-event-types',
@@ -451,6 +474,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'batchDayList.viewCalendar',
     breadcrumbKeys: ['page.schedulerBatchDays.title'],
     keywords: ['batch', 'day', 'calendar', '批次日', '批次日管理', '日历视图'],
+    showInSidebar: false,
   },
   {
     id: 'batch-days-table',
@@ -459,6 +483,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'batchDayList.viewTable',
     breadcrumbKeys: ['page.schedulerBatchDays.title'],
     keywords: ['batch', 'day', 'table', '批次日', '明细表格'],
+    showInSidebar: false,
   },
   {
     id: 'batch-days-replay',
@@ -498,7 +523,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/governance/queues',
     titleKey: 'queueConfig.tabQueues',
     breadcrumbKeys: ['nav.menuSchedulingRules'],
-    keywords: ['queue', 'fairshare', '队列配置', '并发上限', '资源队列'],
+    keywords: ['queue', 'fairshare', '队列配置', '配置资源队列', '并发上限', '资源队列'],
   },
   {
     id: 'governance-windows-tab',
@@ -633,7 +658,16 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     keywords: ['ai', 'audit', 'AI 审计', '模型审计', '调用记录'],
   },
 
-  // ── 配置管理 (/config/management) ──
+  // ── 配置发布与同步 (/config/management) ──
+  {
+    id: 'config-releases-tab',
+    parentPath: '/config/management',
+    accessPath: '/config/releases',
+    to: '/config/management?tab=releases',
+    titleKey: 'page.configReleases.title',
+    breadcrumbKeys: ['page.configManagement.title'],
+    keywords: ['release', 'publish', 'rollback', '发布', '发布管理', '配置发布'],
+  },
   {
     id: 'config-mgmt-logs',
     parentPath: '/config/management',
@@ -710,6 +744,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'aiChat.tabChat',
     breadcrumbKeys: ['page.systemAiChat.title'],
     keywords: ['ai', 'chat', 'assistant', 'llm', 'AI 助手', '对话', '问答'],
+    showInSidebar: false,
   },
   {
     id: 'ai-chat-audits',
@@ -720,6 +755,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     titleKey: 'aiChat.tabAudits',
     breadcrumbKeys: ['page.systemAiChat.title'],
     keywords: ['ai', 'audit', 'AI 审计', '模型审计', '调用记录'],
+    showInSidebar: false,
   },
 
   // ── 独立业务/账号入口（不占侧栏菜单，但在 ⌘K 权限范围内可直达） ──

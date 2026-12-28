@@ -336,10 +336,10 @@ export default {
   rerunConfirmText: 'About to rerun {no} (requires jobCode and bizDate). Continue?',
   rerunConfirmTitle: 'Confirm rerun',
   rerunSuccess: 'Rerun dispatched: {no}',
-  rerunSuccessTitle: 'Rerun dispatched',
+  rerunSuccessTitle: 'Rerun request accepted',
   rerunSuccessMessage:
-    'A fresh instance of {code} has been triggered (from {no}). It will appear in the monitor list — track it there.',
-  rerunGoList: 'Go to monitor',
+    'Rerun request for {code} (from {no}) has been accepted. The new instance will be dispatched asynchronously; track it in the business-date list.',
+  rerunGoList: 'View biz-date runs',
   rerunStay: 'Stay here',
   instanceCancelText: 'Cancel run {no}?',
   instanceCancelTitle: 'Confirm cancel',

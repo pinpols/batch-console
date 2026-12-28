@@ -3,14 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getClusterDiagnostic,
   getStalePipelinesHealth,
   getStorageRetentionHealth,
   getWorkerConsistency,
 } from '@/api/clusterDiagnostic'
-import { getKafkaLag, getOutboxStats, republishOutbox } from '@/api/ops'
+import { getKafkaLag, getOutboxStats } from '@/api/ops'
 import { useTenantStore } from '@/stores/tenant'
 import zhCN from '@/locales/zh-CN'
 import enUS from '@/locales/en-US'
@@ -125,11 +124,11 @@ describe('取证导出状态', () => {
 
 describe('运维诊断结果', () => {
   it.each([
-    ['PUBLISHED', true, false],
-    ['GIVE_UP', true, true],
-    ['FAILED', false, true],
-    ['NEW', false, false],
-  ])('依据 %s 状态启用符合后端契约的补救按钮', async (status, cleanupEnabled, republishEnabled) => {
+    ['PUBLISHED', true],
+    ['GIVE_UP', true],
+    ['FAILED', false],
+    ['NEW', false],
+  ])('依据 %s 状态启用清理按钮，且不再保留重复重发布执行按钮', async (status, cleanupEnabled) => {
     vi.mocked(getOutboxStats).mockResolvedValueOnce({
       tenantId: 'tenant-a',
       statusBreakdown: [{ publishStatus: status, count: 3 }],
@@ -138,9 +137,9 @@ describe('运维诊断结果', () => {
     await flushPromises()
     const card = wrapper.find('.diag-card--danger')
     const cleanup = card.findAll('button').find((button) => button.text() === '清理')!
-    const republish = card.findAll('button').find((button) => button.text() === '重发布')!
+    const republish = card.findAll('button').find((button) => button.text() === '重发布')
     expect(cleanup.element.disabled).toBe(!cleanupEnabled)
-    expect(republish.element.disabled).toBe(!republishEnabled)
+    expect(republish).toBeUndefined()
   })
 
   it('将接口对象中的锁明细展示为表格', async () => {
@@ -315,134 +314,6 @@ describe('运维诊断结果', () => {
     wrapper.unmount()
     tenant.tenantId = 'tenant-a'
     vi.mocked(getOutboxStats).mockReset().mockResolvedValue({})
-  })
-
-  it('输入重投事件期间切换租户，即使切回也不发起请求', async () => {
-    const tenant = useTenantStore()
-    vi.mocked(getOutboxStats).mockResolvedValueOnce({
-      statusBreakdown: [{ publishStatus: 'FAILED', count: 1 }],
-    })
-    let resolvePrompt!: (value: { value: string; action: 'confirm' }) => void
-    const prompt = vi.spyOn(ElMessageBox, 'prompt').mockImplementation(
-      () =>
-        new Promise<{ value: string; action: 'confirm' }>((resolve) => {
-          resolvePrompt = resolve
-        }) as unknown as ReturnType<typeof ElMessageBox.prompt>,
-    )
-    try {
-      const wrapper = renderPage()
-      await flushPromises()
-      const republish = wrapper
-        .find('.diag-card--danger')
-        .findAll('button')
-        .find((button) => button.text() === '重发布')!
-      await republish.trigger('click')
-      expect(prompt).toHaveBeenCalledOnce()
-      tenant.tenantId = 'tenant-b'
-      tenant.tenantId = 'tenant-a'
-      resolvePrompt({ value: '123', action: 'confirm' })
-      await flushPromises()
-      expect(republishOutbox).not.toHaveBeenCalled()
-      wrapper.unmount()
-    } finally {
-      tenant.tenantId = 'tenant-a'
-      prompt.mockRestore()
-    }
-  })
-
-  it.each([
-    [0, 'warning', '请求 2 条，实际重置 0 条'],
-    [1, 'warning', '请求 2 条，实际重置 1 条'],
-    [2, 'success', '已重置 2 条事件，等待重新投递'],
-  ] as const)('重投结果为 %i 时按实际重置数量提示', async (resetCount, level, expected) => {
-    vi.mocked(getOutboxStats).mockResolvedValueOnce({
-      statusBreakdown: [{ publishStatus: 'FAILED', count: 2 }],
-    })
-    vi.mocked(republishOutbox).mockResolvedValueOnce({
-      tenantId: 'tenant-a',
-      requestedCount: 2,
-      resetCount,
-    })
-    const prompt = vi
-      .spyOn(ElMessageBox, 'prompt')
-      .mockResolvedValueOnce({ value: '1,2', action: 'confirm' } as never)
-    const message = vi.spyOn(ElMessage, level).mockImplementation(() => undefined as never)
-    try {
-      const wrapper = renderPage()
-      await flushPromises()
-      const button = wrapper
-        .find('.diag-card--danger')
-        .findAll('button')
-        .find((item) => item.text() === '重发布')!
-      await button.trigger('click')
-      await flushPromises()
-      expect(republishOutbox).toHaveBeenCalledWith('tenant-a', ['1', '2'])
-      expect(message).toHaveBeenCalledWith(expected)
-    } finally {
-      prompt.mockRestore()
-      message.mockRestore()
-      vi.mocked(republishOutbox).mockClear()
-    }
-  })
-
-  it.each(['1,9223372036854775808', '1,0'])('重投 ID %s 无效时拒绝整次请求', async (input) => {
-    vi.mocked(getOutboxStats).mockResolvedValueOnce({
-      statusBreakdown: [{ publishStatus: 'FAILED', count: 2 }],
-    })
-    const prompt = vi
-      .spyOn(ElMessageBox, 'prompt')
-      .mockResolvedValueOnce({ value: input, action: 'confirm' } as never)
-    const warning = vi.spyOn(ElMessage, 'warning').mockImplementation(() => undefined as never)
-    try {
-      const wrapper = renderPage()
-      await flushPromises()
-      const button = wrapper
-        .find('.diag-card--danger')
-        .findAll('button')
-        .find((item) => item.text() === '重发布')!
-      await button.trigger('click')
-      await flushPromises()
-      expect(republishOutbox).not.toHaveBeenCalled()
-      expect(warning).toHaveBeenCalled()
-    } finally {
-      prompt.mockRestore()
-      warning.mockRestore()
-      vi.mocked(republishOutbox).mockClear()
-    }
-  })
-
-  it('重投大于安全整数的有效 Long ID 时保留原始精度', async () => {
-    vi.mocked(getOutboxStats).mockResolvedValueOnce({
-      statusBreakdown: [{ publishStatus: 'FAILED', count: 2 }],
-    })
-    vi.mocked(republishOutbox).mockResolvedValueOnce({
-      tenantId: 'tenant-a',
-      requestedCount: 2,
-      resetCount: 2,
-    })
-    const prompt = vi.spyOn(ElMessageBox, 'prompt').mockResolvedValueOnce({
-      value: '9007199254740993,9223372036854775807',
-      action: 'confirm',
-    } as never)
-    const success = vi.spyOn(ElMessage, 'success').mockImplementation(() => undefined as never)
-    try {
-      const wrapper = renderPage()
-      await flushPromises()
-      const button = wrapper
-        .find('.diag-card--danger')
-        .findAll('button')
-        .find((item) => item.text() === '重发布')!
-      await button.trigger('click')
-      await flushPromises()
-      expect(republishOutbox).toHaveBeenCalledWith('tenant-a', [
-        '9007199254740993',
-        '9223372036854775807',
-      ])
-    } finally {
-      prompt.mockRestore()
-      success.mockRestore()
-      vi.mocked(republishOutbox).mockClear()
-    }
   })
 
   it('只读渲染滞留 Pipeline 巡检与热表保留水位/分区健康两张诊断卡片', async () => {

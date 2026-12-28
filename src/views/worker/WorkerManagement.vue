@@ -476,6 +476,7 @@
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { useQueryClient } from '@tanstack/vue-query'
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import WorkerFingerprintBoard from '@/components/ops/WorkerFingerprintBoard.vue'
   import CustomTaskTypeList from '@/components/ops/CustomTaskTypeList.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
@@ -1099,15 +1100,32 @@
     },
     { immediate: true },
   )
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/workers/management')
   watch(
-    () => route.query.tab,
-    (tab) => {
+    [
+      () => route.query.tab,
+      () => route.query.group,
+      () => route.query.status,
+      () => route.query.workerCode,
+      isOwnedActive,
+    ],
+    ([tab, group, status, workerCode, ownedActive]) => {
+      if (!ownedActive) return
       const next = resolveWorkerTab(tab)
       if (next !== activeTab.value) activeTab.value = next
+      if (next === 'workers') {
+        const nextGroup = typeof group === 'string' ? group : ''
+        const nextStatus = typeof status === 'string' ? status : ''
+        const nextCode = typeof workerCode === 'string' ? workerCode : ''
+        if (workerFilters.workerGroup !== nextGroup) workerFilters.workerGroup = nextGroup
+        if (workerFilters.status !== nextStatus) workerFilters.status = nextStatus
+        if (workerFilters.keyword !== nextCode) workerFilters.keyword = nextCode
+      }
     },
     { immediate: true },
   )
   watch(activeTab, (tab) => {
+    if (!isOwnedRouteActive()) return
     if (tab === 'workers' && !route.query.tab) return
     if (route.query.tab !== tab && typeof router?.replace === 'function') {
       void router.replace({ query: { ...route.query, tab } })
@@ -1118,6 +1136,7 @@
   watch(
     () => [workerFilters.status, workerFilters.workerGroup, workerFilters.keyword] as const,
     ([status, group, workerCode]) => {
+      if (!isOwnedRouteActive()) return
       if (activeTab.value !== 'workers' || typeof router?.replace !== 'function') return
       const next: Record<string, string> = {}
       if (route.query.tab) next.tab = String(route.query.tab)

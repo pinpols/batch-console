@@ -21,6 +21,15 @@ import {
 } from '@/utils/taskPerformance'
 import { i18n } from '@/locales'
 import { useAuthStore } from '@/stores/auth'
+import { useTenantStore } from '@/stores/tenant'
+
+function tryUseTenantStore(): ReturnType<typeof useTenantStore> | null {
+  try {
+    return useTenantStore()
+  } catch {
+    return null
+  }
+}
 
 type SseStreamType = Parameters<typeof createSseStream>[0]
 
@@ -130,6 +139,8 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   let isActive = true
 
   const auth = useAuthStore()
+  const tenant = tryUseTenantStore()
+  const isTenantReady = computed(() => !tenant?.tenantSwitching && !tenant?.tenantSwitchError)
   const canSubscribe = computed(() => {
     const roles = STREAM_ROLES[domain]
     return !roles || roles.some((role) => auth.hasPermission(role))
@@ -176,10 +187,13 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   }
 
   function runReload(capturedGeneration: number) {
+    if (!isTenantReady.value) return
     void Promise.resolve()
       .then(reload)
       .then((result) => {
-        if (capturedGeneration === generation && result !== false) markRefreshed()
+        if (capturedGeneration === generation && isTenantReady.value && result !== false) {
+          markRefreshed()
+        }
       })
       .catch(() => {
         // 错误态由页面负责展示；刷新失败不更新成功时间，也不产生未处理拒绝。
@@ -332,9 +346,12 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     }
   }
 
-  /** 仅当 KeepAlive 激活态时才开流,deactivated 期间所有 trigger 都跳过。 */
+  /** 仅当 KeepAlive 激活态且租户权限已就绪时才开流。 */
   function maybeOpen() {
-    if (!isActive) return
+    if (!isActive || !isTenantReady.value) {
+      close()
+      return
+    }
     void open()
   }
 
@@ -342,6 +359,8 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
     watch(
       scope,
       () => {
+        // 切换租户范围时立即清除上一租户的「刚刚更新」时间戳，避免旧时间残留
+        lastRefreshedAt.value = null
         cancelDisconnectMetric()
         resetRetryState()
         hadDisconnect = false
@@ -352,6 +371,18 @@ export function useSseAutoReload(options: UseSseAutoReloadOptions): UseSseAutoRe
   } else {
     maybeOpen()
   }
+
+  // 租户切换中或权限刷新失败期间暂停实时流与自动重拉；权限就绪后再重新建立连接（不触发额外首查，避免与 useTenantReload 重复）
+  watch(isTenantReady, (ready) => {
+    if (!ready) {
+      cancelDisconnectMetric()
+      close()
+      return
+    }
+    resetRetryState()
+    hadDisconnect = false
+    maybeOpen()
+  })
 
   // 响应式权限监听：运行期撤权立刻关流并切回手动刷新，恢复权限后重开并补拉一次
   watch(canSubscribe, (allowed) => {

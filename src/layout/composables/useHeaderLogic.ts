@@ -85,16 +85,7 @@ export function useHeaderLogic() {
   const canSwitchTenant = computed(() => checkCanSwitchTenant(auth.userInfo?.permissions ?? []))
 
   async function handleTenantSwitch(newTenantId: string) {
-    if (!(await switchTenant(newTenantId))) return
-    ElMessage.success(`${t('nav.switchTenant')}: ${newTenantId}`)
-    // 后端按 tenant+authorities 下发菜单,切租户必须刷 profile;await 避免
-    // 过渡窗口期侧边栏 / 路由 guard 用旧 role/menus 渲染或放行。
-    // (auth store 同时挂了 watch tenantId 的兜底,这里 await 保 UX)
-    try {
-      await auth.fetchMe()
-    } catch (err) {
-      if (import.meta.env.DEV) console.warn('[tenant-switch] fetchMe failed:', err)
-    }
+    await switchTenant(newTenantId)
   }
 
   async function copyTenant() {

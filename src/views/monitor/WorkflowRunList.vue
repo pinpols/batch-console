@@ -466,6 +466,8 @@
   watch(
     () => tenant.tenantId,
     () => {
+      // 切租户清除原租户对象级条件（工作流编码 / 链路 ID），保留通用状态筛选
+      appliedFilters.value = { ...appliedFilters.value, workflowCode: '', traceId: '' }
       Object.assign(filterDraft, appliedFilters.value)
       resetPage()
       rows.value = []

@@ -459,23 +459,46 @@
       ElMessage.warning(t('observability.outboxBulkRepublishNone'))
       return
     }
+    // 同一事件可能存在多条重试日志（如 FAILED + EXHAUSTED），按租户 + 事件 ID 去重，避免重复发起补发请求
+    const seenEventKeys = new Set<string>()
+    const uniqueEvents: ConsoleOutboxRetryLogResponse[] = []
+    for (const row of eligible) {
+      const eventId = row.outboxEventId
+      if (eventId === undefined || eventId === null || String(eventId).trim() === '') continue
+      const key = `${scope.tenantId}::${String(eventId)}`
+      if (seenEventKeys.has(key)) continue
+      seenEventKeys.add(key)
+      uniqueEvents.push(row)
+    }
+    if (!uniqueEvents.length) {
+      ElMessage.warning(t('observability.outboxBulkRepublishNone'))
+      return
+    }
     const label = t('observability.outboxBulkRepublish')
+    const consequence =
+      eligible.length !== uniqueEvents.length
+        ? t('observability.outboxBulkRepublishDedupConfirm', {
+            rows: eligible.length,
+            events: uniqueEvents.length,
+          })
+        : t('bulk.confirmBody', { label, n: uniqueEvents.length })
     try {
       await confirmDanger({
         verb: label,
         target: '',
-        consequence: t('bulk.confirmBody', { label, n: eligible.length }),
+        consequence,
       })
     } catch {
       return
     }
     if (!isCurrent()) return
     await bulk.runBulk(
-      eligible,
+      uniqueEvents,
       async (row) => {
-        const currentRow = retriesAll.value.find((item) => item.outboxEventId === row.outboxEventId)
-        if (!isCurrent() || !currentRow || !isRepublishable(currentRow))
-          throw new Error(t('common.cancel'))
+        const stillEligible = retriesAll.value.some(
+          (item) => item.outboxEventId === row.outboxEventId && isRepublishable(item),
+        )
+        if (!isCurrent() || !stillEligible) throw new Error(t('common.cancel'))
         const result = await republishOutbox(scope.tenantId, [row.outboxEventId])
         if (result.resetCount !== 1) throw new Error(t('observability.outboxBulkRepublishNone'))
       },
@@ -549,7 +572,15 @@
       )
     }
     const s = trimmedText(deliveryStatusApplied.value)
-    if (s) r = r.filter((row) => String(row.deliveryStatus ?? '') === s)
+    if (s) {
+      const wanted = new Set(
+        s
+          .split(',')
+          .map((item) => item.trim().toUpperCase())
+          .filter(Boolean),
+      )
+      r = r.filter((row) => wanted.has(String(row.deliveryStatus ?? '').toUpperCase()))
+    }
     return r
   })
 
@@ -650,8 +681,13 @@
     loadError.value = null
     try {
       if (targetTab === 'retry') {
-        const filters = { retryStatus: trimmedText(retryStatusApplied.value) || undefined }
-        if (retryKwApplied.value) {
+        const rawRetryStatus = trimmedText(retryStatusApplied.value)
+        const isMultiRetryStatus = rawRetryStatus.includes(',')
+        // 后端 retryStatus 为单值等值过滤，多状态深链（如 FAILED,EXHAUSTED）不可直传逗号串，拉全量后在 sliceRetry 精确集合过滤
+        const filters = {
+          retryStatus: rawRetryStatus && !isMultiRetryStatus ? rawRetryStatus : undefined,
+        }
+        if (retryKwApplied.value || isMultiRetryStatus) {
           const rows = await queryOutboxRetries(scope.tenantId, filters)
           if (!isCurrent()) return
           retriesAll.value = rows
@@ -670,8 +706,13 @@
         }
         retryLoaded.value = true
       } else {
-        const filters = { deliveryStatus: trimmedText(deliveryStatusApplied.value) || undefined }
-        if (deliveryKwApplied.value) {
+        const rawDeliveryStatus = trimmedText(deliveryStatusApplied.value)
+        const isMultiDeliveryStatus = rawDeliveryStatus.includes(',')
+        const filters = {
+          deliveryStatus:
+            rawDeliveryStatus && !isMultiDeliveryStatus ? rawDeliveryStatus : undefined,
+        }
+        if (deliveryKwApplied.value || isMultiDeliveryStatus) {
           const rows = await queryOutboxDeliveries(scope.tenantId, filters)
           if (!isCurrent()) return
           deliveriesAll.value = rows

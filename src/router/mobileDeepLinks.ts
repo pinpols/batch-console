@@ -72,8 +72,14 @@ const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
     prefix: '/approvals',
     to: (to) => (to.query.tab === 'catch-up' ? MOBILE_CATCH_UP_APPROVALS : '/m/approvals'),
   },
-  // 投递失败 Outbox
-  { prefix: '/observability/outbox', to: '/m/outbox' },
+  // 投递失败 Outbox：移动端仅支持重试日志，显式 tab=delivery 保留原链接提示桌面查看
+  {
+    prefix: '/observability/outbox',
+    to: (to) => {
+      const tab = typeof to.query?.tab === 'string' ? to.query.tab.trim().toLowerCase() : ''
+      return tab === 'delivery' ? '/m/desktop-only' : '/m/outbox'
+    },
+  },
   // 执行日志（仅执行日志视图映射移动日志页；死信、重试、渠道回执保留原链接提示桌面办理）
   {
     prefix: '/observability/queries',

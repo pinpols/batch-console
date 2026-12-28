@@ -268,6 +268,7 @@
 <script setup lang="ts">
   import { computed, reactive, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import DisplayTypographyCard from '@/components/common/DisplayTypographyCard.vue'
@@ -312,14 +313,14 @@
     return TABS.includes(value as AccountTab) ? (value as AccountTab) : 'account'
   }
   const activeTab = ref<AccountTab>(resolveTab(route.query.tab))
-  watch(
-    () => route.query.tab,
-    (tab) => {
-      const next = resolveTab(tab)
-      if (next !== activeTab.value) activeTab.value = next
-    },
-  )
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/system/me')
+  watch([() => route.query.tab, isOwnedActive], ([tab, ownedActive]) => {
+    if (!ownedActive) return
+    const next = resolveTab(tab)
+    if (next !== activeTab.value) activeTab.value = next
+  })
   watch(activeTab, (tab) => {
+    if (!isOwnedRouteActive()) return
     if (tab === 'account' && !route.query.tab) return
     if (route.query.tab !== tab) void router.replace({ query: { ...route.query, tab } })
   })

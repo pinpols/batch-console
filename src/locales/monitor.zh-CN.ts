@@ -331,9 +331,10 @@ export default {
   rerunConfirmText: '确认对实例 {no} 发起重跑？',
   rerunConfirmTitle: '重跑确认',
   rerunSuccess: '已发起重跑 {no}',
-  rerunSuccessTitle: '重跑已下发',
-  rerunSuccessMessage: '已为 {code} 创建新实例（源自 {no}），可在作业实例列表中跟踪状态。',
-  rerunGoList: '查看新实例',
+  rerunSuccessTitle: '重跑请求已受理',
+  rerunSuccessMessage:
+    '已受理 {code} 的重跑请求（源自 {no}），系统将异步派发新实例，可在该业务日记录中跟踪状态。',
+  rerunGoList: '查看该业务日记录',
   rerunStay: '留在当前页',
   instanceCancelText: '确认取消实例 {no}？',
   instanceCancelTitle: '取消确认',

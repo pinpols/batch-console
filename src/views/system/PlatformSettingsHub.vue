@@ -34,6 +34,7 @@
 <script setup lang="ts">
   import { computed, defineAsyncComponent, provide, ref, watch, type Component } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useI18n } from 'vue-i18n'
   import PageContainer from '@/components/common/PageContainer.vue'
   import { PAGE_HEADER_HUB_ACTIONS_KEY } from '@/components/common/pageHeaderHubContext'
@@ -125,8 +126,10 @@
   }
 
   const activeTab = ref<SettingsTabName>(resolveInitialTab())
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/system/settings')
 
   function syncRoute(tab: SettingsTabName) {
+    if (!isOwnedRouteActive()) return
     const currentTab = typeof route.query.tab === 'string' ? route.query.tab : ''
     const currentSection = typeof route.query.section === 'string' ? route.query.section : ''
     if (currentTab === tab && !currentSection) return
@@ -136,8 +139,9 @@
   }
 
   watch(
-    () => [route.query.tab, route.query.section] as const,
-    () => {
+    () => [route.query.tab, route.query.section, isOwnedActive.value] as const,
+    ([, , ownedActive]) => {
+      if (!ownedActive) return
       const next = resolveInitialTab()
       if (next !== activeTab.value) activeTab.value = next
     },

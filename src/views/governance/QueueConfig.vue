@@ -605,6 +605,7 @@
   } from './governanceListFilters'
   import { computed, reactive, ref, watch } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useI18n } from 'vue-i18n'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
@@ -643,6 +644,11 @@
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { clampPage } from './queueConfigSupport'
   import { useQueueConfigHolidays } from './useQueueConfigHolidays'
+  import { useQueryClient, type QueryClient } from '@tanstack/vue-query'
+  import {
+    createGovernanceBatchWindow,
+    createGovernanceCalendar,
+  } from '@/composables/governanceResourceMutations'
   import {
     buildCalendarSavePayload,
     buildQueueSavePayload,
@@ -656,6 +662,12 @@
   } from './queueConfigForms'
 
   const tenant = useTenantStore()
+  let queryClient: QueryClient | null = null
+  try {
+    queryClient = useQueryClient()
+  } catch {
+    queryClient = null
+  }
   const listRemote = ref(false)
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(listRemote)
   const loading = ref(false)
@@ -688,9 +700,15 @@
   watch(mode, (next) => {
     if (next !== 'all') activeTab.value = next
   })
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, [
+    '/governance/queues',
+    '/governance/windows',
+    '/governance/calendars',
+  ])
   watch(
-    () => route.query.tab,
-    (rawTab) => {
+    [() => route.query.tab, isOwnedActive],
+    ([rawTab, ownedActive]) => {
+      if (!ownedActive) return
       const pathMap: Record<string, string> = {
         queues: '/governance/queues',
         windows: '/governance/windows',
@@ -1041,7 +1059,7 @@
         windowEditingId.value,
         requireField,
       )
-      if (windowEditingId.value == null) await governanceApi.createBatchWindow(payload)
+      if (windowEditingId.value == null) await createGovernanceBatchWindow(payload, queryClient)
       else await governanceApi.updateBatchWindow(windowEditingId.value, payload)
       ElMessage.success(t('fileTemplateList.saveSuccess'))
       windowDialogVisible.value = false
@@ -1072,7 +1090,7 @@
     saving.value = true
     try {
       const payload = buildCalendarSavePayload(calendarForm, tenant.tenantId, requireField)
-      if (calendarEditingId.value == null) await governanceApi.createCalendar(payload)
+      if (calendarEditingId.value == null) await createGovernanceCalendar(payload, queryClient)
       else await governanceApi.updateCalendar(calendarEditingId.value, payload)
       ElMessage.success(t('fileTemplateList.saveSuccess'))
       calendarDialogVisible.value = false

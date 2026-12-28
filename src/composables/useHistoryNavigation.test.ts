@@ -18,7 +18,7 @@ const mockResolve = vi.fn((path: string) => {
     }
   }
   if (path === '/ops/summary') {
-    return { path, meta: { pathKey: 'opsSummary', title: '控制面板' }, params: {} }
+    return { path, meta: { pathKey: 'opsSummary', title: '运行概览' }, params: {} }
   }
   return { path, meta: {}, params: {} }
 })
@@ -63,7 +63,7 @@ describe('useHistoryNavigation', () => {
     )
     const wrapper = mountHarness()
 
-    expect(wrapper.get('[data-testid="back"]').text()).toBe('返回：控制面板')
+    expect(wrapper.get('[data-testid="back"]').text()).toBe('返回：运行概览')
     expect(wrapper.get('[data-testid="forward"]').text()).toBe('前进：作业运行详情 #177155')
     wrapper.unmount()
   })

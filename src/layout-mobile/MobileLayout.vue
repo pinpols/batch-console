@@ -5,6 +5,7 @@
     <main ref="contentRef" class="mobile-layout__content" @scroll.passive="onScroll">
       <div v-if="!isStandaloneOfflineStatus" class="mobile-notification-stack" aria-live="polite">
         <DegradationBanner />
+        <TenantSwitchRecoveryBanner />
         <PasswordNoticeBanner />
       </div>
       <router-view v-slot="{ Component, route: r }">
@@ -43,6 +44,7 @@
   import MInstallHint from './MInstallHint.vue'
   import MaintenanceBanner from '@/components/common/MaintenanceBanner.vue'
   import DegradationBanner from '@/components/common/DegradationBanner.vue'
+  import TenantSwitchRecoveryBanner from '@/components/common/TenantSwitchRecoveryBanner.vue'
   import PasswordNoticeBanner from '@/components/common/PasswordNoticeBanner.vue'
   import SwUpdatePrompt from '@/components/common/SwUpdatePrompt.vue'
   import CommandPalette from '@/components/common/CommandPalette.vue'

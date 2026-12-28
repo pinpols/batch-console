@@ -119,10 +119,12 @@
           <TenantSelect
             ref="tenantSelectRef"
             :model-value="tenantIdInput"
-            :disabled="tenant.tenantSwitchPending"
+            :disabled="tenant.tenantSwitchPending || tenant.tenantSwitching"
+            :loading="tenant.tenantSwitching"
             :clearable="false"
-            :show-name="false"
-            fit-input-width
+            :show-name="true"
+            group-recent
+            :fit-input-width="false"
             size="small"
             select-class="tenant-chip__select"
             popper-class="tenant-select-popper--header"

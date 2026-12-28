@@ -35,26 +35,6 @@
             </el-button>
           </span>
         </el-tooltip>
-        <el-tooltip
-          :content="republishDisableReason || t('opsDiagnostic.republishTip')"
-          placement="top"
-          :trigger-keys="[]"
-        >
-          <span class="diag-card__btn-wrap">
-            <el-button
-              type="primary"
-              plain
-              size="small"
-              :icon="Promotion"
-              :loading="republishing"
-              :disabled="!!republishDisableReason || writesFrozen"
-              v-track-click="t('opsDiagnostic.trackRepublish')"
-              @click="emit('republish')"
-            >
-              {{ t('opsDiagnostic.btnRepublish') }}
-            </el-button>
-          </span>
-        </el-tooltip>
       </footer>
     </div>
   </el-dialog>
@@ -62,19 +42,16 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import { Info as InfoFilled, Send as Promotion, Trash2 as Delete } from '@lucide/vue'
+  import { Info as InfoFilled, Trash2 as Delete } from '@lucide/vue'
 
   defineProps<{
     cleanupDisableReason: string
-    republishDisableReason: string
     writesFrozen: boolean
     cleaning: boolean
-    republishing: boolean
   }>()
 
   const emit = defineEmits<{
     cleanup: []
-    republish: []
     'open-outbox': []
   }>()
 

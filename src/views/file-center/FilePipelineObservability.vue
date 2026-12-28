@@ -376,6 +376,7 @@
   import { ref, computed, watch, onActivated } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { fetchAllPageItems } from '@/api/adapters'
   import {
     queryFileDispatchPage,
@@ -428,18 +429,17 @@
       : 'pipelines'
   }
   const activeTab = ref<PipelineTab>(resolvePipelineTab(route.query.tab))
-  watch(
-    () => route.query.tab,
-    (raw) => {
-      const next = resolvePipelineTab(raw)
-      if (next !== activeTab.value) {
-        activeTab.value = next
-        onTabChange()
-      }
-    },
-  )
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/files/pipeline-obs')
+  watch([() => route.query.tab, isOwnedActive], ([raw, ownedActive]) => {
+    if (!ownedActive) return
+    const next = resolvePipelineTab(raw)
+    if (next !== activeTab.value) {
+      activeTab.value = next
+      onTabChange()
+    }
+  })
   watch(activeTab, (tab) => {
-    if (route.path && route.path !== '/files/pipeline-obs') return
+    if (!isOwnedRouteActive()) return
     if (route.query.tab !== tab) {
       void router.replace({ query: { ...route.query, tab } })
     }
