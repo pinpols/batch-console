@@ -1,0 +1,3 @@
+- **作业定义版本管理 API 契约同步**（`src/types/api.generated.ts`）：
+  - 依据配对后端 `docs/api/console-api.openapi.yaml` 运行 `npm run gen:api`，生成作业定义版本列表、详情、对比、回滚端点及 `JobDefinitionUpdateRequest` 的 `expectedVersion`/`changeReason` 字段类型；
+  - 本次仅同步 OpenAPI 生成类型，不包含页面与 API 客户端调用改动。
