@@ -4570,6 +4570,77 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/job-definitions/{id}/versions': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** List immutable execution config versions of a job definition */
+    get: operations['listJobDefinitionVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/job-definitions/{id}/versions/{version}': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Get a specific immutable version snapshot of a job definition */
+    get: operations['getJobDefinitionVersion']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/job-definitions/{id}/versions/diff': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /** Diff two immutable execution config versions of a job definition */
+    get: operations['diffJobDefinitionVersions']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
+  '/api/console/job-definitions/{id}/versions/{targetVersion}/rollback': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    get?: never
+    put?: never
+    /**
+     * Append-only rollback of a job definition to a historical version
+     * @description Creates a new version (currentVersion + 1) whose execution configuration matches targetVersion while preserving all historical versions. Validates resource assignment and upstream dependencies before persisting, and never implicitly changes the enabled flag.
+     */
+    post: operations['rollbackJobDefinitionVersion']
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/jobs/bundle/create': {
     parameters: {
       query?: never
@@ -11696,6 +11767,13 @@ export interface components {
       priority?: number
       enabled?: boolean
       description?: string
+      /**
+       * Format: int32
+       * @description 可选乐观锁期望版本号；传入且与当前版本不一致时返回 409 CONFLICT。
+       */
+      expectedVersion?: number
+      /** @description 可选本次执行配置变更说明，仅在生成新版本快照时记录。 */
+      changeReason?: string
     }
     JobDependencyRuleRequest: {
       upstreamJobCode: string
@@ -23307,6 +23385,119 @@ export interface operations {
         content: {
           'application/json': components['schemas']['CommonResponseObject']
         }
+      }
+    }
+  }
+  listJobDefinitionVersions: {
+    parameters: {
+      query: {
+        tenantId: string
+      }
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Version summaries ordered by version descending */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseObject']
+        }
+      }
+    }
+  }
+  getJobDefinitionVersion: {
+    parameters: {
+      query: {
+        tenantId: string
+      }
+      header?: never
+      path: {
+        id: number
+        version: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Immutable version snapshot detail (defaultParams masked) */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseObject']
+        }
+      }
+    }
+  }
+  diffJobDefinitionVersions: {
+    parameters: {
+      query: {
+        tenantId: string
+        fromVersion: number
+        toVersion: number
+      }
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Field-level differences between two versions */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseObject']
+        }
+      }
+    }
+  }
+  rollbackJobDefinitionVersion: {
+    parameters: {
+      query?: never
+      header?: never
+      path: {
+        id: number
+        targetVersion: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          tenantId: string
+          expectedVersion?: number
+          reason?: string
+        }
+      }
+    }
+    responses: {
+      /** @description Newly appended version snapshot produced by rollback */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseObject']
+        }
+      }
+      /** @description Optimistic lock version conflict */
+      409: {
+        headers: {
+          [name: string]: unknown
+        }
+        content?: never
       }
     }
   }
