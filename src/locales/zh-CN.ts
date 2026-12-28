@@ -1550,6 +1550,7 @@ export default {
     sectionGrouping: '分组与节流策略（高级）',
     reservedTitle: '预留配置，当前不生效',
     reservedDescription: '仅保留历史配置供审计；当前告警由 Alertmanager 与 Webhook 投递。',
+    goNotifications: '前往通知配置与投递',
     sectionTitle: '路由列表',
     emptyTitle: '暂无告警路由',
     emptyDescription: '未找到历史告警路由。',

@@ -473,7 +473,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     id: 'batch-days-replay-operations',
     parentPath: '/scheduler/batch-days',
     accessPath: '/ops/batch-day-replay',
-    to: '/ops/batch-day-replay?tab=operations',
+    to: '/scheduler/batch-days?tab=replay&replayTab=operations',
     titleKey: 'batchDayReplay.tabOperations',
     breadcrumbKeys: ['page.schedulerBatchDays.title', 'page.opsBatchDayReplay.title'],
     keywords: ['replay', 'range', '区间重放', '日期区间重放'],
@@ -483,7 +483,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     id: 'batch-days-replay-versions',
     parentPath: '/scheduler/batch-days',
     accessPath: '/ops/batch-day-replay',
-    to: '/ops/batch-day-replay?tab=versions',
+    to: '/scheduler/batch-days?tab=replay&replayTab=versions',
     titleKey: 'batchDayReplay.tabVersions',
     breadcrumbKeys: ['page.schedulerBatchDays.title', 'page.opsBatchDayReplay.title'],
     keywords: ['version', 'result', 'promote', '结果版本', '结果版本治理'],
@@ -669,22 +669,26 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     keywords: ['sync', 'log', '同步日志', '同步记录'],
   },
 
-  // ── 标签管理 (/system/tags) ──
+  // ── 标签管理（收敛至平台设置 /system/settings?tab=tags，保留原权限 accessPath） ──
   {
     id: 'tags-resource-tab',
-    parentPath: '/system/tags',
-    to: '/system/tags?tab=resource',
+    parentPath: '/system/settings',
+    accessPath: '/system/tags',
+    to: '/system/settings?tab=tags&tagTab=resource',
     titleKey: 'tagManagement.tabResource',
-    breadcrumbKeys: ['page.systemTags.title'],
+    breadcrumbKeys: ['page.systemSettings.title', 'page.systemTags.title'],
     keywords: ['tag', 'resource', '资源标签', '绑定标签'],
+    showInSidebar: false,
   },
   {
     id: 'tags-search-tab',
-    parentPath: '/system/tags',
-    to: '/system/tags?tab=search',
+    parentPath: '/system/settings',
+    accessPath: '/system/tags',
+    to: '/system/settings?tab=tags&tagTab=search',
     titleKey: 'tagManagement.tabSearch',
-    breadcrumbKeys: ['page.systemTags.title'],
+    breadcrumbKeys: ['page.systemSettings.title', 'page.systemTags.title'],
     keywords: ['tag', 'search', '搜索标签', '反查资源'],
+    showInSidebar: false,
   },
 
   // ── 运维诊断 (/ops/diagnostic) ──

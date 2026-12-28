@@ -74,8 +74,14 @@ const MOBILE_DEEPLINK_MAP: { prefix: string; to: string | MobileMapper }[] = [
   },
   // 投递失败 Outbox
   { prefix: '/observability/outbox', to: '/m/outbox' },
-  // 执行日志（旧 /logs、综合查询与 Trace 诊断页均落到移动日志页并保留 traceId 查询串）
-  { prefix: '/observability/queries', to: '/m/logs' },
+  // 执行日志（仅执行日志视图映射移动日志页；死信、重试、渠道回执保留原链接提示桌面办理）
+  {
+    prefix: '/observability/queries',
+    to: (to) => {
+      const tab = typeof to.query?.tab === 'string' ? to.query.tab.trim() : ''
+      return !tab || tab === 'logs' ? '/m/logs' : '/m/desktop-only'
+    },
+  },
   { prefix: '/observability/trace', to: '/m/logs' },
   { prefix: '/logs', to: '/m/logs' },
   // Worker 节点

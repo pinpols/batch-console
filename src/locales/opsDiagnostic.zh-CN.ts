@@ -144,6 +144,7 @@ export default {
   retentionReadonlyHint: '仅只读水位巡检；实际归档、表清理与分区维护请由 DBA 脚本执行。',
   sumInconsistent: '发现不一致',
   cardRemediation: 'Outbox 补救',
+  btnGoOutbox: '前往事件投递核对与补发',
   descRemediation: '清理过期事件 / 重投失败事件，高危操作需确认',
   badgeDanger: '高危',
   statusIssues: '有异常',

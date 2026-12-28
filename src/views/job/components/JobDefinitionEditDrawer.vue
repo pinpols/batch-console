@@ -26,7 +26,13 @@
         show-icon
       >
         <template #default>
-          <el-button link type="primary" class="jd-owner-hint__link" @click="openOwnerWorkflow">
+          <el-button
+            link
+            type="primary"
+            class="jd-owner-hint__link"
+            :disabled="saving"
+            @click="openOwnerWorkflow"
+          >
             <span>{{ t('jobDefinitionList.openWorkflowDefinitions') }}</span>
             <ArrowUpRight :size="13" aria-hidden="true" />
           </el-button>
@@ -199,7 +205,10 @@
     }
   }
 
-  function openOwnerWorkflow() {
+  async function openOwnerWorkflow() {
+    if (saving.value) return
+    const discarded = await editDirty.confirmDiscard()
+    if (!discarded) return
     visible.value = false
     if (props.job?.defaultWorkflowDefinitionId) {
       void router.push(`/workflow/viewer/${props.job.defaultWorkflowDefinitionId}`)
