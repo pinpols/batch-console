@@ -113,6 +113,7 @@
     navigationItemTitleKey,
     type NavigationGroup,
   } from '@/constants/navigation'
+  import { AUTHORITY_ROLES } from '@/constants/role'
   import type { PageTab } from '@/stores/tabs'
   import { pageTitleKey } from '@/constants/pageMeta'
   import { instanceApi } from '@/api/instance'
@@ -377,7 +378,7 @@
     const out: Omit<PaletteItem, 'globalIndex'>[] = []
     const canAuditHistory =
       typeof auth.hasPermission === 'function' &&
-      (auth.hasPermission('ROLE_ADMIN') || auth.hasPermission('ROLE_AUDITOR'))
+      (auth.hasPermission(AUTHORITY_ROLES.ADMIN) || auth.hasPermission(AUTHORITY_ROLES.AUDITOR))
     for (const g of props.groups) {
       for (const c of g.children) {
         if (isAiPathBlocked(c.path)) continue

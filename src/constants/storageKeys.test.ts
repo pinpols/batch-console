@@ -58,6 +58,7 @@ describe('STORAGE_KEYS', () => {
       proTablePageSizePrefix: 'pro-table:pageSize:',
       proTableColumnsPrefix: 'protable-cols:',
       proTableColumnWidthsPrefix: 'protable-col-widths:',
+      recentTenants: 'batch-console:recent-tenants',
       savedFiltersLegacyPrefix: 'bc:saved-filters',
       savedFiltersScopedPrefix: 'bc:saved-filters:v1',
       savedFiltersLegacyOwnerPrefix: 'bc:saved-filters:v1-owner',

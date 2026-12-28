@@ -94,7 +94,7 @@ describe('permission navigation filtering', () => {
     expect(result).toHaveLength(1)
     // 后端菜单配置仍由前端按产品任务分组呈现。
     expect(result[0].key).toBe('alerting')
-    expect(result[0].title).toBe('告警投递')
+    expect(result[0].title).toBe('告警与通知')
     expect(result[0].children.map((c) => c.path)).toEqual(['/system/notifications'])
     expect(result[0].children[0].title).toBe('通知投递')
   })
@@ -136,19 +136,20 @@ describe('permission navigation filtering', () => {
     const visiblePaths = navigationGroups.flatMap((group) =>
       group.children.filter((item) => !item.hidden).map((item) => item.path),
     )
-    expect(visiblePaths).toHaveLength(31)
+    expect(visiblePaths).toHaveLength(27)
     expect(visiblePaths).toContain('/system/settings')
-    expect(visiblePaths).toContain('/system/ai-chat')
     expect(visiblePaths).toContain('/observability/audit')
     expect(visiblePaths).toContain('/ops/diagnostic')
     expect(visiblePaths).toContain('/governance/quota')
     expect(visiblePaths).not.toContain('/system/maintenance')
+    expect(visiblePaths).not.toContain('/system/ai-chat')
     expect(new Set(visiblePaths).size).toBe(visiblePaths.length)
 
     const hiddenPaths = navigationGroups.flatMap((group) =>
       group.children.filter((item) => item.hidden).map((item) => item.path),
     )
-    expect(hiddenPaths).toHaveLength(17)
+    expect(hiddenPaths).toHaveLength(21)
+    expect(hiddenPaths).toContain('/system/ai-chat')
   })
 
   it('AI 关闭或预算耗尽时自动从侧边栏菜单隐藏 /system/ai-chat', () => {
