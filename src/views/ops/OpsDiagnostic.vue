@@ -439,7 +439,10 @@
 
   function openOutboxEvents() {
     remediationDialogVisible.value = false
-    void activeRouter?.push({ path: '/observability/outbox', query: { status: 'FAILED' } })
+    void activeRouter?.push({
+      path: '/observability/outbox',
+      query: { status: 'FAILED,EXHAUSTED' },
+    })
   }
   const tenant = useTenantStore()
   const {

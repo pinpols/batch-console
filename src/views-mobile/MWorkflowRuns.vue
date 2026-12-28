@@ -251,7 +251,7 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { useRoute, useRouter } from 'vue-router'
+  import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
   import { ChevronsDown, Loader2, OctagonX, Pause, Play } from '@lucide/vue'
@@ -280,8 +280,8 @@
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'
 
   const { t } = useI18n({ useScope: 'global' })
-  const route = useRoute()
   const router = useRouter()
+  const initialQuery = router?.currentRoute?.value?.query
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
   const { writesFrozen } = useWriteAvailability()
@@ -328,10 +328,10 @@
     return typeof raw === 'string' ? raw.trim() : ''
   }
 
-  const initialWorkflowCode = readQueryString(route.query.workflowCode)
-  const initialTraceId = readQueryString(route.query.traceId)
+  const initialWorkflowCode = readQueryString(initialQuery?.workflowCode)
+  const initialTraceId = readQueryString(initialQuery?.traceId)
   const initialStatus = (
-    readQueryString(route.query.status) || readQueryString(route.query.runStatus)
+    readQueryString(initialQuery?.status) || readQueryString(initialQuery?.runStatus)
   ).toUpperCase()
 
   // 显式路由深链条件独立保留，避免手机端跳转 /m/workflow-runs?workflowCode=...&status=...&traceId=... 丢失条件
