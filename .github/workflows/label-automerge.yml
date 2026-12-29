@@ -1,12 +1,11 @@
 name: Frontend / Label-based auto-merge
 
-# 仅对仓库所有者（pinpols）提交的同仓非草稿 PR 自动登记 GitHub 原生 auto-merge（对齐四仓统一策略）。
+# 仅对仓库所有者（pinpols）提交的同仓非草稿 PR 自动登记 GitHub 原生 auto-merge（对齐后端 GitHub App 策略）。
 #
-# GitHub 原生 auto-merge 直接受新版 Ruleset（含 required checks 与分支保护）托管，
-# 不监听高权限 `workflow_run`，且严格限定作者为 `github.repository_owner`：
-# - 外部贡献者、Fork PR 与机器人 PR 均不会触发自动合并
-# - 不跳过 required status checks，全绿后由 GitHub 自动 squash merge 并删除远端分支
-# - 撤销: 在 PR 页面点击 Disable auto-merge 或转为 Draft 即可
+# - 使用专用 GitHub App 安装令牌登记 auto-merge，避免内置 GITHUB_TOKEN 合并产生的 push 静默跳过 Full CI；
+# - 合并前检查 main 最近一次已完成 Full CI 健康状态：主干确定性红灯时暂停普通 PR 自动合并，
+#   允许携带 fix-main / hotfix / revert 标签的恢复 PR 经正常门禁合入；
+# - 外部贡献者、Fork PR 与机器人 PR 均不会触发自动合并；未配置 App 凭据时保留人工合并路径。
 
 on:
   pull_request:
@@ -14,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: label-automerge-${{ github.event.pull_request.number }}
@@ -29,13 +29,79 @@ jobs:
       github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    permissions:
-      contents: write
-      pull-requests: write
     steps:
-      - name: Enable squash auto-merge with branch deletion
+      - name: Checkout main health evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: |
+            scripts/ci/check-main-full-gate-health.mjs
+            scripts/ci/classify-pr-scope.mjs
+          persist-credentials: false
+
+      - name: Check main Full CI health
+        id: main-health
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          runs_json="$RUNNER_TEMP/main-full-runs.json"
+          api_status="ok"
+          if ! gh api "repos/${REPO}/actions/workflows/full-ci-gate.yml/runs?branch=main&per_page=10" > "$runs_json"; then
+            api_status="error"
+          fi
+          if [[ "$api_status" == "ok" ]]; then
+            node scripts/ci/check-main-full-gate-health.mjs \
+              --mode automerge \
+              --input-json "$runs_json" \
+              --api-status ok \
+              --pr-labels "$PR_LABELS" \
+              --github-output "$GITHUB_OUTPUT"
+          else
+            node scripts/ci/check-main-full-gate-health.mjs \
+              --mode automerge \
+              --api-status error \
+              --pr-labels "$PR_LABELS" \
+              --github-output "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pause auto-merge when main Full CI is red
+        if: steps.main-health.outputs.allow_automerge != 'true'
+        env:
+          PAUSE_REASON: ${{ steps.main-health.outputs.reason }}
+        run: echo "::warning::主干 Full CI 当前处于红灯状态（${PAUSE_REASON}），已暂停普通 PR 自动合并；如本 PR 用于修复主干，请添加 fix-main、hotfix 或 revert 标签。"
+
+      - name: Check GitHub App credentials availability
+        if: steps.main-health.outputs.allow_automerge == 'true'
+        id: app-config
+        env:
+          CLIENT_ID: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
+          HAS_PRIVATE_KEY: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY != '' }}
+        shell: bash
+        run: |
+          if [[ -n "$CLIENT_ID" && "$HAS_PRIVATE_KEY" == "true" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未完整配置 AUTOMERGE_APP_CLIENT_ID / AUTOMERGE_APP_PRIVATE_KEY，跳过自动合并（请在必需检查通过后人工合并，避免 GITHUB_TOKEN 漏触发 Full CI）。"
+          fi
+
+      - name: Create repository-scoped merge token
+        if: steps.main-health.outputs.allow_automerge == 'true' && steps.app-config.outputs.ready == 'true'
+        id: merge-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.AUTOMERGE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AUTOMERGE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Enable squash auto-merge with branch deletion
+        if: steps.main-health.outputs.allow_automerge == 'true' && steps.merge-token.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.merge-token.outputs.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           REPO: ${{ github.repository }}
         run: |

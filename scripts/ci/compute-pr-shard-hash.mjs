@@ -40,8 +40,10 @@ const RELIABILITY_EXTRA_PATHS = [
   'e2e',
   'playwright.config.cjs',
   'playwright.reliability.config.cjs',
+  'playwright.critical-mock.config.cjs',
   'scripts/run-playwright.mjs',
   'scripts/report-task-performance.mjs',
+  'scripts/ci/classify-pr-scope.mjs',
 ]
 
 // 单测文件不参与 Playwright 可靠性回归，修改 *.test.ts 不必重跑 Chromium 性能/故障分片。

@@ -38,10 +38,12 @@ jobs:
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
       workflow-only: ${{ steps.scope.outputs.workflow-only }}
+      risk-tier: ${{ steps.scope.outputs.risk-tier }}
       run-fast-lint: ${{ steps.scope.outputs.run-fast-lint }}
       run-unit: ${{ steps.scope.outputs.run-unit }}
       run-build: ${{ steps.scope.outputs.run-build }}
       run-reliability: ${{ steps.scope.outputs.run-reliability }}
+      run-critical-e2e: ${{ steps.scope.outputs.run-critical-e2e }}
       run-openapi-drift: ${{ steps.scope.outputs.run-openapi-drift }}
       run-npm-audit: ${{ steps.scope.outputs.run-npm-audit }}
     steps:
@@ -56,6 +58,21 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.sha }}
         run: bash scripts/ci/classify-pr-scope.sh
+
+      - name: Publish risk tier summary
+        env:
+          RISK_TIER: ${{ steps.scope.outputs.risk-tier }}
+          RUN_CRITICAL_E2E: ${{ steps.scope.outputs.run-critical-e2e }}
+          DOCS_ONLY: ${{ steps.scope.outputs.docs-only }}
+          WORKFLOW_ONLY: ${{ steps.scope.outputs.workflow-only }}
+        shell: bash
+        run: |
+          {
+            echo "### Frontend PR Scope & Risk Tier"
+            echo "- risk-tier: \`${RISK_TIER}\`"
+            echo "- run-critical-e2e: \`${RUN_CRITICAL_E2E}\`"
+            echo "- docs-only: \`${DOCS_ONLY}\` · workflow-only: \`${WORKFLOW_ONLY}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   pr-fast-lint:
     name: Checks / 00b Fast Lint & Format
@@ -222,6 +239,7 @@ jobs:
         if: needs.changes.outputs.run-openapi-drift == 'true'
         env:
           BACKEND_API_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
           BE_OPENAPI_URL_OVERRIDE: ${{ secrets.BE_OPENAPI_URL }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
         run: bash scripts/ci/resolve-backend-openapi.sh "$RUNNER_TEMP/console-api.openapi.yaml" "$GITHUB_OUTPUT"
@@ -414,7 +432,7 @@ jobs:
   pr-reliability:
     name: Reliability / 01 Perf & Fault (${{ matrix.shard }}/2)
     needs: [changes, pr-fast-lint]
-    if: needs.changes.outputs.run-reliability == 'true'
+    if: needs.changes.outputs.run-reliability == 'true' || needs.changes.outputs.run-critical-e2e == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     strategy:
@@ -481,6 +499,12 @@ jobs:
         run: |
           mkdir -p build/ci-test-reports/task-performance build/ci-test-reports/reliability-evidence
           bash scripts/ci/run-gate.sh --group testing FE_RELIABILITY "性能、长稳与故障注入回归 ${{ matrix.shard }}/2" -- npm run test:e2e:reliability -- --shard=${{ matrix.shard }}/2
+
+      - name: Critical business Mock E2E regression (L3 / API high-risk gate)
+        if: steps.shard-reuse.outputs.cache-hit != 'true' && matrix.shard == 1 && needs.changes.outputs.run-critical-e2e == 'true'
+        env:
+          CRITICAL_MOCK_E2E_REPORT: build/ci-test-reports/critical-business-mock-results.json
+        run: bash scripts/ci/run-gate.sh --group testing FE_CRITICAL_MOCK_E2E "关键业务路径 Mock E2E 回归" -- npm run test:e2e:critical:mock
 
       - name: Report all reliability failures
         if: always() && steps.shard-reuse.outputs.cache-hit != 'true'
@@ -552,6 +576,19 @@ jobs:
         if: needs.changes.outputs.run-unit == 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_UNIT_MERGE "Vitest 分片汇总与覆盖率阈值" -- node scripts/ci/merge-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --expected-shards 4 --out-vitest build/ci-test-reports/vitest.json --out-coverage build/ci-test-reports/coverage/coverage-final.json
 
+      - name: Evaluate Vitest shard timing balance
+        if: always() && needs.changes.outputs.run-unit == 'true'
+        continue-on-error: true
+        env:
+          RISK_TIER: ${{ needs.changes.outputs.risk-tier }}
+        shell: bash
+        run: |
+          profile="pr-normal"
+          if [[ "${RISK_TIER}" == "L3" ]]; then
+            profile="pr-high"
+          fi
+          node scripts/ci/balance-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --shards 4 --budget-profile "$profile" --out-json build/ci-test-reports/vitest-shard-balance.json --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Diff coverage (changed lines)
         if: needs.changes.outputs.run-unit == 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
@@ -582,6 +619,7 @@ jobs:
           RUN_UNIT: ${{ needs.changes.outputs.run-unit }}
           RUN_BUILD: ${{ needs.changes.outputs.run-build }}
           RUN_RELIABILITY: ${{ needs.changes.outputs.run-reliability }}
+          RUN_CRITICAL_E2E: ${{ needs.changes.outputs.run-critical-e2e }}
           FAST_LINT_RESULT: ${{ needs.pr-fast-lint.result }}
           CHECKS_RESULT: ${{ needs.pr-checks.result }}
           UNIT_RESULT: ${{ needs.pr-unit.result }}
@@ -606,7 +644,7 @@ jobs:
           else
             [[ "$BUILD_RESULT" == "skipped" || "$BUILD_RESULT" == "success" ]]
           fi
-          if [[ "$RUN_RELIABILITY" == "true" ]]; then
+          if [[ "$RUN_RELIABILITY" == "true" || "$RUN_CRITICAL_E2E" == "true" ]]; then
             [[ "$RELIABILITY_RESULT" == "success" ]]
           else
             [[ "$RELIABILITY_RESULT" == "skipped" || "$RELIABILITY_RESULT" == "success" ]]

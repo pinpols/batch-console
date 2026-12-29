@@ -58,6 +58,8 @@ function createFixtureRepo() {
     'nginx/default.conf.template',
     'playwright.config.cjs',
     'playwright.reliability.config.cjs',
+    'playwright.critical-mock.config.cjs',
+    'scripts/ci/classify-pr-scope.mjs',
     'src/App.vue',
     'src/App.test.ts',
     'e2e/performance-tasks.spec.ts',
@@ -189,6 +191,22 @@ test('修改构建、可靠性、gate-result.sh 与运行进度夹具真实输�
     const rel1BeforeRunner = keyOf('reliability-s1')
     writeAndCommit(repoDir, 'scripts/run-playwright.mjs', 'export const v = 2\n', 'runner')
     assert.notEqual(keyOf('reliability-s1'), rel1BeforeRunner)
+
+    // 3b. 修改 playwright.critical-mock.config.cjs → reliability-s1/s2 变化，unit-s1/build 不变
+    const rel1BeforeCritical = keyOf('reliability-s1')
+    const rel2BeforeCritical = keyOf('reliability-s2')
+    const unitBeforeCritical = keyOf('unit-s1')
+    const buildBeforeCritical = keyOf('build')
+    writeAndCommit(
+      repoDir,
+      'playwright.critical-mock.config.cjs',
+      'module.exports = { workers: 1 }\n',
+      'critical mock config',
+    )
+    assert.notEqual(keyOf('reliability-s1'), rel1BeforeCritical)
+    assert.notEqual(keyOf('reliability-s2'), rel2BeforeCritical)
+    assert.equal(keyOf('unit-s1'), unitBeforeCritical)
+    assert.equal(keyOf('build'), buildBeforeCritical)
 
     // 4. 修改运行进度单测文件 → unit-s1 变化，reliability-s1 不变
     const unitBeforeTest = keyOf('unit-s1')

@@ -21,9 +21,19 @@ export function collectFlaky(suite, parents = [], results = []) {
   return results
 }
 
-export function checkReport(report, quarantine, today) {
+export function countTotalSpecs(suite) {
+  let count = (suite.specs ?? []).length
+  for (const child of suite.suites ?? []) count += countTotalSpecs(child)
+  return count
+}
+
+export function checkReport(report, quarantine, today, { maxFlakyRate } = {}) {
   const flaky = []
-  for (const suite of report.suites ?? []) collectFlaky(suite, [], flaky)
+  let totalSpecs = 0
+  for (const suite of report.suites ?? []) {
+    collectFlaky(suite, [], flaky)
+    totalSpecs += countTotalSpecs(suite)
+  }
   const errors = []
   for (const title of flaky) {
     const entry = quarantine[title]
@@ -37,6 +47,14 @@ export function checkReport(report, quarantine, today) {
     }
     if (entry.expires < today) errors.push(`${title}: flaky 隔离已于 ${entry.expires} 到期`)
   }
+  if (typeof maxFlakyRate === 'number' && totalSpecs > 0) {
+    const rate = flaky.length / totalSpecs
+    if (rate > maxFlakyRate) {
+      errors.push(
+        `flaky 失败率 ${(rate * 100).toFixed(2)}%（${flaky.length}/${totalSpecs}）超过阈值 ${(maxFlakyRate * 100).toFixed(2)}%`,
+      )
+    }
+  }
   return errors
 }
 
@@ -44,9 +62,12 @@ export function main() {
   const args = process.argv.slice(2)
   const todayIndex = args.indexOf('--today')
   const today = todayIndex >= 0 ? args[todayIndex + 1] : new Date().toISOString().slice(0, 10)
+  const rateIndex = args.indexOf('--max-flaky-rate')
+  const maxFlakyRate = rateIndex >= 0 ? Number(args[rateIndex + 1]) : undefined
+  const flagValues = new Set([today, rateIndex >= 0 ? args[rateIndex + 1] : null].filter(Boolean))
   const reportPath = resolve(
     root,
-    args.find((arg) => !arg.startsWith('--') && arg !== today) ?? 'build/ci-test-reports/full.json',
+    args.find((arg) => !arg.startsWith('--') && !flagValues.has(arg)) ?? 'build/ci-test-reports/full.json',
   )
   if (!existsSync(reportPath)) {
     console.error(`报告文件不存在: ${reportPath}`)
@@ -55,7 +76,9 @@ export function main() {
   const quarantine = existsSync(QUARANTINE_FILE)
     ? JSON.parse(readFileSync(QUARANTINE_FILE, 'utf8'))
     : {}
-  const errors = checkReport(JSON.parse(readFileSync(reportPath, 'utf8')), quarantine, today)
+  const errors = checkReport(JSON.parse(readFileSync(reportPath, 'utf8')), quarantine, today, {
+    maxFlakyRate,
+  })
   if (errors.length > 0) {
     console.error(`❌ 不通过 | code=${GATE_CODE} | gate=${GATE_NAME} | exit_code=1`)
     for (const error of errors) console.error(`  - ${error}`)
