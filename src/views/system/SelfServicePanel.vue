@@ -129,12 +129,14 @@
   import { useAuthStore } from '@/stores/auth'
   import { usePermission } from '@/composables/usePermission'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useDrawerAutoClose } from '@/composables/useDrawerAutoClose'
   import { queryApprovalsPage } from '@/api/approvals'
 
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
   const router = useRouter()
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/self-service')
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const { canManageSystem } = usePermission()
@@ -455,6 +457,7 @@
   // ---------- 深链 ?action=xxx 直接开 drawer ----------
 
   function syncFromRoute() {
+    if (!isOwnedRouteActive()) return
     const a = route.query.action as CardKey | undefined
     if (a === 'failedJobs') {
       void router.replace({
@@ -484,7 +487,9 @@
     void loadPendingCounts()
   })
 
-  watch(() => route.query.action, syncFromRoute)
+  watch([() => route.query.action, isOwnedActive], ([, ownedActive]) => {
+    if (ownedActive) syncFromRoute()
+  })
   useTenantReload(() => {
     void loadPendingCounts()
   })

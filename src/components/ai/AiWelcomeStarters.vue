@@ -869,14 +869,10 @@
     font-size: 12px;
     font-weight: 550;
     color: var(--color-primary-text);
-    opacity: 0.85;
-    transition:
-      opacity var(--motion-duration-fast) var(--motion-ease-standard),
-      transform var(--motion-duration-fast) var(--motion-ease-standard);
+    transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
   }
 
   .ai-deck-card.is-depth-0:hover .ai-deck-card__cta {
-    opacity: 1;
     transform: translateX(2px);
   }
 

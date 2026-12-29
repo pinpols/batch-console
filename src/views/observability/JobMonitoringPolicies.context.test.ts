@@ -9,10 +9,11 @@ const state = vi.hoisted(() => ({
   tenant: null as unknown as { tenantId: string },
   auth: null as unknown as { userInfo: { username: string } },
   access: null as unknown as { allowed: boolean; frozen: boolean },
+  route: { path: '/observability/job-monitoring-policies', query: {} as Record<string, string> },
   list: vi.fn(),
   update: vi.fn(),
 }))
-vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }))
+vi.mock('vue-router', () => ({ useRoute: () => state.route }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => state.tenant }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => state.auth }))
 vi.mock('@/composables/usePermission', () => ({
@@ -87,6 +88,10 @@ beforeEach(() => {
   state.tenant = reactive({ tenantId: 'tenant-a' })
   state.auth = reactive({ userInfo: { username: 'operator-a' } })
   state.access = reactive({ allowed: true, frozen: false })
+  state.route = reactive({
+    path: '/observability/job-monitoring-policies',
+    query: {} as Record<string, string>,
+  })
   state.list.mockReset().mockImplementation(({ tenantId }) =>
     Promise.resolve({
       records: [
@@ -201,5 +206,37 @@ describe('作业监控策略编辑上下文', () => {
     await flushPromises()
     expect(state.update).toHaveBeenCalledWith(1, expect.objectContaining({ tenantId: 'tenant-a' }))
     expect(ElMessage.success).toHaveBeenCalledWith('jobMonitoringPolicy.saveSuccess')
+  })
+
+  it('深链带 jobCode 时放宽启停筛选、支持二次深链与切租户清理', async () => {
+    state.route.query = { jobCode: 'DISABLED_JOB' }
+    render()
+    await flushPromises()
+    expect(state.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        jobCode: 'DISABLED_JOB',
+        enabled: undefined,
+      }),
+    )
+
+    state.route.query = { jobCode: 'SECOND_JOB' }
+    await flushPromises()
+    expect(state.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        jobCode: 'SECOND_JOB',
+        enabled: undefined,
+      }),
+    )
+
+    state.tenant.tenantId = 'tenant-b'
+    await flushPromises()
+    expect(state.list).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-b',
+        jobCode: undefined,
+      }),
+    )
   })
 })

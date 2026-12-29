@@ -1,0 +1,5 @@
+- **桌面端 KeepAlive 路由守卫、二次深链/切租户清理、AA 对比度与版本回滚/重跑回执闭环**：
+  - 为 `SelfServicePanel`、`AiChat`、`FilePipelineObservability` 补齐 `<KeepAlive>` 路由归属守卫，阻断失活缓存页串读他页 `?action=` / `?tab=` / `?pipelineInstanceId=`。
+  - 修复 `JobStepInstanceList`、`JobMonitoringPolicies`、`ExecutionLogsTab` 与 `FilePipelineObservability` 的二次深链与普通菜单返回同步，监控策略深链带 `?jobCode=` 时自动放宽启停筛选；补齐 `tenantSwitchRoutePolicy` 5 个租户对象查询键，并在切租户阶段静默清理本地筛选避免对旧租户多发请求。
+  - 修复表格非焦点行按钮与 AI 欢迎卡片 CTA 静息态 WCAG AA 对比度（移除整体 `opacity` 降灰，改为透明底+轻描边保持文字 100% 不透明）。
+  - 作业详情页新增「版本历史」页签（`JobDefinitionVersionsTab`），支持脱敏快照、字段级差异对比与带 `expectedVersion` / `409` 乐观锁保护的追加式回滚；作业实例重跑接入 `/api/console/jobs/compensations/{commandNo}` 静默短轮询回执，落库后直达新实例详情。

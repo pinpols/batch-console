@@ -30,6 +30,58 @@ export type InstanceQuery = InstanceQueryParams
 export type ExecutionMode = NonNullable<JobDefinitionCreateRequest['executionMode']>
 export type JobBundlePayload = ConfigSyncBundlePayload
 
+export interface JobDefinitionVersionSummary {
+  version: number
+  changeType: string
+  sourceVersion?: number | null
+  changeReason?: string | null
+  configHash?: string | null
+  savedBy?: string | null
+  savedAt?: string | null
+  current: boolean
+}
+
+export interface JobDefinitionVersionDetail extends JobDefinitionVersionSummary {
+  jobDefinitionId: number
+  tenantId: string
+  jobCode: string
+  jobType?: string | null
+  bizType?: string | null
+  queueCode?: string | null
+  workerGroup?: string | null
+  windowCode?: string | null
+  dagEnabled?: boolean | null
+  retryPolicy?: string | null
+  retryMaxCount?: number | null
+  timeoutSeconds?: number | null
+  shardStrategy?: string | null
+  executionMode?: string | null
+  watermarkField?: string | null
+  executionHandler?: string | null
+  paramSchema?: string | null
+  defaultParams?: string | null
+  priority?: number | null
+  dependencyRules?: unknown[] | null
+}
+
+export interface JobDefinitionVersionFieldDiff {
+  field: string
+  fromValue?: unknown
+  toValue?: unknown
+}
+
+export interface JobDefinitionVersionDiff {
+  jobDefinitionId: number
+  tenantId: string
+  jobCode: string
+  fromVersion: number
+  toVersion: number
+  fromConfigHash?: string | null
+  toConfigHash?: string | null
+  identical: boolean
+  differences: JobDefinitionVersionFieldDiff[]
+}
+
 async function resolveJobDefinitionId(jobCode: string, tenantId: string) {
   // 传入 jobCode 让后端过滤（后端不支持时忽略该参数，回退到全量）
   const rows = await fetchAllPageItems<ConsoleJobDefinitionResponse>(
@@ -160,6 +212,35 @@ export const jobApi = {
   /** GET /api/console/job-definitions/{id} */
   getDefinition: (id: number, tenantId: string) =>
     get<ConsoleJobDefinitionResponse>(`/api/console/job-definitions/${id}`, { tenantId }),
+
+  /** GET /api/console/job-definitions/{id}/versions */
+  listVersions: (id: number, tenantId: string) =>
+    get<JobDefinitionVersionSummary[]>(`/api/console/job-definitions/${id}/versions`, { tenantId }),
+
+  /** GET /api/console/job-definitions/{id}/versions/{version} */
+  getVersion: (id: number, version: number, tenantId: string) =>
+    get<JobDefinitionVersionDetail>(`/api/console/job-definitions/${id}/versions/${version}`, {
+      tenantId,
+    }),
+
+  /** GET /api/console/job-definitions/{id}/versions/diff */
+  diffVersions: (id: number, tenantId: string, fromVersion: number, toVersion: number) =>
+    get<JobDefinitionVersionDiff>(`/api/console/job-definitions/${id}/versions/diff`, {
+      tenantId,
+      fromVersion,
+      toVersion,
+    }),
+
+  /** POST /api/console/job-definitions/{id}/versions/{targetVersion}/rollback */
+  rollbackVersion: (
+    id: number,
+    targetVersion: number,
+    body: { tenantId: string; expectedVersion?: number; reason?: string },
+  ) =>
+    post<JobDefinitionVersionDetail>(
+      `/api/console/job-definitions/${id}/versions/${targetVersion}/rollback`,
+      body,
+    ),
 
   /** POST /api/console/job-definitions — 创建作业定义 */
   createDefinition: (body: JobDefinitionCreateRequest) =>

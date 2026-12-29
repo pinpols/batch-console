@@ -339,6 +339,13 @@ export default {
   rerunSuccessTitle: 'Rerun request accepted',
   rerunSuccessMessage:
     'Rerun request for {code} (from {no}) has been accepted. The new instance will be dispatched asynchronously; track it in the business-date list.',
+  rerunPendingMessage:
+    'Rerun command {commandNo} for {code} (from {no}) is accepted and queued. The new instance is still being created; track it in the business-date list.',
+  rerunMaterializedTitle: 'Rerun instance created',
+  rerunMaterializedMessage:
+    'Created rerun instance {newInstance} for {code} (command {commandNo}). Open the new instance directly to track execution.',
+  rerunGoNewInstance: 'Open new instance',
+  rerunCommandFailed: 'Rerun command {commandNo} failed: {reason}',
   rerunGoList: 'View biz-date runs',
   rerunStay: 'Stay here',
   instanceCancelText: 'Cancel run {no}?',

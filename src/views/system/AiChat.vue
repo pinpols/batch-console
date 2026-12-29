@@ -1780,8 +1780,12 @@
     },
   })
 
-  // 兼容旧链接 `/system/ai-chat?tab=audits`：有审计权限时自动归位至审计中心 AI 审计标签
-  if (route.query.tab === 'audits' && canOpenAiAudit.value) {
+  // 兼容旧链接 `/system/ai-chat?tab=audits`：仅在当前页路由激活时归位至审计中心 AI 审计标签
+  if (
+    (!route.path || route.path === '/system/ai-chat') &&
+    route.query.tab === 'audits' &&
+    canOpenAiAudit.value
+  ) {
     void router.replace({ path: '/observability/audit', query: { tab: 'ai' } })
   }
 
@@ -1832,8 +1836,9 @@
   })
 
   watch(
-    () => route.query.tab,
-    (tab) => {
+    () => [route.path, route.query.tab],
+    ([path, tab]) => {
+      if (path && path !== '/system/ai-chat') return
       if (tab === 'audits' && canOpenAiAudit.value) {
         void router.replace({ path: '/observability/audit', query: { tab: 'ai' } })
       }

@@ -5,6 +5,7 @@ import atomicTaskTypeCenter from './atomicTaskTypeCenter.zh-CN.ts'
 import opsDiagnostic from './opsDiagnostic.zh-CN.ts'
 import configReleaseList from './configReleaseList.zh-CN.ts'
 import jobDefinitionList from './jobDefinitionList.zh-CN.ts'
+import jobDefinitionVersions from './jobDefinitionVersions.zh-CN.ts'
 import queueConfig from './queueConfig.zh-CN.ts'
 import observability from './observability.zh-CN.ts'
 import pages from './pages.zh-CN.ts'
@@ -61,6 +62,7 @@ export default {
   notificationRoutePreview,
   fileTemplateMappingHelp,
   jobProgress,
+  jobDefinitionVersions,
   atomicRuntime,
   batchDayGovernance,
   workflowProgress: {

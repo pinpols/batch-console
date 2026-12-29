@@ -5,6 +5,7 @@ import atomicTaskTypeCenter from './atomicTaskTypeCenter.en-US.ts'
 import opsDiagnostic from './opsDiagnostic.en-US.ts'
 import configReleaseList from './configReleaseList.en-US.ts'
 import jobDefinitionList from './jobDefinitionList.en-US.ts'
+import jobDefinitionVersions from './jobDefinitionVersions.en-US.ts'
 import queueConfig from './queueConfig.en-US.ts'
 import observability from './observability.en-US.ts'
 import pages from './pages.en-US.ts'
@@ -53,6 +54,7 @@ const messages: Messages = {
   notificationRoutePreview,
   fileTemplateMappingHelp,
   jobProgress,
+  jobDefinitionVersions,
   atomicRuntime,
   batchDayGovernance,
   runControl: {

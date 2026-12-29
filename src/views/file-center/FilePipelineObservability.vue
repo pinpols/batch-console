@@ -971,29 +971,6 @@
     void runActive()
   }
 
-  watch(
-    () => route.query.pipelineInstanceId,
-    (value) => {
-      const pipelineInstanceValue = value ?? ''
-      const pipelineInstanceText = String(pipelineInstanceValue)
-      const next = pipelineInstanceText.trim()
-      if (!next) return
-      activeTab.value = 'pipelines'
-      kwDraft.value = next
-      kwApplied.value = next
-      page.value = 1
-      const pipelineInstanceId = Number(next)
-      selectedPipeline.value =
-        allPipelines.value.find((item) => item.id === pipelineInstanceId) ?? selectedPipeline.value
-      selectedStageCode.value = null
-      if (selectedPipeline.value) {
-        selectedPipelineSteps.value = []
-        void loadSelectedSteps(selectedPipeline.value.id)
-      }
-      void loadCurrentFile(next)
-    },
-  )
-
   async function runActive() {
     if (activeTab.value === 'pipelines') await loadPipelines()
     else if (activeTab.value === 'steps') await loadSteps()
@@ -1001,7 +978,15 @@
     else await loadErrors()
   }
 
+  let lastLoadedTenantId = ''
+  let lastRouteQuery = {
+    pipelineInstanceId: initialPipelineInstanceId,
+    traceId: initialTraceId,
+  }
+
   useTenantReload(() => {
+    const tenantChanged = Boolean(lastLoadedTenantId) && lastLoadedTenantId !== tenant.tenantId
+    lastLoadedTenantId = tenant.tenantId
     stepsRequestId++
     pipelinesRequestId++
     selectedStepsRequestId++
@@ -1023,30 +1008,62 @@
     allDispatches.value = []
     allErrors.value = []
     currentFile.value = null
+    if (tenantChanged) {
+      kwDraft.value = ''
+      kwApplied.value = ''
+      lastRouteQuery = { pipelineInstanceId: '', traceId: '' }
+    }
     const pipelineInstanceValue = route.query.pipelineInstanceId ?? ''
     const pipelineInstanceText = String(pipelineInstanceValue)
-    const pipelineInstanceId = pipelineInstanceText.trim()
+    const pipelineInstanceId = tenantChanged ? '' : pipelineInstanceText.trim()
     if (pipelineInstanceId) void loadCurrentFile(pipelineInstanceId)
     return runActive()
   })
 
   function syncRouteFilter() {
-    if (route.path && route.path !== '/files/pipeline-obs') return
+    if (!isOwnedRouteActive()) return
     const nextPid =
       typeof route.query.pipelineInstanceId === 'string'
         ? route.query.pipelineInstanceId.trim()
         : ''
     const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    if (nextPid === lastRouteQuery.pipelineInstanceId && nextTrace === lastRouteQuery.traceId) {
+      return
+    }
+    lastRouteQuery = { pipelineInstanceId: nextPid, traceId: nextTrace }
     const nextKw = nextPid || nextTrace
-    if (!nextKw || nextKw === kwApplied.value) return
+    if (nextPid) {
+      activeTab.value = 'pipelines'
+      selectedStageCode.value = null
+    }
     kwDraft.value = nextKw
     kwApplied.value = nextKw
     page.value = 1
-    if (nextPid) void loadCurrentFile(nextPid)
+    if (tenant.tenantSwitching || Boolean(tenant.tenantSwitchError)) {
+      currentFile.value = null
+      fileSummaryUnavailable.value = false
+      return
+    }
+    if (nextPid) {
+      const pipelineInstanceId = Number(nextPid)
+      selectedPipeline.value =
+        allPipelines.value.find((item) => item.id === pipelineInstanceId) ?? selectedPipeline.value
+      if (selectedPipeline.value) {
+        selectedPipelineSteps.value = []
+        void loadSelectedSteps(selectedPipeline.value.id)
+      }
+      void loadCurrentFile(nextPid)
+    } else {
+      currentFile.value = null
+      fileSummaryUnavailable.value = false
+    }
     void runActive()
   }
   onActivated(syncRouteFilter)
-  watch(() => [route.path, route.query.pipelineInstanceId, route.query.traceId], syncRouteFilter)
+  watch(
+    () => [isOwnedActive.value, route.query.pipelineInstanceId, route.query.traceId],
+    syncRouteFilter,
+  )
 </script>
 
 <style scoped src="./FilePipelineObservability.css"></style>

@@ -111,7 +111,7 @@
 <script setup lang="ts">
   import CopyableText from '@/components/common/CopyableText.vue'
   import ErrorDetailsText from '@/components/common/ErrorDetailsText.vue'
-  import { computed, ref } from 'vue'
+  import { computed, onActivated, ref, watch } from 'vue'
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
 
@@ -120,6 +120,9 @@
   import { usePagedList } from '@/composables/usePagedList'
   import { queryJobStepInstancePage } from '@/api/jobStepInstances'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
+  import { useTenantStore } from '@/stores/tenant'
+  import { readQueryText } from '@/utils/queryValue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
@@ -132,6 +135,8 @@
   import { trimmedText } from '@/utils/trimmedText'
 
   const route = useRoute()
+  const tenant = useTenantStore()
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/monitor/job-steps')
   const validationError = ref('')
   const filterInstanceId = ref('')
   const filterStepStatus = ref('')
@@ -226,13 +231,43 @@
     )
   }
 
-  {
+  function readRouteInstanceId(): string {
     // 深链参数以 jobInstanceId 为准；instanceId 是作业运行列表早期使用的名字，继续兼容
-    const q = (route.query.jobInstanceId ?? route.query.instanceId) as string | undefined
-    if (q) filterInstanceId.value = q
+    return readQueryText(route.query.jobInstanceId) || readQueryText(route.query.instanceId)
   }
 
-  useTenantReload(load)
+  let lastRouteInstanceId = readRouteInstanceId()
+  if (lastRouteInstanceId) filterInstanceId.value = lastRouteInstanceId
+
+  function syncContextFromRoute() {
+    if (!isOwnedRouteActive()) return
+    const nextInstanceId = readRouteInstanceId()
+    if (nextInstanceId === lastRouteInstanceId) return
+    lastRouteInstanceId = nextInstanceId
+    filterInstanceId.value = nextInstanceId
+    resetPage()
+    // 租户切换阶段路由先清理旧对象参数，交由 useTenantReload 在权限就绪后统一加载一次
+    if (tenant.tenantSwitching || Boolean(tenant.tenantSwitchError)) return
+    void load()
+  }
+
+  onActivated(syncContextFromRoute)
+  watch(
+    () => [isOwnedActive.value, route.query.jobInstanceId, route.query.instanceId],
+    syncContextFromRoute,
+  )
+
+  let lastLoadedTenantId = ''
+  useTenantReload(() => {
+    const tenantChanged = Boolean(lastLoadedTenantId) && lastLoadedTenantId !== tenant.tenantId
+    lastLoadedTenantId = tenant.tenantId
+    if (tenantChanged) {
+      filterInstanceId.value = ''
+      lastRouteInstanceId = ''
+      resetPage()
+    }
+    return load()
+  })
 </script>
 
 <style scoped>

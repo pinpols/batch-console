@@ -64,6 +64,35 @@ describe('tenantSwitchRoutePolicy', () => {
       path: '/observability/audit',
       query: { aggregateType: 'config_release' },
     })
+    expect(
+      resolveTenantSwitchNavigation('/monitor/job-steps', {
+        jobInstanceId: '23866',
+        status: 'FAILED',
+      }),
+    ).toEqual({
+      path: '/monitor/job-steps',
+      query: { status: 'FAILED' },
+    })
+    expect(
+      resolveTenantSwitchNavigation('/files/pipeline-obs', {
+        tab: 'pipelines',
+        pipelineInstanceId: '9001',
+      }),
+    ).toEqual({
+      path: '/files/pipeline-obs',
+      query: { tab: 'pipelines' },
+    })
+    expect(
+      resolveTenantSwitchNavigation('/observability/queries', {
+        tab: 'deadLetters',
+        deadLetterId: '501',
+        workerCode: 'worker-a',
+        key: 'daily_report',
+      }),
+    ).toEqual({
+      path: '/observability/queries',
+      query: { tab: 'deadLetters' },
+    })
   })
 
   it('无对象上下文的列表页与平台级管理页保持原位不动', () => {

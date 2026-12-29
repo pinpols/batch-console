@@ -1,3 +1,4 @@
+import type { AxiosRequestConfig } from 'axios'
 import { get, post } from '@/api/client'
 import { fetchAllPageItems } from '@/api/adapters'
 import { queryJobInstances, type InstanceQueryParams } from '@/api/queries/instances'
@@ -10,6 +11,8 @@ import type { components } from '@/types/api.generated'
 import type { PageResponse, PageResult } from '@/types'
 
 export type InstanceActionResponse = components['schemas']['InstanceActionResponse']
+export type ConsoleCompensationCommandStatusResponse =
+  components['schemas']['ConsoleCompensationCommandStatusResponse']
 
 export type InstanceQuery = InstanceQueryParams
 
@@ -51,6 +54,14 @@ export const instanceApi = {
       bizDate,
       reason: 'console rerun',
     }),
+
+  /** GET /api/console/jobs/compensations/{commandNo} */
+  getCompensationCommandStatus: (commandNo: string, tenantId?: string, silent = false) =>
+    get<ConsoleCompensationCommandStatusResponse>(
+      `/api/console/jobs/compensations/${encodeURIComponent(commandNo)}`,
+      tenantId ? { tenantId } : undefined,
+      silent ? ({ _silent: true } as AxiosRequestConfig) : undefined,
+    ),
 
   cancel: (instanceId: number, tenantId: string) =>
     post<InstanceActionResponse>(`/api/console/instances/${instanceId}/cancel`, undefined, {
