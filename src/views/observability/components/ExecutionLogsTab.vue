@@ -335,14 +335,20 @@
     void router.push({ path: '/observability/trace', query: { traceId: trimmed } })
   }
 
+  let lastRouteTraceId = initialTrace
+  let lastLoadedTenantId = ''
+
   function syncTraceFromRoute() {
     if (route.path && route.path !== '/observability/queries') return
     if (route.query.tab && route.query.tab !== 'executionLogs') return
     const nextTrace = readQueryText(route.query.traceId)
-    if (!nextTrace || nextTrace === execApplied.traceId) return
+    if (nextTrace === lastRouteTraceId) return
+    lastRouteTraceId = nextTrace
     execDraft.traceId = nextTrace
     execApplied.traceId = nextTrace
     resetPage()
+    // 租户切换阶段路由先剥离旧 traceId，避免对原租户多发一次无效请求
+    if (tenant.tenantSwitching || Boolean(tenant.tenantSwitchError)) return
     void loadExecutionLogs()
   }
 
@@ -350,6 +356,13 @@
   watch(() => [route.path, route.query.tab, route.query.traceId], syncTraceFromRoute)
 
   useTenantReload(() => {
+    const tenantChanged = Boolean(lastLoadedTenantId) && lastLoadedTenantId !== tenant.tenantId
+    lastLoadedTenantId = tenant.tenantId
+    if (tenantChanged) {
+      execDraft.traceId = ''
+      execApplied.traceId = ''
+      lastRouteTraceId = ''
+    }
     resetPage()
     detailVisible.value = false
     detailRow.value = null

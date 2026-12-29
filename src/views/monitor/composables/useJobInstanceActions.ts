@@ -8,6 +8,7 @@ import { confirmDanger } from '@/composables/useDangerConfirm'
 import { showCreateSuccess } from '@/composables/useCreateSuccess'
 import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
 import { instanceApi } from '@/api/instance'
+import { resolveRerunCommandReceipt } from './rerunCommandReceipt'
 import {
   canCancelInstance,
   canTerminateInstance,
@@ -107,20 +108,61 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     try {
       const commandNo = await instanceApi.retry(r.instanceNo, action.tenantId, r.jobCode, r.bizDate)
       if (!action.isCurrent()) return
-      const receiptSuffix =
-        typeof commandNo === 'string' && commandNo.trim() ? ` (${commandNo.trim()})` : ''
+      const receipt = await resolveRerunCommandReceipt({
+        commandNo,
+        tenantId: action.tenantId,
+        isCurrent: action.isCurrent,
+        fetchStatus: (cmdNo, tId) => instanceApi.getCompensationCommandStatus(cmdNo, tId, true),
+      })
+      if (!receipt || !action.isCurrent()) return
+      const openBizDateList = () => {
+        void opts.router.push({
+          path: ROUTE_PATHS.jobInstances,
+          query: { exactJobCode: r.jobCode, bizDate: r.bizDate, range: 'all' },
+        })
+      }
+      if (receipt.kind === 'materialized') {
+        const instanceLabel = receipt.newInstanceNo || `#${receipt.newJobInstanceId}`
+        showCreateSuccess({
+          title: opts.t('monitor.rerunMaterializedTitle'),
+          message: opts.t('monitor.rerunMaterializedMessage', {
+            code: r.jobCode,
+            newInstance: instanceLabel,
+            commandNo: receipt.commandNo,
+          }),
+          primary: {
+            label: opts.t('monitor.rerunGoNewInstance'),
+            onClick: () => {
+              void opts.router.push(`/monitor/job-instances/${receipt.newJobInstanceId}`)
+            },
+          },
+          secondary: { label: opts.t('monitor.rerunGoList'), onClick: openBizDateList },
+        })
+        return
+      }
+      if (receipt.kind === 'failed') {
+        const reason =
+          receipt.errorMessage?.trim() || receipt.errorCode?.trim() || receipt.commandStatus
+        ElMessage.error(
+          opts.t('monitor.rerunCommandFailed', {
+            commandNo: receipt.commandNo,
+            reason,
+          }),
+        )
+        return
+      }
+      const pendingMessage =
+        receipt.kind === 'pending'
+          ? opts.t('monitor.rerunPendingMessage', {
+              no: r.instanceNo,
+              code: r.jobCode,
+              commandNo: receipt.commandNo,
+            })
+          : opts.t('monitor.rerunSuccessMessage', { no: r.instanceNo, code: r.jobCode })
       showCreateSuccess({
         title: opts.t('monitor.rerunSuccessTitle'),
-        message: `${opts.t('monitor.rerunSuccessMessage', { no: r.instanceNo, code: r.jobCode })}${receiptSuffix}`,
-        primary: {
-          label: opts.t('monitor.rerunGoList'),
-          onClick: () => {
-            void opts.router.push({
-              path: ROUTE_PATHS.jobInstances,
-              query: { exactJobCode: r.jobCode, bizDate: r.bizDate, range: 'all' },
-            })
-          },
-        },
+        message: pendingMessage,
+        primary: { label: opts.t('monitor.rerunGoList'), onClick: openBizDateList },
         secondary: { label: opts.t('monitor.rerunStay'), onClick: () => opts.reloadAll() },
       })
     } finally {

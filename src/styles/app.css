@@ -2811,24 +2811,21 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   text-underline-offset: 2px;
 }
 
-/* 表格行操作按钮轻度降噪：非焦点行柔和退后，悬停（含固定列 .hover-row）/键盘选中/聚焦当前行立刻 100% 亮出 */
+/* 表格行操作按钮轻度降噪：非焦点行仅柔和弱化底色与描边，保持文字 100% 不透明以满足 WCAG AA 对比度（≥ 4.5:1）；悬停（含固定列 .hover-row）/键盘选中/聚焦当前行立即恢复语义浅底 */
 .el-table .el-table__row .el-button:not(.is-disabled):not(.is-link):not(.is-text) {
-  opacity: 0.72;
   transition:
-    opacity var(--motion-duration-fast) var(--motion-ease-standard),
     background-color var(--motion-duration-fast) var(--motion-ease-standard),
     border-color var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-.el-table .el-table__row:hover .el-button:not(.is-disabled):not(.is-link):not(.is-text),
-.el-table .el-table__row.hover-row .el-button:not(.is-disabled):not(.is-link):not(.is-text),
-.el-table .el-table__row.current-row .el-button:not(.is-disabled):not(.is-link):not(.is-text),
 .el-table
-  .el-table__row[data-kb-active='true']
-  .el-button:not(.is-disabled):not(.is-link):not(.is-text),
-.el-table .el-table__row:focus-within .el-button:not(.is-disabled):not(.is-link):not(.is-text) {
-  opacity: 1;
+  .el-table__row:not(:hover):not(.hover-row):not(.current-row):not([data-kb-active='true']):not(
+    :focus-within
+  )
+  .el-button:not(.is-disabled):not(.is-link):not(.is-text):not(.el-button--danger) {
+  background-color: transparent;
+  border-color: color-mix(in srgb, currentColor 24%, var(--color-border-light));
 }
 
 /* 全站主按钮与分页当前页统一降噪：收口在根选择器，仅改一处即可覆盖所有页面、登录页、工具栏、查询栏、表格、抽屉与弹窗

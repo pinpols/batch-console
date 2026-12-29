@@ -143,6 +143,16 @@
                   </span>
                 </template>
               </el-tab-pane>
+              <el-tab-pane name="versions">
+                <template #label>
+                  <span class="pill-tab-label">
+                    <span>{{ t('jobDefinitionVersions.tabVersions') }}</span>
+                    <span v-if="versionsCount !== null" class="pill-tab-count">{{
+                      versionsCount
+                    }}</span>
+                  </span>
+                </template>
+              </el-tab-pane>
             </el-tabs>
           </div>
 
@@ -558,6 +568,20 @@
                 />
               </el-table>
             </div>
+            <!-- Tab 7: 版本历史 -->
+            <div v-show="activeTab === 'versions'" class="tab-panel tab-panel--fill">
+              <JobDefinitionVersionsTab
+                :job-id="job.id"
+                :tenant-id="job.tenantId"
+                :job-code="job.jobCode"
+                :current-version="job.version"
+                :can-rollback="canActOnJob"
+                :active="activeTab === 'versions'"
+                :reload-seq="versionsReloadSeq"
+                @loaded="onVersionsLoaded"
+                @rolled-back="onJobVersionRolledBack"
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -609,15 +633,24 @@
   import SystemPipelineStages from './components/SystemPipelineStages.vue'
   import { fetchPipelineStages } from '@/api/pipelineMeta'
   import JobDefinitionEditDrawer from './components/JobDefinitionEditDrawer.vue'
+  import JobDefinitionVersionsTab from './components/JobDefinitionVersionsTab.vue'
   import type {
     ConsoleAuditLogResponse,
     ConsoleJobDefinitionResponse,
     ConsoleJobInstanceResponse,
   } from '@/types/console-api'
 
-  type DetailTab = 'basic' | 'runs' | 'workflow' | 'files' | 'alerts' | 'audit'
+  type DetailTab = 'basic' | 'runs' | 'workflow' | 'files' | 'alerts' | 'audit' | 'versions'
 
-  const DETAIL_TABS = new Set<DetailTab>(['basic', 'runs', 'workflow', 'files', 'alerts', 'audit'])
+  const DETAIL_TABS = new Set<DetailTab>([
+    'basic',
+    'runs',
+    'workflow',
+    'files',
+    'alerts',
+    'audit',
+    'versions',
+  ])
 
   const route = useRoute()
   const router = useRouter()
@@ -720,6 +753,8 @@
   const workflowRows = ref<ConsoleWorkflowDefinitionResponse[]>([])
   const workflowsLoading = ref(false)
   const workflowsLoaded = ref(false)
+  const versionsCount = ref<number | null>(null)
+  const versionsReloadSeq = ref(0)
 
   const jobId = computed(() => {
     if (route.path && !route.path.startsWith('/jobs/')) return 0
@@ -757,6 +792,7 @@
       auditRows.value = []
       alertRows.value = []
       workflowRows.value = []
+      versionsCount.value = null
     }
     loading.value = true
     try {
@@ -972,6 +1008,15 @@
   }
 
   function onJobEdited() {
+    versionsReloadSeq.value += 1
+    void load()
+  }
+
+  function onVersionsLoaded(count: number) {
+    versionsCount.value = count
+  }
+
+  function onJobVersionRolledBack() {
     void load()
   }
 

@@ -22,7 +22,12 @@
             />
           </el-form-item>
           <el-form-item :label="t('jobMonitoringPolicy.jobStatus')">
-            <el-select v-model="filters.enabled">
+            <el-select
+              v-model="filters.enabled"
+              clearable
+              :value-on-clear="undefined"
+              :placeholder="t('common.all')"
+            >
               <el-option :label="t('jobMonitoringPolicy.enabledOnly')" :value="true" />
               <el-option :label="t('jobMonitoringPolicy.disabledOnly')" :value="false" />
             </el-select>
@@ -223,13 +228,15 @@
   import { useRoute } from 'vue-router'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
-  import { computed, reactive, ref, watch } from 'vue'
+  import { computed, onActivated, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import { Pencil as Edit, RefreshCw as Refresh } from '@lucide/vue'
   import { jobApi } from '@/api/job'
   import type { ConsoleJobDefinitionResponse } from '@/types/console-api'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
+  import { readQueryText } from '@/utils/queryValue'
   import { usePagedList } from '@/composables/usePagedList'
   import { useResponsive } from '@/composables/useResponsive'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
@@ -272,7 +279,7 @@
   const editScope = useTenantRequestScope()
   interface PolicyQuery {
     jobCode: string
-    enabled: boolean
+    enabled: boolean | undefined
     monitoringCategory: '' | MonitoringCategory
   }
   const {
@@ -304,16 +311,22 @@
   let editContext: ReturnType<typeof editScope.begin> | null = null
   let editOperator: string | number | undefined
   const route = useRoute()
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, [
+    '/observability/job-monitoring-policies',
+    '/observability/alert-policies',
+  ])
+  const initialJobCode = readQueryText(route.query.jobCode)
   const filters = reactive<{
     jobCode: string
-    enabled: boolean
+    enabled: boolean | undefined
     monitoringCategory: '' | MonitoringCategory
   }>({
-    // 作业详情“去修改监控规则”带 jobCode 进入，直接定位到该作业
-    jobCode: typeof route.query.jobCode === 'string' ? route.query.jobCode : '',
-    enabled: true,
+    // 作业详情“去修改监控规则”带 jobCode 进入，放宽启停筛选以支持停用作业也能直接定位
+    jobCode: initialJobCode,
+    enabled: initialJobCode ? undefined : true,
     monitoringCategory: '',
   })
+  let lastRouteJobCode = initialJobCode
   const monitoringCategories = computed(() => [
     {
       value: 'DEPENDENCY' as const,
@@ -335,6 +348,8 @@
     () => {
       rows.value = []
       total.value = 0
+      filters.jobCode = ''
+      lastRouteJobCode = ''
       resetPage()
       policyLoadError.value = null
       loading.value = false
@@ -391,7 +406,7 @@
           pageSize: ctx.pageSize,
           jobCode: ctx.query.jobCode.trim() || undefined,
           monitoringCategory: ctx.query.monitoringCategory || undefined,
-          enabled: ctx.query.enabled,
+          enabled: typeof ctx.query.enabled === 'boolean' ? ctx.query.enabled : undefined,
         }),
       (result) => {
         rows.value = result.records
@@ -521,6 +536,22 @@
       scheduleTypes.value.find((option) => option.value === scheduleType)?.label ?? scheduleType
     )
   }
+
+  function syncContextFromRoute() {
+    if (!isOwnedRouteActive()) return
+    const nextJobCode = readQueryText(route.query.jobCode)
+    if (nextJobCode === lastRouteJobCode) return
+    lastRouteJobCode = nextJobCode
+    filters.jobCode = nextJobCode
+    filters.enabled = nextJobCode ? undefined : true
+    resetPage()
+    // 租户切换阶段路由先剥离旧租户对象参数，避免对原租户多发一次无效请求
+    if (tenant.tenantSwitching || Boolean(tenant.tenantSwitchError)) return
+    void load()
+  }
+
+  onActivated(syncContextFromRoute)
+  watch(() => [isOwnedActive.value, route.query.jobCode], syncContextFromRoute)
 
   useTenantReload(load)
 </script>
