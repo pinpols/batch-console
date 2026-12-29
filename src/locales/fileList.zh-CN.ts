@@ -53,7 +53,7 @@ export default {
   uploadStepUnconfirmed:
     '上传会话已创建（文件ID {id}），但后续步骤或回读未确认。请先刷新文件列表核对状态，避免重复创建。',
   uploadVerified: '已验证文件 #{id}（{name}），当前状态：{status}',
-  arrivalGroupsAction: '到达组治理',
+  arrivalGroupsAction: '文件到达组',
   summaryArrivedToday: '今日到达',
   summaryPending: '待处理',
   summaryProcessed: '已处理',

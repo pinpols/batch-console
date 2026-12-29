@@ -40,7 +40,7 @@ test.describe('observability pages', () => {
 
   test('Outbox 支持切换重试与投递标签', async ({ page }) => {
     await page.goto('/observability/outbox')
-    await expectPageTitle(page, 'Outbox')
+    await expectPageTitle(page, '事件投递')
     const content = page.locator('.page-container').first()
     const deliveryTab = page.getByRole('radio', { name: /投递/ })
     await deliveryTab.click()
@@ -54,7 +54,7 @@ test.describe('observability pages', () => {
 
   test('流水线观测支持切换多个观测维度', async ({ page }) => {
     await page.goto('/files/pipeline-obs')
-    await expectPageTitle(page, '流水线观测')
+    await expectPageTitle(page, '文件处理记录')
     // 验证多个 tab 存在且可点击
     const tabs = ['步骤', '投递', '错单']
     for (const name of tabs) {

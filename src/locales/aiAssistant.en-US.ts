@@ -38,7 +38,7 @@ export default {
     pickTabJob: 'Failed jobs',
     pickTabAlert: 'Alerts',
     pickTabFile: 'Files',
-    pickTabOutbox: 'Outbox',
+    pickTabOutbox: 'Event delivery',
     pickTabDeadLetter: 'Dead letters',
     pickTabJobDef: 'Job defs',
     pickTabApproval: 'Approvals',

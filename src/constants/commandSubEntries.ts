@@ -160,7 +160,17 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/scheduler/snapshot?tab=triggers',
     titleKey: 'page.systemTriggers.title',
     breadcrumbKeys: ['page.schedulerSnapshot.title'],
-    keywords: ['trigger', 'triggers', 'cron', '定时', '触发器', '定时触发', '暂停', '恢复'],
+    keywords: [
+      'trigger',
+      'triggers',
+      'cron',
+      '定时',
+      '触发器',
+      '定时触发',
+      '调度资源',
+      '暂停',
+      '恢复',
+    ],
   },
   {
     id: 'snapshot-waits-graph',
@@ -236,7 +246,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/system/notifications?tab=routePreview',
     titleKey: 'notificationManagement.tabRoutePreview',
     breadcrumbKeys: ['page.systemNotifications.title'],
-    keywords: ['route', 'simulate', 'preview', '路由模拟', '演练'],
+    keywords: ['route', 'simulate', 'preview', '路由模拟', '演练', 'Route preview'],
     showInSidebar: false,
   },
   {
@@ -245,7 +255,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/system/notifications?tab=deliveryLogs',
     titleKey: 'notificationManagement.tabDeliveryLogs',
     breadcrumbKeys: ['page.systemNotifications.title'],
-    keywords: ['delivery', 'log', '投递日志', '发送记录'],
+    keywords: ['delivery', 'log', '投递日志', '发送记录', 'Delivery logs'],
   },
   {
     id: 'notify-terminal-deliveries',
@@ -253,7 +263,16 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/system/notifications?tab=terminalDeliveries',
     titleKey: 'notificationManagement.tabTerminalDeliveries',
     breadcrumbKeys: ['page.systemNotifications.title'],
-    keywords: ['terminal', 'recover', 'replay', '终态通知', '终态恢复', '重发'],
+    keywords: [
+      'terminal',
+      'recover',
+      'replay',
+      '终态通知',
+      '终态通知恢复',
+      '终态恢复',
+      'Terminal delivery recovery',
+      '重发',
+    ],
     showInSidebar: false,
   },
   {
@@ -339,7 +358,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/system/settings?tab=atomic-task-types',
     titleKey: 'page.systemAtomicTaskTypes.title',
     breadcrumbKeys: ['page.systemSettings.title'],
-    keywords: ['atomic', 'task', '原子节点', '原子任务'],
+    keywords: ['atomic', 'task', '原子节点', '原子任务', 'Atomic task types'],
   },
   {
     id: 'settings-maintenance',
@@ -377,7 +396,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/files/pipeline-obs?tab=pipelines',
     titleKey: 'filePipelineObservability.tabPipelines',
     breadcrumbKeys: ['page.filesPipelineObs.title'],
-    keywords: ['pipeline', '流水线', '文件流水线'],
+    keywords: ['pipeline', '流水线', '文件流水线', '运行列表'],
   },
   {
     id: 'pipeline-steps',
@@ -419,7 +438,13 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/workers/management?tab=fingerprints',
     titleKey: 'page.opsWorkerFingerprints.title',
     breadcrumbKeys: ['page.workersManagement.title'],
-    keywords: ['fingerprint', 'capability', '指纹看板', '版本指纹'],
+    keywords: [
+      'fingerprint',
+      'capability',
+      'Worker 指纹看板',
+      '版本指纹',
+      'Worker fingerprint board',
+    ],
   },
   {
     id: 'workers-custom-task-types',
@@ -437,7 +462,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/observability/job-monitoring-policies?tab=job-monitoring',
     titleKey: 'alertPolicyCenter.tabJobMonitoring',
     breadcrumbKeys: ['nav.menuJobMonitoring'],
-    keywords: ['sla', 'runtime', 'deadline', '作业监控', '超时告警'],
+    keywords: ['sla', 'runtime', 'deadline', '作业监控策略', '超时告警', 'Job monitoring policies'],
   },
   {
     id: 'alert-policy-freshness',
@@ -445,7 +470,14 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/observability/job-monitoring-policies?tab=freshness',
     titleKey: 'alertPolicyCenter.tabFreshness',
     breadcrumbKeys: ['nav.menuJobMonitoring'],
-    keywords: ['freshness', 'stale', 'asset', '资产新鲜度', '新鲜度策略'],
+    keywords: [
+      'freshness',
+      'stale',
+      'asset',
+      '资产新鲜度策略',
+      '新鲜度策略',
+      'Asset freshness policies',
+    ],
   },
 
   // ── 用量与容量 (/observability/usage) ──
@@ -463,7 +495,7 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
     to: '/observability/usage?tab=capacity',
     titleKey: 'page.opsCapacityProfile.title',
     breadcrumbKeys: ['page.observabilityUsage.title'],
-    keywords: ['capacity', 'p95', 'throughput', '容量画像', '吞吐', '耗时'],
+    keywords: ['capacity', 'p95', 'throughput', '容量画像', 'Capacity profile', '吞吐', '耗时'],
   },
 
   // ── 批次日管理 (/scheduler/batch-days) ──

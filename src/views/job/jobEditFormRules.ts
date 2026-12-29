@@ -75,9 +75,15 @@ export function buildJobEditUpdateRequest(
   editForm: JobEditFormState,
   tenantId: string,
   canManageSystem: boolean,
+  expectedVersion?: number,
 ): JobDefinitionUpdateRequest {
   return {
     tenantId,
+    ...(typeof expectedVersion === 'number' &&
+    Number.isInteger(expectedVersion) &&
+    expectedVersion > 0
+      ? { expectedVersion }
+      : {}),
     jobName: editForm.jobName.trim() || undefined,
     bizType: editForm.bizType.trim() || undefined,
     ...(canManageSystem
@@ -98,7 +104,7 @@ export function buildJobEditUpdateRequest(
     paramSchema: editForm.paramSchema.trim() || undefined,
     defaultParams: editForm.defaultParams.trim() || undefined,
     priority: editForm.priority,
-    enabled: editForm.enabled,
+    // 启停由独立开关接口维护，普通编辑不回写 enabled，避免并发停用后被旧表单重新启用
     description: editForm.description.trim() || undefined,
   }
 }

@@ -12,7 +12,7 @@ test.describe('Webhook CRUD', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
+    await expectPageTitle(page, '通知管理')
     await page.getByRole('tab', { name: 'Webhook' }).click()
     await expect(page.getByRole('tab', { name: 'Webhook' })).toHaveClass(/is-active/)
   })

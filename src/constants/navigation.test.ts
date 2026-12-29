@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import zhCN from '@/locales/zh-CN'
+import enUS from '@/locales/en-US'
 import { COMMAND_SUB_ENTRIES } from './commandSubEntries'
 import { navigationGroups, navigationItemTitleKey } from './navigation'
 import { authorityRoles } from './role'
@@ -19,7 +21,7 @@ describe('navigation role authorities', () => {
       '文件管理',
       '调度资源',
       '运行监控',
-      '告警与通知',
+      '告警通知',
       '平台管理',
     ])
     expect(item('/jobs/definitions').path).toBe('/jobs/definitions')
@@ -33,7 +35,19 @@ describe('navigation role authorities', () => {
     expect(navigationItems.find((candidate) => candidate.path === '/system/users')).toBeUndefined()
   })
 
-  it('调度资源分组使用调度运行与资源规则两个小标题', () => {
+  it('所有分组和菜单的中文兜底与显示名一致，英文名称可用，包含隐藏入口', () => {
+    for (const group of navigationGroups) {
+      expect(zhCN.nav.group).toHaveProperty(group.key, group.title)
+      expect(enUS.nav.group).toHaveProperty(group.key, expect.stringMatching(/\S/))
+      for (const child of group.children) {
+        const key = navigationItemTitleKey(child)
+        expect(zhCN, child.path).toHaveProperty(key, child.title)
+        expect(enUS, child.path).toHaveProperty(key, expect.stringMatching(/\S/))
+      }
+    }
+  })
+
+  it('调度与资源分组使用调度运行与资源规则两个小标题', () => {
     const scheduling = navigationGroups.find((group) => group.key === 'scheduling')!
     const visible = scheduling.children.filter((child) => !child.hidden)
     expect(

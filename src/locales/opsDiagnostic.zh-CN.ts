@@ -86,7 +86,7 @@ export default {
   descShedLock: '数据库调度锁记录，包含已过期租约；不包含 Redis 锁',
   descWorker: 'Worker 心跳 / 退役 / 标签等一致性自检',
   descOutboxHealth: 'Outbox 待投递 / 处理中 / 滞留事件数',
-  forensicTitle: '取证包导出',
+  forensicTitle: '取证导出',
   forensicDescription: '按租户和业务日期生成带 SHA-256 校验的取证 ZIP 包。',
   forensicAdminOnly: '仅平台管理员',
   forensicSensitiveDataNotice: '导出内容包含作业实例及操作审计数据，请按敏感资料保管。',

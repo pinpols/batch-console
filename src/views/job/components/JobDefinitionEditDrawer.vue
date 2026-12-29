@@ -96,6 +96,7 @@
   const editingId = ref<number | null>(null)
   const editingTenantId = ref('')
   const editingJobCode = ref('')
+  const editingVersion = ref<number | undefined>(undefined)
   const queueOptions = ref<MetaOption[]>([])
   const editForm = reactive<JobEditFormState>(createEmptyJobEditForm())
 
@@ -150,6 +151,10 @@
     editingId.value = row.id
     editingTenantId.value = row.tenantId || tenant.tenantId
     editingJobCode.value = row.jobCode
+    editingVersion.value =
+      typeof row.version === 'number' && Number.isInteger(row.version) && row.version > 0
+        ? row.version
+        : undefined
     Object.assign(editForm, jobResponseToEditForm(row))
     void formRef.value?.clearValidate()
     editDirty.markPristine()
@@ -194,12 +199,20 @@
         editForm,
         editingTenantId.value,
         canManageSystem.value,
+        editingVersion.value,
       )
       await jobApi.updateDefinition(editingId.value, payload)
       ElMessage.success(t('jobDefinitionList.updateSuccess', { code: editingJobCode.value }))
       editDirty.markPristine()
       visible.value = false
       emit('saved')
+    } catch (error: unknown) {
+      const err = error as { status?: number; code?: string; response?: { status?: number } } | null
+      if (err?.response?.status === 409 || err?.status === 409 || err?.code === 'CONFLICT') {
+        ElMessage.warning(t('jobDefinitionList.versionConflictReloadHint'))
+        return
+      }
+      throw error
     } finally {
       saving.value = false
     }

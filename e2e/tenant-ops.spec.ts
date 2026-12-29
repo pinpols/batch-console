@@ -12,7 +12,7 @@ test.describe('租户管理 — 筛选查询', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
   })
 
   test('关键字搜索', async ({ page }) => {
@@ -52,7 +52,7 @@ test.describe('租户管理 — 新建租户', () => {
   test('新建租户 → 填写 → 提交 → toast', async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
 
     await page.getByRole('button', { name: '新增租户' }).first().click()
     await expect(page.getByText('新增租户').first()).toBeVisible()
@@ -80,7 +80,7 @@ test.describe('租户管理 — 编辑租户', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
   })
 
   test('编辑第一个租户 → 修改名称 → 保存 → toast', async ({ page }) => {
@@ -100,7 +100,7 @@ test.describe('租户管理 — 状态切换', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
   })
 
   test('暂停租户 → 确认 → toast', async ({ page }) => {
@@ -146,7 +146,7 @@ test.describe('租户管理 — 初始化配置（试运行）', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
   })
 
   test('初始化配置 → 选类型 → 试运行 → 结果展示', async ({ page }) => {
@@ -188,7 +188,7 @@ test.describe('租户管理 — 复制配置（试运行）', () => {
   test('复制配置 → 选类型 → 试运行 → 结果展示', async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
 
     await page.getByRole('button', { name: '复制配置' }).click()
     await expect(page.getByText('跨租户复制配置')).toBeVisible()

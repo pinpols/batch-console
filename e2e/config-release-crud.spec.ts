@@ -8,7 +8,7 @@ test.describe('config release CRUD', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/config/releases')
-    await expectPageTitle(page, '发布管理')
+    await expectPageTitle(page, '配置发布')
   })
 
   // 新 UI:发布列表从表格改为时间线卡片流(.cr-timeline / .cr-item),空态 el-empty

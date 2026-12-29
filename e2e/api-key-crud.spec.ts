@@ -13,7 +13,7 @@ test.describe('API Key management CRUD (API Key 增删)', () => {
     })
     await enterDemoApp(page)
     await page.goto('/system/api-keys')
-    await expectPageTitle(page, 'API Key')
+    await expectPageTitle(page, 'API 密钥')
   })
 
   test('新增 API Key → 表格出现 → 查看详情 → 吊销清理', async ({ page }) => {

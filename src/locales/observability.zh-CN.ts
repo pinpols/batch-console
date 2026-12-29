@@ -9,7 +9,7 @@ export default {
   dlqTraceFiltered: '当前链路未匹配到死信记录',
   // 可观测查询页签
   tabDeadLetters: '死信队列',
-  tabRetries: '业务重试记录',
+  tabRetries: '重试记录',
   tabExecLogs: '执行日志',
   tabChannelReceipts: '渠道回执',
   // 事件目录
@@ -44,7 +44,7 @@ export default {
   eventCatalogSchemaMissingTitle: 'Schema 未登记',
   eventCatalogSchemaMissingDescription: '该事件类型当前没有可展示的 Schema 定义。',
   // 发件箱列表
-  outboxTabRetry: '事件重投记录',
+  outboxTabRetry: '重投记录',
   outboxTabDelivery: '投递记录',
   outboxKeywordLabel: '关键字',
   outboxRetryKeywordPlaceholder: '搜索事件类型或 Key',

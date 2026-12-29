@@ -5,11 +5,11 @@ import { seedBrowserStorage } from './support/storage'
 
 const LOCALES: E2eLocale[] = ['zh-CN', 'en-US']
 const CRITICAL_PAGES = [
-  { path: '/ops/summary', title: localized('控制面板', /Operations|Dashboard|Summary/i) },
-  { path: '/system/tenants', title: localized('租户实例', /Tenant/i) },
-  { path: '/config/management', title: localized('变更与同步', /Change|Sync/i) },
+  { path: '/ops/summary', title: localized('运行概览', /Operations|Dashboard|Summary/i) },
+  { path: '/system/tenants', title: localized('租户管理', /Tenant/i) },
+  { path: '/config/management', title: localized('配置管理', 'Configuration') },
   { path: '/monitor/job-instances', title: localized('作业运行', /Job|Instance/i) },
-  { path: '/files/templates', title: localized('模板与渠道', /Template|Channel/i) },
+  { path: '/files/templates', title: localized('模板渠道', /Template|Channel/i) },
 ]
 
 test.describe('@slow i18n-critical-pages · bilingual smoke', () => {

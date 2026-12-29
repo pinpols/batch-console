@@ -144,7 +144,7 @@ function assertImportRuntimeSeed(scenario: ImportScenario) {
 async function copyImportJobFromUi(page: Page, scenario: ImportScenario) {
   await enterDemoApp(page)
   await page.goto('/system/tenants')
-  await expectPageTitle(page, '租户实例')
+  await expectPageTitle(page, '租户管理')
   await page.getByRole('button', { name: '复制配置' }).click()
   const drawer = page.locator('.el-drawer:visible')
   await expect(drawer.getByText('跨租户复制配置')).toBeVisible()

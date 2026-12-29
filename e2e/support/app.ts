@@ -190,9 +190,9 @@ export async function expectPageTitle(page: Page, title: LocalizedExpectation) {
   } catch (e) {
     const actual = (await heading.textContent({ timeout: 500 }).catch(() => null)) ?? ''
     const expected = resolvedTitle instanceof RegExp ? resolvedTitle.source : resolvedTitle
-    if (actual.includes('控制面板') && !expected.includes('控制面板')) {
+    if (actual.includes('运行概览') && !expected.includes('运行概览')) {
       throw new Error(
-        `expectPageTitle: 期望 "${expected}",实际 "${actual}" — 页面被 router guard redirect 到控制面板,` +
+        `expectPageTitle: 期望 "${expected}",实际 "${actual}" — 页面被 router guard redirect 到运行概览,` +
           '通常意味着当前角色对该路由无权限 / tenant seed 不全。' +
           '不要在 e2e 层 mask:等 BE seed/ReservedPrefixGuard 决策落地后再开。' +
           `\nURL: ${page.url()}`,

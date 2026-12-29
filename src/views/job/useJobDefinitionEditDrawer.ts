@@ -79,6 +79,7 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
   const editingId = ref<number | null>(null)
   const editingTenantId = ref('')
   const editingJobCode = ref('')
+  const editingVersion = ref<number | undefined>(undefined)
   const editForm = reactive<JobEditFormState>(createEmptyJobEditForm())
 
   const createFormRef = ref<FormInstance>()
@@ -267,6 +268,10 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     editingId.value = row.id
     editingTenantId.value = row.tenantId || getTenantId()
     editingJobCode.value = row.jobCode
+    editingVersion.value =
+      typeof row.version === 'number' && Number.isInteger(row.version) && row.version > 0
+        ? row.version
+        : undefined
     Object.assign(editForm, jobResponseToEditForm(row))
     jdMode.value = 'edit'
     jdVisible.value = true
@@ -336,12 +341,24 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
     try {
       await jobApi.updateDefinition(
         editingId.value,
-        buildJobEditUpdateRequest(editForm, editingTenantId.value, canManageSystem.value),
+        buildJobEditUpdateRequest(
+          editForm,
+          editingTenantId.value,
+          canManageSystem.value,
+          editingVersion.value,
+        ),
       )
       ElMessage.success(t('jobDefinitionList.updateSuccess', { code: editingJobCode.value }))
       editDirty.markPristine()
       jdVisible.value = false
       await refetch()
+    } catch (error: unknown) {
+      const err = error as { status?: number; code?: string; response?: { status?: number } } | null
+      if (err?.response?.status === 409 || err?.status === 409 || err?.code === 'CONFLICT') {
+        ElMessage.warning(t('jobDefinitionList.versionConflictReloadHint'))
+        return
+      }
+      throw error
     } finally {
       editSaving.value = false
     }

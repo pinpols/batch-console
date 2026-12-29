@@ -100,7 +100,7 @@ test.describe('配置管理 — 变更日志', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/config/management')
-    await expectPageTitle(page, '变更与同步')
+    await expectPageTitle(page, '配置管理')
     // 默认激活 tab
     await expect(page.getByRole('tab', { name: '变更日志' }).first()).toHaveClass(/is-active/)
   })
@@ -134,7 +134,7 @@ test.describe('配置管理 — Secrets', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/config/management')
-    await expectPageTitle(page, '变更与同步')
+    await expectPageTitle(page, '配置管理')
     await page.getByRole('tab', { name: 'Secrets' }).first().click()
     await expect(page.getByRole('tab', { name: 'Secrets' }).first()).toHaveClass(/is-active/)
   })
@@ -285,7 +285,7 @@ test.describe('配置管理 — 同步日志', () => {
     clearConsoleRateLimitKeys()
     await enterDemoApp(page)
     await page.goto('/config/management')
-    await expectPageTitle(page, '变更与同步')
+    await expectPageTitle(page, '配置管理')
     await page.getByRole('tab', { name: '同步日志' }).first().click()
     await expect(page.getByRole('tab', { name: '同步日志' }).first()).toHaveClass(/is-active/)
   })

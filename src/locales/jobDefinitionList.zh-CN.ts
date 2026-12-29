@@ -111,6 +111,8 @@ export default {
   ruleWatermarkPattern: '只能含字母 / 数字 / 下划线，且不能以数字开头',
   createSuccess: '已新增 {code}',
   updateSuccess: '已更新 {code}',
+  versionConflictReloadHint:
+    '该作业定义已被他人修改（版本冲突），当前编辑内容已保留，请重新加载最新版本后再核对保存。',
   bundleImportTargetLabel: '目标租户',
   bundleImportTargetPlaceholder: '选择或输入租户标识，最多 50 个',
   bundleImportModeLabel: '模式',

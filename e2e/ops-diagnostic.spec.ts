@@ -9,7 +9,7 @@ test.describe('ops diagnostic (运维诊断)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/ops/diagnostic')
-    await expectPageTitle(page, '运维诊断')
+    await expectPageTitle(page, '平台诊断')
   })
 
   test('运维诊断页面可打开并展示诊断卡片', async ({ page }) => {

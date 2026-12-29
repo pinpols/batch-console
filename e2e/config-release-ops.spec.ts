@@ -25,7 +25,7 @@ async function waitForSuccessToast(page: import('@playwright/test').Page) {
 test.describe('配置发布 — 筛选与查询', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/config/releases')
-    await expectPageTitle(page, '发布管理')
+    await expectPageTitle(page, '配置发布')
   })
 
   // 新 UI:表格改时间线卡片流,查询后断卡片流容器(.cr-timeline)与卡片/空态
@@ -92,7 +92,7 @@ test.describe('配置发布 — 筛选与查询', () => {
 test.describe('配置发布 — 详情抽屉', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/config/releases')
-    await expectPageTitle(page, '发布管理')
+    await expectPageTitle(page, '配置发布')
   })
 
   test('点击详情 → 抽屉展示 configKey / configStatus 字段 → 关闭', async ({ page }) => {
@@ -112,7 +112,7 @@ test.describe('配置发布 — 详情抽屉', () => {
 test.describe('配置发布 — 发布操作', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/config/releases')
-    await expectPageTitle(page, '发布管理')
+    await expectPageTitle(page, '配置发布')
   })
 
   test('发布：填写原因并提交 → toast 出现 → 表格刷新', async ({ page }) => {
@@ -183,7 +183,7 @@ test.describe('配置发布 — 发布操作', () => {
 test.describe('配置发布 — 依赖与版本对比', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/config/releases')
-    await expectPageTitle(page, '发布管理')
+    await expectPageTitle(page, '配置发布')
   })
 
   test('依赖：点击后抽屉加载数据（JSON 或空提示）', async ({ page }) => {

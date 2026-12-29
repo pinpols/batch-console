@@ -11,7 +11,7 @@ test.describe('@cross-browser smoke routes', () => {
     // 所以这条只测根路径 → /ops/summary。
     await page.goto('/')
     await expect(page).toHaveURL(/\/ops\/summary/, { timeout: 30_000 })
-    await expectPageTitle(page, '控制面板')
+    await expectPageTitle(page, '运行概览')
   })
 
   test('根路径重定向到运营概览', async ({ page }) => {

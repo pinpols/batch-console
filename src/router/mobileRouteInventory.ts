@@ -188,7 +188,7 @@ export const MOBILE_ROUTE_EXPECTATIONS: readonly MobileRouteExpectation[] = [
     kind: 'page',
     expectedPath: '/m/files',
     expectedSearch: '',
-    contentSelector: '.m-arrival-strip',
+    contentSelector: '.m-tabs[role="tablist"] .m-tab[aria-selected="true"]',
     contentTextKey: 'mobile.files.title',
     menuAccessPath: '/files/list',
     minRole: 'VIEWER',

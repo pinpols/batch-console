@@ -201,7 +201,7 @@ const navigationGroupsByKey = {
   },
   alerting: {
     key: 'alerting',
-    title: '告警与通知',
+    title: '告警通知',
     icon: Bell,
     minRole: 'VIEWER',
     children: [

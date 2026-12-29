@@ -22,7 +22,7 @@ test.describe('tenant management (租户管理)', () => {
 
   test('租户列表可打开并展示表格与操作列', async ({ page }) => {
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
     // 设计稿查询区无独立刷新按钮;TENANT 列头对齐 proto
     await expect(page.getByRole('button', { name: '搜索' }).first()).toBeVisible()
     await expect(page.getByRole('columnheader', { name: '租户 ID' })).toBeVisible()
@@ -60,7 +60,7 @@ test.describe('API key management (API Key 管理)', () => {
 
   test('API Key 页面可打开并展示表格与操作列', async ({ page }) => {
     await page.goto('/system/api-keys')
-    await expectPageTitle(page, 'API Key')
+    await expectPageTitle(page, 'API 密钥')
     await expect(page.getByRole('button', { name: '刷新' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: '操作' })).toBeVisible()
   })
@@ -73,7 +73,7 @@ test.describe('trigger management (Trigger 管理)', () => {
 
   test('Trigger 列表可打开并展示表格', async ({ page }) => {
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
     await expect(page.getByRole('button', { name: '刷新' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: '状态' })).toBeVisible()
   })
@@ -113,7 +113,7 @@ test.describe('event catalog (事件目录重定向)', () => {
   test('旧路径 /system/event-catalog 重定向至通知与投递事件目录页签', async ({ page }) => {
     await page.goto('/system/event-catalog')
     await expect(page).toHaveURL(/\/system\/notifications\?tab=eventCatalog/, { timeout: 10_000 })
-    await expectPageTitle(page, '通知投递')
+    await expectPageTitle(page, '通知管理')
   })
 })
 

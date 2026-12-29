@@ -44,7 +44,7 @@ export default {
   eventCatalogSchemaMissingDescription:
     'This event type does not currently have a schema definition to display.',
   outboxTabRetry: 'Event redelivery',
-  outboxTabDelivery: 'Delivery records',
+  outboxTabDelivery: 'Event deliveries',
   outboxKeywordLabel: 'Keyword',
   outboxRetryKeywordPlaceholder: 'Event type or Key (fuzzy)',
   outboxDeliveryKeywordPlaceholder: 'Event / Key / Topic',

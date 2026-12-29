@@ -114,7 +114,7 @@ test.describe('文件模板 — 筛选与详情', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/files/templates')
-    await expectPageTitle(page, '模板与渠道')
+    await expectPageTitle(page, '模板渠道')
   })
 
   test('模板编码搜索 → 查询', async ({ page }) => {
@@ -156,7 +156,7 @@ test.describe('文件组到达治理 — 筛选与确认到达', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/files/arrival-groups')
-    await expectPageTitle(page, '到达组治理')
+    await expectPageTitle(page, '文件到达组')
   })
 
   test('组编码搜索 → 查询', async ({ page }) => {
@@ -190,11 +190,11 @@ test.describe('流水线观测 — Tab 功能', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/files/pipeline-obs')
-    await expectPageTitle(page, '流水线观测')
+    await expectPageTitle(page, '文件处理记录')
   })
 
   test('默认展示运行列表 tab', async ({ page }) => {
-    await expect(page.getByRole('tab', { name: '运行列表' })).toHaveClass(/is-active/)
+    await expect(page.getByRole('tab', { name: '处理记录' })).toHaveClass(/is-active/)
   })
 
   test('切换到阶段明细 tab', async ({ page }) => {
@@ -203,8 +203,8 @@ test.describe('流水线观测 — Tab 功能', () => {
   })
 
   test('切换到投递记录 tab', async ({ page }) => {
-    await page.getByRole('tab', { name: '投递记录' }).click()
-    await expect(page.getByRole('tab', { name: '投递记录' })).toHaveClass(/is-active/)
+    await page.getByRole('tab', { name: '文件投递' }).click()
+    await expect(page.getByRole('tab', { name: '文件投递' })).toHaveClass(/is-active/)
   })
 
   test('切换到错误记录 tab', async ({ page }) => {

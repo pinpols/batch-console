@@ -50,7 +50,12 @@
       <el-form-item :label="t('jobDefinitionList.fieldJobName')" prop="jobName">
         <el-input v-model="model.jobName" maxlength="256" show-word-limit />
       </el-form-item>
-      <el-form-item :label="t('jobDefinitionList.enabledLabel')" prop="enabled">
+      <!-- 编辑态启停由独立开关操作维护，不与执行配置表单混提 -->
+      <el-form-item
+        v-if="!readonlyIdentity"
+        :label="t('jobDefinitionList.enabledLabel')"
+        prop="enabled"
+      >
         <el-switch v-model="model.enabled" />
       </el-form-item>
       <el-form-item

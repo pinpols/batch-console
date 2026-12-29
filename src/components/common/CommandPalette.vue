@@ -366,12 +366,23 @@
   const MENU_EXTRA_SEARCH_ALIASES: Record<string, string> = {
     '/ops/summary': '控制面板 首页 仪表盘 运行概览 dashboard',
     '/self-service': '自助服务 我的服务 配额申请',
-    '/workflow/definitions': '定时 定时调度 计划 调度 cron schedule',
+    '/jobs/definitions': '作业编排 作业配置',
+    '/workflow/definitions': '作业编排 定时 定时调度 计划 调度 cron schedule',
     '/scheduler/snapshot': '调度快照 调度概览 队列负载 生效配额',
     '/observability/queries': '综合查询 链路诊断 日志与链路 执行日志 trace',
     '/ops/diagnostic': '运维诊断 平台诊断 健康检查',
     '/observability/outbox': 'Outbox 事件投递 重投 补发',
-    '/system/notifications': '通知投递 通知配置与投递 告警通知',
+    '/system/notifications': '通知投递 通知配置与投递 告警通知 Notifications & delivery',
+    '/config/management': '配置发布与同步 变更与同步 Config releases & sync',
+    '/config/tenant-package': '配置批量导入 配置包',
+    '/files/arrival-groups': '到达组治理 到达组 File arrival groups',
+    '/files/pipeline-obs': '流水线观测 文件流水线 Pipeline observability',
+    '/observability/lineage': '血缘证据 Lineage evidence',
+    '/observability/alert-routings': '告警路由（预留） Alert routing',
+    '/system/api-keys': 'API Key API keys',
+    '/system/tenants': '租户实例',
+    '/governance/calendars': '队列与日历 业务日历',
+    '/workers/management': '执行器 Worker 管理',
   }
 
   const menuItems = computed((): Omit<PaletteItem, 'globalIndex'>[] => {

@@ -114,6 +114,8 @@ export default {
   ruleWatermarkPattern: 'Only letters / digits / underscore, must not start with digit',
   createSuccess: 'Created {code}',
   updateSuccess: 'Updated {code}',
+  versionConflictReloadHint:
+    'This job definition was modified by another user (version conflict). Your unsaved changes are kept; reload the latest version before saving again.',
   bundleImportTargetLabel: 'Target tenants',
   bundleImportTargetPlaceholder: 'Select or enter tenant IDs (up to 50)',
   bundleImportModeLabel: 'Mode',

@@ -9,7 +9,7 @@ test.describe('配置同步', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/config/management')
-    await expectPageTitle(page, '变更与同步')
+    await expectPageTitle(page, '配置管理')
   })
 
   test('配置同步 tab 可切换 + 导出/导入区块可见', async ({ page }) => {

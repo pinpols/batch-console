@@ -14,9 +14,9 @@ const PAGES: Pg[] = [
   { path: '/jobs/definitions', title: '作业定义', create: /新建作业|新增作业/, refresh: false },
   { path: '/governance/queues', title: /队列/, create: /新建|新增/, refresh: true },
   { path: '/governance/quota', title: /配额/, create: /新建|新增/, refresh: true },
-  { path: '/system/api-keys', title: 'API Key', create: /新增 API Key|新建/, refresh: true },
+  { path: '/system/api-keys', title: 'API 密钥', create: /新增 API Key|新建/, refresh: true },
   { path: '/system/parameters', title: /参数/, create: /新建|新增/, refresh: true },
-  { path: '/system/triggers', title: '触发器', refresh: true },
+  { path: '/system/triggers', title: '定时触发', refresh: true },
   // 标签页刷新是 filter-gated(resourceType+编码齐备才查),空筛选下刷新是合法 no-op,不断言发请求
   { path: '/system/tags', title: '标签管理', refresh: false },
   { path: '/workers/management', title: /Worker/, refresh: true },

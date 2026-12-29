@@ -46,6 +46,24 @@ describe('tenantSwitchRoutePolicy', () => {
       path: '/monitor/job-instances',
       query: { status: 'FAILED', bizDate: '2026-12-28' },
     })
+    expect(
+      resolveTenantSwitchNavigation('/config/management', {
+        tab: 'releases',
+        id: '102',
+      }),
+    ).toEqual({
+      path: '/config/management',
+      query: { tab: 'releases' },
+    })
+    expect(
+      resolveTenantSwitchNavigation('/observability/audit', {
+        aggregateType: 'config_release',
+        aggregateId: '102',
+      }),
+    ).toEqual({
+      path: '/observability/audit',
+      query: { aggregateType: 'config_release' },
+    })
   })
 
   it('无对象上下文的列表页与平台级管理页保持原位不动', () => {

@@ -130,9 +130,9 @@ describe('JobDefinitionEditDrawer', () => {
         queueCode: 'q1',
         workerGroup: 'wg-a',
         executionMode: 'FULL',
-        enabled: true,
       }),
     )
+    expect(mocks.updateDefinition.mock.calls[0]?.[1]).not.toHaveProperty('enabled')
     expect(wrapper.emitted('update:visible')).toContainEqual([false])
     expect(wrapper.emitted('saved')).toHaveLength(1)
     expect(mocks.success).toHaveBeenCalledOnce()

@@ -255,12 +255,12 @@ test.describe('data-heavy pages use the intended primary views', () => {
     page,
   }) => {
     await page.goto('/ops/worker-fingerprints')
-    await expectPageTitle(page, 'Worker 指纹看板')
+    await expectPageTitle(page, 'Worker 版本')
     await expect(page.getByText('主版本', { exact: true }).first()).toBeVisible()
     await expect(page.getByText('版本漂移', { exact: true })).toBeVisible()
 
     await page.goto('/files/arrival-groups')
-    await expectPageTitle(page, '到达组治理')
+    await expectPageTitle(page, '文件到达组')
     await expect(page.getByText('文件记录', { exact: true }).first()).toBeVisible()
     await expect(page.getByText('超时组', { exact: true })).toBeVisible()
   })
@@ -269,7 +269,7 @@ test.describe('data-heavy pages use the intended primary views', () => {
     page,
   }) => {
     await page.goto('/ops/capacity-profile')
-    await expectPageTitle(page, '容量画像')
+    await expectPageTitle(page, '容量分析')
     await expect(page.getByRole('button', { name: '刷新' })).toHaveCount(1)
     await expect(page.getByText('运行量趋势', { exact: true })).toBeVisible()
     await expect(page.getByText('吞吐排行(记录/秒)', { exact: true })).toBeVisible()

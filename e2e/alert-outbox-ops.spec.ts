@@ -127,7 +127,7 @@ test.describe('Outbox — Tab 与筛选', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/observability/outbox')
-    await expectPageTitle(page, 'Outbox')
+    await expectPageTitle(page, '事件投递')
   })
 
   test('重试 tab 默认激活', async ({ page }) => {

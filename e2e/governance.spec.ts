@@ -41,7 +41,7 @@ test.describe('scheduler (调度)', () => {
 
   test('调度快照页面可打开并展示刷新按钮', async ({ page }) => {
     await page.goto('/scheduler/snapshot')
-    await expectPageTitle(page, '调度快照')
+    await expectPageTitle(page, '调度概览')
     await expect(page.getByRole('button', { name: '刷新' })).toBeVisible()
   })
 

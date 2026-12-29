@@ -371,8 +371,8 @@
   }
 
   const title = computed(() => {
-    // 移动端路由 meta 也写了中文 title;若桌面端 page.<key>.title 命中就走 i18n,
-    // 否则回退到 meta.title,最终再兜底应用名
+    const titleKey = route.meta.titleKey
+    if (typeof titleKey === 'string' && te(titleKey)) return t(titleKey)
     const pathKey = route.meta?.pathKey as string | undefined
     const i18nKey = pageTitleKey(route.path, pathKey)
     if (te(i18nKey)) return t(i18nKey)

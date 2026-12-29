@@ -9,7 +9,7 @@ test.describe('运维诊断 — Tab 与刷新', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/ops/diagnostic')
-    await expectPageTitle(page, '运维诊断')
+    await expectPageTitle(page, '平台诊断')
   })
 
   test('运维工具箱 tab 默认激活', async ({ page }) => {
@@ -41,7 +41,7 @@ test.describe('运维诊断 — Outbox 清理 / 重发布', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/ops/diagnostic')
-    await expectPageTitle(page, '运维诊断')
+    await expectPageTitle(page, '平台诊断')
     // 切换到运维工具箱 tab（默认应在此）
     const tab = page.getByRole('tab', { name: '运维工具箱' })
     if (await isVisible(tab, 2000)) await tab.click()

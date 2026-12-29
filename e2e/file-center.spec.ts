@@ -20,7 +20,7 @@ test.describe('file templates (文件模板)', () => {
 
   test('文件模板列表可打开并展示表格', async ({ page }) => {
     await page.goto('/files/templates')
-    await expectPageTitle(page, '模板与渠道')
+    await expectPageTitle(page, '模板渠道')
     await expect(page.getByRole('button', { name: '刷新' })).toBeVisible()
   })
 })
@@ -32,7 +32,7 @@ test.describe('arrival groups (文件组到达治理)', () => {
 
   test('文件组到达治理页面可打开并展示表格', async ({ page }) => {
     await page.goto('/files/arrival-groups')
-    await expectPageTitle(page, '到达组治理')
+    await expectPageTitle(page, '文件到达组')
     await expect(page.getByRole('button', { name: '刷新' })).toBeVisible()
   })
 })
@@ -44,10 +44,10 @@ test.describe('file pipeline observability (流水线观测)', () => {
 
   test('流水线观测可打开并展示多维度标签页', async ({ page }) => {
     await page.goto('/files/pipeline-obs')
-    await expectPageTitle(page, '流水线观测')
-    await expect(page.getByRole('tab', { name: '运行列表' })).toBeVisible()
+    await expectPageTitle(page, '文件处理记录')
+    await expect(page.getByRole('tab', { name: '处理记录' })).toBeVisible()
     await expect(page.getByRole('tab', { name: '阶段明细' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: '投递记录' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '文件投递' })).toBeVisible()
     await expect(page.getByRole('tab', { name: '错误记录' })).toBeVisible()
   })
 })
