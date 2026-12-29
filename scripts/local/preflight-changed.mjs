@@ -170,30 +170,40 @@ const architectureChanged = hasAny(files, [
 ])
 const uiGuardChanged = hasAny(files, [
   (f) => /^src\/.+\.(vue|css)$/.test(f),
-  (f) => /^scripts\/(?:check-(?:css-tokens|ui-antipatterns|table-widths)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(f),
+  (f) =>
+    /^scripts\/(?:check-(?:css-tokens|ui-antipatterns|table-widths)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(
+      f,
+    ),
   (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
 ])
 const uiGuardScriptChanged = hasAny(files, [
-  (f) => /^scripts\/(?:check-(?:css-tokens|ui-antipatterns)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(f),
+  (f) =>
+    /^scripts\/(?:check-(?:css-tokens|ui-antipatterns)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(
+      f,
+    ),
   (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
 ])
 const readabilityScriptChanged = hasAny(files, [
-  (f) => /^scripts\/(?:check-readability-calls|lib\/readability-callsite|tests\/readability-callsite\.test)\.mjs$/.test(f),
+  (f) =>
+    /^scripts\/(?:check-readability-calls|lib\/readability-callsite|tests\/readability-callsite\.test)\.mjs$/.test(
+      f,
+    ),
 ])
 const shellChanged = hasAny(files, [
   (f) => /\.sh$/.test(f),
   (f) => /^\.husky\/(?:pre-commit|pre-push)$/.test(f),
   (f) => /^scripts\/check-shell(?:-scripts\.sh|-portability\.mjs)$/.test(f),
 ])
-const scriptMetaChanged = hasAny(files, [
-  (f) => /^scripts\//.test(f),
-])
+const scriptMetaChanged = hasAny(files, [(f) => /^scripts\//.test(f)])
 const testQuarantineChanged = hasAny(files, [
   (f) => /\.(?:test|spec)\.(?:ts|tsx)$/.test(f),
   (f) => f === 'scripts/check-test-quarantine.mjs',
 ])
 const baselineChanged = hasAny(files, [
-  (f) => /^config\/(?:maintainability-baseline|ui-complexity-baseline|baseline-expansion-approvals)\.json$/.test(f),
+  (f) =>
+    /^config\/(?:maintainability-baseline|ui-complexity-baseline|baseline-expansion-approvals)\.json$/.test(
+      f,
+    ),
   (f) => f === 'scripts/check-governance-baseline-expansion.mjs',
 ])
 const testFixtureSourceChanged = hasAny(files, [
@@ -206,7 +216,10 @@ const testFixtureSourceChanged = hasAny(files, [
 ])
 const performanceReliabilityChanged = hasAny(files, [
   (f) => /^e2e\/performance-.+\.spec\.ts$/.test(f),
-  (f) => /^e2e\/support\/(?:task-performance|performance-evidence|resource-tracker|ui-harness-mocks|mobile-mocks)\.ts$/.test(f),
+  (f) =>
+    /^e2e\/support\/(?:task-performance|performance-evidence|resource-tracker|ui-harness-mocks|mobile-mocks)\.ts$/.test(
+      f,
+    ),
   (f) => f === 'playwright.reliability.config.cjs',
   (f) =>
     /^src\/(?:utils\/taskPerformance|composables\/(?:taskPerformance\.integration|sseTaskPerformance\.integration|useListFilterFeedback|useLatestListLoad|useSseAutoReload|useProgressSnapshot|useInfiniteList))\.ts$/.test(
@@ -367,12 +380,7 @@ if (taskPerformanceReportChanged) {
 }
 
 if (releaseCompatChanged) {
-  runNpm(
-    'FE_RELEASE_COMPAT_TEST',
-    'testing',
-    '发布兼容与回退门禁正反例',
-    'test:release-compat',
-  )
+  runNpm('FE_RELEASE_COMPAT_TEST', 'testing', '发布兼容与回退门禁正反例', 'test:release-compat')
 }
 
 if (environmentChanged) {

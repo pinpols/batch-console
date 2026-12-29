@@ -109,12 +109,10 @@
                       v-if="resolveLogTargetPath(row)"
                       class="m-card__meta-wide m-card__meta-inline"
                     >
-                      <span class="m-card__meta-key">{{ t('mobile.executionLog.openTarget') }}</span>
-                      <button
-                        type="button"
-                        class="m-copy-text"
-                        @click.stop="openLogTarget(row)"
-                      >
+                      <span class="m-card__meta-key">{{
+                        t('mobile.executionLog.openTarget')
+                      }}</span>
+                      <button type="button" class="m-copy-text" @click.stop="openLogTarget(row)">
                         {{ resolveLogTargetLabel(row) }}
                       </button>
                     </div>
@@ -203,11 +201,7 @@
               class="m-card__meta-wide m-card__meta-inline"
             >
               <span class="m-card__meta-key">{{ t('mobile.executionLog.openTarget') }}</span>
-              <button
-                type="button"
-                class="m-copy-text"
-                @click.stop="openLogTarget(group.row)"
-              >
+              <button type="button" class="m-copy-text" @click.stop="openLogTarget(group.row)">
                 {{ resolveLogTargetLabel(group.row) }}
               </button>
             </div>

@@ -79,16 +79,16 @@
 
 ## 常用命令
 
-| 命令                                        | 用途                                   |
-| ------------------------------------------- | -------------------------------------- |
-| `npm run dev`                               | 启动 Vite 开发服务器（默认 5173）      |
-| `npm run preflight:changed`                 | 按暂存变更运行提交前检查               |
-| `npm run verify:local`                      | 运行无后端本地门禁，不代表真实业务验收 |
-| `npm run test:e2e:reliability`              | 运行无后端确定性性能、长稳与故障注入回归 |
+| 命令                                        | 用途                                              |
+| ------------------------------------------- | ------------------------------------------------- |
+| `npm run dev`                               | 启动 Vite 开发服务器（默认 5173）                 |
+| `npm run preflight:changed`                 | 按暂存变更运行提交前检查                          |
+| `npm run verify:local`                      | 运行无后端本地门禁，不代表真实业务验收            |
+| `npm run test:e2e:reliability`              | 运行无后端确定性性能、长稳与故障注入回归          |
 | `npm run check:release-compat`              | 校验构建制品、Service Worker 预缓存与回滚目标兼容 |
-| `npm run report:task-performance -- ...`    | 汇总任务性能基线、候选版本与对照报告   |
-| `bash scripts/local/fe-acceptance.sh`       | 依赖真实后端的全链路验收               |
-| `npm run gen:api` / `npm run gen:api:check` | 生成或检查前后端 API 类型漂移          |
+| `npm run report:task-performance -- ...`    | 汇总任务性能基线、候选版本与对照报告              |
+| `bash scripts/local/fe-acceptance.sh`       | 依赖真实后端的全链路验收                          |
+| `npm run gen:api` / `npm run gen:api:check` | 生成或检查前后端 API 类型漂移                     |
 
 测试分层、测试 helper 和案例见 [`docs/testing/README.md`](docs/testing/README.md)；CI 触发、门禁和发布顺序见 [`docs/runbook/ci.md`](docs/runbook/ci.md)。其他命令以 `package.json` 为准。
 

@@ -221,7 +221,6 @@ test('拦截对表单控件设置固定 max-width，放行 100%、popper 与显�
   assert.equal(allowed.length, 0)
 })
 
-
 test('拦截业务/页面样式硬写 .el-button 固定高度并拒绝空原因豁免，放行 Token 变量与有效豁免', () => {
   const blocked = inspectCssTokensInFile({
     file: 'src/styles/monitor-run-detail.css',

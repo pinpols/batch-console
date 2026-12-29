@@ -100,11 +100,7 @@
               "
             />
             <span v-if="hasPrimaryActions" class="run-topbar__action-sep" aria-hidden="true" />
-            <el-button
-              v-if="effectiveWorkflowRunId"
-              :icon="Workflow"
-              @click="openParentWorkflow"
-            >
+            <el-button v-if="effectiveWorkflowRunId" :icon="Workflow" @click="openParentWorkflow">
               {{ t('monitor.openParentWorkflow', { id: effectiveWorkflowRunId }) }}
             </el-button>
             <el-button :icon="FileText" @click="openExecLogs">

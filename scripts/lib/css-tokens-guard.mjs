@@ -90,11 +90,12 @@ function hasExemptionComment(lines, lineIndex, tag) {
   for (const line of candidates) {
     const idx = line.indexOf(tag)
     if (idx === -1) continue
-    const reason = line
-      .slice(idx + tag.length)
-      .replace(/-->|\*\//g, '')
-      .trim()
-    if (reason.length >= 3) return true
+    let reason = line.slice(idx + tag.length)
+    for (const closer of ['*/', '--!>', '-->']) {
+      const end = reason.indexOf(closer)
+      if (end !== -1) reason = reason.slice(0, end)
+    }
+    if (reason.trim().length >= 3) return true
   }
   return false
 }

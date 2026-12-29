@@ -138,9 +138,7 @@ describe('mobile Job notification target', () => {
     const wrapper = render()
     await flushPromises()
     const targetLabel = action === 'terminate' ? 'mobile.jobs.moreActions' : `mobile.jobs.${action}`
-    const button = wrapper
-      .findAll('button')
-      .find((candidate) => candidate.text() === targetLabel)
+    const button = wrapper.findAll('button').find((candidate) => candidate.text() === targetLabel)
     await button!.trigger('click')
     await flushPromises()
     state.permission.allowed = false
@@ -169,9 +167,7 @@ describe('mobile Job notification target', () => {
     const wrapper = render()
     await flushPromises()
     const targetLabel = action === 'terminate' ? 'mobile.jobs.moreActions' : `mobile.jobs.${action}`
-    const button = wrapper
-      .findAll('button')
-      .find((candidate) => candidate.text() === targetLabel)
+    const button = wrapper.findAll('button').find((candidate) => candidate.text() === targetLabel)
     await button!.trigger('click')
     await flushPromises()
     if (action === 'retry')
@@ -232,9 +228,7 @@ describe('mobile Job notification target', () => {
       await flushPromises()
       const targetLabel =
         action === 'terminate' ? 'mobile.jobs.moreActions' : `mobile.jobs.${action}`
-      const button = wrapper
-        .findAll('button')
-        .find((candidate) => candidate.text() === targetLabel)
+      const button = wrapper.findAll('button').find((candidate) => candidate.text() === targetLabel)
       expect(button).toBeDefined()
       await button!.trigger('click')
       await flushPromises()
@@ -257,7 +251,10 @@ describe('mobile Job notification target', () => {
     state.route.query = { tab: 'steps' }
     vi.mocked(instanceApi.detail).mockImplementation((id, tenant) => {
       const numericId = Number(id)
-      return Promise.resolve({ ...job(tenant, numericId === 10 ? 'FAILED' : 'SUCCESS'), id: numericId })
+      return Promise.resolve({
+        ...job(tenant, numericId === 10 ? 'FAILED' : 'SUCCESS'),
+        id: numericId,
+      })
     })
     const wrapper = render()
     await flushPromises()

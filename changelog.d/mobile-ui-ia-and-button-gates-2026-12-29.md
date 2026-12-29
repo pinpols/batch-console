@@ -1,4 +1,5 @@
 ### Fixed
+
 - **移动端 UI/IA 审查全量整改与复核收口**（[2026-12-29-mobile-ui-ia-review.md](../docs/audits/ui-ux/2026-12-29-mobile-ui-ia-review.md)）：
   - 修复移动 UI Harness 脱节（`/m/account` 锚点更新、`MInstallHint` 12s 确定性时钟推进与列表筛选条 `role="group"` / `aria-pressed` 选择器对齐），恢复移动端 5 项 Harness 巡检全绿。
   - 修复底栏「作业」落点与角标语义不一致，统一优先直达 `/m/jobs?statuses=FAILED,PARTIAL_FAILED`、无失败时再跳 SLA 违约，并对齐概览 Hero 4 项 KPI 与共享 `mobileBadges` 快照。

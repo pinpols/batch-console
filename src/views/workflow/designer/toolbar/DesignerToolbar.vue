@@ -450,7 +450,7 @@
   /* 窄桌面自动收敛核心按钮文字为图标态，保证工具栏单行紧凑且所有操作可达。 */
   @media (max-width: 1180px) {
     /* button-height-ok: 设计器画布工具栏与 32px 方形图标按钮等高 */
-  .designer-toolbar__group :deep(.el-button.designer-toolbar__labeled-btn) {
+    .designer-toolbar__group :deep(.el-button.designer-toolbar__labeled-btn) {
       width: 32px;
       padding: 0;
     }

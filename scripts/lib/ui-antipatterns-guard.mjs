@@ -39,11 +39,12 @@ function hasExemptionComment(lines, lineIndex, tag) {
   for (const line of candidates) {
     const idx = line.indexOf(tag)
     if (idx === -1) continue
-    const reason = line
-      .slice(idx + tag.length)
-      .replace(/-->|\*\//g, '')
-      .trim()
-    if (reason.length >= 3) return true
+    let reason = line.slice(idx + tag.length)
+    for (const closer of ['*/', '--!>', '-->']) {
+      const end = reason.indexOf(closer)
+      if (end !== -1) reason = reason.slice(0, end)
+    }
+    if (reason.trim().length >= 3) return true
   }
   return false
 }
@@ -101,7 +102,9 @@ function countTopLevelElements(tpl) {
   for (const match of tpl.matchAll(tagRe)) {
     const raw = match[0]
     const isClose = raw.startsWith('</')
-    const isSelfClosing = raw.endsWith('/>') || /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(raw)
+    const isSelfClosing =
+      raw.endsWith('/>') ||
+      /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(raw)
     if (isClose) {
       depth = Math.max(0, depth - 1)
       continue
@@ -200,7 +203,8 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           rule: 'bare-el-pagination',
           file,
           line: lineNumberAt(tpl, match.index, templateSection.startLine),
-          detail: '业务页面禁止手写裸 <el-pagination>，请统一复用 TablePagerBar 或 ProTable 内置分页',
+          detail:
+            '业务页面禁止手写裸 <el-pagination>，请统一复用 TablePagerBar 或 ProTable 内置分页',
         })
       }
     }
@@ -224,7 +228,8 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
             rule: 'mobile-wallet-missing-inert',
             file,
             line: lineNumberAt(tpl, match.index, templateSection.startLine),
-            detail: '移动端 .m-wallet-card__collapse 必须同时绑定 :inert 与 :aria-hidden 防止隐藏按钮截获键盘焦点',
+            detail:
+              '移动端 .m-wallet-card__collapse 必须同时绑定 :inert 与 :aria-hidden 防止隐藏按钮截获键盘焦点',
           })
         }
       }

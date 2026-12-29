@@ -83,7 +83,9 @@
             <strong
               class="m-hero__kpi-val"
               :class="
-                (summary.slaBreaches ?? 0) > 0 ? 'm-hero__kpi-val--warning' : 'm-hero__kpi-val--zero'
+                (summary.slaBreaches ?? 0) > 0
+                  ? 'm-hero__kpi-val--warning'
+                  : 'm-hero__kpi-val--zero'
               "
             >
               {{ summary.slaBreaches ?? 0 }}

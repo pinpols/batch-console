@@ -34,7 +34,10 @@ test('拦截业务视图裸 el-pagination，放行共享 TablePagerBar 与公共
     file: 'src/views/system/DemoList.vue',
     text: `<template><el-pagination :total="10" /></template>`,
   })
-  assert.equal(blocked.some((f) => f.rule === 'bare-el-pagination'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'bare-el-pagination'),
+    true,
+  )
 
   const allowedCommon = inspectUiAntipatternsInFile({
     file: 'src/components/table/TablePagerBar.vue',
@@ -48,19 +51,28 @@ test('拦截移动端原生 select、桌面 DAG 嵌入与缺失 inert 的叠卡�
     file: 'src/views-mobile/MJobs.vue',
     text: `<template><select><option>A</option></select></template>`,
   })
-  assert.equal(blockedSelect.some((f) => f.rule === 'mobile-native-select'), true)
+  assert.equal(
+    blockedSelect.some((f) => f.rule === 'mobile-native-select'),
+    true,
+  )
 
   const blockedDag = inspectUiAntipatternsInFile({
     file: 'src/views-mobile/MWorkflow.vue',
     text: `<script setup>\nimport DagCanvas from '@/views/workflow/designer/canvas/DagCanvas.vue'\n</script>`,
   })
-  assert.equal(blockedDag.some((f) => f.rule === 'mobile-desktop-dag-embed'), true)
+  assert.equal(
+    blockedDag.some((f) => f.rule === 'mobile-desktop-dag-embed'),
+    true,
+  )
 
   const blockedWallet = inspectUiAntipatternsInFile({
     file: 'src/views-mobile/MJobs.vue',
     text: `<template><div class="m-wallet-card__collapse"><div /></div></template>`,
   })
-  assert.equal(blockedWallet.some((f) => f.rule === 'mobile-wallet-missing-inert'), true)
+  assert.equal(
+    blockedWallet.some((f) => f.rule === 'mobile-wallet-missing-inert'),
+    true,
+  )
 
   const allowedWallet = inspectUiAntipatternsInFile({
     file: 'src/views-mobile/MJobs.vue',
@@ -74,7 +86,10 @@ test('全量拦截 el-tooltip 包裹按钮漏 trigger-keys（不依赖增量行�
     file: 'src/views/ops/Demo.vue',
     text: `<template>\n  <el-tooltip content="刷新">\n    <el-button>刷新</el-button>\n  </el-tooltip>\n</template>`,
   })
-  assert.equal(blocked.some((f) => f.rule === 'tooltip-button-missing-trigger-keys'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'tooltip-button-missing-trigger-keys'),
+    true,
+  )
 
   const allowed = inspectUiAntipatternsInFile({
     file: 'src/views/ops/Demo.vue',
@@ -88,7 +103,10 @@ test('全量拦截业务视图使用原生 JSON.parse（不依赖增量行范围
     file: 'src/views/system/Demo.vue',
     text: `<template><div /></template>\n<script setup lang="ts">\nconst obj = JSON.parse(raw)\n</script>`,
   })
-  assert.equal(blocked.some((f) => f.rule === 'raw-json-parse-in-view'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'raw-json-parse-in-view'),
+    true,
+  )
 
   const exempt = inspectUiAntipatternsInFile({
     file: 'src/views/system/Demo.vue',
@@ -102,7 +120,10 @@ test('拦截业务模板中裸写中文文案，放行 t() 与语言切换单字
     file: 'src/views/ops/Demo.vue',
     text: `<template><div>直接写死中文</div></template>`,
   })
-  assert.equal(blocked.some((f) => f.rule === 'raw-chinese-in-template'), true)
+  assert.equal(
+    blocked.some((f) => f.rule === 'raw-chinese-in-template'),
+    true,
+  )
 
   const allowed = inspectUiAntipatternsInFile({
     file: 'src/views/ops/Demo.vue',
@@ -234,7 +255,6 @@ test('拦截移动端路由页多根节点、Teleport to body 与覆盖 .m-tabs 
   assert.equal(allowed.length, 0)
 })
 
-
 test('拦截桌面主操作栏、查询条与详情顶栏混用 size="small" 按钮，放行默认尺寸与显式豁免', () => {
   const blocked = inspectUiAntipatternsInFile({
     file: 'src/views/ops/DemoList.vue',
@@ -254,10 +274,7 @@ test('拦截桌面主操作栏、查询条与详情顶栏混用 size="small" 按
       </div>
     </template>`,
   })
-  assert.equal(
-    blocked.filter((f) => f.rule === 'desktop-primary-bar-small-button').length,
-    3,
-  )
+  assert.equal(blocked.filter((f) => f.rule === 'desktop-primary-bar-small-button').length, 3)
 
   const allowed = inspectUiAntipatternsInFile({
     file: 'src/views/ops/DemoList.vue',
@@ -310,7 +327,6 @@ test('拦截属性裸中文、表格行漏 size="small"、内联 style #hex、�
     true,
   )
 })
-
 
 test('拦截 src/api 与 src/views 下 .ts 文件中的原生 JSON.parse 与源码 emoji', () => {
   const blocked = inspectUiAntipatternsInFile({

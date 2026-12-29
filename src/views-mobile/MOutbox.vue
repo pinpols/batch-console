@@ -59,9 +59,7 @@
       />
       <MEmptyState
         v-else-if="filtered.length === 0"
-        :tone="
-          filter !== 'all' || explicitStatusSet.length || keyword.trim() ? 'search' : 'empty'
-        "
+        :tone="filter !== 'all' || explicitStatusSet.length || keyword.trim() ? 'search' : 'empty'"
         :title="
           t(
             filter !== 'all' || explicitStatusSet.length || keyword.trim()

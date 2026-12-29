@@ -523,9 +523,13 @@ async function collectMobileDomInvariants(
       issues.push({ invariant: 'error-boundary', detail: '移动端出现组件渲染异常边界' })
     }
 
-    const outerOverflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
+    const outerOverflow =
+      document.documentElement.scrollWidth - document.documentElement.clientWidth
     if (outerOverflow > 2) {
-      issues.push({ invariant: 'mobile-horizontal-overflow', detail: `移动端横向溢出 ${outerOverflow}px` })
+      issues.push({
+        invariant: 'mobile-horizontal-overflow',
+        detail: `移动端横向溢出 ${outerOverflow}px`,
+      })
     }
 
     if (expected.expectedPath || expected.expectedSearch) {
@@ -564,7 +568,9 @@ async function collectMobileDomInvariants(
 
     // 底栏按权限核对 order/href；禁止选择器失配导致匹配数为 0 也默认通过。
     const tabbar = document.querySelector<HTMLElement>('.mobile-tab-bar')
-    const tabItems = Array.from(document.querySelectorAll<HTMLElement>('.mobile-tab-bar .mobile-tab'))
+    const tabItems = Array.from(
+      document.querySelectorAll<HTMLElement>('.mobile-tab-bar .mobile-tab'),
+    )
     const expectedTabHrefs = [...expected.expectedTabHrefs]
     if (expectedTabHrefs.length > 0) {
       if (!tabbar) {
@@ -612,7 +618,10 @@ async function collectMobileDomInvariants(
     // 禁止原生 <select>
     const nativeSelects = document.querySelectorAll('select')
     if (nativeSelects.length > 0) {
-      issues.push({ invariant: 'mobile-native-select', detail: `发现 ${nativeSelects.length} 个原生 <select>` })
+      issues.push({
+        invariant: 'mobile-native-select',
+        detail: `发现 ${nativeSelects.length} 个原生 <select>`,
+      })
     }
 
     // 折叠态 Apple Wallet 正文必须同时带 aria-hidden="true" 与 inert
@@ -804,7 +813,9 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     const mobileViolations = allViolations.filter((v) => v.surface === 'mobile')
     expect(
       mobileViolations,
-      mobileViolations.map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`).join('\n'),
+      mobileViolations
+        .map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`)
+        .join('\n'),
     ).toHaveLength(0)
   })
 
@@ -812,10 +823,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     const violations: HarnessViolation[] = []
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(err.message))
-    const recordIssues = (
-      route: string,
-      issues: Array<{ invariant: string; detail: string }>,
-    ) => {
+    const recordIssues = (route: string, issues: Array<{ invariant: string; detail: string }>) => {
       for (const issue of issues) {
         violations.push({ surface: 'mobile', route, viewport: '390x844', theme: 'light', ...issue })
       }
@@ -980,7 +988,10 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       })
     }
     allViolations.push(...violations)
-    expect(violations, violations.map((v) => `${v.route} ${v.invariant}: ${v.detail}`).join('\n')).toHaveLength(0)
+    expect(
+      violations,
+      violations.map((v) => `${v.route} ${v.invariant}: ${v.detail}`).join('\n'),
+    ).toHaveLength(0)
   })
 
   test('移动端壳层几何、安全区与滚动承载复核（320/390/430/844×390 明暗）', async ({ page }) => {
@@ -1196,12 +1207,19 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       violations.push('账号弹层未渲染 .mobile-appbar__sheet')
     } else {
       if (sheetMetrics.top < -0.5 || sheetMetrics.bottom > 390.5) {
-        violations.push(`账号弹层纵向超出视口 top=${sheetMetrics.top} bottom=${sheetMetrics.bottom}`)
+        violations.push(
+          `账号弹层纵向超出视口 top=${sheetMetrics.top} bottom=${sheetMetrics.bottom}`,
+        )
       }
       if (sheetMetrics.left < -0.5 || sheetMetrics.right > 844.5) {
-        violations.push(`账号弹层横向超出视口 left=${sheetMetrics.left} right=${sheetMetrics.right}`)
+        violations.push(
+          `账号弹层横向超出视口 left=${sheetMetrics.left} right=${sheetMetrics.right}`,
+        )
       }
-      if (sheetMetrics.overflowY !== 'auto' && sheetMetrics.scrollHeight > sheetMetrics.clientHeight) {
+      if (
+        sheetMetrics.overflowY !== 'auto' &&
+        sheetMetrics.scrollHeight > sheetMetrics.clientHeight
+      ) {
         violations.push('账号弹层内容超出但不可纵向滚动')
       }
       if (!sheetMetrics.focusInSheet) violations.push('账号弹层打开后焦点未进入弹层')
@@ -1268,7 +1286,8 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
           notice: rect(selector),
           stack: rect('.mobile-notification-stack'),
           firstContent: rect('.m-page > *'),
-          outerOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          outerOverflow:
+            document.documentElement.scrollWidth - document.documentElement.clientWidth,
         }
       }, scenario.selector)
       if (!banner.notice || !banner.appbar || !banner.firstContent || !banner.stack) {
@@ -1316,7 +1335,9 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
         violations.push('iOS Safari 安装提示或底栏缺失')
       } else {
         if (hint.hint.bottom > hint.tabbar.top - 1) {
-          violations.push(`安装提示压住底栏 hintBottom=${hint.hint.bottom} tabbarTop=${hint.tabbar.top}`)
+          violations.push(
+            `安装提示压住底栏 hintBottom=${hint.hint.bottom} tabbarTop=${hint.tabbar.top}`,
+          )
         }
         if (hint.hint.left < -0.5 || hint.hint.right > 390.5) {
           violations.push('安装提示横向超出视口')
@@ -1344,8 +1365,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       const standaloneState = await standalonePage.evaluate(() => ({
         matches: matchMedia('(display-mode: standalone)').matches,
         hintCount: document.querySelectorAll('.m-install-hint').length,
-        overflow:
-          document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }))
       if (!standaloneState.matches) violations.push('独立模式桩未生效')
       if (standaloneState.hintCount > 0) violations.push('PWA 独立模式不应展示安装提示')
@@ -1480,7 +1500,9 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       }
       await expect(acked).toHaveAttribute('aria-pressed', 'true')
       if (alertRequests !== requestsBeforeResize) {
-        violations.push(`软键盘视口变化触发列表重新取数 ${requestsBeforeResize} -> ${alertRequests}`)
+        violations.push(
+          `软键盘视口变化触发列表重新取数 ${requestsBeforeResize} -> ${alertRequests}`,
+        )
       }
     } finally {
       await interactionContext.close()
@@ -1685,7 +1707,10 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
           const issues: Array<{ invariant: string; detail: string }> = []
           const viewport = document.querySelector<HTMLElement>('.fit-dashboard-viewport')
           if (!viewport) {
-            issues.push({ invariant: 'dashboard-viewport-missing', detail: '缺少 .fit-dashboard-viewport' })
+            issues.push({
+              invariant: 'dashboard-viewport-missing',
+              detail: '缺少 .fit-dashboard-viewport',
+            })
             return issues
           }
           const overflowY = viewport.scrollHeight - viewport.clientHeight
@@ -1837,9 +1862,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     }
     expect(
       violations,
-      violations
-        .map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`)
-        .join('\n'),
+      violations.map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`).join('\n'),
     ).toHaveLength(0)
   })
 
@@ -1892,29 +1915,35 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       await page.goto('/approvals?tab=general', { waitUntil: 'domcontentloaded' })
       await waitPageSettled(page, false)
 
-      const selfRow = page.locator('.approval-table .el-table__row').filter({ hasText: selfApprovalNo }).first()
+      const selfRow = page
+        .locator('.approval-table .el-table__row')
+        .filter({ hasText: selfApprovalNo })
+        .first()
       await expect(selfRow).toBeVisible({ timeout: 15_000 })
       const expectedColumnWidth =
         locale === E2E_SECONDARY_LOCALE ? COL_WIDTH.ACTION_4 : COL_WIDTH.ACTION_3
       const rowMetrics = await selfRow.evaluate((rowEl) => {
         const rowActions = rowEl.querySelector<HTMLElement>('.row-actions')
         const cell = rowActions?.closest<HTMLElement>('td')
-        const buttonMetrics = Array.from(rowActions?.querySelectorAll<HTMLButtonElement>('button') ?? []).map(
-          (button) => {
-            const rect = button.getBoundingClientRect()
-            const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
-            return {
-              text: (button.innerText || '').trim(),
-              disabled: button.disabled,
-              title: button.getAttribute('title'),
-              width: rect.width,
-              height: rect.height,
-              scrollWidth: button.scrollWidth,
-              clientWidth: button.clientWidth,
-              hitSelf: !!hit && (hit === button || button.contains(hit) || hit.contains(button)),
-            }
-          },
-        )
+        const buttonMetrics = Array.from(
+          rowActions?.querySelectorAll<HTMLButtonElement>('button') ?? [],
+        ).map((button) => {
+          const rect = button.getBoundingClientRect()
+          const hit = document.elementFromPoint(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+          )
+          return {
+            text: (button.innerText || '').trim(),
+            disabled: button.disabled,
+            title: button.getAttribute('title'),
+            width: rect.width,
+            height: rect.height,
+            scrollWidth: button.scrollWidth,
+            clientWidth: button.clientWidth,
+            hitSelf: !!hit && (hit === button || button.contains(hit) || hit.contains(button)),
+          }
+        })
         const rowActionsRect = rowActions?.getBoundingClientRect()
         const cellRect = cell?.getBoundingClientRect()
         return {
@@ -2032,7 +2061,10 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
         .click()
       await expect(rejectBox).toBeHidden()
 
-      const otherRow = page.locator('.approval-table .el-table__row').filter({ hasText: otherApprovalNo }).first()
+      const otherRow = page
+        .locator('.approval-table .el-table__row')
+        .filter({ hasText: otherApprovalNo })
+        .first()
       const otherApprove = otherRow.getByRole('button', { name: expectedApproveLabel, exact: true })
       await expect(otherApprove).toBeEnabled()
       await otherApprove.click()
@@ -2058,9 +2090,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     }
     expect(
       violations,
-      violations
-        .map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`)
-        .join('\n'),
+      violations.map((v) => `${v.route} [${v.viewport}] ${v.invariant}: ${v.detail}`).join('\n'),
     ).toHaveLength(0)
   })
 
