@@ -53,7 +53,10 @@ const stubs = {
   ElAlert: { props: ['title'], template: '<div class="alert">{{ title }}<slot /></div>' },
   ElTag: { template: '<span><slot /></span>' },
   ElDescriptions: { template: '<dl><slot /></dl>' },
-  ElDescriptionsItem: { props: ['label'], template: '<div><dt>{{ label }}</dt><dd><slot /></dd></div>' },
+  ElDescriptionsItem: {
+    props: ['label'],
+    template: '<div><dt>{{ label }}</dt><dd><slot /></dd></div>',
+  },
   EmptyState: { props: ['description'], template: '<div class="empty">{{ description }}</div>' },
   CopyableText: { props: ['text'], template: '<span>{{ text }}</span>' },
   DatetimeColumn: true,
@@ -113,8 +116,20 @@ describe('JobDefinitionVersionsTab', () => {
     mocks.tenant = reactive({ tenantId: 'tenant-a' })
     mocks.writesFrozen.value = false
     mocks.listVersions.mockReset().mockResolvedValue([
-      { version: 3, changeType: 'UPDATE', changeReason: 'tune timeout', savedBy: 'alice', current: true },
-      { version: 2, changeType: 'UPDATE', changeReason: 'switch queue', savedBy: 'bob', current: false },
+      {
+        version: 3,
+        changeType: 'UPDATE',
+        changeReason: 'tune timeout',
+        savedBy: 'alice',
+        current: true,
+      },
+      {
+        version: 2,
+        changeType: 'UPDATE',
+        changeReason: 'switch queue',
+        savedBy: 'bob',
+        current: false,
+      },
       { version: 1, changeType: 'CREATE', savedBy: 'alice', current: false },
     ])
     mocks.getVersion.mockReset().mockResolvedValue({

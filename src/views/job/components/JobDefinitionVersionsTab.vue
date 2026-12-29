@@ -7,7 +7,13 @@
       </el-button>
     </div>
 
-    <el-alert v-if="loadError" type="error" :closable="false" show-icon class="job-versions-tab__err">
+    <el-alert
+      v-if="loadError"
+      type="error"
+      :closable="false"
+      show-icon
+      class="job-versions-tab__err"
+    >
       <template #title>{{ loadError }}</template>
       <el-button link type="primary" @click="loadVersions">{{ t('common.retry') }}</el-button>
     </el-alert>
@@ -60,22 +66,14 @@
         </template>
       </el-table-column>
 
-      <el-table-column
-        prop="savedBy"
-        :label="t('jobDefinitionVersions.colSavedBy')"
-        width="136"
-      >
+      <el-table-column prop="savedBy" :label="t('jobDefinitionVersions.colSavedBy')" width="136">
         <template #default="{ row }">
           <CopyableText v-if="row.savedBy" :text="row.savedBy" />
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
 
-      <DatetimeColumn
-        prop="savedAt"
-        :label="t('jobDefinitionVersions.colSavedAt')"
-        width="168"
-      />
+      <DatetimeColumn prop="savedAt" :label="t('jobDefinitionVersions.colSavedAt')" width="168" />
 
       <el-table-column
         :label="t('jobDefinitionVersions.colActions')"
@@ -104,21 +102,28 @@
           :closable="false"
           show-icon
         />
-        <el-alert v-if="snapshotError" :title="snapshotError" type="error" :closable="false" show-icon />
+        <el-alert
+          v-if="snapshotError"
+          :title="snapshotError"
+          type="error"
+          :closable="false"
+          show-icon
+        />
         <template v-else-if="snapshotDetail">
           <el-descriptions :column="isMobile ? 1 : 2" border size="small">
             <el-descriptions-item :label="t('jobConfigBasic.fieldJobType')">
-              <StatusTag v-if="snapshotDetail.jobType" :value="snapshotDetail.jobType" category="jobType" />
+              <StatusTag
+                v-if="snapshotDetail.jobType"
+                :value="snapshotDetail.jobType"
+                category="jobType"
+              />
               <span v-else>—</span>
             </el-descriptions-item>
             <el-descriptions-item :label="t('jobDefinitionVersions.fieldBizType')">
               <span class="mono">{{ snapshotDetail.bizType || '—' }}</span>
             </el-descriptions-item>
             <el-descriptions-item :label="t('jobConfigBasic.fieldExecutionMode')">
-              <StatusTag
-                :value="snapshotDetail.executionMode || 'FULL'"
-                category="executionMode"
-              />
+              <StatusTag :value="snapshotDetail.executionMode || 'FULL'" category="executionMode" />
             </el-descriptions-item>
             <el-descriptions-item :label="t('jobDefinitionVersions.fieldDagEnabled')">
               <StatusTag
@@ -155,7 +160,10 @@
             <el-descriptions-item :label="t('jobConfigBasic.fieldWatermark')">
               <span class="mono">{{ snapshotDetail.watermarkField || '—' }}</span>
             </el-descriptions-item>
-            <el-descriptions-item :label="t('jobConfigBasic.fieldExecutionHandler')" :span="isMobile ? 1 : 2">
+            <el-descriptions-item
+              :label="t('jobConfigBasic.fieldExecutionHandler')"
+              :span="isMobile ? 1 : 2"
+            >
               <span class="mono">{{ snapshotDetail.executionHandler || '—' }}</span>
             </el-descriptions-item>
           </el-descriptions>
@@ -216,7 +224,9 @@
               min-width="220"
             >
               <template #default="{ row }">
-                <pre class="version-diff-val version-diff-val--from">{{ formatDiffValue(row.fromValue) }}</pre>
+                <pre class="version-diff-val version-diff-val--from">{{
+                  formatDiffValue(row.fromValue)
+                }}</pre>
               </template>
             </el-table-column>
             <el-table-column
@@ -224,7 +234,9 @@
               min-width="220"
             >
               <template #default="{ row }">
-                <pre class="version-diff-val version-diff-val--to">{{ formatDiffValue(row.toValue) }}</pre>
+                <pre class="version-diff-val version-diff-val--to">{{
+                  formatDiffValue(row.toValue)
+                }}</pre>
               </template>
             </el-table-column>
           </el-table>
@@ -428,12 +440,14 @@
     loadError.value = ''
     try {
       const rows = await jobApi.listVersions(targetId, targetTenant)
-      if (rev !== listRevision || targetId !== props.jobId || targetTenant !== props.tenantId) return
+      if (rev !== listRevision || targetId !== props.jobId || targetTenant !== props.tenantId)
+        return
       versions.value = rows ?? []
       loaded.value = true
       emit('loaded', versions.value.length)
     } catch (error) {
-      if (rev !== listRevision || targetId !== props.jobId || targetTenant !== props.tenantId) return
+      if (rev !== listRevision || targetId !== props.jobId || targetTenant !== props.tenantId)
+        return
       loadError.value = userErrorMessage(error, t('jobDefinitionVersions.loadFailed'))
     } finally {
       if (rev === listRevision) loading.value = false
@@ -489,9 +503,7 @@
   function isConflictError(error: unknown): boolean {
     if (!error || typeof error !== 'object') return false
     const record = error as { status?: unknown; code?: unknown; response?: { status?: unknown } }
-    return (
-      record.status === 409 || record.response?.status === 409 || record.code === 'CONFLICT'
-    )
+    return record.status === 409 || record.response?.status === 409 || record.code === 'CONFLICT'
   }
 
   async function confirmRollback(row: JobDefinitionVersionSummary) {

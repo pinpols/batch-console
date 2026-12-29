@@ -35,7 +35,8 @@ export default {
   rollbackTarget: '"{code}" to v{target} (appends v{next})',
   rollbackConsequence:
     'Preserves all history v1–v{current} and appends v{next} based on v{target}. Does not alter the current enabled state or affect already-running instances.',
-  rollbackReasonPlaceholder: 'Optional: rollback reason (e.g. revert timeout change from v{current})',
+  rollbackReasonPlaceholder:
+    'Optional: rollback reason (e.g. revert timeout change from v{current})',
   rollbackConfirmButton: 'Confirm rollback to v{next}',
   rollbackSuccess: 'Appended v{next} from v{target}; enabled state unchanged',
   rollbackConflict: 'Job definition was updated concurrently. Refresh versions and try again.',

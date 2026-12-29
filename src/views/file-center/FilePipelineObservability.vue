@@ -1027,10 +1027,7 @@
         ? route.query.pipelineInstanceId.trim()
         : ''
     const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
-    if (
-      nextPid === lastRouteQuery.pipelineInstanceId &&
-      nextTrace === lastRouteQuery.traceId
-    ) {
+    if (nextPid === lastRouteQuery.pipelineInstanceId && nextTrace === lastRouteQuery.traceId) {
       return
     }
     lastRouteQuery = { pipelineInstanceId: nextPid, traceId: nextTrace }
