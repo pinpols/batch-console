@@ -30,6 +30,8 @@ const DETAIL_FALLBACK_RULES: Array<{ pattern: RegExp; fallbackPath: string }> = 
 
 /** 原租户对象级查询参数：切换租户时一律清除，防止误查或空结果。 */
 const TENANT_OBJECT_QUERY_KEYS = new Set([
+  'id',
+  'aggregateId',
   'exactJobCode',
   'jobCode',
   'instanceNo',

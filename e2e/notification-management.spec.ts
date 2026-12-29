@@ -8,11 +8,11 @@ test.describe('notification management (通知与投递)', () => {
 
   test('通知与投递页面可打开并展示 4 个标签页', async ({ page }) => {
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
+    await expectPageTitle(page, '通知管理')
     await expect(page.getByRole('tab', { name: '通知渠道' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: '订阅规则' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '通知订阅' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Webhook' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: '投递日志' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: '通知记录' })).toBeVisible()
   })
 
   test('通知渠道标签页展示表格与新增按钮', async ({ page }) => {
@@ -26,13 +26,13 @@ test.describe('notification management (通知与投递)', () => {
 
   test('订阅规则标签页展示表格与新增按钮', async ({ page }) => {
     await page.goto('/system/notifications')
-    await page.getByRole('tab', { name: '订阅规则' }).click()
+    await page.getByRole('tab', { name: '通知订阅' }).click()
     await expect(page.getByRole('button', { name: /^新增/ }).first()).toBeVisible()
   })
 
   test('投递日志标签页展示表格', async ({ page }) => {
     await page.goto('/system/notifications')
-    await page.getByRole('tab', { name: '投递日志' }).click()
+    await page.getByRole('tab', { name: '通知记录' }).click()
     await expect(page.getByRole('columnheader', { name: '事件类型' })).toBeVisible()
     await expect(page.getByRole('columnheader', { name: '状态' })).toBeVisible()
   })

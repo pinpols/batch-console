@@ -114,7 +114,7 @@ test.describe('@business-flows D 档 P6 真实业务流程', () => {
   // ───────────────────────────────────────────────────────────────
   test('3. Outbox — 列表加载 + 重发布', async ({ page, network }) => {
     await page.goto('/observability/outbox')
-    await expectPageTitle(page, 'Outbox')
+    await expectPageTitle(page, '事件投递')
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
 
     // 切到「失败」或「卡住」筛选(若存在)
@@ -196,7 +196,7 @@ test.describe('@business-flows D 档 P6 真实业务流程', () => {
   test('5. Config release — diff / submit approval 行操作', async ({ page, network }) => {
     const release = await createDraftConfigRelease(page.request)
     await page.goto('/config/releases')
-    await expectPageTitle(page, '发布管理')
+    await expectPageTitle(page, '配置发布')
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
 
     const keyInput = page.getByPlaceholder(/搜索配置 Key/)
@@ -230,7 +230,7 @@ test.describe('@business-flows D 档 P6 真实业务流程', () => {
   // ───────────────────────────────────────────────────────────────
   test('6. Tenant copy config — 试运行', async ({ page, network }) => {
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
 
     const copyBtn = page.getByRole('button', { name: '复制配置' }).first()
@@ -324,7 +324,7 @@ test.describe('@business-flows D 档 P6 真实业务流程', () => {
   // ───────────────────────────────────────────────────────────────
   test('9. 自助服务 — 配额变更提交流程(不实际提交)', async ({ page, network }) => {
     await page.goto('/self-service')
-    await expectPageTitle(page, '自助服务')
+    await expectPageTitle(page, '我的服务')
     await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
 
     // 新 UI:service-card 整卡可点(role=button),卡内不再有独立按钮

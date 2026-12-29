@@ -10,7 +10,7 @@ test.describe('self-service panel (自助服务)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/self-service')
-    await expectPageTitle(page, '自助服务')
+    await expectPageTitle(page, '我的服务')
   })
 
   test('自助服务页面可打开并展示核心服务卡片', async ({ page }) => {

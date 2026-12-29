@@ -9,7 +9,7 @@ test.describe('self-service forms (自助服务表单)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/self-service')
-    await expectPageTitle(page, '自助服务')
+    await expectPageTitle(page, '我的服务')
   })
 
   async function openCardDrawer(page: import('@playwright/test').Page, cardText: string) {

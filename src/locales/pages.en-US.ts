@@ -18,7 +18,8 @@ export default {
   },
   jobsDefinitions: {
     title: 'Job definitions',
-    description: 'Maintain job definitions, execution mode and scheduling rules.',
+    description:
+      'Set execution modes, parameters, retries and timeouts. Manage schedules in Workflow definitions.',
   },
   observabilityJobMonitoringPolicies: {
     title: 'Alert policies',
@@ -26,7 +27,7 @@ export default {
   },
   workflowDefinitions: {
     title: 'Workflow definitions',
-    description: 'Maintain workflow definitions, versions and active status.',
+    description: 'Connect jobs, set schedules and manage workflow versions and status.',
   },
   jobsPipelines: {
     title: 'Pipeline definitions',
@@ -37,7 +38,7 @@ export default {
     description: 'Edit workflow nodes, conditional edges and join semantics.',
   },
   workflowViewer: {
-    title: 'Workflow DAG view',
+    title: 'Workflow graph',
     description: 'Read-only DAG view for workflows; edit in the Workflow designer.',
   },
   monitorJobInstances: {
@@ -75,19 +76,19 @@ export default {
     description: 'Maintain file ingress channels and link them to templates / triggers.',
   },
   filesArrivalGroups: {
-    title: 'Arrival groups',
+    title: 'File arrival groups',
     description: 'Maintain file arrival policies and handle missing/abnormal arrivals.',
   },
   filesPipelineObs: {
-    title: 'Pipeline observability',
+    title: 'File processing history',
     description: 'View file pipeline runs, stage details, dispatch records and error records.',
   },
   configReleases: {
-    title: 'Releases',
+    title: 'Config releases',
     description: 'Track release tickets and handle publish, approval and rollback.',
   },
   configManagement: {
-    title: 'Config releases & sync',
+    title: 'Configuration',
     description: 'Manage config releases, change logs, secrets and cross-environment sync.',
   },
   systemTags: {
@@ -103,7 +104,7 @@ export default {
     description: 'View alert events and execute ack, silence and close.',
   },
   observabilityAlertRoutings: {
-    title: 'Alert routing (reserved)',
+    title: 'Inactive alert routes',
     description: 'View reserved routing records; runtime alert delivery does not consume them.',
   },
   observabilityAudit: {
@@ -128,17 +129,17 @@ export default {
     description: 'View system event Outbox dispatch status and redelivery records.',
   },
   observabilityTrace: {
-    title: 'Trace diagnostic',
+    title: 'Trace diagnostics',
     description:
       'Aggregate jobs, workflows, file pipelines, execution logs, alerts, Outbox, dead letters and audits by traceId.',
   },
   observabilityLineage: {
-    title: 'Lineage evidence',
+    title: 'Data lineage',
     description:
       'Query evidence chains by result_version or businessKey and verify asset partition readiness.',
   },
   systemNotifications: {
-    title: 'Notifications & delivery',
+    title: 'Notifications',
     description:
       'Manage notification channels, subscriptions, webhooks and route previews; track delivery logs, terminal recovery and the event catalog.',
   },
@@ -156,8 +157,8 @@ export default {
     description: 'Inspect worker status and load, version fingerprints, and custom task types.',
   },
   systemTriggers: {
-    title: 'Triggers',
-    description: 'Manage workflow schedule triggers: enable, pause and configure schedules.',
+    title: 'Scheduled triggers',
+    description: 'Check the next scheduled run and pause or resume workflow schedules.',
   },
   schedulerBatchDays: {
     title: 'Batch days',
@@ -169,7 +170,7 @@ export default {
     description: 'Maintain scheduler resource queues, concurrency limits and priorities.',
   },
   governanceQuota: {
-    title: 'Quota policies',
+    title: 'Tenant quotas',
     description: 'Manage tenant quota policies for concurrency, QPS and shard limits.',
   },
   governanceWindows: {
@@ -224,7 +225,7 @@ export default {
       'Diagnose Kafka, Outbox and cluster health, with remediation and forensic bundle export.',
   },
   opsShardCatalog: {
-    title: 'Shards',
+    title: 'Database shards',
     description: 'Manage biz database shard catalog and tenant placement mappings.',
   },
   opsTenantPlacements: {
@@ -232,7 +233,7 @@ export default {
     description: 'Maintain tenant-to-shard mapping: assign, move or unassign (fall back to hash).',
   },
   systemUsers: {
-    title: 'Permission audit',
+    title: 'My permissions',
     description: 'View current account role, permissions and accessible menus.',
   },
   logs: {
@@ -253,12 +254,12 @@ export default {
       'View custom task types registered by this tenant’s SDK workers, including descriptor, version and reporting worker.',
   },
   opsWorkerFingerprints: {
-    title: 'Worker fingerprint board',
+    title: 'Worker versions',
     description:
       'Aggregate this tenant’s active workers by build / SDK version to support SDK rollout monitoring and on-call triage.',
   },
   opsCapacityProfile: {
-    title: 'Capacity profile',
+    title: 'Capacity analysis',
     description:
       'Aggregate runtime duration, throughput and file volume by tenant, job or worker for capacity assessment and planning.',
   },
@@ -267,7 +268,7 @@ export default {
     description: 'Manage JOB asset freshness SLA policies for missing and stale alerts.',
   },
   systemAtomicTaskTypes: {
-    title: 'Atomic task types',
+    title: 'Built-in task types',
     description:
       'View parameter schema and safety-gate state for the four built-in atomic node types (sql / shell / stored_proc / http).',
   },

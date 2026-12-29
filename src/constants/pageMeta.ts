@@ -20,7 +20,7 @@ export interface PageMetaItem {
  */
 export const pageMetaByPath = {
   '/ops/summary': {
-    title: '控制面板',
+    title: '运行概览',
     description: '查看当前租户的待办提醒、今日运行、运行趋势、状态分布与 SLA 用量。',
   },
   '/approvals': {
@@ -32,24 +32,24 @@ export const pageMetaByPath = {
     description: '查看近 7 日执行趋势与 SLA 概览，并按需导出配置、调度、运行与审计报表。',
   },
   '/self-service': {
-    title: '自助服务',
+    title: '我的服务',
     description: '查询配额与用量，提交重跑、补偿与配额申请。',
   },
   '/jobs/definitions': {
     title: '作业定义',
-    description: '维护作业定义、执行模式和调度规则。',
+    description: '设置作业的执行方式、参数、重试和超时。定时计划在工作流定义中维护。',
   },
   '/workflow/definitions': {
     title: '工作流定义',
-    description: '维护工作流定义、版本和启停状态。',
+    description: '编排作业依赖，设置定时计划，管理工作流版本和启停状态。',
   },
   '/workflow/designer': {
-    title: '编排设计器',
+    title: '工作流设计器',
     description: '选择工作流后编辑节点、条件边和汇聚关系。',
   },
   '/workflow/viewer': {
-    title: '工作流 DAG 视图',
-    description: '只读查看工作流依赖图；如需编辑，请进入编排设计器。',
+    title: '工作流图',
+    description: '查看节点和依赖关系，编辑请前往工作流设计器。',
   },
   '/runs': {
     title: '全部运行',
@@ -68,15 +68,15 @@ export const pageMetaByPath = {
     description: '查询工作流运行历史，并进入节点明细。',
   },
   '/scheduler/snapshot': {
-    title: '调度快照',
-    description: '查看调度器配额策略、资源队列负载、Worker 节点采样、快照历史与依赖等待。',
+    title: '调度概览',
+    description: '查看生效配额、队列和 Worker 负载，排查依赖等待，管理定时触发。',
   },
   '/files/list': {
     title: '文件列表',
-    description: '查询文件记录，按状态和业务类型筛选，支持到达组治理与文件上传。',
+    description: '上传和查找文件，检查文件到达组是否收齐。',
   },
   '/files/templates': {
-    title: '模板与渠道',
+    title: '模板渠道',
     description: '维护文件模板、字段格式及文件接入渠道与触发策略。',
   },
   '/files/channels': {
@@ -84,27 +84,27 @@ export const pageMetaByPath = {
     description: '维护文件接入渠道，关联模板与触发策略。',
   },
   '/files/arrival-groups': {
-    title: '到达组治理',
+    title: '文件到达组',
     description: '维护文件组到达策略，处理缺失和异常到达。',
   },
   '/files/pipeline-obs': {
-    title: '流水线观测',
+    title: '文件处理记录',
     description: '查看文件流水线运行列表、阶段明细、投递记录与错误记录。',
   },
   '/config/releases': {
-    title: '发布管理',
+    title: '配置发布',
     description: '跟踪配置发布单状态，处理发布、审批和回滚。',
   },
   '/config/management': {
-    title: '变更与同步',
-    description: '查看配置变更记录，管理密钥版本与跨环境配置同步。',
+    title: '配置管理',
+    description: '集中管理配置发布单、变更日志、密钥版本与跨环境配置同步。',
   },
   '/system/tags': {
     title: '标签管理',
     description: '维护资源标签，并按标签检索关联对象。',
   },
   '/config/tenant-package': {
-    title: '配置批量导入',
+    title: '批量导入配置',
     description: '导入租户配置包，预览校验结果后一次性应用。',
   },
   '/observability/alerts': {
@@ -116,7 +116,7 @@ export const pageMetaByPath = {
     description: '集中维护作业监控阈值策略与资产新鲜度 SLA 策略。',
   },
   '/observability/alert-routings': {
-    title: '告警路由（预留）',
+    title: '告警路由（停用）',
     description: '查看预留路由配置；当前告警投递不读取这些记录。',
   },
   '/observability/trace': {
@@ -125,7 +125,7 @@ export const pageMetaByPath = {
       '按链路 ID 跨域聚合查询作业、工作流、文件流水线、执行日志、告警、Outbox、死信与审计记录。',
   },
   '/observability/lineage': {
-    title: '血缘证据',
+    title: '数据血缘',
     description: '按结果版本或业务键查询证据链，并校验资产分区就绪状态。',
   },
   '/observability/audit': {
@@ -141,20 +141,20 @@ export const pageMetaByPath = {
     description: '查询控制台用户操作记录，包括告警、审批、作业和执行器等操作。',
   },
   '/observability/usage': {
-    title: '用量与容量',
-    description: '查看租户按日使用量与采用趋势，以及按租户、作业或 Worker 聚合的容量画像。',
+    title: '用量容量',
+    description: '查看每日用量，按租户、作业或 Worker 分析容量。',
   },
   '/observability/outbox': {
-    title: 'Outbox',
-    description: '查看 Outbox 投递状态与重试记录。',
+    title: '事件投递',
+    description: '查询系统事件的投递结果，重投失败事件。',
   },
   '/system/notifications': {
-    title: '通知投递',
-    description: '管理通知渠道、订阅规则、Webhook 与路由模拟，追踪投递日志、终态恢复和事件目录。',
+    title: '通知管理',
+    description: '设置通知渠道和订阅规则，验证通知路由，查看发送记录并处理失败通知。',
   },
   '/observability/queries': {
-    title: '综合查询',
-    description: '集中查询执行日志、死信队列、重试记录与渠道回执。',
+    title: '日志链路',
+    description: '集中查询执行日志、链路追踪、死信队列、业务重试记录与渠道回执。',
   },
   '/system/event-catalog': {
     title: '事件目录',
@@ -165,8 +165,8 @@ export const pageMetaByPath = {
     description: '查看 Worker 节点状态与负载、版本指纹分布及自定义任务类型。',
   },
   '/system/triggers': {
-    title: '触发器',
-    description: '管理工作流定时触发器的开启、暂停与调度设置。',
+    title: '定时触发',
+    description: '查看工作流下次触发时间，暂停或恢复定时调度。',
   },
   '/scheduler/batch-days': {
     title: '批次日管理',
@@ -189,20 +189,20 @@ export const pageMetaByPath = {
     description: '维护租户配额策略，管控并发、QPS 与分片上限。',
   },
   '/system/tenants': {
-    title: '租户实例',
+    title: '租户管理',
     description: '管理租户的创建、状态、批量初始化和配置复制。',
   },
   '/system/user-accounts': {
     title: '登录账户',
-    description: '管理控制台登录账号，包含角色分配、启停与密码重置。',
+    description: '管理控制台登录账户，包含角色分配、启停与密码重置。',
   },
   '/system/me': {
     title: '我的账户',
-    description: '查看当前登录身份并管理账号安全。',
+    description: '查看当前登录身份并管理账户安全。',
   },
   '/system/settings': {
     title: '平台设置',
-    description: '集中维护基础配置（系统参数、标签管理、分片管理）、原子节点与维护设置。',
+    description: '管理系统参数、标签和数据库分片，查看内置任务类型，设置维护模式。',
   },
   '/system/parameters': {
     title: '系统参数',
@@ -217,19 +217,19 @@ export const pageMetaByPath = {
     description: '查看平台控制面、执行器集群与基础设施的实时健康状态与近期状态变更。',
   },
   '/system/api-keys': {
-    title: 'API Key',
-    description: '创建、查看和吊销控制台 API Key。',
+    title: 'API 密钥',
+    description: '创建、查看和吊销控制台 API 密钥。',
   },
   '/system/ai-chat': {
     title: 'AI 助手',
     description: '与 AI 助手对话，并追踪历史调用记录。',
   },
   '/ops/diagnostic': {
-    title: '运维诊断',
+    title: '平台诊断',
     description: '排查 Kafka、Outbox 与集群健康状态，支持应急修复与取证包导出。',
   },
   '/ops/shard-catalog': {
-    title: '分片管理',
+    title: '数据库分片',
     description: '维护业务库分片目录与租户分片映射。',
   },
   '/ops/tenant-placements': {
@@ -238,7 +238,7 @@ export const pageMetaByPath = {
   },
   '/system/users': {
     title: '权限自查',
-    description: '查看当前账号的角色、权限和可访问菜单。',
+    description: '查看当前账户的角色、权限与可访问菜单。',
   },
   '/logs': {
     title: '执行日志',
@@ -253,15 +253,15 @@ export const pageMetaByPath = {
     description: '审批历史区间补跑申请，管控补登调度执行。',
   },
   '/ops/custom-task-types': {
-    title: '自定义任务类型',
+    title: '自定义任务',
     description: '查看当前租户通过 SDK 注册的任务类型、描述、版本和上报执行器。',
   },
   '/ops/worker-fingerprints': {
-    title: 'Worker 指纹看板',
+    title: 'Worker 版本',
     description: '按构建标识和 SDK 版本汇总当前租户的活跃执行器，辅助灰度发布和故障定位。',
   },
   '/ops/capacity-profile': {
-    title: '容量画像',
+    title: '容量分析',
     description: '按租户、作业或 Worker 聚合运行耗时、吞吐和文件处理量，用于容量评估和资源规划。',
   },
   '/ops/asset-freshness': {
@@ -269,7 +269,7 @@ export const pageMetaByPath = {
     description: '管理作业资产新鲜度策略，并对缺失或过期资产触发告警。',
   },
   '/system/atomic-task-types': {
-    title: '原子节点',
+    title: '内置任务',
     description: '查看内置 SQL / Shell / 存储过程 / HTTP 原子节点的参数结构与安全策略。',
   },
 } satisfies Record<string, PageMetaItem>

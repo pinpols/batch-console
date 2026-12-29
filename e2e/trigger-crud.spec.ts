@@ -8,7 +8,7 @@ test.describe('trigger CRUD', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
   })
 
   test('触发器列表加载', async ({ page }) => {

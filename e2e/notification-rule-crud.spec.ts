@@ -8,12 +8,12 @@ test.describe('notification rule CRUD', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
-    await page.getByRole('tab', { name: '订阅规则' }).click()
+    await expectPageTitle(page, '通知管理')
+    await page.getByRole('tab', { name: '通知订阅' }).click()
   })
 
   test('订阅规则 tab 可切换 + 表格/空态可见', async ({ page }) => {
-    await expect(page.getByRole('tab', { name: '订阅规则' })).toHaveClass(/is-active/)
+    await expect(page.getByRole('tab', { name: '通知订阅' })).toHaveClass(/is-active/)
     await expect(page.locator('.el-table, .empty-state, .table-skeleton').first()).toBeAttached({
       timeout: 8000,
     })
@@ -43,7 +43,7 @@ test.describe('notification rule CRUD', () => {
     await channelDialog.getByRole('button', { name: '保存' }).click()
     await expect(page.locator('.el-message--success').first()).toBeVisible()
     await expect(channelDialog).toBeHidden()
-    await page.getByRole('tab', { name: '订阅规则' }).click()
+    await page.getByRole('tab', { name: '通知订阅' }).click()
 
     const addBtn = page.getByRole('button', { name: /^新增/ }).first()
     await expect(addBtn).toBeVisible()

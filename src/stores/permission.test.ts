@@ -40,7 +40,7 @@ describe('permission navigation filtering', () => {
     expect(result[0].key).toBe('workspace')
     expect(result[0].title).toBe('工作台')
     expect(result[0].children).toHaveLength(1)
-    expect(result[0].children[0].title).toBe('控制面板')
+    expect(result[0].children[0].title).toBe('运行概览')
   })
 
   it('drops backend-visible paths that are not in local navigation', () => {
@@ -94,9 +94,9 @@ describe('permission navigation filtering', () => {
     expect(result).toHaveLength(1)
     // 后端菜单配置仍由前端按产品任务分组呈现。
     expect(result[0].key).toBe('alerting')
-    expect(result[0].title).toBe('告警与通知')
+    expect(result[0].title).toBe('告警通知')
     expect(result[0].children.map((c) => c.path)).toEqual(['/system/notifications'])
-    expect(result[0].children[0].title).toBe('通知投递')
+    expect(result[0].children[0].title).toBe('通知管理')
   })
 
   it('keeps compatibility paths while consolidating sidebar ownership', () => {

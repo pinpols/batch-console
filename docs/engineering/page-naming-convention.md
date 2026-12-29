@@ -46,7 +46,7 @@
 
 ### 当前导航映射
 
-原领域表用于新页面职责选择；实际分组以 `navigationGroupOrder` 和中英文 `nav.group` 为准：`workspace→workspace`、`runs→monitor`、`jobs→definitions`、`files→files`、`scheduling→scheduling`、`admin→system`、`alerting→alerting`。这些 key 分别显示为工作台、运行监控、作业编排、文件管理、调度资源、平台管理、告警投递，不据名称推断权限。
+原领域表用于新页面职责选择；实际分组以 `navigationGroupOrder` 和中英文 `nav.group` 为准：`workspace→workspace`、`runs→monitor`、`jobs→definitions`、`files→files`、`scheduling→scheduling`、`admin→system`、`alerting→alerting`。这些 key 分别显示为工作台、运行监控、作业与工作流、文件管理、调度与资源、平台管理、告警与通知，不据名称推断权限。
 
 侧栏与搜索菜单需要更精简的名称时，可通过 `NavigationItem.titleKey` 设置菜单文案；页面标题保持业务全称，命令搜索同时匹配简称和页面全称。
 

@@ -16,7 +16,7 @@ test.describe('Trigger 管理 — 页面基础', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
   })
 
   test('表格展示工作流编码 / 类型 / 状态 / 操作列', async ({ page }) => {
@@ -36,7 +36,7 @@ test.describe('Trigger 管理 — 注册操作', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
   })
 
   test('点击注册 → 弹出确认框', async ({ page }) => {
@@ -81,7 +81,7 @@ test.describe('Trigger 管理 — 注销操作', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
   })
 
   test('点击注销 → 弹出确认框', async ({ page }) => {
@@ -126,7 +126,7 @@ test.describe('Trigger 管理 — 暂停操作', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
   })
 
   test('点击暂停 → 弹出确认框', async ({ page }) => {
@@ -171,7 +171,7 @@ test.describe('Trigger 管理 — 恢复操作', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
   })
 
   test('点击恢复 → 直接提交并出现 toast（无确认框）', async ({ page }) => {

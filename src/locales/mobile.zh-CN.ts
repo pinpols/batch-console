@@ -25,6 +25,7 @@ export default {
     logout: '退出登录',
   },
   workflowRuns: {
+    progressTitle: '工作流运行进度',
     title: '工作流运行',
     searchPlaceholder: '搜索工作流名称 / 编码 / #运行号 / 链路 ID',
     statusFilter: '运行状态',
@@ -77,7 +78,7 @@ export default {
     statusCancelled: '已取消',
   },
   files: {
-    title: '文件',
+    title: '文件列表',
     searchPlaceholder: '搜索文件名 / 作业编码 / 链路 ID',
     searchFieldAuto: '自动',
     searchFieldFileName: '文件名',
@@ -134,14 +135,14 @@ export default {
   },
   outbox: {
     filterLabel: '重试状态',
-    title: 'Outbox',
+    title: '事件投递',
     summary: '共 {total} 条',
     filterAll: '全部',
     filterFailed: '失败',
     filterGiveUp: '重试耗尽',
     filterPending: '等待重试',
     filterPublished: '重试成功',
-    empty: '暂无 Outbox 事件',
+    empty: '暂无待重投事件',
     eventType: '事件',
     target: '目标',
     retryCount: '重试',
@@ -149,7 +150,7 @@ export default {
     republish: '重投',
     republishDoneToast: '已重置事件，等待重新投递',
     republishNotReset: '事件未重置，可能已不处于可重投状态',
-    republishConfirmTitle: '重投 Outbox',
+    republishConfirmTitle: '重投事件',
     republishConfirmText: '重新投递事件 #{id}?',
     eventTypes: {
       WORKFLOW_TERMINAL: '工作流终态事件',
@@ -173,6 +174,7 @@ export default {
     fullDetail: '查看完整内容',
   },
   desktopOnly: {
+    shortTitle: '桌面端功能',
     title: '该功能需要桌面端',
     description:
       '这个页面包含大表格、设计器或批量配置操作，手机端只提供查看和应急处理入口。请切换到桌面版继续。',
@@ -198,7 +200,7 @@ export default {
     shareFailed: '当前环境不支持分享，请手动复制',
   },
   summary: {
-    title: '运营概览',
+    title: '运行概览',
     tenantPrefix: '租户 {id}',
     runningJobs: '运行中 Job',
     failedJobs: '失败 Job',
@@ -209,10 +211,10 @@ export default {
     drainingWorkers: '下线中 Worker',
     offlineWorkers: '离线 Worker',
     filesQuick: '文件到达',
-    workflowRunsQuick: '工作流',
-    logsQuick: '日志查询',
+    workflowRunsQuick: '工作流运行',
+    logsQuick: '执行日志',
     catchupQuick: '补跑',
-    outboxQuick: 'Outbox 重试队列',
+    outboxQuick: '事件重投',
     workerHealth: 'Worker 节点健康',
     onlineShort: '在线 {n}',
     drainingShort: '排空 {n}',
@@ -300,7 +302,7 @@ export default {
     lastSeen: '最近',
   },
   jobs: {
-    title: '作业实例',
+    title: '作业运行',
     summary: '共 {total} 条',
     instanceNo: '实例号',
     placeholderStatus: '所有状态',
@@ -346,7 +348,7 @@ export default {
   },
   jobDetail: {
     notificationTenantMismatch: '通知所属租户与当前租户不一致，请切换租户后重试。',
-    title: '作业实例详情',
+    title: '作业运行详情',
     backToList: '返回列表',
     stateRunning: '运行中',
     timeline: '时间线',

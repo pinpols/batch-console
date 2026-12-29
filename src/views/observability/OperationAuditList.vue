@@ -440,19 +440,68 @@
     filters.endTime = value?.[1] ?? ''
   })
 
-  function syncTraceFromRoute() {
+  const lastRouteQuery = {
+    traceId: readQueryText(route.query.traceId),
+    aggregateType: readQueryText(route.query.aggregateType),
+    aggregateId: readQueryText(route.query.aggregateId),
+  }
+
+  function syncContextFromRoute() {
     if (route.path && route.path !== '/observability/audit') return
     const nextTrace = readQueryText(route.query.traceId)
-    if (!nextTrace || nextTrace === filters.traceId) return
-    filters.traceId = nextTrace
+    const nextAggregateType = readQueryText(route.query.aggregateType)
+    const nextAggregateId = readQueryText(route.query.aggregateId)
+    let changed = false
+    if (nextTrace !== lastRouteQuery.traceId) {
+      lastRouteQuery.traceId = nextTrace
+      if (filters.traceId !== nextTrace) {
+        filters.traceId = nextTrace
+        changed = true
+      }
+    }
+    if (nextAggregateType !== lastRouteQuery.aggregateType) {
+      lastRouteQuery.aggregateType = nextAggregateType
+      if (filters.aggregateType !== nextAggregateType) {
+        filters.aggregateType = nextAggregateType
+        changed = true
+      }
+    }
+    if (nextAggregateId !== lastRouteQuery.aggregateId) {
+      lastRouteQuery.aggregateId = nextAggregateId
+      if (filters.aggregateId !== nextAggregateId) {
+        filters.aggregateId = nextAggregateId
+        changed = true
+      }
+    }
+    if (!changed) return
     resetPage()
     void load()
   }
 
-  onActivated(syncTraceFromRoute)
-  watch(() => [route.path, route.query.traceId], syncTraceFromRoute)
+  onActivated(syncContextFromRoute)
+  watch(
+    () => [route.path, route.query.traceId, route.query.aggregateType, route.query.aggregateId],
+    syncContextFromRoute,
+  )
 
-  useTenantReload(load)
+  let loadedTenantId = ''
+  function reloadForTenant() {
+    const currentTenantId = tenant.tenantId
+    if (loadedTenantId && currentTenantId && loadedTenantId !== currentTenantId) {
+      // 切换租户时同步清除原租户对象筛选条件，保留首次挂载时的深链参数
+      const nextAggregateId = readQueryText(route.query.aggregateId)
+      const nextTraceId = readQueryText(route.query.traceId)
+      filters.aggregateId = nextAggregateId
+      filters.traceId = nextTraceId
+      lastRouteQuery.aggregateId = nextAggregateId
+      lastRouteQuery.traceId = nextTraceId
+      resetPage()
+    }
+    loadedTenantId = currentTenantId
+    return load()
+  }
+
+  useTenantReload(reloadForTenant)
 </script>
 
 <style scoped>

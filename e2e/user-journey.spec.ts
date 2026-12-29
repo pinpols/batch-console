@@ -26,7 +26,7 @@ test.describe('@user-journey D 档真实用户端到端闭环', () => {
 
   test('A. 自助服务面板 — 4 卡片可见且可点开', async ({ page, network }) => {
     await page.goto('/self-service')
-    await expectPageTitle(page, '自助服务')
+    await expectPageTitle(page, '我的服务')
     for (const cardText of ['我的配额用量', '配额变更', '重跑申请', '补偿申请']) {
       await expect(page.locator('.service-card').filter({ hasText: cardText }).first()).toBeVisible(
         { timeout: 5000 },
@@ -92,8 +92,8 @@ test.describe('@user-journey D 档真实用户端到端闭环', () => {
 
   test('D. 通知规则页 — 列表加载 + tab 切换', async ({ page, network }) => {
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
-    for (const t of [/规则/, /渠道/, /Webhook/, /投递/]) {
+    await expectPageTitle(page, '通知管理')
+    for (const t of [/通知订阅/, /通知渠道/, /Webhook/, /通知记录/]) {
       const tab = page.getByRole('tab', { name: t }).first()
       if (await isVisible(tab, 1500)) {
         await tab.click({ force: true })
@@ -118,7 +118,7 @@ test.describe('@user-journey D 档真实用户端到端闭环', () => {
 
   test('F. 运维诊断 — 卡片巡视', async ({ page, network }) => {
     await page.goto('/ops/diagnostic')
-    await expectPageTitle(page, '运维诊断')
+    await expectPageTitle(page, '平台诊断')
     await expect(page.locator('.diag-card').first()).toBeVisible({ timeout: 8000 })
     network.assertClean('F. ops-diagnostic')
   })
@@ -155,7 +155,7 @@ test.describe('@user-journey D 档真实用户端到端闭环', () => {
 
   test('I. 综合查询 — 6 tab 巡视', async ({ page, network }) => {
     await page.goto('/observability/queries')
-    await expectPageTitle(page, '综合查询')
+    await expectPageTitle(page, '日志链路')
     const tabs = page.getByRole('tab')
     const count = await tabs.count()
     for (let i = 0; i < Math.min(count, 6); i++) {

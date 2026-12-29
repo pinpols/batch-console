@@ -25,6 +25,7 @@ export default {
     logout: 'Sign out',
   },
   workflowRuns: {
+    progressTitle: 'Workflow progress',
     title: 'Workflow runs',
     searchPlaceholder: 'Search name / code / #runId / Trace ID',
     statusFilter: 'Run status',
@@ -136,7 +137,7 @@ export default {
   },
   outbox: {
     filterLabel: 'Retry status',
-    title: 'Outbox',
+    title: 'Event delivery',
     summary: '{total} total',
     filterAll: 'All',
     filterFailed: 'Failed',
@@ -164,7 +165,7 @@ export default {
     },
   },
   executionLog: {
-    title: 'Execution log',
+    title: 'Execution logs',
     summary: '{total} total',
     placeholderTrace: 'Search by exact Trace ID',
     empty: 'No matching logs',
@@ -175,6 +176,7 @@ export default {
     fullDetail: 'View full detail',
   },
   desktopOnly: {
+    shortTitle: 'Desktop features',
     title: 'This feature needs desktop mode',
     description:
       'This page contains dense tables, a designer, or batch configuration actions. Mobile only covers viewing and emergency workflows. Switch to desktop mode to continue.',
@@ -211,10 +213,10 @@ export default {
     drainingWorkers: 'Draining workers',
     offlineWorkers: 'Offline workers',
     filesQuick: 'Files',
-    workflowRunsQuick: 'Workflows',
+    workflowRunsQuick: 'Workflow runs',
     logsQuick: 'Logs',
     catchupQuick: 'Catch-up',
-    outboxQuick: 'Outbox retry queue',
+    outboxQuick: 'Event retries',
     workerHealth: 'Worker health',
     onlineShort: 'Online {n}',
     drainingShort: 'Draining {n}',

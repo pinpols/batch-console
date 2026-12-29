@@ -107,7 +107,7 @@ test.describe('批量操作栏 — 多页面复用', () => {
   test('综合查询 — 死信 Tab', async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/observability/queries')
-    await expectPageTitle(page, '综合查询')
+    await expectPageTitle(page, '日志链路')
     // 切到死信 tab(observability.tabDeadLetters = 'Dead Letters',zh-CN 也保留英文)
     const tab = page.getByRole('tab', { name: /死信/ })
     if (!(await isVisible(tab, 3000))) test.skip(true, '死信 Tab 未渲染')

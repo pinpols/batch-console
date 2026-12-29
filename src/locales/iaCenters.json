@@ -1,24 +1,24 @@
 {
   "zhCN": {
     "notificationManagement": {
-      "tabRoutePreview": "路由模拟",
-      "tabTerminalDeliveries": "终态通知恢复",
+      "tabRoutePreview": "路由测试",
+      "tabTerminalDeliveries": "终态通知补发",
       "tabEventCatalog": "事件目录",
       "eventCatalogAction": "事件目录",
       "tabChannels": "通知渠道",
-      "tabRules": "订阅规则",
+      "tabRules": "通知订阅",
       "tabWebhooks": "Webhook",
-      "tabDeliveryLogs": "投递日志"
+      "tabDeliveryLogs": "通知记录"
     },
     "alertPolicyCenter": {
-      "tabJobMonitoring": "作业监控策略",
-      "tabFreshness": "资产新鲜度策略"
+      "tabJobMonitoring": "作业告警",
+      "tabFreshness": "资产时效"
     },
     "usageAnalyticsCenter": {
-      "tabUsage": "使用统计"
+      "tabUsage": "用量统计"
     },
     "shardManagementCenter": {
-      "tabMerged": "分片管理",
+      "tabMerged": "分片配置",
       "tabCatalog": "分片目录",
       "tabPlacements": "租户分片",
       "selectedShardFilter": "已筛选分片：{key}"
@@ -100,24 +100,24 @@
   },
   "enUS": {
     "notificationManagement": {
-      "tabRoutePreview": "Route preview",
-      "tabTerminalDeliveries": "Terminal delivery recovery",
+      "tabRoutePreview": "Test routing",
+      "tabTerminalDeliveries": "Resend terminal notifications",
       "tabEventCatalog": "Event catalog",
       "eventCatalogAction": "Event catalog",
       "tabChannels": "Channels",
       "tabRules": "Subscriptions",
       "tabWebhooks": "Webhooks",
-      "tabDeliveryLogs": "Delivery logs"
+      "tabDeliveryLogs": "Notification history"
     },
     "alertPolicyCenter": {
-      "tabJobMonitoring": "Job monitoring policies",
-      "tabFreshness": "Asset freshness policies"
+      "tabJobMonitoring": "Job alerts",
+      "tabFreshness": "Asset freshness alerts"
     },
     "usageAnalyticsCenter": {
       "tabUsage": "Usage"
     },
     "shardManagementCenter": {
-      "tabMerged": "Shards & placements",
+      "tabMerged": "Database shards",
       "tabCatalog": "Shard catalog",
       "tabPlacements": "Tenant placements",
       "selectedShardFilter": "Shard: {key}"

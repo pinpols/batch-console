@@ -26,21 +26,21 @@ const PAGES: PageCheck[] = [
   // 工作台
   {
     path: '/ops/summary',
-    title: '控制面板',
+    title: '运行概览',
     tabs: [/全平台租户总览/, /今日运行/, /我的待办/, /运行趋势/, /状态分布/, /SLA/],
   },
-  { path: '/ops/diagnostic', title: '运维诊断', tabs: [/SLO/, /分布/, /趋势/] },
+  { path: '/ops/diagnostic', title: '平台诊断', tabs: [/SLO/, /分布/, /趋势/] },
   { path: '/approvals', title: '审批中心', tabs: [/补登/, /通用/] },
   { path: '/reports', title: '报表中心', tabs: [/导出/, /趋势/] },
-  { path: '/self-service', title: '自助服务' },
+  { path: '/self-service', title: '我的服务' },
   // 配置 / 发布
-  { path: '/config/releases', title: '发布管理' },
+  { path: '/config/releases', title: '配置发布' },
   {
     path: '/config/management',
-    title: '变更与同步',
+    title: '配置管理',
     tabs: [/变更日志/, /密钥管理/, /配置同步/, /同步日志/],
   },
-  { path: '/config/tenant-package', title: '配置批量导入' },
+  { path: '/config/tenant-package', title: '批量导入配置' },
   { path: '/system/tags', title: '标签管理' },
   // 文件中心
   {
@@ -48,9 +48,9 @@ const PAGES: PageCheck[] = [
     title: '文件列表',
     drillFirstRow: true,
   },
-  { path: '/files/templates', title: '模板与渠道', tabs: [/模板/, /渠道/] },
-  { path: '/files/arrival-groups', title: '到达组治理' },
-  { path: '/files/pipeline-obs', title: '流水线观测', tabs: [/流水线/, /步骤/, /派发/, /错误/] },
+  { path: '/files/templates', title: '模板渠道', tabs: [/模板/, /渠道/] },
+  { path: '/files/arrival-groups', title: '文件到达组' },
+  { path: '/files/pipeline-obs', title: '文件处理记录', tabs: [/处理记录/, /阶段明细/, /文件投递/, /错误记录/] },
   // 定义
   { path: '/jobs/definitions', title: '作业定义', drillFirstRow: true },
   { path: '/jobs/definitions/new', title: /新建作业|作业定义/ },
@@ -65,7 +65,7 @@ const PAGES: PageCheck[] = [
   {
     path: '/observability/job-monitoring-policies',
     title: /告警策略|监控策略/,
-    tabs: [/作业监控/, /新鲜度/],
+    tabs: [/作业告警/, /资产时效/],
   },
   {
     path: '/observability/lineage',
@@ -78,11 +78,11 @@ const PAGES: PageCheck[] = [
     tabs: [/操作审计/, /文件审计/, /AI/],
   },
   { path: '/observability/audits', title: '审计日志' },
-  { path: '/observability/usage', title: /用量与容量|用量/, tabs: [/用量/, /容量/] },
-  { path: '/observability/outbox', title: 'Outbox' },
+  { path: '/observability/usage', title: /用量容量|用量/, tabs: [/用量/, /容量/] },
+  { path: '/observability/outbox', title: '事件投递' },
   {
     path: '/observability/queries',
-    title: '综合查询',
+    title: '日志链路',
     tabs: [/执行日志/, /死信/, /重试/, /回执/],
   },
   { path: '/system/event-catalog', title: '事件目录' },
@@ -100,20 +100,20 @@ const PAGES: PageCheck[] = [
   {
     path: '/workers/management',
     title: 'Worker 管理',
-    tabs: [/Worker/, /渠道/, /指纹/, /自定义/],
+    tabs: [/Worker/, /渠道/, /Worker 版本/, /自定义/],
   },
   { path: '/workers/my-workers', title: /我的 Worker|Worker 管理/ },
-  { path: '/system/triggers', title: '触发器' },
+  { path: '/system/triggers', title: '定时触发' },
   // 系统与个人中心
-  { path: '/system/tenants', title: '租户实例' },
+  { path: '/system/tenants', title: '租户管理' },
   { path: '/system/user-accounts', title: '登录账户' },
   { path: '/system/users', title: '权限自查' },
-  { path: '/system/api-keys', title: 'API Key' },
+  { path: '/system/api-keys', title: 'API 密钥' },
   { path: '/system/parameters', title: '系统参数' },
   { path: '/system/settings', title: /平台设置|系统设置/ },
   { path: '/system/me', title: /个人中心|我的账户/, tabs: [/账户/, /权限/, /偏好/] },
   { path: '/system/status', title: /系统状态|运行状态/ },
-  { path: '/system/notifications', title: '通知投递', tabs: [/规则/, /渠道/, /Webhook/, /投递/] },
+  { path: '/system/notifications', title: '通知管理', tabs: [/通知订阅/, /通知渠道/, /Webhook/, /通知记录/] },
 ]
 
 test.describe('@cross-browser 全页面零 4xx/5xx 巡检', () => {

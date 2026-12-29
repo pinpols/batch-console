@@ -6,7 +6,7 @@ test.describe('tenant batch create with config init (批量建租户 + 配置初
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
   })
 
   test('批量新建对话框展示配置初始化选项', async ({ page }) => {
@@ -44,7 +44,7 @@ test.describe('tenant init config dialog (初始化租户配置)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
   })
 
   test('初始化配置对话框可打开并展示完整表单', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('tenant copy config dialog (跨租户复制配置)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/tenants')
-    await expectPageTitle(page, '租户实例')
+    await expectPageTitle(page, '租户管理')
   })
 
   test('复制配置对话框可打开并展示完整表单', async ({ page }) => {

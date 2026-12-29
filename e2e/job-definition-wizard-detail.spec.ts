@@ -31,7 +31,7 @@ test.describe('Job Definition Wizard / Detail (Day 1-4 交付)', () => {
   test('Wizard 页可达 + 六步任务结构及关联能力可见 + 默认表单可渲染', async ({ page, network }) => {
     await page.goto('/jobs/definitions/new')
     await waitForRouteStable(page)
-    await expectPageTitle(page, '新建作业向导')
+    await expectPageTitle(page, '新建作业')
 
     // 等待当前步骤正文挂载，再核对步骤导航，避免懒加载期间读取空 DOM。
     await expect(page.locator('.wizard-head__title')).toHaveText('基本信息', {

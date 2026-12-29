@@ -8,7 +8,7 @@ test.describe('notification channel CRUD (通知渠道增删改)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
+    await expectPageTitle(page, '通知管理')
   })
 
   test('新增渠道 → 表格出现 → 编辑 → 删除', async ({ page }) => {
@@ -64,8 +64,8 @@ test.describe('subscription rule CRUD (订阅规则增删改)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
-    await page.getByRole('tab', { name: '订阅规则' }).click()
+    await expectPageTitle(page, '通知管理')
+    await page.getByRole('tab', { name: '通知订阅' }).click()
   })
 
   test('新增规则对话框可打开并填写', async ({ page }) => {
@@ -83,7 +83,7 @@ test.describe('webhook CRUD (Webhook 增删改)', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
+    await expectPageTitle(page, '通知管理')
     await page.getByRole('tab', { name: 'Webhook' }).click()
   })
 

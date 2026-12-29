@@ -57,7 +57,7 @@ test.describe('dashboard metric card navigation (指标卡片跳转)', () => {
 
   test('点击 Outbox 重试积压卡片跳转到 Outbox', async ({ page }) => {
     await clickMetric(page, 'Outbox 重试积压', /\/observability\/outbox/)
-    await expectPageTitle(page, 'Outbox')
+    await expectPageTitle(page, '事件投递')
   })
 })
 

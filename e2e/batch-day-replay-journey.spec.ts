@@ -459,7 +459,7 @@ test('新租户可从工作台直接进入配置包导入', async ({ page }) => 
   await expect(onboarding.getByRole('heading', { name: '首条链路' })).toBeVisible()
   await onboarding.getByRole('button', { name: '导入配置包', exact: true }).click()
   await expect(page).toHaveURL(/\/config\/tenant-package/)
-  await expect(page.getByRole('heading', { name: '配置批量导入' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '批量导入配置' })).toBeVisible()
   expect(renderWarnings).toEqual([])
 })
 
@@ -479,7 +479,7 @@ test('配置包场景选择驱动多场景精简模板下载', async ({ page }) 
   )
 
   await page.goto('/config/tenant-package')
-  await expect(page.getByRole('heading', { name: '配置批量导入' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '批量导入配置' })).toBeVisible()
   const importGroup = page.locator('.scenario-template-control__group').nth(0)
   const otherGroup = page.locator('.scenario-template-control__group--other')
   await importGroup.getByText('Excel', { exact: true }).click()

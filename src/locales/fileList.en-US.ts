@@ -59,7 +59,7 @@ export default {
   uploadStepUnconfirmed:
     'Upload session created (file ID {id}), but a later step or read-back was not confirmed. Check the file list before retrying to avoid duplicate records.',
   uploadVerified: 'Verified file #{id} ({name}); current status: {status}',
-  arrivalGroupsAction: 'Arrival groups',
+  arrivalGroupsAction: 'File arrival groups',
   summaryArrivedToday: 'Arrived today',
   summaryPending: 'Pending',
   summaryProcessed: 'Processed',

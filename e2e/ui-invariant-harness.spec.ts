@@ -872,7 +872,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       {
         visit: '/m/files',
         expectedPath: '/m/files',
-        contentSelector: '.m-arrival-strip',
+        contentSelector: `.m-tabs[role="tablist"][aria-label="${e2eText('mobile.files.arrivalSummary')}"]`,
         contentTextKey: 'mobile.files.title',
       },
     ]
@@ -1126,7 +1126,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     await page.goto('/m/alerts', { waitUntil: 'domcontentloaded' })
     await waitPageSettled(page, true)
     await page.locator('.mobile-appbar__search-btn').click()
-    await page.locator('.m-search-wrap input').first().waitFor({ state: 'visible' })
+    await page.locator('.m-searchbar input[type="search"]').first().waitFor({ state: 'visible' })
     await page.waitForTimeout(300)
     const searchLayout = await page.evaluate(() => {
       const rect = (selector: string) => {
@@ -1137,8 +1137,8 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       }
       return {
         appbar: rect('.mobile-appbar'),
-        search: rect('.m-search-wrap'),
-        input: rect('.m-search-wrap input'),
+        search: rect('.m-searchbar'),
+        input: rect('.m-searchbar input[type="search"]'),
         tabs: rect('.m-tabs'),
         outerOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       }

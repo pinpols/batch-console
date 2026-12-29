@@ -20,7 +20,7 @@ test.describe('调度快照 — 全局暂停 / 恢复', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/scheduler/snapshot')
-    await expectPageTitle(page, '调度快照')
+    await expectPageTitle(page, '调度概览')
   })
 
   test('刷新按钮重新加载', async ({ page }) => {
@@ -285,7 +285,7 @@ test.describe('Trigger 管理 — 注册 / 注销 / 暂停 / 恢复', () => {
   test.beforeEach(async ({ page }) => {
     await enterDemoApp(page)
     await page.goto('/system/triggers')
-    await expectPageTitle(page, '触发器')
+    await expectPageTitle(page, '定时触发')
   })
 
   test('刷新', async ({ page }) => {

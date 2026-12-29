@@ -8,7 +8,7 @@ test.describe('observability query tabs (可观测性查询)', () => {
 
   test('可观测性查询页面可打开并展示多个标签页', async ({ page }) => {
     await page.goto('/observability/queries')
-    await expectPageTitle(page, '综合查询')
+    await expectPageTitle(page, '日志链路')
     await expect(page.getByRole('tab', { name: '死信队列' })).toBeVisible()
   })
 
@@ -38,7 +38,7 @@ test.describe('ops summary (运营概览)', () => {
 
   test('运营概览展示双层待办与运行状态指标看板', async ({ page }) => {
     await page.goto('/ops/summary')
-    await expectPageTitle(page, '控制面板')
+    await expectPageTitle(page, '运行概览')
     await page.getByRole('tab', { name: /我的待办/ }).click()
     await expect(page.locator('.ops-board')).toBeVisible()
     await expect(page.locator('.attention__item, .baseline__item')).toHaveCount(11)

@@ -91,9 +91,9 @@ test.describe('真实监控联测 @monitoring-real', () => {
       if (endpoint) notificationResponses.push({ endpoint, status: response.status() })
     })
     await page.goto('/system/notifications')
-    await expectPageTitle(page, '通知投递')
-    await page.getByRole('tab', { name: '订阅规则' }).click()
-    await page.getByRole('tab', { name: '投递日志' }).click()
+    await expectPageTitle(page, '通知管理')
+    await page.getByRole('tab', { name: '通知订阅' }).click()
+    await page.getByRole('tab', { name: '通知记录' }).click()
     await expect
       .poll(() => notificationResponses.map((response) => response.endpoint))
       .toEqual(expect.arrayContaining(['channels', 'rules', 'delivery-logs']))

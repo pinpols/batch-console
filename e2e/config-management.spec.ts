@@ -8,7 +8,7 @@ test.describe('config management (配置管理)', () => {
 
   test('配置管理页面可打开并展示 4 个标签页', async ({ page }) => {
     await page.goto('/config/management')
-    await expectPageTitle(page, '变更与同步')
+    await expectPageTitle(page, '配置管理')
     // 当前 4 个 tab(配置导入/导出已合并到"配置同步"sync-block)
     await expect(page.getByRole('tab', { name: '变更日志' }).first()).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Secrets' }).first()).toBeVisible()
@@ -73,7 +73,7 @@ test.describe('config releases (配置发布)', () => {
 
   test('配置发布列表可打开并展示表格与筛选', async ({ page }) => {
     await page.goto('/config/releases')
-    await expectPageTitle(page, '发布管理')
+    await expectPageTitle(page, '配置发布')
     await expect(page.getByRole('button', { name: '刷新' })).toBeVisible()
   })
 })
