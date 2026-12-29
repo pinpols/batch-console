@@ -5,12 +5,14 @@
         <span class="sr-only">{{ t('mobile.common.loading') }}</span>
         <MSkeleton :count="2" />
       </div>
-      <div v-else-if="errorMessage" class="m-empty m-load-error" role="alert">
-        <span>{{ errorMessage }}</span>
-        <button v-if="validId" class="m-btn" type="button" @click="load">
-          {{ t('common.retry') }}
-        </button>
-      </div>
+      <MEmptyState
+        v-else-if="errorMessage"
+        class="m-load-error"
+        tone="error"
+        :title="errorMessage"
+        :primary-action-label="validId ? t('common.retry') : undefined"
+        @primary="load"
+      />
 
       <template v-else>
         <!-- 概要卡 -->
@@ -102,6 +104,7 @@
   import { useI18n } from 'vue-i18n'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
   import { useMobileDialogFocus } from '@/layout-mobile/useMobileDialogFocus'
   import { workflowApi } from '@/api/workflow'
   import { clearTrustedSvg, setTrustedMermaidSvg } from '@/utils/trustedMermaidSvg'

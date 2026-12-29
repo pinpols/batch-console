@@ -1,4 +1,5 @@
 import type { FormRules } from 'element-plus'
+import { parseJsonSafe } from '@/utils/safeJson'
 import type { JobEditFormState } from './jobEditFormTypes'
 import {
   buildResourceCodePattern,
@@ -21,7 +22,7 @@ export function createJobDefinitionWizardRules(
   ) => {
     if (!value || !value.trim()) return callback()
     try {
-      JSON.parse(value)
+      parseJsonSafe(value)
       callback()
     } catch {
       const errorMessage = t('jobDefinitionWizard.errJsonInvalid')

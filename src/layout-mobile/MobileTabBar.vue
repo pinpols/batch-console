@@ -116,8 +116,9 @@
 
   function tabTarget(path: string): string {
     if (path !== '/m/jobs') return path
+    // 优先直达失败/部分失败作业（与概览失败卡片口径一致），无失败时再跳 SLA 违约
+    if ((badges.failedJobs ?? 0) > 0) return '/m/jobs?statuses=FAILED,PARTIAL_FAILED'
     if ((badges.jobsBadge ?? 0) > 0) return '/m/jobs?slaBreached=1'
-    if ((badges.failedJobs ?? 0) > 0) return '/m/jobs?status=FAILED'
     return path
   }
 
@@ -125,7 +126,10 @@
     // 概览页作为首页不重复展示汇总数字角标，仅以轻量圆点提示；数字角标由各具体待办 Tab 承担
     if (path === '/m/approvals') return badges.approvalsBadge ?? 0
     if (path === '/m/alerts') return badges.alertsBadge ?? 0
-    if (path === '/m/jobs') return (badges.jobsBadge ?? 0) + (badges.failedJobs ?? 0)
+    // 角标计数与 tabTarget 落点一致：存在失败时显示失败数（红），否则显示 SLA 违约数（琥珀）
+    if (path === '/m/jobs') {
+      return (badges.failedJobs ?? 0) > 0 ? (badges.failedJobs ?? 0) : (badges.jobsBadge ?? 0)
+    }
     return 0
   }
 

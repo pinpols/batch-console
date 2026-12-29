@@ -295,7 +295,7 @@ export async function createJobExecutionStream(
   source.addEventListener('job-execution-progress', (event: MessageEvent) => {
     try {
       const data = (
-        JSON.parse(event.data) as { data?: import('@/api/jobProgress').JobExecutionProgress }
+        parseJsonSafe(event.data) as { data?: import('@/api/jobProgress').JobExecutionProgress }
       ).data
       if (
         !data ||
@@ -341,7 +341,7 @@ export async function createPipelineProgressSnapshotStream(
   source.addEventListener('pipeline-progress-snapshot', (event: MessageEvent) => {
     try {
       const data = (
-        JSON.parse(event.data) as {
+        parseJsonSafe(event.data) as {
           data?: import('@/api/pipelineProgress').PipelineProgressSnapshot
         }
       ).data

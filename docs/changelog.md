@@ -6,6 +6,12 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-29
+
+- **规范门禁漏洞修复与三层防线加固**：
+  - 修复 `eslint.config.js` 本地读取 `src/types/auto-imports.d.ts` 导致的本地/CI `no-undef` 漂移，去重 `no-restricted-syntax` 规则块，并新增生产代码硬写 `localStorage`/`sessionStorage` 字符串键名拦截（强制走 `STORAGE_KEYS`）。
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 与 `scripts/lib/css-tokens-guard.mjs` 统一强制豁免注释原因 ≥ 3 字符；补齐桌面顶栏/查询条/工作区主操作栏禁混用 `size="small"`（`desktop-primary-bar-small-button`）、表格行 `.table-actions` 漏 `size="small"`（`desktop-table-action-non-small-button`）、模板属性裸中文、内联 `style` 硬写 `#hex`（`inline-style-hardcoded-color`）、源码 emoji（`emoji-in-source`）与页面样式硬写 `.el-button` 固定高度（`el-button-fixed-height-override`）全仓零存量守卫，同步修复 `form-control-fixed-max-width` 规则行号偏移与 `preflight-changed.mjs` 脚本触发范围。
+
 ### 2026-12-28
 
 - 在 [AGENTS.md](../AGENTS.md) 第 8 项核心原则中补充「上下文连续，切换自然」要求：切换租户工作环境时保留用户当前任务、适用筛选与操作习惯，隔离原租户对象上下文并自动恢复合理落点，仅在存在风险时要求确认。
@@ -164,6 +170,7 @@
 - **后端文档迁移引用同步**：修正配对后端目录收敛后的文档链接；本仓目录布局保持现有职责。
 
 ### 2026-10-16
+
 - **前后端 Skill 中文显示名**：为两仓全部项目 Skill 补齐中文 `display_name` 与 `short_description`，保留英文规范名用于 `$skill` 调用，并在两仓指南说明中文自然语言匹配边界。
 - **前端 Agent 工程规则对照补齐**：对照后端基线补充前端编辑前保留工作区差异、行为改动测试先行及测试层级原则，并在 Skill 指南中明确前端与共享开发环境、只读运维分析的组合路由和禁止副作用边界。
 - **改造方案、评审与治理结论留档规则**：明确 Agent 应主动更新前端权威方案、工程规范、审计/报告、Backlog 或验收记录，不依赖用户逐次提醒；评估建议与实施授权分开。
@@ -172,6 +179,7 @@
 - **前后端 Skill 职责与授权统一**：前端指南引用后端共用的任务阶段与授权协议；同步双仓周期治理总控中的三类整改台账、分维度优先级和完整调度语义矩阵；补充后端 Java 测试治理入口、开发/只读运维入口及前端功能、Bug、Issue、多 PR 交付边界。
 
 ### 2026-10-13
+
 - **前后端联合版本自动准备**：前端提供同步版本清单/lockfile/Changelog 的脚本，移除独立 release-please 工作流，改由配对后端统一创建同版本 Release PR；发布与部署仍需人工审核和 staging 验收。
 
 - **前后端周期治理 skill 总控**——新增 `cross-repo-governance-review`，将月度增量、季度存量、发布前、事故后和首次全量基线统一到固定 20 域覆盖矩阵；新增 Agent Skill 使用指南，明确双仓治理、前端综合审查、专项技能、组合示例和 PR 交付边界，避免门禁绿灯替代业务语义、目标环境与守卫有效性复核。

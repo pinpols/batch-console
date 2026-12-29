@@ -90,7 +90,6 @@
           </el-tooltip>
           <el-button
             v-if="((embedded && !hubActionsTarget) || mergedPane) && canManage"
-            size="small"
             type="primary"
             :icon="Plus"
             :disabled="writesFrozen"
@@ -589,8 +588,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    width: var(--control-height-md);
+    height: var(--control-height-md);
     padding: 0;
     border: none;
     border-radius: 999px;

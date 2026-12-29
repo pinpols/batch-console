@@ -874,6 +874,7 @@
     margin-bottom: var(--page-block-gap);
   }
 
+  /* button-height-ok: 仅含列设置按钮的紧凑工具条 */
   .pro-table__toolbar--col-only :deep(.el-button--small) {
     min-height: 24px;
     padding: 3px 9px;

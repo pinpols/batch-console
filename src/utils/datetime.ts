@@ -363,7 +363,8 @@ export function fmtRelative(val: unknown, timezone?: string): string {
  *  < 1s → `123ms`
  *  < 60s → `45s`
  *  < 60m → `12m 30s`
- *  ≥ 1h → `2h 15m`
+ *  < 24h → `2h 15m`
+ *  ≥ 24h → `3d 4h`
  */
 export function fmtDuration(ms: unknown): string {
   if (ms === null || ms === undefined || ms === '') return '—'
@@ -376,6 +377,11 @@ export function fmtDuration(ms: unknown): string {
   const remSec = sec % 60
   if (min < 60) return remSec ? `${min}m ${remSec}s` : `${min}m`
   const hr = Math.floor(min / 60)
+  if (hr >= 24) {
+    const days = Math.floor(hr / 24)
+    const remHr = hr % 24
+    return remHr ? `${days}d ${remHr}h` : `${days}d`
+  }
   const remMin = min % 60
   return remMin ? `${hr}h ${remMin}m` : `${hr}h`
 }

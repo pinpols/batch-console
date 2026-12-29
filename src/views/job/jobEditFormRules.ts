@@ -5,6 +5,7 @@
  * 确保两处编辑入口字段规则与后端 `JobDefinitionUpdateRequest` 映射保持单一事实源。
  */
 import type { FormItemRule, FormRules } from 'element-plus'
+import { parseJsonSafe } from '@/utils/safeJson'
 import type { JobDefinitionUpdateRequest } from '@/types/console-api'
 import type { JobEditFormState } from './jobEditFormTypes'
 
@@ -48,7 +49,7 @@ export function createJobEditFormRules(
   ) => {
     if (!value || !value.trim()) return callback()
     try {
-      JSON.parse(value)
+      parseJsonSafe(value)
       callback()
     } catch {
       const errorMessage = t('jobConfigBasic.ruleInvalidJson')

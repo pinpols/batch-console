@@ -159,6 +159,7 @@
     font-size: var(--font-size-xs);
     font-weight: 600;
   }
+  /* button-height-ok: 顶部紧凑降级提示条内嵌操作按钮 */
   .degradation-banner__actions :deep(.el-button:not(.auto-dismiss-actions__close)) {
     height: 26px;
     min-height: 26px;

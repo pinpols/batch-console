@@ -1,5 +1,6 @@
 import type { BatchDayOperateRequest, BatchDayCatchupControlRequest } from '@/api/batchDays'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
+import { parseJsonSafe } from '@/utils/safeJson'
 
 export type BatchDayCommand = (
   | { kind: 'day'; body: BatchDayOperateRequest }
@@ -19,7 +20,7 @@ export function restoreBatchDayCommand(
   try {
     const raw = (storage ?? window.sessionStorage).getItem(storageKey(scope))
     if (raw == null) return { command: null, blocked: false }
-    const value = JSON.parse(raw) as BatchDayCommand
+    const value = parseJsonSafe(raw) as BatchDayCommand
     const body = value?.body
     const valid =
       value.scope === scope &&
@@ -62,7 +63,7 @@ export function clearBatchDayCommand(
     const target = storage ?? window.sessionStorage
     const key = storageKey(command.scope)
     const raw = target.getItem(key)
-    if (raw != null && (JSON.parse(raw) as BatchDayCommand).key !== command.key) return false
+    if (raw != null && (parseJsonSafe(raw) as BatchDayCommand).key !== command.key) return false
     target.removeItem(key)
     return true
   } catch {

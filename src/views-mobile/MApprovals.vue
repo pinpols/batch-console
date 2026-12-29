@@ -97,7 +97,15 @@
           :loading="loading"
           @primary="keyword || filter !== 'all' ? clearApprovalFilters() : load()"
         />
-        <div v-if="loadError" class="m-empty m-load-error" role="alert">
+        <MEmptyState
+          v-if="loadError && rows.length === 0"
+          class="m-load-error"
+          tone="error"
+          :title="t('mobile.common.loadFail')"
+          :primary-action-label="t('common.retry')"
+          @primary="load()"
+        />
+        <div v-else-if="loadError" class="m-empty m-load-error" role="alert">
           <span>{{ t('mobile.common.loadFail') }}</span>
           <button class="m-btn" type="button" @click="load()">{{ t('common.retry') }}</button>
         </div>
@@ -120,15 +128,17 @@
               :style="{
                 zIndex: isWalletExpanded(row.approvalNo) ? group.rows.length + 2 : idx + 1,
               }"
-              role="button"
-              tabindex="0"
-              :aria-expanded="isWalletExpanded(row.approvalNo)"
               @click="toggleWallet(row.approvalNo)"
-              @keydown.enter.self.prevent="toggleWallet(row.approvalNo)"
-              @keydown.space.self.prevent="toggleWallet(row.approvalNo)"
             >
               <div class="m-card__row m-wallet-card__tab">
-                <div class="m-card__title">{{ approvalTitle(row) }}</div>
+                <button
+                  type="button"
+                  class="m-card__title m-card__title-btn"
+                  :aria-expanded="isWalletExpanded(row.approvalNo)"
+                  @click.stop="toggleWallet(row.approvalNo)"
+                >
+                  {{ approvalTitle(row) }}
+                </button>
                 <div class="m-wallet-card__tab-right">
                   <span
                     v-if="!isWalletExpanded(row.approvalNo) && row.approvalNo"

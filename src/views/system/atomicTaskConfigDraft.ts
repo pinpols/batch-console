@@ -1,5 +1,6 @@
 import type { AtomicTaskTypeSchema } from '@/api/atomicTaskTypes'
 import { SENSITIVE_KEYWORDS } from '@/utils/sensitiveKeys'
+import { parseJsonSafe } from '@/utils/safeJson'
 
 export interface PreparedAtomicTaskConfig {
   parameters: Record<string, unknown>
@@ -24,7 +25,7 @@ export function prepareAtomicTaskConfig(
     }
     if ((spec.type === 'list' || spec.type === 'map') && typeof raw === 'string') {
       try {
-        parameters[spec.name] = JSON.parse(raw)
+        parameters[spec.name] = parseJsonSafe(raw)
       } catch {
         invalidFields.push(spec.name)
         continue

@@ -35,9 +35,18 @@ function isLineInRanges(line, ranges) {
 }
 
 function hasExemptionComment(lines, lineIndex, tag) {
-  const current = lines[lineIndex] ?? ''
-  const previous = lineIndex > 0 ? (lines[lineIndex - 1] ?? '') : ''
-  return current.includes(tag) || previous.includes(tag)
+  const candidates = [lines[lineIndex] ?? '', lineIndex > 0 ? (lines[lineIndex - 1] ?? '') : '']
+  for (const line of candidates) {
+    const idx = line.indexOf(tag)
+    if (idx === -1) continue
+    let reason = line.slice(idx + tag.length)
+    for (const closer of ['*/', '--!>', '-->']) {
+      const end = reason.indexOf(closer)
+      if (end !== -1) reason = reason.slice(0, end)
+    }
+    if (reason.trim().length >= 3) return true
+  }
+  return false
 }
 
 function extractTagBlock(source, tagName) {
@@ -93,7 +102,9 @@ function countTopLevelElements(tpl) {
   for (const match of tpl.matchAll(tagRe)) {
     const raw = match[0]
     const isClose = raw.startsWith('</')
-    const isSelfClosing = raw.endsWith('/>') || /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(raw)
+    const isSelfClosing =
+      raw.endsWith('/>') ||
+      /^<(?:area|base|br|col|embed|hr|img|input|link|meta|param|source|track|wbr)\b/i.test(raw)
     if (isClose) {
       depth = Math.max(0, depth - 1)
       continue
@@ -192,7 +203,8 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           rule: 'bare-el-pagination',
           file,
           line: lineNumberAt(tpl, match.index, templateSection.startLine),
-          detail: '业务页面禁止手写裸 <el-pagination>，请统一复用 TablePagerBar 或 ProTable 内置分页',
+          detail:
+            '业务页面禁止手写裸 <el-pagination>，请统一复用 TablePagerBar 或 ProTable 内置分页',
         })
       }
     }
@@ -216,7 +228,8 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
             rule: 'mobile-wallet-missing-inert',
             file,
             line: lineNumberAt(tpl, match.index, templateSection.startLine),
-            detail: '移动端 .m-wallet-card__collapse 必须同时绑定 :inert 与 :aria-hidden 防止隐藏按钮截获键盘焦点',
+            detail:
+              '移动端 .m-wallet-card__collapse 必须同时绑定 :inert 与 :aria-hidden 防止隐藏按钮截获键盘焦点',
           })
         }
       }
@@ -237,7 +250,7 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
       }
     }
 
-    // 9. 全量：业务页面/组件模板禁止直接裸写中文文本节点（展示样例 Showcase 与语言切换单字「中」除外）
+    // 9. 全量：业务页面/组件模板禁止直接裸写中文文本节点与用户可见属性（展示样例 Showcase 与语言切换单字「中」除外）
     if (!file.startsWith('src/showcase/') && !file.includes('ComponentShowcase')) {
       const textOnly = tpl
         .replace(/\{\{[\s\S]*?\}\}/g, (m) => m.replace(/[^\n]/g, ' '))
@@ -257,6 +270,37 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           detail: `模板中禁止裸写中文文本「${trimmed.slice(0, 24)}」，请统一使用 t('namespace.key')`,
         })
       }
+
+      // 9b. 同步拦截 label/placeholder/title/content/aria-label/empty-text/description 等静态属性中的裸中文
+      const attrChineseRe =
+        /(?<![:\w-])(?:label|placeholder|title|content|aria-label|empty-text|description)="([^"]*[\u4e00-\u9fff][^"]*)"/g
+      for (const match of tpl.matchAll(attrChineseRe)) {
+        const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'i18n-raw-ok:')) continue
+        findings.push({
+          rule: 'raw-chinese-in-template',
+          file,
+          line,
+          detail: `模板属性禁止裸写中文「${match[1].slice(0, 24)}」，请改用 :attr="t('namespace.key')"`,
+        })
+      }
+    }
+
+    // 18. 全量：模板内联 style="..." 禁止硬写 #hex 颜色（绕过 css-tokens 守卫）
+    for (const match of tpl.matchAll(
+      /\bstyle="[^"]*(?<![a-zA-Z0-9_-])#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b[^"]*"/g,
+    )) {
+      const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (hasExemptionComment(allLines, line - 1, 'hex-exempt:')) continue
+      findings.push({
+        rule: 'inline-style-hardcoded-color',
+        file,
+        line,
+        detail:
+          '模板内联 style 禁止硬编码 #hex 颜色，请改用 CSS Token 变量或语义类（确需例外请加 <!-- hex-exempt: 原因 -->）',
+      })
     }
 
     // 10. 全量：非行内 <el-form> 内表单控件禁止使用固定像素宽度类（query-w-120..360）或内联固定 width（避免与同列控件不齐）
@@ -319,6 +363,95 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           detail:
             '<el-descriptions> 禁止私自覆写 label-width，请复用全局统一样式确保全站详情展示列对齐（确需例外请加 <!-- descriptions-width-ok: 原因 -->）',
         })
+      }
+
+      // 13. 全量：桌面主操作栏 / 顶栏 / 查询条禁止混用 size="small" 按钮（统一默认 --control-height-md 与全站对齐）
+      const primaryBarBlocks = []
+      for (const barMatch of tpl.matchAll(
+        /<(ListPageQueryBar|PageHeader)\b[^>]*>[\s\S]*?<\/\1>/g,
+      )) {
+        primaryBarBlocks.push({ content: barMatch[0], offset: barMatch.index })
+      }
+      for (const divMatch of tpl.matchAll(
+        /<div\b[^>]*class="[^"]*\b(?:workspace-card__bar-right|run-topbar__actions|job-detail-topbar__actions)\b[^"]*"[^>]*>/g,
+      )) {
+        let depth = 0
+        let endIdx = tpl.length
+        const divTagRe = /<\/?div\b[^>]*>/g
+        divTagRe.lastIndex = divMatch.index
+        let tok
+        while ((tok = divTagRe.exec(tpl))) {
+          if (tok[0].endsWith('/>')) continue
+          if (tok[0].startsWith('</')) depth -= 1
+          else depth += 1
+          if (depth === 0) {
+            endIdx = tok.index + tok[0].length
+            break
+          }
+        }
+        primaryBarBlocks.push({
+          content: tpl.slice(divMatch.index, endIdx),
+          offset: divMatch.index,
+        })
+      }
+      const flaggedButtonLines = new Set()
+      for (const bar of primaryBarBlocks) {
+        for (const btnMatch of bar.content.matchAll(
+          /<(el-button|AiTroubleshootButton)\b([^>]*?)\/?>/g,
+        )) {
+          const tagName = btnMatch[1]
+          const attrs = btnMatch[2] ?? ''
+          if (!/\bsize=["']small["']/.test(attrs)) continue
+          if (tagName === 'el-button' && /(?:^|\s)(?:link|text)(?=\s|$|=)/.test(attrs)) continue
+          const line = lineNumberAt(tpl, bar.offset + btnMatch.index, templateSection.startLine)
+          if (flaggedButtonLines.has(line)) continue
+          if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+          if (hasExemptionComment(allLines, line - 1, 'button-size-ok:')) continue
+          flaggedButtonLines.add(line)
+          findings.push({
+            rule: 'desktop-primary-bar-small-button',
+            file,
+            line,
+            detail:
+              '桌面页顶栏 / 查询条 / 工作区主操作栏禁止使用 size="small" 按钮（会导致与同排默认按钮高度不齐）；请使用默认尺寸（确需例外请加 <!-- button-size-ok: 原因 -->）',
+          })
+        }
+      }
+
+      // 13b. 全量：桌面表格行操作 .table-actions 统一使用 size="small"（防止默认高度撑高表格行）
+      for (const divMatch of tpl.matchAll(
+        /<div\b[^>]*class="[^"]*\btable-actions\b[^"]*"[^>]*>/g,
+      )) {
+        let depth = 0
+        let endIdx = tpl.length
+        const divTagRe = /<\/?div\b[^>]*>/g
+        divTagRe.lastIndex = divMatch.index
+        let tok
+        while ((tok = divTagRe.exec(tpl))) {
+          if (tok[0].endsWith('/>')) continue
+          if (tok[0].startsWith('</')) depth -= 1
+          else depth += 1
+          if (depth === 0) {
+            endIdx = tok.index + tok[0].length
+            break
+          }
+        }
+        const blockText = tpl.slice(divMatch.index, endIdx)
+        for (const btnMatch of blockText.matchAll(/<el-button\b([^>]*?)\/?>/g)) {
+          const attrs = btnMatch[1] ?? ''
+          if (/(?:^|\s)(?:link|text)(?=\s|$|=)/.test(attrs)) continue
+          if (/\bsize=["']small["']/.test(attrs) || /:size=/.test(attrs)) continue
+          const line = lineNumberAt(tpl, divMatch.index + btnMatch.index, templateSection.startLine)
+          if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+          if (hasExemptionComment(allLines, line - 1, 'button-size-ok:')) continue
+          findings.push({
+            rule: 'desktop-table-action-non-small-button',
+            file,
+            line,
+            detail:
+              '表格行操作 .table-actions 内的 <el-button> 必须声明 size="small"，防止默认高度撑高表格行（确需例外请加 <!-- button-size-ok: 原因 -->）',
+          })
+        }
       }
     }
   }
@@ -421,10 +554,16 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
     }
   }
 
-  // 7. 全量：业务视图禁止直接使用原生 JSON.parse，须改用 safeParseJson / parseJsonSafe 保留 >2^53 大整数精度
-  if ((isDesktopView || isMobileView) && scriptSection) {
-    for (const match of scriptSection.content.matchAll(/\bJSON\.parse\s*\(/g)) {
-      const line = lineNumberAt(scriptSection.content, match.index, scriptSection.startLine)
+  // 7. 全量：业务视图与 API 客户端（.vue / .ts）禁止直接使用原生 JSON.parse，须改用 safeParseJson / parseJsonSafe 保留 >2^53 大整数精度
+  const isApiOrView = isDesktopView || isMobileView || file.startsWith('src/api/')
+  const jsonCheckContent = file.endsWith('.vue')
+    ? scriptSection
+      ? { content: scriptSection.content, startLine: scriptSection.startLine }
+      : null
+    : { content: text, startLine: 1 }
+  if (isApiOrView && jsonCheckContent) {
+    for (const match of jsonCheckContent.content.matchAll(/\bJSON\.parse\s*\(/g)) {
+      const line = lineNumberAt(jsonCheckContent.content, match.index, jsonCheckContent.startLine)
       if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
       if (hasExemptionComment(allLines, line - 1, 'json-parse-safe:')) continue
       findings.push({
@@ -432,7 +571,7 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
         file,
         line,
         detail:
-          '业务视图禁止使用原生 JSON.parse（可能静默截断 >2^53 雪花 ID）；请改用 safeParseJson / parseJsonSafe（确认无大整数请加 /* json-parse-safe: 原因 */）',
+          '业务视图与 API 客户端禁止使用原生 JSON.parse（可能静默截断 >2^53 雪花 ID）；请改用 safeParseJson / parseJsonSafe（确认无大整数请加 /* json-parse-safe: 原因 */）',
       })
     }
   }
@@ -452,6 +591,20 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           '禁止在业务视图私自给 .el-tabs__header 添加 border-bottom，顶栏与内框样式由 src/styles/app.css 全局 Token 统一管控（确需例外请加 /* tab-header-border-ok: 原因 */）',
       })
     }
+  }
+
+  // 19. 全量：禁止在 .vue / .ts 源文件中遗留 emoji 字符（AGENTS.md 编码规范）
+  for (let i = 0; i < allLines.length; i++) {
+    if (!/[\u{1F300}-\u{1FAFF}]/u.test(allLines[i])) continue
+    const line = i + 1
+    if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+    if (hasExemptionComment(allLines, i, 'emoji-ok:')) continue
+    findings.push({
+      rule: 'emoji-in-source',
+      file,
+      line,
+      detail: '禁止在源码中使用 emoji 字符，请改用语义图标或纯文本（确需例外请加 emoji-ok: 原因）',
+    })
   }
 
   return findings

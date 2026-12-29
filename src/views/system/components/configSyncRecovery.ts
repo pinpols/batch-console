@@ -1,6 +1,7 @@
 import type { ConfigSyncImportBody } from '@/api/configReleases'
 import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { createIdempotencyKey } from '@/utils/idempotency'
+import { parseJsonSafe } from '@/utils/safeJson'
 
 /** 仅保存原请求身份和输入摘要；配置正文可能含敏感信息，不写入浏览器存储。 */
 export interface ConfigSyncRecovery {
@@ -72,7 +73,7 @@ export function restoreConfigSyncRecovery(
   try {
     const raw = (storage ?? window.sessionStorage).getItem(storageKey(scope))
     if (raw == null) return { command: null, blocked: false }
-    const command = JSON.parse(raw) as ConfigSyncRecovery
+    const command = parseJsonSafe(raw) as ConfigSyncRecovery
     return validRecord(command, scope, now)
       ? { command, blocked: false }
       : { command: null, blocked: true }

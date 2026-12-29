@@ -3,10 +3,19 @@
     <div class="m-page">
       <h1 class="sr-only">{{ t('mobile.outbox.title') }}</h1>
 
+      <transition name="m-reveal">
+        <MSearchBar
+          v-if="searchOpen"
+          ref="searchBarRef"
+          v-model="keyword"
+          :placeholder="t('mobile.outbox.searchPlaceholder')"
+        />
+      </transition>
+
       <!-- 5 档重试状态横向筛选胶囊，与告警/审批/作业/Worker 保持一致 -->
       <div
         class="m-tabs"
-        role="tablist"
+        role="group"
         :aria-label="t('mobile.outbox.filterLabel')"
         @focusin="revealTabOnFocus"
       >
@@ -14,9 +23,8 @@
           v-for="option in filterOptions"
           :key="option.value"
           type="button"
-          role="tab"
           :data-filter="option.value"
-          :aria-selected="!explicitStatusSet.length && filter === option.value"
+          :aria-pressed="!explicitStatusSet.length && filter === option.value"
           class="m-tab"
           :class="{ 'm-tab--active': !explicitStatusSet.length && filter === option.value }"
           @click="selectFilter(option.value as OutboxFilter)"
@@ -41,13 +49,31 @@
       </div>
 
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
-      <div v-else-if="loadError" class="m-empty m-outbox-error" role="alert">
-        <span>{{ t('mobile.common.loadFail') }}</span>
-        <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
-      </div>
-      <div v-else-if="filtered.length === 0" class="m-empty">
-        {{ t(filter !== 'all' ? 'mobile.common.emptyForSearch' : 'mobile.outbox.empty') }}
-      </div>
+      <MEmptyState
+        v-else-if="loadError"
+        class="m-outbox-error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="load"
+      />
+      <MEmptyState
+        v-else-if="filtered.length === 0"
+        :tone="filter !== 'all' || explicitStatusSet.length || keyword.trim() ? 'search' : 'empty'"
+        :title="
+          t(
+            filter !== 'all' || explicitStatusSet.length || keyword.trim()
+              ? 'mobile.common.emptyForSearch'
+              : 'mobile.outbox.empty',
+          )
+        "
+        :primary-action-label="
+          filter !== 'all' || explicitStatusSet.length || keyword.trim()
+            ? t('mobile.files.clearFilter')
+            : undefined
+        "
+        @primary="clearOutboxFilters"
+      />
 
       <template v-for="group in outboxDisplayGroups" :key="group.key">
         <div v-if="group.type === 'wallet'" class="m-wallet-stack">
@@ -61,15 +87,17 @@
               chipToCardTone(statusChipClass(row.retryStatus)),
             ]"
             :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
-            role="button"
-            tabindex="0"
-            :aria-expanded="isWalletExpanded(row.id)"
             @click="toggleWallet(row.id)"
-            @keydown.enter.self.prevent="toggleWallet(row.id)"
-            @keydown.space.self.prevent="toggleWallet(row.id)"
           >
             <div class="m-card__row m-wallet-card__tab">
-              <div class="m-card__title m-outbox-title">{{ eventTypeLabel(row.eventType) }}</div>
+              <button
+                type="button"
+                class="m-card__title m-card__title-btn m-outbox-title"
+                :aria-expanded="isWalletExpanded(row.id)"
+                @click.stop="toggleWallet(row.id)"
+              >
+                {{ eventTypeLabel(row.eventType) }}
+              </button>
               <div class="m-wallet-card__tab-right">
                 <span v-if="!isWalletExpanded(row.id)" class="m-wallet-card__tab-meta">
                   #{{ row.id }}
@@ -116,13 +144,13 @@
                       <span class="m-card__meta-key">{{
                         t('observability.outboxColNextRetry')
                       }}</span>
-                      <span>{{ fmtDatetime(row.nextRetryAt) }}</span>
+                      <MRelativeTime :value="row.nextRetryAt" />
                     </div>
                     <div v-else-if="row.updatedAt || row.createdAt">
                       <span class="m-card__meta-key">{{
                         t('observability.outboxColUpdated')
                       }}</span>
-                      <span>{{ fmtDatetime(row.updatedAt || row.createdAt) }}</span>
+                      <MRelativeTime :value="row.updatedAt || row.createdAt" />
                     </div>
                   </div>
                 </div>
@@ -165,11 +193,11 @@
             </div>
             <div v-if="group.row.nextRetryAt">
               <span class="m-card__meta-key">{{ t('observability.outboxColNextRetry') }}</span>
-              <span>{{ fmtDatetime(group.row.nextRetryAt) }}</span>
+              <MRelativeTime :value="group.row.nextRetryAt" />
             </div>
             <div v-else-if="group.row.updatedAt || group.row.createdAt">
               <span class="m-card__meta-key">{{ t('observability.outboxColUpdated') }}</span>
-              <span>{{ fmtDatetime(group.row.updatedAt || group.row.createdAt) }}</span>
+              <MRelativeTime :value="group.row.updatedAt || group.row.createdAt" />
             </div>
           </div>
           <div
@@ -220,6 +248,11 @@
   import { REFRESH_INTERVAL_COLD_MS } from '@/layout-mobile/composables/refreshIntervals'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
+  import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
+  import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
+  import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
@@ -229,7 +262,6 @@
   import type { ConsoleOutboxRetryLogResponse } from '@/types/console-api'
   import { usePermission } from '@/composables/usePermission'
   import { positiveLongId } from '@/utils/positiveLongId'
-  import { fmtDatetime } from '@/utils/datetime'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const router = useRouter()
@@ -244,6 +276,16 @@
   const loadError = ref(false)
   const rows = ref<ConsoleOutboxRetryLogResponse[]>([])
   const busyId = ref<number | null>(null)
+  const keyword = ref('')
+  const searchOpen = ref(false)
+  const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
+  const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
+  const { toggleSearch } = useMobileSearchToggle({ searchOpen, searchBarRef, keyword })
+  useRegisterMobileTopSearch({
+    active: topSearchActive,
+    label: t('mobile.common.search'),
+    toggle: toggleSearch,
+  })
   let requestSequence = 0
   let tenantRevision = 0
   watch(
@@ -357,17 +399,33 @@
     return ''
   }
 
+  function clearOutboxFilters() {
+    keyword.value = ''
+    explicitStatusSet.value = []
+    filter.value = 'all'
+    syncOutboxUrlStatus()
+  }
+
   const filtered = computed(() => {
+    let list = rows.value
     if (explicitStatusSet.value.length) {
       const wanted = new Set(explicitStatusSet.value)
-      return rows.value.filter((r) => wanted.has(String(r.retryStatus ?? '').toUpperCase()))
+      list = list.filter((r) => wanted.has(String(r.retryStatus ?? '').toUpperCase()))
+    } else if (filter.value === 'failed') {
+      list = list.filter((r) => r.retryStatus === 'FAILED')
+    } else if (filter.value === 'giveup') {
+      list = list.filter((r) => r.retryStatus === 'EXHAUSTED')
+    } else if (filter.value === 'pending') {
+      list = list.filter((r) => r.retryStatus === 'WAITING')
+    } else if (filter.value === 'published') {
+      list = list.filter((r) => r.retryStatus === 'SUCCESS')
     }
-    if (filter.value === 'all') return rows.value
-    if (filter.value === 'failed') return rows.value.filter((r) => r.retryStatus === 'FAILED')
-    if (filter.value === 'giveup') return rows.value.filter((r) => r.retryStatus === 'EXHAUSTED')
-    if (filter.value === 'pending') return rows.value.filter((r) => r.retryStatus === 'WAITING')
-    if (filter.value === 'published') return rows.value.filter((r) => r.retryStatus === 'SUCCESS')
-    return rows.value
+    const kw = keyword.value.trim().toLowerCase()
+    if (!kw) return list
+    return list.filter((r) => {
+      const haystack = `${r.id} ${r.eventType ?? ''} ${eventTypeLabel(r.eventType)} ${r.eventKey ?? ''}`
+      return haystack.toLowerCase().includes(kw)
+    })
   })
 
   const {

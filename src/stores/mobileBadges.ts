@@ -6,8 +6,11 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { getOpsSummary } from '@/api/ops'
 import { useTenantStore } from '@/stores/tenant'
+import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
 
 export const useMobileBadgesStore = defineStore('mobile-badges', () => {
+  const summary = ref<ConsoleOpsSummaryResponse | null>(null)
+  const summaryUpdatedAt = ref(0)
   const pendingApprovals = ref(0)
   const openAlerts = ref(0)
   const criticalAlerts = ref(0)
@@ -17,11 +20,23 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
   let requestGeneration = 0
   let fetchingTenantId: string | null = null
 
+  function applySummary(s: ConsoleOpsSummaryResponse) {
+    summary.value = s
+    summaryUpdatedAt.value = Date.now()
+    pendingApprovals.value = s.pendingApprovals ?? 0
+    openAlerts.value = s.openAlerts ?? 0
+    criticalAlerts.value = s.criticalAlerts ?? 0
+    failedJobs.value = s.failedJobs ?? 0
+    slaBreaches.value = s.slaBreaches ?? 0
+  }
+
   watch(
     () => tenant.tenantId,
     () => {
       requestGeneration += 1
       fetchingTenantId = null
+      summary.value = null
+      summaryUpdatedAt.value = 0
       pendingApprovals.value = 0
       openAlerts.value = 0
       criticalAlerts.value = 0
@@ -39,11 +54,7 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
     try {
       const s = await getOpsSummary(tenantId)
       if (generation !== requestGeneration || tenantId !== tenant.tenantId) return
-      pendingApprovals.value = s.pendingApprovals ?? 0
-      openAlerts.value = s.openAlerts ?? 0
-      criticalAlerts.value = s.criticalAlerts ?? 0
-      failedJobs.value = s.failedJobs ?? 0
-      slaBreaches.value = s.slaBreaches ?? 0
+      applySummary(s)
     } catch {
       /* 保留上次值 */
     } finally {
@@ -60,14 +71,18 @@ export const useMobileBadgesStore = defineStore('mobile-badges', () => {
   )
 
   return {
+    summary,
+    summaryUpdatedAt,
     pendingApprovals,
     openAlerts,
     criticalAlerts,
     failedJobs,
+    slaBreaches,
     approvalsBadge,
     alertsBadge,
     jobsBadge,
     summaryBadge,
+    applySummary,
     refresh,
   }
 })

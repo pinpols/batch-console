@@ -1,4 +1,5 @@
 import type { WaitRelationship } from '@/api/dependencyWaits'
+import { parseJsonSafe } from '@/utils/safeJson'
 
 /** 仅为明细提取可识别的依赖，不回显异常快照原文。 */
 export function relationshipDependencies(
@@ -16,7 +17,7 @@ export function relationshipDependencies(
       unknown: false,
     }
   try {
-    const parsed: unknown = JSON.parse(snapshot)
+    const parsed: unknown = parseJsonSafe(snapshot)
     if (!Array.isArray(parsed)) return { codes: [], unknown: true }
     const codes: string[] = []
     let unknown = false
@@ -126,7 +127,7 @@ export function buildWaitTopology(items: readonly WaitRelationship[]): WaitTopol
       continue
     }
     try {
-      const parsed: unknown = JSON.parse(item.dependencySnapshot)
+      const parsed: unknown = parseJsonSafe(item.dependencySnapshot)
       if (!Array.isArray(parsed) || !parsed.length) {
         unresolved++
         continue

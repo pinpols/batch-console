@@ -196,7 +196,7 @@ describe('移动作业列表加载', () => {
     const wrapper = render()
     await flushPromises()
     await wrapper.get('.m-load-more button').trigger('click')
-    await wrapper.get('[role="tab"]:nth-child(2)').trigger('click')
+    await wrapper.get('.m-tabs .m-tab:nth-child(2)').trigger('click')
     await flushPromises()
     finishMore({ records: [{ id: 2, jobCode: 'OLD_PAGE' }], total: 2, hasMore: false })
     await flushPromises()

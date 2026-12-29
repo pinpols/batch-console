@@ -1,13 +1,16 @@
 <template>
   <MPullRefresh :on-refresh="refresh">
     <div class="m-page">
-      <div v-if="!validRunId" class="m-empty">{{ t('mobile.workflowViewer.invalidId') }}</div>
+      <MEmptyState v-if="!validRunId" :title="t('mobile.workflowViewer.invalidId')" />
       <MSkeleton v-else-if="loading && !progress" :count="4" />
-      <div v-else-if="error && !progress" class="m-empty" role="alert">
-        <div>{{ t('workflowProgress.loadFailed') }}</div>
-        <button type="button" class="m-btn" @click="refresh">{{ t('common.retry') }}</button>
-      </div>
-      <div v-else-if="!progress" class="m-empty">{{ t('workflowProgress.empty') }}</div>
+      <MEmptyState
+        v-else-if="error && !progress"
+        tone="error"
+        :title="t('workflowProgress.loadFailed')"
+        :primary-action-label="t('common.retry')"
+        @primary="refresh"
+      />
+      <MEmptyState v-else-if="!progress" :title="t('workflowProgress.empty')" />
 
       <template v-else>
         <div v-if="error" class="m-card m-card--tone-warning m-wf-warn" role="status">
@@ -29,11 +32,21 @@
               <div class="m-wf-live__left">
                 <LiveStatusBadge :status="status" />
                 <span class="m-wf-live__sep" aria-hidden="true">·</span>
-                <time class="m-wf-live__time" :datetime="progress.generatedAt">
-                  {{ fmtDatetime(progress.generatedAt) }}
-                </time>
+                <span class="m-wf-live__time">
+                  <MRelativeTime :value="progress.generatedAt" />
+                </span>
               </div>
               <div class="m-wf-live__actions">
+                <button
+                  v-if="progress.workflowDefinitionId > 0"
+                  type="button"
+                  class="m-wf-live__refresh"
+                  :aria-label="t('mobile.jobDetail.viewDefinition')"
+                  :title="t('mobile.jobDetail.viewDefinition')"
+                  @click="router.push(`/m/workflow/${progress.workflowDefinitionId}`)"
+                >
+                  <GitBranch :size="13" aria-hidden="true" />
+                </button>
                 <AiTroubleshootButton
                   v-if="shouldShowAiTroubleshootForStatus(status)"
                   variant="mobile-pill"
@@ -106,12 +119,12 @@
             >
               <button
                 type="button"
-                class="m-btn m-btn--plain-danger"
+                class="m-btn"
                 :disabled="acting || writesFrozen"
-                @click="onTerminate"
+                @click="openProgressMoreActions"
               >
-                <OctagonX :size="15" aria-hidden="true" />
-                {{ t('mobile.workflowRuns.terminate') }}
+                <MoreHorizontal :size="15" aria-hidden="true" />
+                {{ t('mobile.jobs.moreActions') }}
               </button>
               <button
                 v-if="progress.runStatus === 'RUNNING'"
@@ -140,17 +153,16 @@
           <div
             v-if="showNodeFilter"
             class="m-tabs"
-            role="tablist"
+            role="group"
             :aria-label="t('mobile.workflowRuns.nodeFilter')"
           >
             <button
               v-for="tab in nodeFilterTabs"
               :key="tab.value"
               type="button"
-              role="tab"
               class="m-tab"
               :class="{ 'm-tab--active': nodeFilter === tab.value }"
-              :aria-selected="nodeFilter === tab.value"
+              :aria-pressed="nodeFilter === tab.value"
               @click="nodeFilter = tab.value"
             >
               <span class="m-tab__label">{{ t(tab.labelKey) }}</span>
@@ -161,9 +173,13 @@
           </div>
 
           <!-- iOS 26 统一内嵌分组步骤卡：左侧彩色状态圆点表达成功，成功态不再右侧连排重复绿胶囊 -->
-          <div v-if="filteredNodes.length === 0" class="m-empty">
-            {{ t('mobile.common.emptyForSearch') }}
-          </div>
+          <MEmptyState
+            v-if="filteredNodes.length === 0"
+            tone="search"
+            :title="t('mobile.common.emptyForSearch')"
+            :primary-action-label="nodeFilter !== 'all' ? t('mobile.files.clearFilter') : undefined"
+            @primary="nodeFilter = 'all'"
+          />
           <section v-else class="m-card m-wf-stepper">
             <template v-for="(item, idx) in displayedItems" :key="item.key">
               <div v-if="item.kind === 'fold'" class="m-wf-step m-wf-step--fold">
@@ -257,7 +273,7 @@
                       </span>
                       <router-link
                         v-if="item.node.jobInstanceId"
-                        :to="`/m/jobs/${item.node.jobInstanceId}`"
+                        :to="`/m/jobs/${item.node.jobInstanceId}?workflowRunId=${runId}`"
                         class="m-wf-step__link"
                       >
                         <span>#{{ item.node.jobInstanceId }}</span>
@@ -311,13 +327,14 @@
 
 <script setup lang="ts">
   import { computed, ref } from 'vue'
-  import { useRoute } from 'vue-router'
+  import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
     ChevronDown,
     ChevronRight,
     ChevronUp,
-    OctagonX,
+    GitBranch,
+    MoreHorizontal,
     Pause,
     Play,
     RefreshCw,
@@ -326,12 +343,13 @@
   import { ElMessage } from 'element-plus'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { shouldShowAiTroubleshootForStatus } from '@/utils/aiTroubleshootEligibility'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
-  import { fmtDatetime } from '@/utils/datetime'
-  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+  import { confirmActionSheet, presentActionMenu } from '@/layout-mobile/MActionSheet'
   import { useMobileShare } from '@/layout-mobile/useMobileShare'
   import { useTenantStore } from '@/stores/tenant'
   import { usePermission } from '@/composables/usePermission'
@@ -346,6 +364,7 @@
 
   const { t, te } = useI18n({ useScope: 'global' })
   const route = useRoute()
+  const router = useRouter()
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
   const { writesFrozen } = useWriteAvailability()
@@ -643,6 +662,16 @@
       resumeWorkflowRun,
       'mobile.workflowRuns.resumed',
     )
+  }
+
+  async function openProgressMoreActions() {
+    if (!canWriteSystem.value || writesFrozen.value || acting.value) return
+    const picked = await presentActionMenu({
+      title: `${t('mobile.workflowRuns.title')} #${runId.value}`,
+      cancelText: t('common.cancel'),
+      items: [{ id: 'terminate', label: t('mobile.workflowRuns.terminate'), style: 'destructive' }],
+    })
+    if (picked === 'terminate') await onTerminate()
   }
 
   function onTerminate() {

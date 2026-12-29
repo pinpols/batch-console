@@ -243,7 +243,7 @@
             >
               <div class="m-status-event__top">
                 <span class="m-status-event__name">{{ componentName(evt.componentCode) }}</span>
-                <span class="m-status-event__time">{{ fmtDatetime(evt.occurredAt) }}</span>
+                <span class="m-status-event__time"><MRelativeTime :value="evt.occurredAt" /></span>
               </div>
               <div class="m-status-event__transition">
                 {{ localizeEventState(evt.fromStatus) }} → {{ localizeEventState(evt.toStatus) }}
@@ -267,13 +267,13 @@
   import { useI18n } from 'vue-i18n'
   import { CircleCheck, Clock, RefreshCw, ServerOff } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { getSystemStatus } from '@/api/system.status'
   import { useAppStore } from '@/stores/app'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
-  import { fmtDatetime } from '@/utils/datetime'
   import { isConsoleServiceUnavailable } from '@/utils/serviceAvailability'
   /* mobile-desktop-view-ok: 离线恢复页已独立做三屏响应式适配 */
   import SystemStatusOfflinePanel from '@/views/system/components/SystemStatusOfflinePanel.vue'

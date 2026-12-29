@@ -714,8 +714,8 @@
   }
 
   .composer--mobile .composer__tools-left :deep(.el-button) {
-    width: 34px;
-    height: 34px;
+    width: var(--control-height-md);
+    height: var(--control-height-md);
     padding: 0;
     border-radius: 50%;
   }

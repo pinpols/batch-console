@@ -79,16 +79,16 @@
 
 ## 常用命令
 
-| 命令                                        | 用途                                   |
-| ------------------------------------------- | -------------------------------------- |
-| `npm run dev`                               | 启动 Vite 开发服务器（默认 5173）      |
-| `npm run preflight:changed`                 | 按暂存变更运行提交前检查               |
-| `npm run verify:local`                      | 运行无后端本地门禁，不代表真实业务验收 |
-| `npm run test:e2e:reliability`              | 运行无后端确定性性能、长稳与故障注入回归 |
+| 命令                                        | 用途                                              |
+| ------------------------------------------- | ------------------------------------------------- |
+| `npm run dev`                               | 启动 Vite 开发服务器（默认 5173）                 |
+| `npm run preflight:changed`                 | 按暂存变更运行提交前检查                          |
+| `npm run verify:local`                      | 运行无后端本地门禁，不代表真实业务验收            |
+| `npm run test:e2e:reliability`              | 运行无后端确定性性能、长稳与故障注入回归          |
 | `npm run check:release-compat`              | 校验构建制品、Service Worker 预缓存与回滚目标兼容 |
-| `npm run report:task-performance -- ...`    | 汇总任务性能基线、候选版本与对照报告   |
-| `bash scripts/local/fe-acceptance.sh`       | 依赖真实后端的全链路验收               |
-| `npm run gen:api` / `npm run gen:api:check` | 生成或检查前后端 API 类型漂移          |
+| `npm run report:task-performance -- ...`    | 汇总任务性能基线、候选版本与对照报告              |
+| `bash scripts/local/fe-acceptance.sh`       | 依赖真实后端的全链路验收                          |
+| `npm run gen:api` / `npm run gen:api:check` | 生成或检查前后端 API 类型漂移                     |
 
 测试分层、测试 helper 和案例见 [`docs/testing/README.md`](docs/testing/README.md)；CI 触发、门禁和发布顺序见 [`docs/runbook/ci.md`](docs/runbook/ci.md)。其他命令以 `package.json` 为准。
 
@@ -99,10 +99,10 @@
 - **租户切换**：依赖当前租户的数据加载使用 `useTenantReload(loadFn)`；TanStack Query 将租户标识纳入 `queryKey`。
 - **认证与权限**：认证由后端 HttpOnly Cookie 契约处理；前端不读取或持久化 token、禁止自行构造或读取 `Authorization` 请求头（ESLint 强制拦截）。前端权限只控制体验，后端负责授权裁决。
 - **HTML 安全**：禁止 `v-html`、`outerHTML`、`insertAdjacentHTML`、`document.write`；需要呈现 HTML 时使用 `v-safe-html`，手动写入 `innerHTML` 仅允许清空 `''` 或经 `purifyHtml()` 净化（ESLint 强制拦截）。后端返回内容也视为不可信输入。
-- **JSON 与大整数安全**：桌面与移动业务视图禁止裸用 `JSON.parse`，统一改用 `safeParseJson` / `parseJsonSafe` 保留 `>2^53` 雪花 ID 精度（确无大整数的本地深拷贝须注明 `/* json-parse-safe: 原因 */`，由 `check:ui-antipatterns` 全仓强制拦截）。
+- **JSON 与大整数安全**：桌面与移动业务视图及 `src/api/**` 客户端（`.vue`/`.ts`）禁止裸用 `JSON.parse`，统一改用 `safeParseJson` / `parseJsonSafe` 保留 `>2^53` 雪花 ID 精度（确无大整数的本地深拷贝须注明 `/* json-parse-safe: 原因 */`，由 `check:ui-antipatterns` 全仓强制拦截；所有门禁豁免注释须附 ≥ 3 字有效原因）。
 - **类型安全与零告警**：禁止 `any`、禁止 `@ts-ignore` / `@ts-nocheck`（`@ts-expect-error` 须附 ≥6 字说明）、生产代码禁止非空断言 `!.`；`npm run lint:check` 强制 `--max-warnings=0`。
 - **用户文案与语言包**：所有用户可见字符串使用 `t('namespace.key')`；`zh-CN` 与 `en-US` 保持 key 一致（`check:i18n`）。语言包主文件单文件上限 4800 行，大命名空间按领域拆为独立配对 `*.zh-CN.ts` / `*.en-US.ts` 模块。
-- **样式、组件与无障碍**：遵循 [`docs/engineering/design-tokens.md`](docs/engineering/design-tokens.md)、桌面交互规范 [`docs/engineering/ui-interaction-conventions.md`](docs/engineering/ui-interaction-conventions.md) 与移动端范式 [`docs/engineering/mobile-ui-paradigm.md`](docs/engineering/mobile-ui-paradigm.md)。桌面端主/成功/警告按钮、分页当前页与分段单选统一沿用 `src/styles/app.css` 全局 `color-mix` 磨砂浅底降噪与表格行操作非焦点退后，禁止页面自定义大面积实心主色/绿/橙色块配反白文字（图表数据可视化与 `.el-button--danger` 显式豁免，确需例外须注明 `/* solid-accent-ok: 原因 */`，由 `check:css-tokens` 强制拦截）。非 Token/图表样式禁止硬编码 `#hex`、禁止无替代焦点环的 `outline: none/0`、禁止正文字号 `< 11px`（微缩缩略图例外须注明 `/* font-size-micro-ok: 原因 */`）、`<el-tooltip>` 包裹按钮须传 `:trigger-keys="[]"`、禁止 `show-overflow-tooltip` 与 `CopyableText` 叠用及业务裸 `<el-pagination>`、禁止桌面业务视图私自给 `.el-tabs__header` 加 `border-bottom`（顶栏与内框间距统一由 `src/styles/app.css` 全局 `--page-block-gap` / `--workspace-bar-my-bottom` 管控；`ListPageQueryBar` 在窄屏自动将溢出筛选项收进「更多筛选」Popover 保持单行）、禁止对表单输入控件设置固定 `max-width` 或在非行内表单内写死 `query-w-120..360`/内联固定宽度（日期/下拉/数字/级联控件在弹窗、抽屉及独立顶置表单内一律 100% 撑满列宽对齐；`<el-input-number>` 统一 `controls-position="right"` 且数值左对齐；`<el-descriptions>` 统一全局 `120px` 标签列与 `table-layout: fixed`，禁止私自覆写 `label-width`）、移动端禁止原生 `<select>` / 桌面 DAG 嵌入 / 直接导入桌面 `@/views/**/*.vue` 或嵌入桌面重型容器（`el-table` / `el-descriptions` / `el-pagination` / `el-tabs` / `el-form` / `SectionCard` / `ListPageQueryBar` / `PageHeader` / `ProTable` / `TablePagerBar` / `EChart`，确需三屏共用须注明 `mobile-desktop-view-ok` / `mobile-desktop-widget-ok`） / 路由页顶层多根节点或 `v-if/v-else` 双组件根 / `<Teleport to="body">` 脱离 `.mobile-layout` 作用域（确需自包含样式须注明 `mobile-teleport-ok`） / 覆盖 `.m-tabs` 吸顶定位 / 叠卡漏 `:inert` 与 `:aria-hidden`（`check:css-tokens` 与 `check:ui-antipatterns` 全仓零存量强制拦截）。
+- **样式、组件与无障碍**：遵循 [`docs/engineering/design-tokens.md`](docs/engineering/design-tokens.md)、桌面交互规范 [`docs/engineering/ui-interaction-conventions.md`](docs/engineering/ui-interaction-conventions.md) 与移动端范式 [`docs/engineering/mobile-ui-paradigm.md`](docs/engineering/mobile-ui-paradigm.md)。桌面端主/成功/警告按钮、分页当前页与分段单选统一沿用 `src/styles/app.css` 全局 `color-mix` 磨砂浅底降噪与表格行操作非焦点退后，禁止页面自定义大面积实心主色/绿/橙色块配反白文字（图表数据可视化与 `.el-button--danger` 显式豁免，确需例外须注明 `/* solid-accent-ok: 原因 */`，由 `check:css-tokens` 强制拦截）。非 Token/图表样式禁止硬编码 `#hex`、禁止无替代焦点环的 `outline: none/0`、禁止正文字号 `< 11px`（微缩缩略图例外须注明 `/* font-size-micro-ok: 原因 */`）、`<el-tooltip>` 包裹按钮须传 `:trigger-keys="[]"`、禁止 `show-overflow-tooltip` 与 `CopyableText` 叠用及业务裸 `<el-pagination>`、禁止桌面业务视图私自给 `.el-tabs__header` 加 `border-bottom`（顶栏与内框间距统一由 `src/styles/app.css` 全局 `--page-block-gap` / `--workspace-bar-my-bottom` 管控；`ListPageQueryBar` 在窄屏自动将溢出筛选项收进「更多筛选」Popover 保持单行）、桌面页顶栏/查询条/工作区主操作栏（`PageHeader`、`ListPageQueryBar`、`.workspace-card__bar-right`、`.run-topbar__actions`、`.job-detail-topbar__actions`）按钮统一使用默认高度 `--control-height-md`，禁止混用 `size="small"` 或在页面样式中硬写 `.el-button` 固定像素高度（表格行操作 `.table-actions` 统一 `size="small"`；确需例外须注明 `button-size-ok:` / `button-height-ok:`）、禁止对表单输入控件设置固定 `max-width` 或在非行内表单内写死 `query-w-120..360`/内联固定宽度（日期/下拉/数字/级联控件在弹窗、抽屉及独立顶置表单内一律 100% 撑满列宽对齐；`<el-input-number>` 统一 `controls-position="right"` 且数值左对齐；`<el-descriptions>` 统一全局 `120px` 标签列与 `table-layout: fixed`，禁止私自覆写 `label-width`）、移动端禁止原生 `<select>` / 桌面 DAG 嵌入 / 直接导入桌面 `@/views/**/*.vue` 或嵌入桌面重型容器（`el-table` / `el-descriptions` / `el-pagination` / `el-tabs` / `el-form` / `SectionCard` / `ListPageQueryBar` / `PageHeader` / `ProTable` / `TablePagerBar` / `EChart`，确需三屏共用须注明 `mobile-desktop-view-ok` / `mobile-desktop-widget-ok`） / 路由页顶层多根节点或 `v-if/v-else` 双组件根 / `<Teleport to="body">` 脱离 `.mobile-layout` 作用域（确需自包含样式须注明 `mobile-teleport-ok`） / 覆盖 `.m-tabs` 吸顶定位 / 叠卡漏 `:inert` 与 `:aria-hidden`（`check:css-tokens` 与 `check:ui-antipatterns` 全仓零存量强制拦截）。
 - **代码约定与规模预算**：解释性注释用中文；Vue 组件使用 PascalCase，composable 使用 `useXxx`；禁止在 `.vue`/`.ts` 留 `console.log` 或添加 emoji（用户明确要求除外）。基础层零反向依赖页面层（`check:architecture`），生产表达式禁止 3 层嵌套调用（`check:readability-calls` 全仓强制拦截），非语言包单文件上限 1200 行（≥1080 行触发预警，`check:maintainability`）。其余细则见 [`docs/engineering/code-readability-governance.md`](docs/engineering/code-readability-governance.md)。
 - **三层防线对齐**：新增或收紧静态规约时，必须同步更新编码约束（`AGENTS.md`）、检查技能（`.agents/skills/`）与自动化门禁/CI（`eslint.config.js`、`scripts/verify-governance.sh`、`scripts/local/preflight-changed.mjs`、`docs/runbook/ci.md`），不留“文档写了但门禁没拦”或“门禁拦了但指南漏写”的断层。
 - **列表分页**：默认每页 15 条，选项使用 `[15, 30, 50, 100]`；确有业务差异时应有明确依据。

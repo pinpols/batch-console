@@ -1,3 +1,5 @@
+import { parseJsonSafe } from '@/utils/safeJson'
+
 export interface BundleSectionStat {
   key: string
   count: number
@@ -13,7 +15,7 @@ export function summarizeConfigBundle(
     const trimmed = raw.trim()
     if (!trimmed) return []
     try {
-      const parsed: unknown = JSON.parse(trimmed)
+      const parsed: unknown = parseJsonSafe(trimmed)
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return []
       obj = parsed as Record<string, unknown>
     } catch {

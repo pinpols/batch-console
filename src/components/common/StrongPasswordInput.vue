@@ -80,7 +80,7 @@
 
 <script setup lang="ts">
   /**
-   * 强密码输入框 — 整合「输入 + 🎲 一键生成 + 📋 复制 + 强度指示」4 件套。
+   * 强密码输入框 — 整合「输入 + 一键生成 + 复制 + 强度指示」4 件套。
    *
    * 替代 4 处散落实现:UserAccountList create / reset / TenantFormDialog adminPassword /
    * TenantBatchCreateDialog adminPassword。改一处样式 / 长度 / 强度规则,4 处同步。

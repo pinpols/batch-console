@@ -19,11 +19,27 @@
     </div>
 
     <MSkeleton v-if="loading && visibleRows.length === 0" :count="3" />
-    <div v-else-if="!loadError && visibleRows.length === 0" class="m-empty">
-      {{ keyword.trim() ? t('mobile.common.emptyForSearch') : t('mobile.catchup.empty') }}
-    </div>
-    <div v-if="loadError" class="m-load-error" :class="{ 'm-empty': !rows.length }" role="alert">
-      <span>{{ rows.length ? t('mobile.catchup.stale') : t('mobile.common.loadFail') }}</span>
+    <MEmptyState
+      v-else-if="!loadError && visibleRows.length === 0"
+      :tone="keyword.trim() || statusFilter !== 'all' ? 'search' : 'empty'"
+      :title="
+        keyword.trim() || statusFilter !== 'all'
+          ? t('mobile.common.emptyForSearch')
+          : t('mobile.catchup.empty')
+      "
+      :primary-action-label="statusFilter !== 'all' ? t('mobile.files.clearFilter') : undefined"
+      @primary="statusFilter = 'all'"
+    />
+    <MEmptyState
+      v-if="loadError && !rows.length"
+      class="m-load-error"
+      tone="error"
+      :title="t('mobile.common.loadFail')"
+      :primary-action-label="t('common.retry')"
+      @primary="load"
+    />
+    <div v-else-if="loadError" class="m-load-error" role="alert">
+      <span>{{ t('mobile.catchup.stale') }}</span>
       <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
     </div>
 
@@ -49,7 +65,7 @@
       <div class="m-card__meta">
         <div class="m-card__meta-wide m-card__meta-inline">
           <span class="m-card__meta-key">{{ t('mobile.tenants.created') }}</span>
-          <span>{{ fmtDatetime(row.createdAt) }}</span>
+          <MRelativeTime :value="row.createdAt" />
         </div>
         <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline">
           <span class="m-card__meta-key">{{ t('common.trace') }}</span>
@@ -106,11 +122,12 @@
   import { useAuthStore } from '@/stores/auth'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
   import { fetchAllPageItems } from '@/api/adapters'
   import { approveOne, rejectOne } from '@/api/approvals'
   import type { ConsolePendingCatchUpResponse } from '@/types/console-api'
-  import { fmtDatetime } from '@/utils/datetime'
 
   const props = withDefaults(defineProps<{ keyword?: string }>(), { keyword: '' })
   const { t, te } = useI18n({ useScope: 'global' })

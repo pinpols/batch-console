@@ -73,6 +73,7 @@ function render() {
           template:
             '<div><button class="refresh" @click="onRefresh">refresh</button><slot /></div>',
         },
+        MEmptyState: false,
       },
     },
   })

@@ -418,6 +418,34 @@ html.dark .m-card__title {
   color: color-mix(in srgb, var(--ios-label-primary) 96%, white 4%);
 }
 
+/* 叠卡/列表卡标题按钮：去原生 button 外观，保留键盘可达性与焦点环（UX-07） */
+.m-card__title-btn {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  min-width: 0;
+}
+
+.m-card__title-btn:focus-visible {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.m-wallet-card__tab-right .m-card__title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .m-card__title .m-copy-text {
   min-height: 0;
   padding: 0;

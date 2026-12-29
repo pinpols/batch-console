@@ -34,7 +34,7 @@ beforeEach(() => {
 
 function render() {
   return shallowMount(MExecutionLog, {
-    global: { stubs: { MPullRefresh: { template: '<div><slot /></div>' } } },
+    global: { stubs: { MPullRefresh: { template: '<div><slot /></div>' }, MEmptyState: false } },
   })
 }
 

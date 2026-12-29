@@ -27,9 +27,13 @@
       </div>
 
       <MSkeleton v-if="loading && rows.length === 0" :count="3" />
-      <div v-else-if="!loadError && rows.length === 0" class="m-empty">
-        {{ t('mobile.executionLog.empty') }}
-      </div>
+      <MEmptyState
+        v-else-if="!loadError && rows.length === 0"
+        :tone="traceDraft.trim() ? 'search' : 'empty'"
+        :title="t('mobile.executionLog.empty')"
+        :primary-action-label="traceDraft.trim() ? t('mobile.files.clearFilter') : undefined"
+        @primary="clearTraceSearch"
+      />
 
       <template v-for="group in logDisplayGroups" :key="group.key">
         <div v-if="group.type === 'wallet'" class="m-wallet-stack">
@@ -43,23 +47,24 @@
               chipToCardTone(resultChipClass(row.operationResult)),
             ]"
             :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
-            role="button"
-            tabindex="0"
-            :aria-expanded="isWalletExpanded(row.id)"
             @click="toggleWallet(row.id)"
-            @keydown.enter.self.prevent="toggleWallet(row.id)"
-            @keydown.space.self.prevent="toggleWallet(row.id)"
           >
             <div class="m-card__row m-wallet-card__tab">
-              <div class="m-card__title">
+              <button
+                type="button"
+                class="m-card__title m-card__title-btn"
+                :aria-expanded="isWalletExpanded(row.id)"
+                @click.stop="toggleWallet(row.id)"
+              >
                 {{ resolveEnumLabel('operationType', row.operationType) }}
-              </div>
+              </button>
               <div class="m-wallet-card__tab-right">
                 <span
                   v-if="!isWalletExpanded(row.id) && row.createdAt"
                   class="m-wallet-card__tab-meta"
+                  @click.stop
                 >
-                  {{ fmtDatetime(row.createdAt) }}
+                  <MRelativeTime :value="row.createdAt" />
                 </span>
                 <span :class="['m-chip', resultChipClass(row.operationResult)]">
                   {{ resolveEnumLabel('operationResult', row.operationResult) }}
@@ -90,11 +95,26 @@
                   <div class="m-card__meta">
                     <div class="m-card__meta-wide m-card__meta-inline">
                       <span class="m-card__meta-key">{{ t('mobile.executionLog.operator') }}</span>
-                      <span class="m-log-value">{{ row.operatorId }} ({{ row.operatorType }})</span>
+                      <span class="m-log-value"
+                        >{{ row.operatorId }} ({{
+                          resolveEnumLabel('operatorType', row.operatorType)
+                        }})</span
+                      >
                     </div>
                     <div class="m-card__meta-wide m-card__meta-inline">
                       <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
-                      <span class="m-log-value">{{ fmtDatetime(row.createdAt) }}</span>
+                      <span class="m-log-value"><MRelativeTime :value="row.createdAt" /></span>
+                    </div>
+                    <div
+                      v-if="resolveLogTargetPath(row)"
+                      class="m-card__meta-wide m-card__meta-inline"
+                    >
+                      <span class="m-card__meta-key">{{
+                        t('mobile.executionLog.openTarget')
+                      }}</span>
+                      <button type="button" class="m-copy-text" @click.stop="openLogTarget(row)">
+                        {{ resolveLogTargetLabel(row) }}
+                      </button>
                     </div>
                     <div v-if="row.detailSummary" class="m-card__meta-wide m-log-summary-block">
                       <div class="m-log-head">
@@ -167,12 +187,23 @@
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.executionLog.operator') }}</span>
               <span class="m-log-value"
-                >{{ group.row.operatorId }} ({{ group.row.operatorType }})</span
+                >{{ group.row.operatorId }} ({{
+                  resolveEnumLabel('operatorType', group.row.operatorType)
+                }})</span
               >
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.executionLog.time') }}</span>
-              <span class="m-log-value">{{ fmtDatetime(group.row.createdAt) }}</span>
+              <span class="m-log-value"><MRelativeTime :value="group.row.createdAt" /></span>
+            </div>
+            <div
+              v-if="resolveLogTargetPath(group.row)"
+              class="m-card__meta-wide m-card__meta-inline"
+            >
+              <span class="m-card__meta-key">{{ t('mobile.executionLog.openTarget') }}</span>
+              <button type="button" class="m-copy-text" @click.stop="openLogTarget(group.row)">
+                {{ resolveLogTargetLabel(group.row) }}
+              </button>
             </div>
             <div v-if="group.row.detailSummary" class="m-card__meta-wide m-log-summary-block">
               <div class="m-log-head">
@@ -216,12 +247,15 @@
           </div>
         </div>
       </template>
-      <div
-        v-if="loadError"
+      <MEmptyState
+        v-if="loadError && rows.length === 0"
         class="m-load-error"
-        :class="rows.length ? 'm-load-error--inline' : 'm-empty'"
-        role="alert"
-      >
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="retryLoad"
+      />
+      <div v-else-if="loadError" class="m-load-error m-load-error--inline" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
         <button class="m-btn" type="button" @click="retryLoad">{{ t('common.retry') }}</button>
       </div>
@@ -256,9 +290,10 @@
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
-  import { fmtDatetime } from '@/utils/datetime'
   import JsonNode from '@/components/common/JsonNode.vue'
   import { safeParseJson } from '@/utils/safeJson'
   import { decodeHtmlEntities } from '@/utils/structuredSummary'
@@ -295,6 +330,47 @@
   function copyDecodedDetailSummary(summary: string) {
     const decodedSummary = decodeHtmlEntities(summary)
     return copy(decodedSummary, 'detailSummary')
+  }
+
+  function clearTraceSearch() {
+    traceDraft.value = ''
+    onTraceChange('')
+  }
+
+  /** 从审计摘要中识别关联的作业实例或工作流运行 ID，提供双向跳转入口（IA-05）。 */
+  function resolveLogTarget(row: ConsoleAuditLogResponse): { path: string; label: string } | null {
+    if (!row.detailSummary) return null
+    const parsed = safeParseJson(decodeHtmlEntities(row.detailSummary))
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const obj = parsed as Record<string, unknown>
+    const jobInstanceId = Number(obj.jobInstanceId ?? obj.instanceId)
+    if (Number.isSafeInteger(jobInstanceId) && jobInstanceId > 0) {
+      return {
+        path: `/m/jobs/${jobInstanceId}`,
+        label: `${t('mobile.jobs.title')} #${jobInstanceId}`,
+      }
+    }
+    const workflowRunId = Number(obj.workflowRunId)
+    if (Number.isSafeInteger(workflowRunId) && workflowRunId > 0) {
+      return {
+        path: `/m/workflow/run/${workflowRunId}`,
+        label: `${t('mobile.workflowRuns.title')} #${workflowRunId}`,
+      }
+    }
+    return null
+  }
+
+  function resolveLogTargetPath(row: ConsoleAuditLogResponse): string | null {
+    return resolveLogTarget(row)?.path ?? null
+  }
+
+  function resolveLogTargetLabel(row: ConsoleAuditLogResponse): string {
+    return resolveLogTarget(row)?.label ?? ''
+  }
+
+  function openLogTarget(row: ConsoleAuditLogResponse) {
+    const path = resolveLogTargetPath(row)
+    if (path) void router.push(path)
   }
 
   function isErrorResult(result?: string) {

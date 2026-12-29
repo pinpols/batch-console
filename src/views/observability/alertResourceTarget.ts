@@ -1,3 +1,5 @@
+import { parseJsonSafe } from '@/utils/safeJson'
+
 export type AlertResourceTarget = {
   type: 'jobInstance' | 'workflowRun'
   id: string
@@ -33,7 +35,7 @@ function decodeHtmlEntities(text: string): string {
 function parseDetails(detailJson: string): Record<string, unknown> | null {
   for (const candidate of [detailJson, decodeHtmlEntities(detailJson)]) {
     try {
-      return readObject(JSON.parse(candidate) as unknown)
+      return readObject(parseJsonSafe(candidate))
     } catch {
       // 继续尝试还原实体后的文本
     }

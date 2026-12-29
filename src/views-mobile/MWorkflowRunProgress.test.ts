@@ -76,7 +76,7 @@ describe('移动 Workflow 运行页', () => {
     })
     expect(wrapper.text()).toContain('#42')
     expect(wrapper.text()).toContain('日终清算')
-    expect(wrapper.find('a[href="/m/jobs/901"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="/m/jobs/901?workflowRunId=42"]').exists()).toBe(true)
     expect(wrapper.find('job-instance-diagnosis-panel-stub').exists()).toBe(true)
     await wrapper.get('[data-test="refresh"]').trigger('click')
     expect(state.refresh).toHaveBeenCalledOnce()

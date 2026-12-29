@@ -3,6 +3,7 @@ import { ElMessage } from 'element-plus'
 import { jobApi, type JobBundlePayload } from '@/api/job'
 import { currentAuthSession, isSharedAuthRevisionCurrent } from '@/api/authSession'
 import { isConsoleServiceUnavailable } from '@/utils/serviceAvailability'
+import { parseJsonSafe } from '@/utils/safeJson'
 import type { ConsoleJobDefinitionResponse } from '@/types/console-api'
 import { useAuthStore } from '@/stores/auth'
 import { useTenantStore } from '@/stores/tenant'
@@ -96,7 +97,7 @@ export function useJobDefinitionBundleTransfer(options: UseJobDefinitionBundleTr
     }
     let parsed: Record<string, unknown>
     try {
-      parsed = JSON.parse(bundleImportJson.value) as Record<string, unknown>
+      parsed = parseJsonSafe(bundleImportJson.value) as Record<string, unknown>
     } catch {
       ElMessage.error(t('jobDefinitionList.bundleImportBadJson'))
       return
