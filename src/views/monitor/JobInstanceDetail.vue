@@ -38,7 +38,6 @@
           <div class="run-topbar__actions">
             <el-button
               v-if="canWriteSystem && isTerminal && canRetryFailedPartitions"
-              size="small"
               type="primary"
               :disabled="writesFrozen"
               :loading="retryFailedPartitionsLoading"
@@ -48,7 +47,6 @@
             </el-button>
             <el-button
               v-if="lifecycleAction"
-              size="small"
               type="warning"
               :disabled="writesFrozen"
               :loading="lifecycleLoading"
@@ -58,7 +56,6 @@
             </el-button>
             <el-button
               v-if="canWriteSystem && canCancelInstance(row.instanceStatus)"
-              size="small"
               type="danger"
               :disabled="writesFrozen"
               :loading="cancelLoading"
@@ -72,7 +69,6 @@
             </el-button>
             <el-button
               v-if="canWriteSystem && isTerminal"
-              size="small"
               type="warning"
               :disabled="writesFrozen"
               :loading="rerunLoading"
@@ -82,7 +78,6 @@
             </el-button>
             <el-button
               v-if="canWriteSystem && canTerminateInstance(row.instanceStatus)"
-              size="small"
               type="danger"
               plain
               :disabled="writesFrozen"
@@ -93,7 +88,6 @@
             </el-button>
             <AiTroubleshootButton
               v-if="showDiagnosisTab"
-              size="small"
               object-type="JOB_INSTANCE"
               :object-id="row.id"
               page-type="job-instance"
@@ -108,13 +102,12 @@
             <span v-if="hasPrimaryActions" class="run-topbar__action-sep" aria-hidden="true" />
             <el-button
               v-if="effectiveWorkflowRunId"
-              size="small"
               :icon="Workflow"
               @click="openParentWorkflow"
             >
               {{ t('monitor.openParentWorkflow', { id: effectiveWorkflowRunId }) }}
             </el-button>
-            <el-button size="small" :icon="FileText" @click="openExecLogs">
+            <el-button :icon="FileText" @click="openExecLogs">
               {{ t('monitor.viewExecLogs') }}
             </el-button>
             <el-tooltip
@@ -123,7 +116,6 @@
               :trigger-keys="[]"
             >
               <el-button
-                size="small"
                 class="run-topbar__icon-btn"
                 :icon="Copy"
                 :aria-label="t('monitor.copyTroubleshootSummary')"
@@ -132,7 +124,6 @@
             </el-tooltip>
             <el-tooltip :content="t('monitor.detailRefresh')" placement="bottom" :trigger-keys="[]">
               <el-button
-                size="small"
                 class="run-topbar__icon-btn"
                 :icon="Refresh"
                 :loading="loading || refresh.loading.value"
@@ -148,7 +139,6 @@
               :trigger-keys="[]"
             >
               <el-button
-                size="small"
                 class="run-topbar__icon-btn"
                 :icon="railCollapsed ? PanelRightOpen : PanelRightClose"
                 :aria-label="

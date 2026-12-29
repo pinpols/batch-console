@@ -872,7 +872,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       {
         visit: '/m/files',
         expectedPath: '/m/files',
-        contentSelector: `.m-tabs[role="tablist"][aria-label="${e2eText('mobile.files.arrivalSummary')}"]`,
+        contentSelector: `.m-tabs[role="group"][aria-label="${e2eText('mobile.files.arrivalSummary')}"]`,
         contentTextKey: 'mobile.files.title',
       },
     ]
@@ -1120,7 +1120,7 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     const lastOutboxTab = page.locator('.m-tabs .m-tab').last()
     await lastOutboxTab.scrollIntoViewIfNeeded()
     await lastOutboxTab.click()
-    await expect(lastOutboxTab).toHaveAttribute('aria-selected', 'true')
+    await expect(lastOutboxTab).toHaveAttribute('aria-pressed', 'true')
 
     // 2. 告警搜索展开：搜索胶囊 + 快捷筛选 + 吸顶状态条不重叠，无整页溢出。
     await page.goto('/m/alerts', { waitUntil: 'domcontentloaded' })
@@ -1290,16 +1290,18 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       }
     }
 
-    // 5. iOS Safari 安装提示：位于底栏上方；独立模式下不出现。
+    // 5. iOS Safari 安装提示：延迟 12s 出现并位于底栏上方；独立模式下即使越过 12s 也不出现。
     const iosContext = await browser.newContext({
       viewport: { width: 390, height: 844 },
       userAgent: IPHONE_SAFARI_UA,
     })
     try {
       const iosPage = await iosContext.newPage()
+      await iosPage.clock.install()
       await installUiHarnessMocks(iosPage, 'light', { mobileFixtures: true })
       await iosPage.goto('/m/ops/summary', { waitUntil: 'domcontentloaded' })
       await waitPageSettled(iosPage, true)
+      await iosPage.clock.fastForward(12_500)
       await iosPage.locator('.m-install-hint').waitFor({ state: 'visible', timeout: 5_000 })
       const hint = await iosPage.evaluate(() => {
         const rect = (selector: string) => {
@@ -1333,11 +1335,12 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     })
     try {
       const standalonePage = await standaloneContext.newPage()
+      await standalonePage.clock.install()
       await installStandaloneEmulation(standalonePage)
       await installUiHarnessMocks(standalonePage, 'light', { mobileFixtures: true })
       await standalonePage.goto('/m/ops/summary', { waitUntil: 'domcontentloaded' })
       await waitPageSettled(standalonePage, true)
-      await standalonePage.waitForTimeout(1_800)
+      await standalonePage.clock.fastForward(12_500)
       const standaloneState = await standalonePage.evaluate(() => ({
         matches: matchMedia('(display-mode: standalone)').matches,
         hintCount: document.querySelectorAll('.m-install-hint').length,

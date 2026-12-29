@@ -23,7 +23,6 @@
           <div class="run-topbar__actions">
             <el-button
               v-if="lifecycleAction"
-              size="small"
               type="warning"
               :disabled="writesFrozen"
               :loading="actionLoading"
@@ -33,7 +32,6 @@
             </el-button>
             <el-button
               v-if="canWriteSystem && canReplayWholeWorkflowRun(run?.runStatus)"
-              size="small"
               type="primary"
               :icon="RotateCcw"
               :disabled="writesFrozen"
@@ -44,7 +42,6 @@
             </el-button>
             <el-button
               v-if="canCancelWorkflowExecution(run?.runStatus, canWriteSystem)"
-              size="small"
               type="warning"
               :icon="Ban"
               :disabled="writesFrozen"
@@ -55,7 +52,6 @@
             </el-button>
             <el-button
               v-if="canTerminateWorkflowExecution(run?.runStatus, canWriteSystem)"
-              size="small"
               type="danger"
               :icon="Ban"
               :disabled="writesFrozen"
@@ -66,7 +62,6 @@
             </el-button>
             <AiTroubleshootButton
               v-if="run && showWorkflowDiagnosisTab"
-              size="small"
               object-type="WORKFLOW_RUN"
               :object-id="run.id"
               page-type="workflow-run"
@@ -91,7 +86,6 @@
               :trigger-keys="[]"
             >
               <el-button
-                size="small"
                 class="run-topbar__icon-btn"
                 :icon="Copy"
                 :aria-label="t('monitor.copyTroubleshootSummary')"
@@ -104,7 +98,6 @@
               :trigger-keys="[]"
             >
               <el-button
-                size="small"
                 class="run-topbar__icon-btn"
                 :icon="Refresh"
                 :loading="loading || refresh.loading.value"
@@ -120,7 +113,6 @@
               :trigger-keys="[]"
             >
               <el-button
-                size="small"
                 class="run-topbar__icon-btn"
                 :icon="railCollapsed ? PanelRightOpen : PanelRightClose"
                 :aria-pressed="!railCollapsed"

@@ -793,6 +793,7 @@
     padding: 0 4px;
   }
 
+  /* button-height-ok: 紧凑 DAG 画布缩放微控件 */
   .exec-dag--compact .exec-dag__legend-trigger :deep(.el-button),
   .exec-dag--compact .exec-dag__zoom :deep(.el-button) {
     width: 22px;

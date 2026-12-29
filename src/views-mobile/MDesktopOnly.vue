@@ -5,10 +5,17 @@
         <MonitorSmartphone :size="26" />
       </div>
       <h1>{{ t('mobile.desktopOnly.title') }}</h1>
+      <span v-if="targetPageTitle" class="m-chip m-chip--info m-desktop-only__target">
+        {{ t('mobile.desktopOnly.targetPage', { name: targetPageTitle }) }}
+      </span>
       <p>{{ t('mobile.desktopOnly.description') }}</p>
       <div class="m-desktop-only__actions">
         <button type="button" class="m-btn m-btn--primary" @click="openDesktop">
           {{ t('mobile.desktopOnly.openDesktop') }}
+        </button>
+        <button type="button" class="m-btn m-btn--plain-primary" @click="copyDesktopLink">
+          <Copy :size="15" aria-hidden="true" />
+          <span>{{ t('mobile.desktopOnly.copyLink') }}</span>
         </button>
         <button type="button" class="m-btn" @click="goMobileHome">
           {{ t('mobile.desktopOnly.backHome') }}
@@ -21,19 +28,69 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { useRoute, useRouter } from 'vue-router'
-  import { MonitorSmartphone } from '@lucide/vue'
+  import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+  import { ElMessage } from 'element-plus'
+  import { Copy, MonitorSmartphone } from '@lucide/vue'
+  import { copyText } from '@/utils/clipboard'
 
-  const { t } = useI18n({ useScope: 'global' })
+  const { t, te } = useI18n({ useScope: 'global' })
   const route = useRoute()
   const router = useRouter()
-  const redirectPath = computed(() => {
+
+  const redirectRaw = computed(() => {
     const raw = route.query.redirect
     return typeof raw === 'string' && raw.startsWith('/') ? raw : '/'
   })
 
+  /** 拆解原桌面地址的路径、查询参数与锚点，合并 desktop=1 时完整保留原有筛选条件。 */
+  const desktopLocation = computed(() => {
+    const raw = redirectRaw.value
+    const hashIdx = raw.indexOf('#')
+    const hash = hashIdx >= 0 ? raw.slice(hashIdx) : ''
+    const beforeHash = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw
+    const queryIdx = beforeHash.indexOf('?')
+    const path = queryIdx >= 0 ? beforeHash.slice(0, queryIdx) : beforeHash
+    const search = queryIdx >= 0 ? beforeHash.slice(queryIdx + 1) : ''
+    const query: LocationQueryRaw = {}
+    if (search) {
+      const params = new URLSearchParams(search)
+      for (const key of new Set(params.keys())) {
+        const all = params.getAll(key)
+        query[key] = all.length > 1 ? all : (all[0] ?? '')
+      }
+    }
+    query.desktop = '1'
+    return { path: path || '/', query, hash }
+  })
+
+  const targetPageTitle = computed(() => {
+    const loc = desktopLocation.value
+    if (loc.path === '/') return ''
+    try {
+      const resolved = router.resolve(loc)
+      const titleKey = resolved.meta?.titleKey
+      if (typeof titleKey === 'string' && titleKey && te(titleKey)) {
+        return t(titleKey)
+      }
+      const title = resolved.meta?.title
+      if (typeof title === 'string' && title.trim()) return title.trim()
+    } catch {
+      /* 未命中路由表时回退显示路径 */
+    }
+    return loc.path
+  })
+
   function openDesktop() {
-    void router.push({ path: redirectPath.value, query: { desktop: '1' } })
+    void router.push(desktopLocation.value)
+  }
+
+  async function copyDesktopLink() {
+    const href = router.resolve(desktopLocation.value).href
+    const fullUrl =
+      typeof window !== 'undefined' ? new URL(href, window.location.origin).toString() : href
+    const ok = await copyText(fullUrl)
+    if (ok) ElMessage.success(t('common.copied'))
+    else ElMessage.error(t('mobile.common.copyFail'))
   }
 
   function goMobileHome() {

@@ -43,7 +43,9 @@ function deferred<T>() {
 }
 function setup() {
   return shallowMount(MWorkflowViewer, {
-    global: { stubs: { Teleport: true, MPullRefresh: { template: '<div><slot /></div>' } } },
+    global: {
+      stubs: { Teleport: true, MPullRefresh: { template: '<div><slot /></div>' }, MEmptyState: false },
+    },
   })
 }
 function detail(name: string) {
@@ -171,7 +173,7 @@ describe('mobile workflow definition context', () => {
     await flushPromises()
     expect(wrapper.text()).not.toContain('OLD')
     expect(wrapper.text()).not.toContain('old-graph')
-    expect(wrapper.find('.m-empty').exists()).toBe(true)
+    expect(wrapper.find('.m-empty-state').exists()).toBe(true)
   })
 
   it('allows retrying a failed definition request', async () => {

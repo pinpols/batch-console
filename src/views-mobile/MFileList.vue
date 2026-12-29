@@ -15,11 +15,10 @@
       </transition>
 
       <!-- 统一全站移动端顶置吸顶 .m-tabs（与告警/审批/任务完全一致），消除跨页切换割裂感 -->
-      <div class="m-tabs" role="tablist" :aria-label="t('mobile.files.arrivalSummary')">
+      <div class="m-tabs" role="group" :aria-label="t('mobile.files.arrivalSummary')">
         <button
           type="button"
-          role="tab"
-          :aria-selected="!statusFilter && !arrivalToday"
+          :aria-pressed="!statusFilter && !arrivalToday"
           class="m-tab"
           :class="{ 'm-tab--active': !statusFilter && !arrivalToday }"
           @click="selectFileTab('')"
@@ -28,8 +27,7 @@
         </button>
         <button
           type="button"
-          role="tab"
-          :aria-selected="statusFilter === 'RECEIVED' && !arrivalToday"
+          :aria-pressed="statusFilter === 'RECEIVED' && !arrivalToday"
           class="m-tab"
           :class="{ 'm-tab--active': statusFilter === 'RECEIVED' && !arrivalToday }"
           @click="selectFileTab('RECEIVED')"
@@ -41,8 +39,7 @@
         </button>
         <button
           type="button"
-          role="tab"
-          :aria-selected="statusFilter === 'LOADED' && !arrivalToday"
+          :aria-pressed="statusFilter === 'LOADED' && !arrivalToday"
           class="m-tab"
           :class="{ 'm-tab--active': statusFilter === 'LOADED' && !arrivalToday }"
           @click="selectFileTab('LOADED')"
@@ -54,8 +51,7 @@
         </button>
         <button
           type="button"
-          role="tab"
-          :aria-selected="statusFilter === 'FAILED' && !arrivalToday"
+          :aria-pressed="statusFilter === 'FAILED' && !arrivalToday"
           class="m-tab"
           :class="{ 'm-tab--active': statusFilter === 'FAILED' && !arrivalToday }"
           @click="selectFileTab('FAILED')"
@@ -164,20 +160,21 @@
               chipToCardTone(statusChipClass(row.fileStatus)),
             ]"
             :style="{ zIndex: isWalletExpanded(row.id) ? group.rows.length + 2 : idx + 1 }"
-            role="button"
-            tabindex="0"
-            :aria-expanded="isWalletExpanded(row.id)"
             @click="toggleWallet(row.id)"
-            @keydown.enter.self.prevent="toggleWallet(row.id)"
-            @keydown.space.self.prevent="toggleWallet(row.id)"
           >
             <div class="m-card__row m-wallet-card__tab">
-              <div class="m-card__title m-file-name" :title="row.fileName ?? undefined">
+              <button
+                type="button"
+                class="m-card__title m-card__title-btn m-file-name"
+                :title="row.fileName ?? undefined"
+                :aria-expanded="isWalletExpanded(row.id)"
+                @click.stop="toggleWallet(row.id)"
+              >
                 <span class="m-file-name__head">{{ splitFileName(row.fileName).head }}</span>
                 <span v-if="splitFileName(row.fileName).tail" class="m-file-name__tail">{{
                   splitFileName(row.fileName).tail
                 }}</span>
-              </div>
+              </button>
               <div class="m-wallet-card__tab-right">
                 <span
                   v-if="!isWalletExpanded(row.id) && row.bizDate"
@@ -238,6 +235,15 @@
                       >
                         <Copy :size="14" aria-hidden="true" />
                       </button>
+                      <button
+                        type="button"
+                        class="m-meta-copy"
+                        :aria-label="t('mobile.jobDetail.viewLogs')"
+                        :title="t('mobile.jobDetail.viewLogs')"
+                        @click="openFileLogs(row.traceId)"
+                      >
+                        <ScrollText :size="14" aria-hidden="true" />
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -296,12 +302,29 @@
               >
                 <Copy :size="14" aria-hidden="true" />
               </button>
+              <button
+                type="button"
+                class="m-meta-copy"
+                :aria-label="t('mobile.jobDetail.viewLogs')"
+                :title="t('mobile.jobDetail.viewLogs')"
+                @click="openFileLogs(group.row.traceId)"
+              >
+                <ScrollText :size="14" aria-hidden="true" />
+              </button>
             </div>
           </div>
         </div>
       </template>
 
-      <div v-if="error" class="m-file-error" :class="{ 'm-empty': rows.length === 0 }" role="alert">
+      <MEmptyState
+        v-if="error && rows.length === 0"
+        class="m-file-error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="loadMore"
+      />
+      <div v-else-if="error" class="m-file-error" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
         <button class="m-btn" type="button" @click="loadMore">{{ t('common.retry') }}</button>
       </div>
@@ -319,7 +342,7 @@
           <Loader2 v-if="loading" :size="18" class="m-spin" aria-hidden="true" />
           <ChevronsDown v-else :size="18" aria-hidden="true" />
         </button>
-        <span v-else>{{ t('mobile.files.allLoaded') }}</span>
+        <span v-else>{{ t('mobile.common.noMore') }}</span>
       </div>
     </div>
   </MPullRefresh>
@@ -327,10 +350,11 @@
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
+  import { useRouter } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
   import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
-  import { ChevronDown, ChevronsDown, Copy, Loader2 } from '@lucide/vue'
+  import { ChevronDown, ChevronsDown, Copy, Loader2, ScrollText } from '@lucide/vue'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
@@ -356,7 +380,13 @@
   import type { ConsoleFileRecordResponse, ConsoleFileSummaryResponse } from '@/types/console-api'
 
   const { t, te } = useI18n({ useScope: 'global' })
+  const router = useRouter()
   const { copy } = useCopy()
+
+  function openFileLogs(traceId?: string | null) {
+    if (!traceId || typeof router?.push !== 'function') return
+    void router.push({ path: '/m/logs', query: { traceId } })
+  }
   const tenant = useTenantStore()
   const statusFilter = ref<string>('')
   const arrivalToday = ref(false)

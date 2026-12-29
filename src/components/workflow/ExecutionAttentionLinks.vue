@@ -47,6 +47,7 @@
     font-size: var(--font-size-sm);
     margin-right: var(--space-xs);
   }
+  /* button-height-ok: 多行折行告警胶囊需支持自动增高 */
   .execution-attention :deep(.el-button) {
     max-width: 100%;
     height: auto;

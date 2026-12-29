@@ -224,6 +224,7 @@
     margin-left: auto;
   }
 
+  /* button-height-ok: 顶部紧凑无租户提示条内嵌操作按钮 */
   .no-tenant-banner__actions :deep(.el-button:not(.auto-dismiss-actions__close)) {
     height: 26px;
     min-height: 26px;

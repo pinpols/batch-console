@@ -71,5 +71,10 @@ export function jobElapsedText(row: ConsoleJobInstanceResponse): string {
   const seconds = totalSeconds % 60
   if (minutes < 60) return `${minutes}m ${seconds}s`
   const hours = Math.floor(minutes / 60)
+  if (hours >= 24) {
+    const days = Math.floor(hours / 24)
+    const remHours = hours % 24
+    return remHours ? `${days}d ${remHours}h` : `${days}d`
+  }
   return `${hours}h ${minutes % 60}m`
 }

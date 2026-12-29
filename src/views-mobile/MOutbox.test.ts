@@ -58,6 +58,7 @@ function render() {
     global: {
       stubs: {
         MPullRefresh: { template: '<div><slot /></div>' },
+        MEmptyState: false,
       },
     },
   })
@@ -79,7 +80,7 @@ describe('移动 Outbox 重投', () => {
       ])
     const wrapper = render()
     await flushPromises()
-    expect(wrapper.find('.m-empty').text()).not.toContain('mobile.outbox.empty')
+    expect(wrapper.find('.m-empty-state').text()).not.toContain('mobile.outbox.empty')
     expect(wrapper.find('[role="alert"]').text()).toContain('mobile.common.loadFail')
     expect(wrapper.find('.m-page__subtitle').exists()).toBe(false)
     await wrapper.get('[role="alert"] button').trigger('click')

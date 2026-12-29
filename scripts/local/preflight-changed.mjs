@@ -170,7 +170,7 @@ const architectureChanged = hasAny(files, [
 ])
 const uiGuardChanged = hasAny(files, [
   (f) => /^src\/.+\.(vue|css)$/.test(f),
-  (f) => /^scripts\/(?:check-(?:css-tokens|ui-antipatterns)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(f),
+  (f) => /^scripts\/(?:check-(?:css-tokens|ui-antipatterns|table-widths)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(f),
   (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
 ])
 const uiGuardScriptChanged = hasAny(files, [

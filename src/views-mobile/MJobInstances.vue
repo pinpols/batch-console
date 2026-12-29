@@ -15,13 +15,12 @@
       </transition>
 
       <!-- 4 状态筛选胶囊，与告警/审批/Worker 顺序一致 -->
-      <div class="m-tabs" role="tablist">
+      <div class="m-tabs" role="group" :aria-label="t('mobile.jobs.title')">
         <button
           v-for="opt in statusTabs"
           :key="opt.value"
           type="button"
-          role="tab"
-          :aria-selected="isStatusTabActive(opt.value)"
+          :aria-pressed="isStatusTabActive(opt.value)"
           class="m-tab"
           :class="{ 'm-tab--active': isStatusTabActive(opt.value) }"
           @click="onStatusTab(opt.value)"
@@ -98,7 +97,15 @@
         :loading="loading"
         @primary="hasActiveJobFilter ? clearJobFilters() : load(true)"
       />
-      <div v-if="loadError" class="m-empty m-load-error" role="alert">
+      <MEmptyState
+        v-if="loadError && rows.length === 0"
+        class="m-load-error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="() => load()"
+      />
+      <div v-else-if="loadError" class="m-empty m-load-error" role="alert">
         <div>{{ t('mobile.common.loadFail') }}</div>
         <button class="m-btn m-btn--primary" type="button" @click="() => load()">
           {{ t('common.retry') }}

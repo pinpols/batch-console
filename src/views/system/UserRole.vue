@@ -3,7 +3,6 @@
     <PageHeader v-if="!embedded">
       <template #actions>
         <el-button
-          size="small"
           :icon="Refresh"
           :loading="refreshing || refreshAction.loading.value"
           @click="refreshAction.run(refreshProfile)"

@@ -63,7 +63,9 @@ beforeEach(() => {
   mocks.permission = reactive({ canAccess: true })
 })
 function render() {
-  return shallowMount(MCatchUpPanel)
+  return shallowMount(MCatchUpPanel, {
+    global: { stubs: { MEmptyState: false } },
+  })
 }
 
 describe('移动补跑审批上下文', () => {

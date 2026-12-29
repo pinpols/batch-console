@@ -13,13 +13,12 @@
       </transition>
 
       <!-- 跟告警 4-tab 同一套 .m-tabs 样式;各档 count 着色:online 绿、drain 橙、offline 红 -->
-      <div class="m-tabs" role="tablist">
+      <div class="m-tabs" role="group" :aria-label="t('mobile.workers.title')">
         <button
           v-for="opt in filterOptions"
           :key="opt.value"
           type="button"
-          role="tab"
-          :aria-selected="filter === opt.value"
+          :aria-pressed="filter === opt.value"
           class="m-tab"
           :class="{ 'm-tab--active': filter === opt.value }"
           @click="filter = opt.value as WorkerFilter"
@@ -44,18 +43,32 @@
       </div>
 
       <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
-      <div v-else-if="!loadError && filtered.length === 0" class="m-empty">
-        {{
+      <MEmptyState
+        v-else-if="!loadError && filtered.length === 0"
+        :tone="keyword.trim() || filter !== 'all' ? 'search' : 'empty'"
+        :title="
           t(
             keyword.trim() || filter !== 'all'
               ? 'mobile.common.emptyForSearch'
               : 'mobile.workers.empty',
           )
-        }}
-      </div>
+        "
+        :primary-action-label="
+          keyword.trim() || filter !== 'all' ? t('mobile.files.clearFilter') : undefined
+        "
+        @primary="clearWorkerFilters"
+      />
 
-      <div v-if="loadError" class="m-load-error" role="alert">
-        <span>{{ rows.length ? t('mobile.workers.stale') : t('mobile.common.loadFail') }}</span>
+      <MEmptyState
+        v-if="loadError && rows.length === 0"
+        class="m-load-error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="load"
+      />
+      <div v-else-if="loadError" class="m-load-error" role="alert">
+        <span>{{ t('mobile.workers.stale') }}</span>
         <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
       </div>
 
@@ -71,12 +84,7 @@
               chipToCardTone(statusChipClass(row.status)),
             ]"
             :style="{ zIndex: isWalletExpanded(row.workerCode) ? group.rows.length + 2 : idx + 1 }"
-            role="button"
-            tabindex="0"
-            :aria-expanded="isWalletExpanded(row.workerCode)"
             @click="toggleWallet(row.workerCode)"
-            @keydown.enter.self.prevent="toggleWallet(row.workerCode)"
-            @keydown.space.self.prevent="toggleWallet(row.workerCode)"
           >
             <div class="m-card__row m-wallet-card__tab">
               <div class="m-card__title">
@@ -90,15 +98,20 @@
                 </button>
               </div>
               <div class="m-wallet-card__tab-right">
-                <span
-                  v-if="!isWalletExpanded(row.workerCode) && row.workerGroup"
-                  class="m-wallet-card__tab-meta"
+                <button
+                  type="button"
+                  class="m-wallet-card__tab-meta m-card__title-btn"
+                  :aria-expanded="isWalletExpanded(row.workerCode)"
+                  :aria-label="row.workerCode"
+                  @click.stop="toggleWallet(row.workerCode)"
                 >
-                  {{ row.workerGroup }}
-                </span>
-                <span :class="['m-chip', statusChipClass(row.status)]">
-                  {{ resolveEnumLabel('workerStatus', row.status) }}
-                </span>
+                  <span v-if="!isWalletExpanded(row.workerCode) && row.workerGroup">
+                    {{ row.workerGroup }}
+                  </span>
+                  <span :class="['m-chip', statusChipClass(row.status)]">
+                    {{ resolveEnumLabel('workerStatus', row.status) }}
+                  </span>
+                </button>
               </div>
             </div>
             <div
@@ -123,7 +136,7 @@
                     </div>
                     <div class="m-card__meta-wide m-card__meta-inline">
                       <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
-                      <span>{{ fmtDatetime(row.heartbeatAt) }}</span>
+                      <MRelativeTime :value="row.heartbeatAt" />
                     </div>
                     <div
                       v-if="parseCapabilityTags(row.capabilityTags).length"
@@ -236,7 +249,7 @@
             </div>
             <div class="m-card__meta-wide m-card__meta-inline">
               <span class="m-card__meta-key">{{ t('mobile.workers.heartbeat') }}</span>
-              <span>{{ fmtDatetime(group.row.heartbeatAt) }}</span>
+              <MRelativeTime :value="group.row.heartbeatAt" />
             </div>
             <div
               v-if="parseCapabilityTags(group.row.capabilityTags).length"
@@ -350,10 +363,11 @@
   import { useCopy } from '@/composables/useCopy'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
-  import { fmtDatetime } from '@/utils/datetime'
   import {
     queryWorkers,
     drainWorker,
@@ -388,6 +402,10 @@
   const rows = ref<ConsoleWorkerRegistryResponse[]>([])
   const busyCode = ref<string | null>(null)
   const filter = ref<WorkerFilter>(initialFilter)
+  function clearWorkerFilters() {
+    keyword.value = ''
+    filter.value = 'all'
+  }
   watch(
     () => tenant.tenantId,
     (tenantId) => {

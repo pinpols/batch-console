@@ -17,7 +17,8 @@
 
 - **底部悬浮胶囊 Dock（`MobileTabBar.vue`）固定收敛为 4 个高频值班主 Tab**：`概览 (/m)`、`告警 (/m/alerts)`、`审批 (/m/approvals)`、`任务 (/m/jobs)`。不随意扩增第 5 个主 Tab。
 - **高频二级入口从概览页承接**：工作流运行（`/m/workflow-runs`）、文件到达（`/m/files`）、执行日志（`/m/logs`）作为概览快捷入口；Worker 节点合并为紧凑的「Worker 节点健康条」；Outbox 下沉为次级入口并展示重试状态计数。
-- **个人偏好收归账户页**：展示时区、语言、主题等设置统一放在「我的账户」（`/m/account`），账号底部抽屉只保留高频切换与快捷入口（含通知设置 `MobileNotificationSetting.vue`），避免抽屉过重。
+- **个人偏好分层（对齐 #590 产品决定）**：主题、语言与通知设置统一收归右上角头像快捷抽屉（`MobileAppBar.vue`），支持随处一键切换；展示时区与安全因素/会话管理收归「我的账户」（`/m/account`）。
+- **搜索入口与明确例外**：主列表与高频二级列表（作业、告警、审批、工作流运行、文件、Worker、Outbox）统一通过 `useRegisterMobileTopSearch` 将搜索收进顶栏图标；执行日志页（`/m/logs`）因「按 Trace ID 精准检索」为核心首要任务，允许保留常驻 Trace 输入栏作为登记例外。
 - **独立移动端页面禁止套壳桌面重组件**：如工作流运行进度页（`MWorkflowRunProgress.vue`）采用移动端原生时间线与节点详情弹层，不直接内嵌桌面端 DAG 画布或宽表。
 
 ### 1.2 视口、顶栏与深浅模式
@@ -33,7 +34,7 @@
 | 概览 Tab | 仅在有待关注汇总时显示 `6px` 轻状态点，不再重复展示 `99+` 数字徽章（避免与告警 Tab 重复制造焦虑） |
 | 告警 Tab | 显示未处理告警数，超过 99 截断为 `99+`，使用危险色语义 |
 | 审批 Tab | 显示待审批数，使用警告色语义 |
-| 任务 Tab | 合并失败任务数与 SLA 违约数；存在失败时用危险色并直达 `/m/jobs?status=FAILED`，仅 SLA 违约时用警告色并直达 `/m/jobs?slaBreached=1` |
+| 任务 Tab | 存在失败/部分失败作业时显示失败数（危险色）并直达 `/m/jobs?statuses=FAILED,PARTIAL_FAILED`；无失败但存在 SLA 违约时显示 SLA 违约数（警告色）并直达 `/m/jobs?slaBreached=1`；角标数字与落点口径严格一致 |
 | 页内状态分段 `.m-tabs` | 每个状态胶囊内嵌轻量数字徽章（`m-tab__badge--danger / warning / info / success`），超过 99 显示 `99+`；小屏横向可滚动，禁止溢出挤压 |
 
 ---

@@ -233,3 +233,96 @@ test('拦截移动端路由页多根节点、Teleport to body 与覆盖 .m-tabs 
   })
   assert.equal(allowed.length, 0)
 })
+
+
+test('拦截桌面主操作栏、查询条与详情顶栏混用 size="small" 按钮，放行默认尺寸与显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/DemoList.vue',
+    text: `<template>
+      <PageHeader>
+        <template #actions>
+          <el-button size="small">{{ t('common.refresh') }}</el-button>
+        </template>
+      </PageHeader>
+      <ListPageQueryBar>
+        <template #prepend>
+          <el-button size="small" type="primary">{{ t('common.create') }}</el-button>
+        </template>
+      </ListPageQueryBar>
+      <div class="run-topbar__actions">
+        <AiTroubleshootButton size="small" label="check" />
+      </div>
+    </template>`,
+  })
+  assert.equal(
+    blocked.filter((f) => f.rule === 'desktop-primary-bar-small-button').length,
+    3,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/DemoList.vue',
+    text: `<template>
+      <PageHeader>
+        <template #actions>
+          <el-button>{{ t('common.refresh') }}</el-button>
+        </template>
+      </PageHeader>
+      <ListPageQueryBar>
+        <template #prepend>
+          <!-- button-size-ok: 特殊紧凑场景 -->
+          <el-button size="small" type="primary">{{ t('common.create') }}</el-button>
+        </template>
+      </ListPageQueryBar>
+      <div class="table-actions">
+        <el-button size="small">{{ t('common.detail') }}</el-button>
+      </div>
+    </template>`,
+  })
+  assert.equal(allowed.length, 0)
+})
+
+test('拦截属性裸中文、表格行漏 size="small"、内联 style #hex、源码 emoji 及空原因豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/DemoAudit.vue',
+    text: `<template>
+      <el-input placeholder="请输入关键词" style="color: #ff0000" />
+      <div class="table-actions">
+        <!-- button-size-ok: -->
+        <el-button>{{ t('common.detail') }}</el-button>
+      </div>
+      <!-- \u{1F3B2} 禁止 emoji -->
+    </template>`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'raw-chinese-in-template'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'inline-style-hardcoded-color'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'desktop-table-action-non-small-button'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'emoji-in-source'),
+    true,
+  )
+})
+
+
+test('拦截 src/api 与 src/views 下 .ts 文件中的原生 JSON.parse 与源码 emoji', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/api/demoStream.ts',
+    text: `// \u{1F50D} 解析流\nexport function parse(raw: string) { return JSON.parse(raw) }`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'raw-json-parse-in-view'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'emoji-in-source'),
+    true,
+  )
+})

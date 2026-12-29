@@ -42,26 +42,20 @@
           </div>
         </div>
         <div class="job-detail-topbar__actions">
-          <el-button size="small" :icon="Refresh" :loading="loading" @click="load">
+          <el-button :icon="Refresh" :loading="loading" @click="load">
             {{ t('common.refresh') }}
           </el-button>
-          <el-button v-if="canActOnJob" size="small" :icon="Edit" @click="openEditDrawer">
+          <el-button v-if="canActOnJob" :icon="Edit" @click="openEditDrawer">
             {{ t('common.edit') }}
           </el-button>
-          <el-button v-if="canActOnJob" size="small" :icon="Plus" @click="createSingleNodeWorkflow">
+          <el-button v-if="canActOnJob" :icon="Plus" @click="createSingleNodeWorkflow">
             {{ t('jobDefinitionDetail.createWorkflow') }}
           </el-button>
-          <el-button
-            v-if="canActOnJob"
-            size="small"
-            :icon="MagicStick"
-            @click="dryRunVisible = true"
-          >
+          <el-button v-if="canActOnJob" :icon="MagicStick" @click="dryRunVisible = true">
             {{ t('jobDefinitionDetail.dryRun') }}
           </el-button>
           <el-button
             v-if="canActOnJob"
-            size="small"
             type="primary"
             :icon="Play"
             :loading="triggering"

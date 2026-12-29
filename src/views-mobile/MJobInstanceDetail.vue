@@ -9,13 +9,20 @@
         :title="t('mobile.jobDetail.notificationTenantMismatch')"
       />
       <MSkeleton v-else-if="loading && !row" :count="3" />
-      <div v-else-if="loadError" class="m-empty m-detail-load-error" role="alert">
-        <div>{{ t('mobile.common.loadFail') }}</div>
-        <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
-      </div>
-      <div v-else-if="!row || !hasCurrentRow" class="m-empty">
-        {{ t('mobile.jobDetail.empty') }}
-      </div>
+      <MEmptyState
+        v-else-if="loadError"
+        class="m-detail-load-error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="load"
+      />
+      <MEmptyState
+        v-else-if="!row || !hasCurrentRow"
+        :title="t('mobile.jobDetail.empty')"
+        :primary-action-label="t('mobile.jobDetail.backToList')"
+        @primary="goBack"
+      />
 
       <template v-else>
         <!-- 顶置吸顶多 Tab：概览 / 诊断 / 步骤 / 参数，单屏清爽聚焦 -->
@@ -139,6 +146,16 @@
                 <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
                 <MRelativeTime :value="row.finishedAt" />
               </div>
+              <div v-if="parentWorkflowRunId" class="m-card__meta-wide m-card__meta-inline">
+                <span class="m-card__meta-key">{{ t('mobile.jobDetail.parentWorkflowRun') }}</span>
+                <button
+                  type="button"
+                  class="m-copy-text m-mono"
+                  @click.stop="router.push(`/m/workflow/run/${parentWorkflowRunId}`)"
+                >
+                  #{{ parentWorkflowRunId }} · {{ t('mobile.jobDetail.openWorkflowRun') }}
+                </button>
+              </div>
               <div v-if="row.traceId" class="m-card__meta-wide m-card__meta-inline">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.traceId') }}</span>
                 <button
@@ -161,7 +178,7 @@
                   class="m-detail-icon-btn"
                   :aria-label="t('mobile.jobDetail.viewLogs')"
                   :title="t('mobile.jobDetail.viewLogs')"
-                  @click="$router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
+                  @click="router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
                 >
                   <ScrollText :size="15" aria-hidden="true" />
                 </button>
@@ -188,12 +205,14 @@
               >
                 <button
                   v-if="row.instanceStatus === 'RUNNING' || row.instanceStatus === 'PAUSED'"
-                  class="m-btn m-btn--plain-danger"
+                  type="button"
+                  class="m-btn"
                   :disabled="writesFrozen"
-                  @click="terminate"
+                  :aria-label="t('mobile.jobs.moreActions')"
+                  @click="openMoreActions"
                 >
-                  <OctagonX :size="16" aria-hidden="true" />
-                  {{ t('mobile.jobs.terminate') }}
+                  <MoreHorizontal :size="16" aria-hidden="true" />
+                  {{ t('mobile.jobs.moreActions') }}
                 </button>
                 <button
                   v-if="
@@ -263,15 +282,20 @@
           class="m-detail-tabpanel"
         >
           <MSkeleton v-if="stepsLoading" :count="2" />
-          <div v-else-if="stepsError" class="m-card m-empty m-step-load-error" role="alert">
-            <div>{{ t('mobile.common.loadFail') }}</div>
-            <button class="m-btn" type="button" @click="retrySteps">
-              {{ t('common.retry') }}
-            </button>
-          </div>
-          <div v-else-if="steps.length === 0" class="m-card m-empty">
-            {{ t('mobile.jobDetail.stepEmpty') }}
-          </div>
+          <MEmptyState
+            v-else-if="stepsError"
+            class="m-step-load-error"
+            tone="error"
+            compact
+            :title="t('mobile.common.loadFail')"
+            :primary-action-label="t('common.retry')"
+            @primary="retrySteps"
+          />
+          <MEmptyState
+            v-else-if="steps.length === 0"
+            compact
+            :title="t('mobile.jobDetail.stepEmpty')"
+          />
           <div v-else class="m-step-cards">
             <div v-for="(s, idx) in steps" :key="s.id" class="m-card m-step-card">
               <div class="m-card__row">
@@ -294,11 +318,11 @@
                 </div>
                 <div v-if="s.startedAt" class="m-card__meta-wide m-card__meta-inline">
                   <span class="m-card__meta-key">{{ t('mobile.jobDetail.stepStartedAt') }}</span>
-                  <span>{{ fmtDatetime(s.startedAt) }}</span>
+                  <MRelativeTime :value="s.startedAt" />
                 </div>
                 <div v-if="s.finishedAt" class="m-card__meta-wide m-card__meta-inline">
                   <span class="m-card__meta-key">{{ t('mobile.jobDetail.stepFinishedAt') }}</span>
-                  <span>{{ fmtDatetime(s.finishedAt) }}</span>
+                  <MRelativeTime :value="s.finishedAt" />
                 </div>
               </div>
               <div v-if="s.errorCode || s.errorMessage" class="m-step__err">
@@ -341,9 +365,7 @@
               <div class="m-card__meta">
                 <div class="m-card__meta-wide m-card__meta-inline">
                   <span class="m-card__meta-key">{{ t('heartbeatPanel.heartbeatAt') }}</span>
-                  <span>{{
-                    heartbeatLatest.heartbeatAt ? fmtDatetime(heartbeatLatest.heartbeatAt) : '—'
-                  }}</span>
+                  <MRelativeTime :value="heartbeatLatest.heartbeatAt" />
                 </div>
                 <div
                   v-if="heartbeatLatest.cancelRequested"
@@ -401,10 +423,10 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
-  import { OctagonX, Pause, Play, RotateCcw, ScrollText, Share2 } from '@lucide/vue'
+  import { MoreHorizontal, Pause, Play, RotateCcw, ScrollText, Share2 } from '@lucide/vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
   import { ElMessage } from 'element-plus'
-  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+  import { confirmActionSheet, presentActionMenu } from '@/layout-mobile/MActionSheet'
   import { useMobileShare } from '@/layout-mobile/useMobileShare'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -421,6 +443,7 @@
   } from '@/api/taskHeartbeat'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
   import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import MJsonCard from './components/MJsonCard.vue'
   import { chipToCardTone } from './mobileCardTone'
@@ -429,7 +452,8 @@
     ConsoleJobInstanceResponse,
     ConsoleJobStepInstanceResponse,
   } from '@/types/console-api'
-  import { fmtDatetime } from '@/utils/datetime'
+  import { fmtDuration } from '@/utils/datetime'
+  import { safeParseJson } from '@/utils/safeJson'
   import { notificationTenantMatches } from './mobileJobTarget'
 
   const { t, te } = useI18n({ useScope: 'global' })
@@ -467,7 +491,14 @@
   const stepsError = ref(false)
   const DETAIL_TABS = ['overview', 'diagnosis', 'steps', 'payload'] as const
   type DetailTab = (typeof DETAIL_TABS)[number]
-  const activeTab = ref<DetailTab>('overview')
+  function resolveExplicitTabQuery(): DetailTab | null {
+    const raw = Array.isArray(route.query?.tab) ? route.query.tab[0] : route.query?.tab
+    if (typeof raw !== 'string') return null
+    const trimmed = raw.trim() as DetailTab
+    return DETAIL_TABS.includes(trimmed) ? trimmed : null
+  }
+  const activeTab = ref<DetailTab>(resolveExplicitTabQuery() ?? 'overview')
+  let autoSelectedTabForId: number | null = null
   const tablistRef = ref<HTMLElement | null>(null)
 
   function onDetailTabKeydown(event: KeyboardEvent, current: DetailTab) {
@@ -492,6 +523,23 @@
   }
 
   const instanceId = () => Number(route.params.id)
+  /** 从路由参数或参数快照提取所属工作流运行 ID，支持从作业详情双向返回工作流运行页（IA-05）。 */
+  const parentWorkflowRunId = computed<number | null>(() => {
+    const qRaw = Array.isArray(route.query?.workflowRunId)
+      ? route.query.workflowRunId[0]
+      : route.query?.workflowRunId
+    const qId = Number(qRaw)
+    if (Number.isSafeInteger(qId) && qId > 0) return qId
+    const snap = row.value?.paramsSnapshot
+    if (snap) {
+      const parsed = typeof snap === 'string' ? safeParseJson(snap) : snap
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        const snapId = Number((parsed as Record<string, unknown>).workflowRunId)
+        if (Number.isSafeInteger(snapId) && snapId > 0) return snapId
+      }
+    }
+    return null
+  })
   const notificationContextAllowed = computed(() =>
     notificationTenantMatches(route.query.tenantId, tenant.tenantId),
   )
@@ -537,11 +585,7 @@
     if (!startedAt || !finishedAt) return '—'
     const diffMs = Date.parse(finishedAt) - Date.parse(startedAt)
     if (!Number.isFinite(diffMs) || diffMs < 0) return '—'
-    if (diffMs < 1000) return `${diffMs}ms`
-    const sec = Math.round(diffMs / 1000)
-    if (sec < 60) return `${sec}s`
-    const min = Math.floor(sec / 60)
-    return `${min}m ${sec % 60}s`
+    return fmtDuration(diffMs)
   }
 
   async function loadSteps(id: number, expectedTenant: string, generation: number) {
@@ -607,6 +651,21 @@
       if (hasTenantMismatch) throw new Error('Job tenant mismatch')
       row.value = detail
       loadedTenant.value = expectedTenant
+      // 同一实例首次加载时应用显式 tab 或失败态默认诊断页签，后续下拉刷新保留用户手动切换的页签
+      if (autoSelectedTabForId !== detail.id) {
+        autoSelectedTabForId = detail.id
+        const explicitTab = resolveExplicitTabQuery()
+        if (explicitTab) {
+          activeTab.value = explicitTab
+        } else if (
+          detail.instanceStatus === 'FAILED' ||
+          detail.instanceStatus === 'PARTIAL_FAILED'
+        ) {
+          activeTab.value = 'diagnosis'
+        } else {
+          activeTab.value = 'overview'
+        }
+      }
       completeTaskPhaseForCurrentPath('detail-actionable', 'success', taskPath)
       await loadSteps(id, expectedTenant, generation)
     } catch {
@@ -643,6 +702,16 @@
     } catch {
       /* cancelled */
     }
+  }
+
+  async function openMoreActions() {
+    if (!canWriteSystem.value || writesFrozen.value) return
+    const picked = await presentActionMenu({
+      title: t('mobile.jobDetail.moreActionsTitle'),
+      cancelText: t('common.cancel'),
+      items: [{ id: 'terminate', label: t('mobile.jobs.terminate'), style: 'destructive' }],
+    })
+    if (picked === 'terminate') await terminate()
   }
 
   async function terminate() {
@@ -742,12 +811,20 @@
 
   // useTenantReload: setup 时 + 切租户 时 load(取代手写 onMounted + watch tenantId)
   useTenantReload(load)
-  // 详情页 URL 变化(/m/jobs/123 → /m/jobs/456)也要重拉并回到概览 tab
+  // 详情页 URL 变化(/m/jobs/123 → /m/jobs/456)也要重拉并重置页签状态
   watch(
     () => [route.params.id, route.query.tenantId],
     () => {
-      activeTab.value = 'overview'
+      autoSelectedTabForId = null
+      activeTab.value = resolveExplicitTabQuery() ?? 'overview'
       void load()
+    },
+  )
+  watch(
+    () => route.query.tab,
+    () => {
+      const explicitTab = resolveExplicitTabQuery()
+      if (explicitTab) activeTab.value = explicitTab
     },
   )
   // 实例非终态时短轮询 5s,看后端状态翻转。终态(SUCCESS/FAILED/...)轮询自动停。

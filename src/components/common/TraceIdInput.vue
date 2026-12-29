@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
   /**
-   * traceId 输入框 — 粘贴自动 trim;回车 / 🔍 按钮直接跳 `/observability/trace?traceId=`,
+   * traceId 输入框 — 粘贴自动 trim;回车 / 搜索按钮直接跳 `/observability/trace?traceId=`,
    * 让 oncall 排障三步变一步:
    *   1) 复制 traceId
    *   2) 不用挖菜单,直接在任意页面的工具栏粘贴

@@ -77,16 +77,18 @@
           </component>
           <component
             :is="canOpenMobile('m-jobs') ? 'router-link' : 'div'"
-            :to="canOpenMobile('m-jobs') ? '/m/jobs?status=RUNNING' : undefined"
+            :to="canOpenMobile('m-jobs') ? '/m/jobs?slaBreached=1' : undefined"
             class="m-hero__pill m-hero__kpi"
           >
             <strong
               class="m-hero__kpi-val"
-              :class="summary.runningJobs > 0 ? 'm-hero__kpi-val--info' : 'm-hero__kpi-val--zero'"
+              :class="
+                (summary.slaBreaches ?? 0) > 0 ? 'm-hero__kpi-val--warning' : 'm-hero__kpi-val--zero'
+              "
             >
-              {{ summary.runningJobs ?? 0 }}
+              {{ summary.slaBreaches ?? 0 }}
             </strong>
-            <span class="m-hero__kpi-label">{{ t('mobile.summary.runningJobs') }}</span>
+            <span class="m-hero__kpi-label">{{ t('mobile.summary.slaBreaches') }}</span>
           </component>
         </div>
       </section>
@@ -185,17 +187,22 @@
       </template>
 
       <MSkeleton v-else-if="loading" :count="4" />
-      <div v-else-if="loadError" class="m-empty m-summary-error" role="alert">
-        <span>{{ t('mobile.common.loadFail') }}</span>
-        <button class="m-btn" type="button" @click="load">{{ t('common.retry') }}</button>
-      </div>
-      <div v-else class="m-empty">{{ t('mobile.common.empty') }}</div>
+      <MEmptyState
+        v-else-if="loadError"
+        class="m-summary-error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="load"
+      />
+      <MEmptyState v-else :title="t('mobile.common.empty')" />
     </div>
   </MPullRefresh>
 </template>
 
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
+  import { getActivePinia } from 'pinia'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useI18n } from 'vue-i18n'
@@ -205,11 +212,13 @@
   const { t } = useI18n({ useScope: 'global' })
   import { useTenantStore } from '@/stores/tenant'
   import { usePermissionStore } from '@/stores/permission'
+  import { useMobileBadgesStore } from '@/stores/mobileBadges'
   import { mobileMenuAccess } from '@/router/mobileMenuAccess'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
   import { REFRESH_INTERVAL_COLD_MS } from '@/layout-mobile/composables/refreshIntervals'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
   import MTenantDailyProgress from './MTenantDailyProgress.vue'
   import { getOpsSummary } from '@/api/ops'
   import { queryOutboxRetriesPage } from '@/api/observabilityQueries'
@@ -217,6 +226,7 @@
 
   const tenant = useTenantStore()
   const permission = usePermissionStore()
+  const badgesStore = getActivePinia() ? useMobileBadgesStore() : null
   const visiblePaths = computed(
     () =>
       new Set(
@@ -274,7 +284,10 @@
     loadError.value = false
     try {
       const result = await getOpsSummary(request.tenantId)
-      if (scope.isCurrent(request)) summary.value = result
+      if (scope.isCurrent(request)) {
+        summary.value = result
+        badgesStore?.applySummary(result)
+      }
     } catch {
       if (scope.isCurrent(request)) {
         summary.value = null
@@ -287,6 +300,16 @@
     await countsRequest
   }
   watch(
+    () => badgesStore?.summary,
+    (sharedSummary) => {
+      // 当底栏轮询更新了共享概览快照时同步刷新本地视图，保持概览数字与底栏角标同源一致
+      if (sharedSummary && tenant.tenantId) {
+        summary.value = sharedSummary
+        loadError.value = false
+      }
+    },
+  )
+  watch(
     () => tenant.tenantId,
     () => {
       summary.value = null
@@ -297,8 +320,15 @@
     { flush: 'sync' },
   )
   useTenantReload(load)
-  // 30s 轮询：页面在前台时自动刷新，切后台时暂停（oncall 场景）
-  useAutoRefresh(load, REFRESH_INTERVAL_COLD_MS)
+  // 存在全局 badgesStore 时复用其 30s 轮询（仅刷新 Outbox 计数），避免概览与底栏重复请求 getOpsSummary
+  useAutoRefresh(async () => {
+    if (badgesStore) {
+      const request = scope.begin()
+      if (request.tenantId) await loadOutboxCounts(request)
+      return
+    }
+    await load()
+  }, REFRESH_INTERVAL_COLD_MS)
 </script>
 
 <style scoped>

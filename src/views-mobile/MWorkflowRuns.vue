@@ -13,15 +13,14 @@
         />
       </transition>
 
-      <div class="m-tabs" role="tablist" :aria-label="t('mobile.workflowRuns.statusFilter')">
+      <div class="m-tabs" role="group" :aria-label="t('mobile.workflowRuns.statusFilter')">
         <button
           v-for="tab in statusTabs"
           :key="tab.value"
           type="button"
-          role="tab"
           class="m-tab"
           :class="{ 'm-tab--active': isStatusTabActive(tab.value) }"
-          :aria-selected="isStatusTabActive(tab.value)"
+          :aria-pressed="isStatusTabActive(tab.value)"
           @click="selectStatus(tab.value)"
         >
           <span class="m-tab__label">{{ t(tab.labelKey) }}</span>
@@ -42,11 +41,21 @@
       </div>
 
       <MSkeleton v-if="loading && rows.length === 0" :count="4" />
-      <div v-else-if="!loading && !error && rows.length === 0" class="m-empty">
-        {{
-          t(keyword || statusFilter ? 'mobile.common.emptyForSearch' : 'mobile.workflowRuns.empty')
-        }}
-      </div>
+      <MEmptyState
+        v-else-if="!loading && !error && rows.length === 0"
+        :tone="keyword || statusFilter || explicitRunStatus ? 'search' : 'empty'"
+        :title="
+          t(
+            keyword || statusFilter || explicitRunStatus
+              ? 'mobile.common.emptyForSearch'
+              : 'mobile.workflowRuns.empty',
+          )
+        "
+        :primary-action-label="
+          keyword || statusFilter || explicitRunStatus ? t('mobile.files.clearFilter') : undefined
+        "
+        @primary="clearAllWorkflowFilters"
+      />
 
       <template v-for="group in runDisplayGroups" :key="group.key">
         <div v-if="group.type === 'wallet'" class="m-wallet-stack">
@@ -60,15 +69,17 @@
               chipToCardTone(statusChipClass(row.runStatus)),
             ]"
             :style="{ zIndex: isWalletExpanded(row.id ?? 0) ? group.rows.length + 2 : idx + 1 }"
-            role="button"
-            tabindex="0"
-            :aria-expanded="isWalletExpanded(row.id ?? 0)"
             @click="onWalletRunClick(row)"
-            @keydown.enter.self.prevent="onWalletRunClick(row)"
-            @keydown.space.self.prevent="onWalletRunClick(row)"
           >
             <div class="m-card__row m-wallet-card__tab">
-              <div class="m-card__title">{{ workflowTitle(row) }}</div>
+              <button
+                type="button"
+                class="m-card__title m-card__title-btn"
+                :aria-expanded="isWalletExpanded(row.id ?? 0)"
+                @click.stop="onWalletRunClick(row)"
+              >
+                {{ workflowTitle(row) }}
+              </button>
               <div class="m-wallet-card__tab-right">
                 <span
                   v-if="!isWalletExpanded(row.id ?? 0) && (row.bizDate || row.id != null)"
@@ -123,11 +134,15 @@
                     <div class="m-run-meta__group m-run-meta__times">
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmtDatetime(row.startedAt) }}</span>
+                        <span class="m-run-meta__value" @click.stop>
+                          <MRelativeTime :value="row.startedAt" />
+                        </span>
                       </div>
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                        <span class="m-run-meta__value">{{ fmtDatetime(row.finishedAt) }}</span>
+                        <span class="m-run-meta__value" @click.stop>
+                          <MRelativeTime :value="row.finishedAt" />
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -144,14 +159,16 @@
             'm-card--clickable',
             chipToCardTone(statusChipClass(group.row.runStatus)),
           ]"
-          role="button"
-          tabindex="0"
           @click="openRun(group.row.id)"
-          @keydown.enter.prevent="openRun(group.row.id)"
-          @keydown.space.prevent="openRun(group.row.id)"
         >
           <div class="m-card__row">
-            <div class="m-card__title">{{ workflowTitle(group.row) }}</div>
+            <button
+              type="button"
+              class="m-card__title m-card__title-btn"
+              @click.stop="openRun(group.row.id)"
+            >
+              {{ workflowTitle(group.row) }}
+            </button>
             <span :class="['m-chip', statusChipClass(group.row.runStatus)]">
               {{ resolveEnumLabel('workflowRunStatus', group.row.runStatus) }}
             </span>
@@ -186,11 +203,15 @@
             <div class="m-run-meta__group m-run-meta__times">
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.startedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmtDatetime(group.row.startedAt) }}</span>
+                <span class="m-run-meta__value" @click.stop>
+                  <MRelativeTime :value="group.row.startedAt" />
+                </span>
               </div>
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.finishedAt') }}</span>
-                <span class="m-run-meta__value">{{ fmtDatetime(group.row.finishedAt) }}</span>
+                <span class="m-run-meta__value" @click.stop>
+                  <MRelativeTime :value="group.row.finishedAt" />
+                </span>
               </div>
             </div>
           </div>
@@ -204,12 +225,12 @@
           >
             <button
               type="button"
-              class="m-btn m-btn--plain-danger"
+              class="m-btn"
               :disabled="actingId === group.row.id || writesFrozen"
-              @click="onTerminate(group.row)"
+              @click="openRunMoreActions(group.row)"
             >
-              <OctagonX :size="15" aria-hidden="true" />
-              {{ t('mobile.workflowRuns.terminate') }}
+              <MoreHorizontal :size="15" aria-hidden="true" />
+              {{ t('mobile.jobs.moreActions') }}
             </button>
             <button
               v-if="group.row.runStatus === 'RUNNING'"
@@ -235,10 +256,13 @@
         </div>
       </template>
 
-      <div v-if="error" class="m-empty" role="alert">
-        <div>{{ t('mobile.common.loadFail') }}</div>
-        <button class="m-btn" type="button" @click="loadMore">{{ t('common.retry') }}</button>
-      </div>
+      <MEmptyState
+        v-if="error"
+        tone="error"
+        :title="t('mobile.common.loadFail')"
+        :primary-action-label="t('common.retry')"
+        @primary="loadMore"
+      />
 
       <div v-if="rows.length > 0 && !error" class="m-load-more">
         <button
@@ -253,7 +277,7 @@
           <Loader2 v-if="loading" :size="18" class="m-spin" aria-hidden="true" />
           <ChevronsDown v-else :size="18" aria-hidden="true" />
         </button>
-        <span v-else>{{ t('mobile.files.allLoaded') }}</span>
+        <span v-else>{{ t('mobile.common.noMore') }}</span>
       </div>
     </div>
   </MPullRefresh>
@@ -264,15 +288,17 @@
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
-  import { ChevronsDown, Loader2, OctagonX, Pause, Play } from '@lucide/vue'
+  import { ChevronsDown, Loader2, MoreHorizontal, Pause, Play } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import MPullRefresh from '@/layout-mobile/MPullRefresh.vue'
   import MSearchBar from '@/layout-mobile/MSearchBar.vue'
+  import MEmptyState from '@/layout-mobile/MEmptyState.vue'
+  import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
   import { isTraceIdInput, parseNumericIdInput } from '@/layout-mobile/mobileSearchUtils'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
-  import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+  import { confirmActionSheet, presentActionMenu } from '@/layout-mobile/MActionSheet'
   import { chipToCardTone } from './mobileCardTone'
   import { useWalletStack } from './composables/useWalletStack'
   import { useTenantStore } from '@/stores/tenant'
@@ -286,7 +312,7 @@
   import { instanceApi } from '@/api/instance'
   import { queryWorkflowDefinitions } from '@/api/workflowQueries'
   import { pauseWorkflowRun, resumeWorkflowRun, terminateWorkflowRun } from '@/api/workflowRuns'
-  import { fmtDatetime, fmtDuration } from '@/utils/datetime'
+  import { fmtDuration } from '@/utils/datetime'
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'
 
   const { t } = useI18n({ useScope: 'global' })
@@ -592,6 +618,27 @@
   async function onPullRefresh() {
     collapseAllWallets()
     await Promise.all([refreshStatusTotals(), reset()])
+  }
+
+  function clearAllWorkflowFilters() {
+    keyword.value = ''
+    explicitWorkflowCode.value = ''
+    explicitTraceId.value = ''
+    explicitRunStatus.value = ''
+    statusFilter.value = ''
+    syncWorkflowUrlFilters()
+    collapseAllWallets()
+    void Promise.all([refreshStatusTotals(), reset()])
+  }
+
+  async function openRunMoreActions(row: ConsoleWorkflowRunResponse) {
+    if (!canWriteSystem.value || writesFrozen.value || actingId.value === row.id) return
+    const picked = await presentActionMenu({
+      title: workflowTitle(row),
+      cancelText: t('common.cancel'),
+      items: [{ id: 'terminate', label: t('mobile.workflowRuns.terminate'), style: 'destructive' }],
+    })
+    if (picked === 'terminate') await onTerminate(row)
   }
 
   function openRun(id?: number) {

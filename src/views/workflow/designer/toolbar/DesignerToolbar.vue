@@ -405,6 +405,7 @@
     background: var(--color-warning);
     flex-shrink: 0;
   }
+  /* button-height-ok: 设计器画布工具栏统一 32px 方形图标按钮 */
   .designer-toolbar__group :deep(.el-button:not(.designer-toolbar__labeled-btn)),
   .designer-toolbar__search-toggle,
   .designer-toolbar__icon-btn,
@@ -414,6 +415,7 @@
     height: 32px;
     padding: 0;
   }
+  /* button-height-ok: 设计器画布工具栏与 32px 方形图标按钮等高 */
   .designer-toolbar__group :deep(.el-button.designer-toolbar__labeled-btn) {
     position: relative;
     width: auto;
@@ -447,7 +449,8 @@
 
   /* 窄桌面自动收敛核心按钮文字为图标态，保证工具栏单行紧凑且所有操作可达。 */
   @media (max-width: 1180px) {
-    .designer-toolbar__group :deep(.el-button.designer-toolbar__labeled-btn) {
+    /* button-height-ok: 设计器画布工具栏与 32px 方形图标按钮等高 */
+  .designer-toolbar__group :deep(.el-button.designer-toolbar__labeled-btn) {
       width: 32px;
       padding: 0;
     }

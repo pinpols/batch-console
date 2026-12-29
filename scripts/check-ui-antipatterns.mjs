@@ -19,14 +19,19 @@ function git(...args) {
   return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 }
 
-function walkVueFiles(dir, out = []) {
+function walkSourceFiles(dir, out = []) {
   if (!existsSync(dir)) return out
   for (const name of readdirSync(dir)) {
     const abs = join(dir, name)
     const st = statSync(abs)
     if (st.isDirectory()) {
-      walkVueFiles(abs, out)
-    } else if (extname(abs) === '.vue') {
+      walkSourceFiles(abs, out)
+    } else if (
+      extname(abs) === '.vue' ||
+      ((extname(abs) === '.ts' || extname(abs) === '.tsx') &&
+        !/\.(?:test|spec)\.(?:ts|tsx)$/.test(abs) &&
+        !abs.endsWith('.d.ts'))
+    ) {
       out.push(abs)
     }
   }
@@ -58,10 +63,10 @@ function main() {
   // 默认全仓零存量强校验；显式传 --base=<ref> 时仅按变更行过滤部分规则
   const explicitBase = resolveExplicitBase()
   const changedRanges = explicitBase ? collectChangedLineRanges(explicitBase) : null
-  const vueFiles = walkVueFiles(join(root, 'src'))
+  const sourceFiles = walkSourceFiles(join(root, 'src'))
   const findings = []
 
-  for (const abs of vueFiles) {
+  for (const abs of sourceFiles) {
     const rel = relative(root, abs).replaceAll('\\', '/')
     const text = readFileSync(abs, 'utf8')
     findings.push(
@@ -83,7 +88,7 @@ function main() {
   }
 
   const scopeLabel = explicitBase ? `增量基线 ${explicitBase.slice(0, 12)}` : '全仓零存量模式'
-  console.log(`[ui-antipatterns] 通过：共扫描 ${vueFiles.length} 个 Vue 文件（${scopeLabel}）`)
+  console.log(`[ui-antipatterns] 通过：共扫描 ${sourceFiles.length} 个源文件（${scopeLabel}）`)
 }
 
 main()

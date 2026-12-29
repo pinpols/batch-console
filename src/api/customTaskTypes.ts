@@ -37,12 +37,10 @@ export interface ParsedDescriptor {
   [key: string]: unknown
 }
 
+import { safeParseJson } from '@/utils/safeJson'
+
 export function parseDescriptor(raw: string | null | undefined): ParsedDescriptor | null {
   if (!raw) return null
-  try {
-    const obj = JSON.parse(raw)
-    return obj && typeof obj === 'object' ? (obj as ParsedDescriptor) : null
-  } catch {
-    return null
-  }
+  const obj = safeParseJson(raw)
+  return obj && typeof obj === 'object' ? (obj as ParsedDescriptor) : null
 }

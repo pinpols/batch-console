@@ -6,6 +6,12 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-29
+
+- **规范门禁漏洞修复与三层防线加固**：
+  - 修复 `eslint.config.js` 本地读取 `src/types/auto-imports.d.ts` 导致的本地/CI `no-undef` 漂移，去重 `no-restricted-syntax` 规则块，并新增生产代码硬写 `localStorage`/`sessionStorage` 字符串键名拦截（强制走 `STORAGE_KEYS`）。
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 与 `scripts/lib/css-tokens-guard.mjs` 统一强制豁免注释原因 ≥ 3 字符；补齐桌面顶栏/查询条/工作区主操作栏禁混用 `size="small"`（`desktop-primary-bar-small-button`）、表格行 `.table-actions` 漏 `size="small"`（`desktop-table-action-non-small-button`）、模板属性裸中文、内联 `style` 硬写 `#hex`（`inline-style-hardcoded-color`）、源码 emoji（`emoji-in-source`）与页面样式硬写 `.el-button` 固定高度（`el-button-fixed-height-override`）全仓零存量守卫，同步修复 `form-control-fixed-max-width` 规则行号偏移与 `preflight-changed.mjs` 脚本触发范围。
+
 ### 2026-12-28
 
 - 在 [AGENTS.md](../AGENTS.md) 第 8 项核心原则中补充「上下文连续，切换自然」要求：切换租户工作环境时保留用户当前任务、适用筛选与操作习惯，隔离原租户对象上下文并自动恢复合理落点，仅在存在风险时要求确认。

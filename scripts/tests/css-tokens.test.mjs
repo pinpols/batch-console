@@ -220,3 +220,33 @@ test('拦截对表单控件设置固定 max-width，放行 100%、popper 与显�
   })
   assert.equal(allowed.length, 0)
 })
+
+
+test('拦截业务/页面样式硬写 .el-button 固定高度并拒绝空原因豁免，放行 Token 变量与有效豁免', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/styles/monitor-run-detail.css',
+    text: `.run-topbar__actions .el-button { height: 28px; }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'el-button-fixed-height-override'),
+    true,
+  )
+
+  const emptyExemptBlocked = inspectCssTokensInFile({
+    file: 'src/views/Demo.css',
+    text: `/* button-height-ok: */\n.demo .el-button { height: 28px; }`,
+    globalDeclaredVars: baseGlobalVars,
+  })
+  assert.equal(
+    emptyExemptBlocked.some((f) => f.rule === 'el-button-fixed-height-override'),
+    true,
+  )
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/styles/monitor-run-detail.css',
+    text: `.run-topbar__actions .el-button { border-radius: var(--radius-control); }\n/* button-height-ok: 特殊紧凑场景 */\n.compact .el-button { height: 28px; }`,
+    globalDeclaredVars: new Set([...baseGlobalVars, '--radius-control']),
+  })
+  assert.equal(allowed.length, 0)
+})

@@ -86,9 +86,17 @@ function shouldCheckSolidAccentBlock(file) {
 }
 
 function hasExemptionComment(lines, lineIndex, tag) {
-  const current = lines[lineIndex] ?? ''
-  const previous = lineIndex > 0 ? (lines[lineIndex - 1] ?? '') : ''
-  return current.includes(tag) || previous.includes(tag)
+  const candidates = [lines[lineIndex] ?? '', lineIndex > 0 ? (lines[lineIndex - 1] ?? '') : '']
+  for (const line of candidates) {
+    const idx = line.indexOf(tag)
+    if (idx === -1) continue
+    const reason = line
+      .slice(idx + tag.length)
+      .replace(/-->|\*\//g, '')
+      .trim()
+    if (reason.length >= 3) return true
+  }
+  return false
 }
 
 function blockHasAlternativeFocusRing(css, matchIndex) {
@@ -264,8 +272,9 @@ export function inspectCssTokensInFile({
       const mwMatch = body.match(fixedMaxWidthRe)
       if (!mwMatch) continue
       const mwIndex = ruleMatch.index + selector.length + 1 + mwMatch.index
+      const selStartIndex = ruleMatch.index + (selector.length - selector.trimStart().length)
       const line = lineNumberAt(stripped, mwIndex, block.startLine)
-      const selLine = lineNumberAt(stripped, ruleMatch.index, block.startLine)
+      const selLine = lineNumberAt(stripped, selStartIndex, block.startLine)
       if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
       if (
         hasExemptionComment(allLines, line - 1, 'form-width-ok:') ||
@@ -279,6 +288,42 @@ export function inspectCssTokensInFile({
         line,
         detail: `禁止对表单控件设置固定 max-width: ${mwMatch[1]}（会导致与同列 el-input / el-select 宽度不齐）；请保持 100% 列宽对齐（确需例外请加 /* form-width-ok: 原因 */）`,
       })
+    }
+
+    // 10. 全量：禁止桌面页面/业务样式直接给 .el-button 写死像素高度，按钮高度须统一由全局 --control-height-* Token 管控
+    const isGlobalOrMobileButtonSheet =
+      file === 'src/styles/element-override.css' ||
+      file === 'src/styles/app.css' ||
+      file === 'src/styles/tokens.css' ||
+      file.startsWith('src/styles/mobile') ||
+      file.startsWith('src/views-mobile/')
+    if (!isGlobalOrMobileButtonSheet) {
+      const btnHeightRe = /\b(?:min-)?height\s*:\s*([0-9]+(?:\.[0-9]+)?px)\b/i
+      for (const ruleMatch of stripped.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+        const selector = ruleMatch[1]
+        const body = ruleMatch[2]
+        if (!/\.el-button\b/.test(selector)) continue
+        if (/\.is-(?:link|text|circle)\b/.test(selector)) continue
+        const hMatch = body.match(btnHeightRe)
+        if (!hMatch) continue
+        const hIndex = ruleMatch.index + selector.length + 1 + hMatch.index
+        const selStartIndex = ruleMatch.index + (selector.length - selector.trimStart().length)
+        const line = lineNumberAt(stripped, hIndex, block.startLine)
+        const selLine = lineNumberAt(stripped, selStartIndex, block.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (
+          hasExemptionComment(allLines, line - 1, 'button-height-ok:') ||
+          hasExemptionComment(allLines, selLine - 1, 'button-height-ok:')
+        ) {
+          continue
+        }
+        findings.push({
+          rule: 'el-button-fixed-height-override',
+          file,
+          line,
+          detail: `禁止在业务/页面样式中硬写 .el-button 固定高度（${hMatch[0]}），请统一继承全局 --control-height-md / --control-height-sm（确需例外请加 /* button-height-ok: 原因 */）`,
+        })
+      }
     }
   }
 

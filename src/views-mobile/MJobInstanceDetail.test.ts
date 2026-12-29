@@ -4,7 +4,7 @@ import { reactive } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MJobInstanceDetail from './MJobInstanceDetail.vue'
 import { instanceApi } from '@/api/instance'
-import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
+import { confirmActionSheet, presentActionMenu } from '@/layout-mobile/MActionSheet'
 import { getTaskHeartbeatDetails } from '@/api/taskHeartbeat'
 
 const state = vi.hoisted(() => ({
@@ -33,7 +33,10 @@ vi.mock('@/api/taskHeartbeat', () => ({
   getTaskHeartbeatDetails: vi.fn(),
   extractProgressPercent: () => null,
 }))
-vi.mock('@/layout-mobile/MActionSheet', () => ({ confirmActionSheet: vi.fn() }))
+vi.mock('@/layout-mobile/MActionSheet', () => ({
+  confirmActionSheet: vi.fn(),
+  presentActionMenu: vi.fn(),
+}))
 vi.mock('@/composables/useAutoRefresh', () => ({ useAutoRefresh: vi.fn() }))
 vi.mock('@/composables/useSmartBack', () => ({ useSmartBack: () => vi.fn() }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
@@ -65,6 +68,7 @@ function render() {
     global: {
       stubs: {
         MPullRefresh: { template: '<slot />' },
+        MEmptyState: false,
         ElAlert: { props: ['title'], template: '<div>{{ title }}</div>' },
       },
     },
@@ -81,6 +85,7 @@ beforeEach(() => {
   vi.mocked(instanceApi.detail).mockImplementation((_id, tenant) => Promise.resolve(job(tenant)))
   vi.mocked(instanceApi.partitions).mockResolvedValue([])
   vi.mocked(confirmActionSheet).mockResolvedValue('confirm')
+  vi.mocked(presentActionMenu).mockResolvedValue('terminate')
 })
 afterEach(() => {
   for (const wrapper of wrappers.splice(0)) wrapper.unmount()
@@ -132,10 +137,12 @@ describe('mobile Job notification target', () => {
     vi.mocked(confirmActionSheet).mockReturnValue(confirmed.promise)
     const wrapper = render()
     await flushPromises()
+    const targetLabel = action === 'terminate' ? 'mobile.jobs.moreActions' : `mobile.jobs.${action}`
     const button = wrapper
       .findAll('button')
-      .find((candidate) => candidate.text() === `mobile.jobs.${action}`)
+      .find((candidate) => candidate.text() === targetLabel)
     await button!.trigger('click')
+    await flushPromises()
     state.permission.allowed = false
     confirmed.resolve('confirm')
     await flushPromises()
@@ -161,9 +168,10 @@ describe('mobile Job notification target', () => {
     )
     const wrapper = render()
     await flushPromises()
+    const targetLabel = action === 'terminate' ? 'mobile.jobs.moreActions' : `mobile.jobs.${action}`
     const button = wrapper
       .findAll('button')
-      .find((candidate) => candidate.text() === `mobile.jobs.${action}`)
+      .find((candidate) => candidate.text() === targetLabel)
     await button!.trigger('click')
     await flushPromises()
     if (action === 'retry')
@@ -222,11 +230,14 @@ describe('mobile Job notification target', () => {
       vi.mocked(confirmActionSheet).mockReturnValue(confirmed.promise)
       const wrapper = render()
       await flushPromises()
+      const targetLabel =
+        action === 'terminate' ? 'mobile.jobs.moreActions' : `mobile.jobs.${action}`
       const button = wrapper
         .findAll('button')
-        .find((candidate) => candidate.text() === `mobile.jobs.${action}`)
+        .find((candidate) => candidate.text() === targetLabel)
       expect(button).toBeDefined()
       await button!.trigger('click')
+      await flushPromises()
       state.tenant.tenantId = 'tb'
       await flushPromises()
       confirmed.resolve('confirm')
@@ -234,6 +245,29 @@ describe('mobile Job notification target', () => {
       expect(instanceApi[action]).not.toHaveBeenCalled()
     },
   )
+
+  it('失败作业默认自动切到诊断页签以首屏直出失败原因（IA-06）', async () => {
+    vi.mocked(instanceApi.detail).mockResolvedValue(job('ta', 'FAILED'))
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.get('#m-job-tab-diagnosis').attributes('aria-selected')).toBe('true')
+  })
+
+  it('显式指定 ?tab=steps 时尊重查询参数，切换至其他成功实例时回到概览', async () => {
+    state.route.query = { tab: 'steps' }
+    vi.mocked(instanceApi.detail).mockImplementation((id, tenant) => {
+      const numericId = Number(id)
+      return Promise.resolve({ ...job(tenant, numericId === 10 ? 'FAILED' : 'SUCCESS'), id: numericId })
+    })
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.get('#m-job-tab-steps').attributes('aria-selected')).toBe('true')
+
+    state.route.query = {}
+    state.route.params.id = '11'
+    await flushPromises()
+    expect(wrapper.get('#m-job-tab-overview').attributes('aria-selected')).toBe('true')
+  })
 
   it('supports arrow/Home/End keyboard navigation and aria-controls/labelledby on detail tabs', async () => {
     vi.mocked(instanceApi.detail).mockResolvedValue(job('ta', 'FAILED'))

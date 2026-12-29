@@ -54,6 +54,7 @@ function setup() {
         MPullRefresh: { template: '<div><slot /></div>' },
         MSkeleton: { template: '<div data-loading>loading</div>' },
         MTenantDailyProgress: { template: '<div data-daily />' },
+        MEmptyState: false,
         RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
       },
     },
@@ -62,8 +63,8 @@ function setup() {
 function running(wrapper: ReturnType<typeof setup>) {
   return wrapper.find('.m-health-strip').text()
 }
-function runningKpi(wrapper: ReturnType<typeof setup>) {
-  return wrapper.find('.m-hero__pill[href="/m/jobs?status=RUNNING"]').text()
+function slaKpi(wrapper: ReturnType<typeof setup>) {
+  return wrapper.find('.m-hero__pill[href="/m/jobs?slaBreached=1"]').text()
 }
 
 describe('mobile operations summary context', () => {
@@ -175,59 +176,59 @@ describe('mobile operations summary context', () => {
 
   it('keeps the new tenant loading and discards an earlier tenant response', async () => {
     mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
-    const old = deferred<{ runningJobs: number }>()
-    const current = deferred<{ runningJobs: number }>()
+    const old = deferred<{ slaBreaches: number }>()
+    const current = deferred<{ slaBreaches: number }>()
     mocks.getSummary.mockReturnValueOnce(old.promise).mockReturnValueOnce(current.promise)
     const wrapper = setup()
     mocks.tenant.tenantId = 'tenant-b'
     await wrapper.vm.$nextTick()
-    old.resolve({ runningJobs: 11 })
+    old.resolve({ slaBreaches: 11 })
     await flushPromises()
     expect(wrapper.find('[data-loading]').exists()).toBe(true)
     expect(wrapper.text()).not.toContain('11')
-    current.resolve({ runningJobs: 22 })
+    current.resolve({ slaBreaches: 22 })
     await flushPromises()
-    expect(runningKpi(wrapper)).toContain('22')
+    expect(slaKpi(wrapper)).toContain('22')
   })
 
   it('keeps new tenant metrics when the previous tenant succeeds late', async () => {
     mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
-    const old = deferred<{ runningJobs: number }>()
-    mocks.getSummary.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ runningJobs: 22 })
+    const old = deferred<{ slaBreaches: number }>()
+    mocks.getSummary.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ slaBreaches: 22 })
     const wrapper = setup()
     mocks.tenant.tenantId = 'tenant-b'
     await flushPromises()
-    expect(runningKpi(wrapper)).toContain('22')
-    old.resolve({ runningJobs: 11 })
+    expect(slaKpi(wrapper)).toContain('22')
+    old.resolve({ slaBreaches: 11 })
     await flushPromises()
-    expect(runningKpi(wrapper)).toContain('22')
+    expect(slaKpi(wrapper)).toContain('22')
   })
 
   it('keeps current metrics when the previous tenant finishes or fails late', async () => {
     mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
-    const old = deferred<{ runningJobs: number }>()
-    mocks.getSummary.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ runningJobs: 22 })
+    const old = deferred<{ slaBreaches: number }>()
+    mocks.getSummary.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ slaBreaches: 22 })
     const wrapper = setup()
     mocks.tenant.tenantId = 'tenant-b'
     await flushPromises()
-    expect(runningKpi(wrapper)).toContain('22')
+    expect(slaKpi(wrapper)).toContain('22')
     old.reject(new Error('stale failure'))
     await flushPromises()
-    expect(runningKpi(wrapper)).toContain('22')
+    expect(slaKpi(wrapper)).toContain('22')
     expect(mocks.error).not.toHaveBeenCalled()
   })
 
   it('keeps the newest same-tenant refresh when responses arrive out of order', async () => {
     mocks.permission.visibleGroups = [{ children: [{ path: '/monitor/job-instances' }] }]
-    const first = deferred<{ runningJobs: number }>()
-    const second = deferred<{ runningJobs: number }>()
+    const first = deferred<{ slaBreaches: number }>()
+    const second = deferred<{ slaBreaches: number }>()
     mocks.getSummary.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise)
     const wrapper = setup()
     const later = mocks.refresh()
-    second.resolve({ runningJobs: 22 })
+    second.resolve({ slaBreaches: 22 })
     await later
-    first.resolve({ runningJobs: 11 })
+    first.resolve({ slaBreaches: 11 })
     await flushPromises()
-    expect(runningKpi(wrapper)).toContain('22')
+    expect(slaKpi(wrapper)).toContain('22')
   })
 })

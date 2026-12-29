@@ -1,6 +1,7 @@
 import { EventSourceParserStream } from 'eventsource-parser/stream'
 import { createIdempotencyKey } from '@/utils/idempotency'
 import { LOCALE_STORAGE_KEY } from '@/constants/locale'
+import { parseJsonSafe } from '@/utils/safeJson'
 import type { AiChatRequest, AiChatResponse } from '@/types/console-api'
 
 export interface AiStreamStatusEvent {
@@ -88,7 +89,7 @@ export async function streamAiChat(
     while (true) {
       const { done, value } = await reader.read()
       if (done) break
-      const data = JSON.parse(value.data) as Record<string, unknown>
+      const data = parseJsonSafe(value.data) as Record<string, unknown>
       switch (value.event) {
         case 'started':
           if (typeof data.requestId === 'string') callbacks.onStarted(data.requestId)

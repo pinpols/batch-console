@@ -1,5 +1,6 @@
 import type { CalendarDependencyWait, JobDependencyWait } from '@/api/dependencyWaits'
 import type { PersistentWait } from '@/api/persistentWaits'
+import { parseJsonSafe } from '@/utils/safeJson'
 
 export function canRequestCalendarDependencyAction(
   wait: CalendarDependencyWait,
@@ -11,7 +12,7 @@ export function canRequestCalendarDependencyAction(
 export function dependencySnapshotText(value: string | null | undefined): string {
   if (!value) return '—'
   try {
-    const parsed: unknown = JSON.parse(value)
+    const parsed: unknown = parseJsonSafe(value)
     if (Array.isArray(parsed))
       return (
         parsed
