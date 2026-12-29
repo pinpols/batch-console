@@ -155,11 +155,46 @@ test('unknown path or empty list fails closed to all gates', () => {
     assert.equal(res['docs-only'], false)
     assert.equal(res['workflow-only'], false)
     assert.equal(res['docker-relevant'], true)
+    assert.equal(res['risk-tier'], 'L3')
     assert.equal(res['run-fast-lint'], true)
     assert.equal(res['run-unit'], true)
     assert.equal(res['run-build'], true)
     assert.equal(res['run-reliability'], true)
+    assert.equal(res['run-critical-e2e'], true)
     assert.equal(res['run-openapi-drift'], true)
     assert.equal(res['run-npm-audit'], true)
+  }
+})
+
+test('classifies frontend L0/L1/L2/L3 risk tiers and critical business regression trigger', () => {
+  assert.equal(classifyPaths(['docs/runbook/ci.md'])['risk-tier'], 'L0')
+  assert.equal(classifyPaths(['src/views/system/MePage.vue'])['risk-tier'], 'L1')
+  assert.equal(classifyPaths(['src/components/PageHeader.vue'])['risk-tier'], 'L2')
+  assert.equal(classifyPaths(['src/api/job.ts'])['risk-tier'], 'L2')
+  assert.equal(classifyPaths(['src/api/job.ts'])['run-critical-e2e'], true)
+
+  for (const highRisk of [
+    'src/router/index.ts',
+    'src/stores/tenant.ts',
+    'src/views/login/Login.vue',
+    'src/views/job/JobDetailPage.vue',
+    'src/views/workflow/WorkflowDesignerPage.vue',
+    'src/views/approvals/ApprovalList.vue',
+    'src/views/monitor/JobInstanceList.vue',
+    'src/views/observability/AuditCenter.vue',
+    'vite.config.ts',
+  ]) {
+    const res = classifyPaths([highRisk])
+    assert.equal(res['risk-tier'], 'L3', `${highRisk} should be L3`)
+    assert.equal(res['run-critical-e2e'], true, `${highRisk} should trigger critical E2E`)
+  }
+
+  for (const selfCritical of [
+    'e2e/critical-business-mock.spec.ts',
+    'playwright.critical-mock.config.cjs',
+  ]) {
+    const res = classifyPaths([selfCritical])
+    assert.equal(res['run-critical-e2e'], true, `${selfCritical} should trigger critical E2E`)
+    assert.equal(res['run-reliability'], true, `${selfCritical} should trigger reliability job`)
   }
 })

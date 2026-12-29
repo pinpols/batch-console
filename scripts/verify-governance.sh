@@ -31,6 +31,7 @@ gate_run FE_CSS_TOKENS "CSS 设计 Token 与深色作用域" npm run check:css-t
 gate_run FE_UI_ANTIPATTERNS "桌面与移动 UI 交互反模式" npm run check:ui-antipatterns
 gate_run FE_TABLE_WIDTHS "表格列宽预算" npm run check:table-widths
 gate_run FE_WORKFLOWS "Workflow 治理" npm run check:workflows
+gate_run FE_CI_GATE_PARITY "PR 与 Full Gate 覆盖差异治理" npm run check:ci-parity
 gate_run FE_SHELL "Shell 治理" npm run check:shell
 gate_run FE_SHELL_PORTABILITY "Shell 跨平台兼容性" npm run check:shell:portability
 gate_run FE_SCRIPT_METADATA "脚本头、索引与语言白名单" npm run check:script:metadata

@@ -19,7 +19,10 @@
 | `scripts/ci.sh`                                   | 本地无后端静态门禁总入口。                         |
 | `scripts/ci/check-backend-validation-coverage.sh` | 校验后端验证覆盖证据。                             |
 | `scripts/ci/nightly-sim-gate.mjs`                 | 按北京时间调度档关联 nightly 镜像与后端 sim。      |
-| `scripts/ci/resolve-backend-openapi.sh`           | 解析配对后端 OpenAPI 契约来源。                    |
+| `scripts/ci/resolve-backend-openapi.sh`           | 解析配对后端 OpenAPI 契约来源，支持显式配对固定 SHA 与缺失 fail-closed 阻断。 |
+| `scripts/ci/check-main-full-gate-health.mjs`      | 检查前端 main 分支 Full CI 漏触发、红灯升级与自动合并止损判定。 |
+| `scripts/check-ci-gate-parity.mjs`                | 校验前端 PR Gate 与 Full CI Gate 覆盖差异矩阵与 Ruleset 必需检查名称一致。 |
+| `scripts/ci/balance-vitest-shards.mjs`            | 分析 Vitest 分片耗时、P95 预算并基于 LPT 生成均衡分片建议。 |
 | `scripts/ci/run-gate.sh`                          | 按分组与模式执行门禁并传播结果。                   |
 | `scripts/ci/gitleaks-scan.sh`                     | 在可解析的提交范围内运行 gitleaks。                |
 | `scripts/ci/classify-pr-scope.sh`                 | 判定 PR 变更范围与按需门禁路由的 Shell 入口，供 PR 与 Full CI 共用。 |

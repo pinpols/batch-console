@@ -74,6 +74,7 @@ const APP_CONFIG_EXACT = new Set([
 ])
 
 function isDocsPath(p) {
+  if (p === 'docs/governance/ci-gate-coverage-matrix.json') return false
   return (
     p.endsWith('.md') ||
     p.endsWith('.mdx') ||
@@ -172,7 +173,9 @@ export function classifyPath(rawPath) {
   if (isDocsPath(p)) scopes.add('docs')
   if (isWorkflowPath(p)) scopes.add('workflow')
   if (p.startsWith('.github/actions/')) scopes.add('ci-scripts')
-  if (p.startsWith('scripts/')) scopes.add('ci-scripts')
+  if (p.startsWith('scripts/') || p === 'docs/governance/ci-gate-coverage-matrix.json') {
+    scopes.add('ci-scripts')
+  }
   if (DEPS_FILES.has(p)) scopes.add('deps')
   if (isDockerRelevantPath(p)) scopes.add('docker-relevant')
   if (isApiPath(p)) scopes.add('api')
@@ -200,8 +203,50 @@ export function classifyPath(rawPath) {
   return scopes
 }
 
+const L3_CRITICAL_PATH_PREFIXES = [
+  'src/router/',
+  'src/stores/auth',
+  'src/stores/permission',
+  'src/stores/tenant',
+  'src/views/login/',
+  'src/views/job/',
+  'src/views/workflow/',
+  'src/views/approvals/',
+  'src/views/monitor/',
+  'src/views/log/',
+  'src/views/ops/',
+  'src/views/observability/',
+]
+
+const L2_SHARED_PATH_PREFIXES = [
+  'src/components/',
+  'src/composables/',
+  'src/layout/',
+  'src/layout-mobile/',
+  'src/stores/',
+  'src/api/',
+  'src/types/',
+]
+
+const CRITICAL_E2E_EXACT_PATHS = new Set([
+  'e2e/critical-business-mock.spec.ts',
+  'playwright.critical-mock.config.cjs',
+])
+
+function isCriticalE2eSelfPath(p) {
+  return CRITICAL_E2E_EXACT_PATHS.has(p)
+}
+
+function isL3CriticalPath(p) {
+  return L3_CRITICAL_PATH_PREFIXES.some((prefix) => p.startsWith(prefix))
+}
+
+function isL2SharedPath(p) {
+  return L2_SHARED_PATH_PREFIXES.some((prefix) => p.startsWith(prefix))
+}
+
 /**
- * 汇总多条变更路径，输出各门禁执行布尔值（fail-closed）。
+ * 汇总多条变更路径，输出各门禁执行布尔值与 L0-L3 风险等级（fail-closed）。
  * @param {string[]} paths
  */
 export function classifyPaths(paths) {
@@ -213,12 +258,19 @@ export function classifyPaths(paths) {
   const allScopes = new Set()
   let allDocs = true
   let allWorkflow = true
+  let hasL3Path = false
+  let hasL2Path = false
+  let hasCriticalE2eSelf = false
 
   for (const p of normalized) {
-    const itemScopes = classifyPath(p)
+    const clean = p.replace(/^\.\//, '')
+    const itemScopes = classifyPath(clean)
     for (const s of itemScopes) allScopes.add(s)
-    if (!isDocsPath(p) || itemScopes.has('unknown')) allDocs = false
-    if (!isWorkflowPath(p)) allWorkflow = false
+    if (!isDocsPath(clean) || itemScopes.has('unknown')) allDocs = false
+    if (!isWorkflowPath(clean)) allWorkflow = false
+    if (isL3CriticalPath(clean)) hasL3Path = true
+    if (isL2SharedPath(clean)) hasL2Path = true
+    if (isCriticalE2eSelfPath(clean)) hasCriticalE2eSelf = true
   }
 
   const has = (name) => allScopes.has(name)
@@ -261,14 +313,26 @@ export function classifyPaths(paths) {
     (has('api') || has('deps') || has('openapi-runner') || unknown)
   const runNpmAudit = runFastLint && (has('deps') || unknown)
 
+  let riskTier = 'L1'
+  if (docsOnly || workflowOnly) {
+    riskTier = 'L0'
+  } else if (hasL3Path || has('deps') || dockerRelevant || unknown) {
+    riskTier = 'L3'
+  } else if (hasL2Path || has('api') || has('ci-scripts')) {
+    riskTier = 'L2'
+  }
+  const runCriticalE2e = runFastLint && (riskTier === 'L3' || has('api') || hasCriticalE2eSelf)
+
   return {
     'docs-only': docsOnly,
     'workflow-only': workflowOnly,
     'docker-relevant': dockerRelevant,
+    'risk-tier': riskTier,
     'run-fast-lint': runFastLint,
     'run-unit': runUnit,
     'run-build': runBuild,
     'run-reliability': runReliability,
+    'run-critical-e2e': runCriticalE2e,
     'run-openapi-drift': runOpenapiDrift,
     'run-npm-audit': runNpmAudit,
     scopes: [...allScopes].sort(),
@@ -280,10 +344,12 @@ export function fullFallbackResult() {
     'docs-only': false,
     'workflow-only': false,
     'docker-relevant': true,
+    'risk-tier': 'L3',
     'run-fast-lint': true,
     'run-unit': true,
     'run-build': true,
     'run-reliability': true,
+    'run-critical-e2e': true,
     'run-openapi-drift': true,
     'run-npm-audit': true,
     scopes: ['full'],
@@ -327,10 +393,12 @@ function main() {
     'docs-only',
     'workflow-only',
     'docker-relevant',
+    'risk-tier',
     'run-fast-lint',
     'run-unit',
     'run-build',
     'run-reliability',
+    'run-critical-e2e',
     'run-openapi-drift',
     'run-npm-audit',
   ]

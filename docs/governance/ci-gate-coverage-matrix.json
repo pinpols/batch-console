@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "description": "前端 PR Gate 与 Full CI Gate 覆盖映射矩阵及关键业务回归路径登记清单。",
+  "p95_targets_seconds": {
+    "pr_normal": 300,
+    "pr_high_risk": 480,
+    "full_gate": 720
+  },
+  "required_checks": [
+    "Gate / PR Lint & Build",
+    "Gate / Full Static & Unit",
+    "Gate / Security Audit"
+  ],
+  "full_gate_jobs": {
+    "changes": {
+      "pr_coverage": "required",
+      "pr_jobs": ["changes"],
+      "trigger": "all PRs / main push",
+      "rationale": "PR 与 Full CI 共用 scripts/ci/classify-pr-scope.mjs 范围与 L0-L3 风险分级判定。"
+    },
+    "full-static": {
+      "pr_coverage": "required",
+      "pr_jobs": ["pr-fast-lint", "pr-checks"],
+      "trigger": "all non-docs PRs",
+      "rationale": "PR 阶段经快速静态与全量 ESLint/i18n/治理/OpenAPI 漂移检查覆盖。"
+    },
+    "full-unit": {
+      "pr_coverage": "risk-tiered",
+      "pr_jobs": ["pr-unit"],
+      "trigger": "应用代码、单测、i18n、API、依赖或未知路径变更触发",
+      "rationale": "与 Full CI 相同的 4 分片 Vitest 单测与覆盖率采集，纯文档/纯静态资源跳过。"
+    },
+    "full-build": {
+      "pr_coverage": "risk-tiered",
+      "pr_jobs": ["pr-build"],
+      "trigger": "应用代码、资源、构建配置、依赖或未知路径变更触发",
+      "rationale": "与 Full CI 一致的 TypeScript 类型检查、Vite 构建、发布制品兼容与 Bundle 体积预算。"
+    },
+    "full-reliability": {
+      "pr_coverage": "risk-tiered",
+      "pr_jobs": ["pr-reliability"],
+      "trigger": "应用代码、API、可靠性测试、高风险关键流程或未知路径变更触发",
+      "rationale": "与 Full CI 一致的 2 分片确定性 Mock Playwright 性能与故障注入回归。"
+    },
+    "static-and-unit": {
+      "pr_coverage": "required",
+      "pr_jobs": ["pr-gate"],
+      "trigger": "all PRs (Ruleset required checks)",
+      "rationale": "PR 由 Gate / PR Lint & Build 汇聚分片覆盖率与增量覆盖率，main 由 Gate / Full Static & Unit 兜底。"
+    },
+    "docker-and-scan": {
+      "pr_coverage": "risk-tiered",
+      "pr_jobs": ["pr-build"],
+      "trigger": "Dockerfile/Nginx/依赖/构建配置变更在 PR 触发，main 全量运行",
+      "rationale": "镜像构建与 Trivy 漏洞扫描在 docker-relevant 变更的 PR 立即运行，普通页面变更留主干全量兜底。"
+    },
+    "lighthouse": {
+      "pr_coverage": "full-only",
+      "pr_jobs": [],
+      "trigger": "main push / schedule / workflow_dispatch",
+      "rationale": "信息性 Lighthouse 性能与无障碍巡检不阻断 PR，合入 main 后自动运行并归档报告。"
+    },
+    "security-audit": {
+      "pr_coverage": "required",
+      "pr_jobs": ["pr-checks"],
+      "trigger": "all non-docs PRs (Ruleset required check: Gate / Security Audit)",
+      "rationale": "Gitleaks 密钥扫描与 npm audit 漏洞审计在 PR 与 Full Gate 双重覆盖。"
+    },
+    "main-failure-stop-loss": {
+      "pr_coverage": "full-only",
+      "pr_jobs": [],
+      "trigger": "main push failure",
+      "rationale": "主干 Full CI 失败后即时撤销开放普通 PR 的 auto-merge，仅主干失败时运行。"
+    }
+  },
+  "critical_business_journeys": [
+    {
+      "id": "auth-rbac",
+      "name": "登录与权限控制",
+      "paths": ["src/router/", "src/stores/auth", "src/stores/permission", "src/views/login/"]
+    },
+    {
+      "id": "tenant-switch",
+      "name": "租户切换与缓存清理",
+      "paths": ["src/stores/tenant"]
+    },
+    {
+      "id": "job-lifecycle",
+      "name": "作业创建、编辑、版本冲突、发布与回滚",
+      "paths": ["src/views/job/"]
+    },
+    {
+      "id": "instance-rerun",
+      "name": "实例重跑与操作回执",
+      "paths": ["src/views/monitor/", "src/views/log/", "src/views/ops/"]
+    },
+    {
+      "id": "workflow-designer",
+      "name": "工作流编排保存",
+      "paths": ["src/views/workflow/"]
+    },
+    {
+      "id": "approval-audit",
+      "name": "审批与审计查询",
+      "paths": ["src/views/approvals/", "src/views/observability/"]
+    }
+  ]
+}

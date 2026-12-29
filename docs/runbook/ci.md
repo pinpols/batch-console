@@ -340,6 +340,14 @@ npm run preflight:changed
 
 precheck 读取 `STAGING_URL`、测试账号并校验 `/healthz`。tag 发布还要求 `/version.json.gitSha` 与 tag commit 一致。任一条件不满足即失败；`build-image` 只在该 commit 的 staging run 成功后给既有 `sha-*` 镜像增加版本标签。
 
+### 统一六阶段 CI 门禁体系（风险分级、防漏触发与主干止损）
+
+1. **自动合并与分支保护**：`label-automerge.yml` 使用专用 GitHub App 安装令牌（`vars.AUTOMERGE_APP_CLIENT_ID` + `secrets.AUTOMERGE_APP_PRIVATE_KEY`），避免内置 `GITHUB_TOKEN` 合并产生的 push 跳过 `full-ci-gate.yml`；主干 Ruleset 开启严格最新分支检查（`strict_required_status_checks_policy=true`）。
+2. **主干 Full CI 漏触发守护与四态健康止损**：`full-ci-gate.yml` 在 `main` 分支的 `static-and-unit`、`docker-and-scan` 或 `security-audit` 任一失败时，由 `Full checks / main failure stop-loss` 作业在 0 秒窗口内立即撤销指向 `main` 且未带恢复标签的已开启自动合并 PR；`main-health-watchdog.yml` 每 15 分钟（及手动 `workflow_dispatch`）调用 `scripts/ci/check-main-full-gate-health.mjs` 检测超过 5 分钟宽限期仍无 Full CI 记录的非文档提交并幂等补触发，连续红灯超过 30 分钟输出升级告警并兜底撤销普通 PR 自动合并。`label-automerge.yml` 按四态健康（`healthy` / `pending` / `red` / `unknown`）控制自动合并：仅 `healthy` 放行普通 PR；主干 Full CI 处于 `pending`（排队或运行中）时暂停自动合并直至主干验证完成；`red` 时暂停普通 PR 自动合并，仅允许携带 `fix-main` / `hotfix` / `revert` 标签的恢复 PR 经门禁合入；GitHub API 查询异常或健康状态 `unknown` 时采用 fail-closed 策略阻断自动合并。
+3. **PR 与 Full Gate 覆盖差异治理**：`docs/governance/ci-gate-coverage-matrix.json` 登记全部 Full Gate 作业的 PR 覆盖策略与 Ruleset 必需检查名，由 `npm run check:ci-parity`（已接入 `verify-governance.sh`）阻断漏登记或静默删改。
+4. **前端风险分级、关键 E2E 触发与前后端联合契约**：`scripts/ci/classify-pr-scope.mjs` 输出 `risk-tier`（`L0`–`L3`）与 `run-critical-e2e`；非纯文档/纯 Workflow PR 在命中 `L3` 高风险路径、API/类型契约变更，或关键 E2E 测试及配置自身变更（`e2e/critical-business-mock.spec.ts`、`playwright.critical-mock.config.cjs`）时自动触发关键业务 Mock E2E 检查。`scripts/ci/resolve-backend-openapi.sh` 支持在 PR 描述声明 `Paired-Backend-Ref:` / `Paired-Backend-SHA:` 固定双仓契约，显式配对缺失时 fail-closed 阻断（禁止静默回退 `main`），支撑 `main×PR`、`PR×main`、`PR×PR`、`main×main` 四组兼容性验证。
+5. **分片耗时均衡与 Flaky 治理**：`scripts/ci/balance-vitest-shards.mjs` 对照 P95 预算（普通 PR ≤ 5m / 高风险 PR ≤ 8m / Full ≤ 12m）输出 LPT 分片均衡建议；`scripts/check-flaky-results.mjs` 支持 `--max-flaky-rate` 失败率门槛与责任人/到期日校验。
+
 ---
 
 ## 关联文件
