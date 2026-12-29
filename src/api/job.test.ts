@@ -324,4 +324,39 @@ describe('jobApi', () => {
     await jobApi.batchDayCatchUp('2026-05-21', { tenantId: 'ta' } as never)
     expect(mbd).toHaveBeenCalledWith('2026-05-21', { tenantId: 'ta' })
   })
+
+  describe('job definition version endpoints', () => {
+    it('listVersions GET /api/console/job-definitions/{id}/versions', async () => {
+      mg.mockResolvedValue([{ version: 2, current: true }])
+      await jobApi.listVersions(42, 'ta')
+      expect(mg).toHaveBeenCalledWith('/api/console/job-definitions/42/versions', {
+        tenantId: 'ta',
+      })
+    })
+
+    it('getVersion GET /api/console/job-definitions/{id}/versions/{version}', async () => {
+      mg.mockResolvedValue({ version: 1 })
+      await jobApi.getVersion(42, 1, 'ta')
+      expect(mg).toHaveBeenCalledWith('/api/console/job-definitions/42/versions/1', {
+        tenantId: 'ta',
+      })
+    })
+
+    it('diffVersions GET /api/console/job-definitions/{id}/versions/diff', async () => {
+      mg.mockResolvedValue({ identical: false, differences: [] })
+      await jobApi.diffVersions(42, 'ta', 1, 2)
+      expect(mg).toHaveBeenCalledWith('/api/console/job-definitions/42/versions/diff', {
+        tenantId: 'ta',
+        fromVersion: 1,
+        toVersion: 2,
+      })
+    })
+
+    it('rollbackVersion POST /api/console/job-definitions/{id}/versions/{targetVersion}/rollback', async () => {
+      mp.mockResolvedValue({ version: 3 })
+      const body = { tenantId: 'ta', expectedVersion: 2, reason: 'revert timeout' }
+      await jobApi.rollbackVersion(42, 1, body)
+      expect(mp).toHaveBeenCalledWith('/api/console/job-definitions/42/versions/1/rollback', body)
+    })
+  })
 })

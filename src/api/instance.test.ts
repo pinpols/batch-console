@@ -172,4 +172,26 @@ describe('instanceApi', () => {
       expect(out.total).toBe(0)
     })
   })
+
+  describe('getCompensationCommandStatus', () => {
+    it('encodes commandNo and forwards tenantId and silent flag', async () => {
+      mockedGet.mockResolvedValue({ commandNo: 'CMD/1', commandStatus: 'SUCCEEDED' })
+      await instanceApi.getCompensationCommandStatus('CMD/1', 'ta', true)
+      expect(mockedGet).toHaveBeenCalledWith(
+        '/api/console/jobs/compensations/CMD%2F1',
+        { tenantId: 'ta' },
+        { _silent: true },
+      )
+    })
+
+    it('omits query params and config when tenantId and silent are absent', async () => {
+      mockedGet.mockResolvedValue({ commandNo: 'CMD-2', commandStatus: 'PENDING' })
+      await instanceApi.getCompensationCommandStatus('CMD-2')
+      expect(mockedGet).toHaveBeenCalledWith(
+        '/api/console/jobs/compensations/CMD-2',
+        undefined,
+        undefined,
+      )
+    })
+  })
 })
