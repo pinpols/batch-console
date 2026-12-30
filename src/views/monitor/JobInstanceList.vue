@@ -262,10 +262,10 @@
                 v-if="isColVisible('triggerType')"
                 prop="triggerType"
                 :label="t('jobInstanceList.colTrigger')"
-                width="100"
+                width="148"
               >
                 <template #default="{ row }">
-                  {{ resolveTriggerType(jobInstanceTriggerSource(row)) }}
+                  <JobInstanceTriggerCell :row="row as ConsoleJobInstanceResponse" />
                 </template>
               </el-table-column>
               <DatetimeColumn
@@ -409,7 +409,6 @@
 <script setup lang="ts">
   import { COL_WIDTH } from '@/constants/tableColumns'
   import { ROUTE_PATHS } from '@/constants/routes'
-  import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
   import { ref, reactive, computed, onMounted, onActivated, watch } from 'vue'
   import { useRouter, useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
@@ -420,16 +419,11 @@
   import JobInstanceBulkResultDialog, {
     type JobInstanceBulkResultRow,
   } from './components/JobInstanceBulkResultDialog.vue'
+  import JobInstanceTriggerCell from './components/JobInstanceTriggerCell.vue'
 
-  const { t, te } = useI18n({ useScope: 'global' })
+  const { t } = useI18n({ useScope: 'global' })
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const { canManageSystem, canWriteSystem } = usePermission()
-
-  function resolveTriggerType(value?: string | null): string {
-    if (!value) return '—'
-    const key = `enum.triggerType.${value}`
-    return te(key) ? t(key) : value
-  }
 
   // 列设置:状态/操作列不在表里(始终显示);工程字段(实例号/队列/Trace/SLA 时间)默认隐藏
   // 列口径照设计 #instances:JOB CODE 首/业务日期/状态/触发/开始时间/耗时/TRACE/操作;

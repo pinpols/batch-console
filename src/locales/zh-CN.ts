@@ -2924,6 +2924,9 @@ export default {
   jobInstanceList: {
     exactJobCodeHint: '精确匹配作业编码：{code}',
     bizDateHint: '业务日：{date}',
+    originWorkflowNode: '工作流节点',
+    originStandalone: '独立执行',
+    traceParentWorkflow: '追溯工作流',
     savedFilters: '已保存筛选',
     actionSteps: '步骤',
     saveCurrentFilter: '保存当前筛选',
@@ -3966,6 +3969,17 @@ export default {
     colToggleHint: '显示/隐藏列',
     currentFile: '当前文件',
     selectRunHint: '选择一条流水线运行，查看处理阶段和关联对象。',
+    ledgerDescription:
+      '聚焦文件域投递回执与行级错误台账，支持按文件 ID 精确反查；运行列表与阶段明细请前往作业运行详情查看。',
+    fileIdPlaceholder: '精确文件 ID',
+    contextBizDate: '业务日',
+    openJobInstanceDetails: '作业实例 #{id} 阶段明细',
+    openJobInstancesList: '前往作业运行查看阶段明细',
+    legacyTabConvergedTitle: '「处理记录」与「阶段明细」已收敛至作业运行监控',
+    legacyTabConvergedHint:
+      '本页现聚焦文件投递回执与行级错误台账，避免与作业运行阶段流重复维护；您可通过右侧链接直达作业运行查看阶段与分片明细。',
+    filterByContextFile: '按文件 #{id} 精确反查',
+    invalidFileIdHint: '文件 ID 须为正整数，请修正后重新查询或清空筛选。',
   },
   userRole: {
     btnRefreshLogin: '刷新登录态',

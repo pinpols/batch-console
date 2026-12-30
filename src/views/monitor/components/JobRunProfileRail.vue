@@ -188,10 +188,14 @@
             <span class="run-profile-kv__label">{{ t('monitor.profileWorkflowRun') }}</span>
             <router-link
               class="cell-link run-profile-kv__val run-profile-kv__val--mono"
-              :to="`/monitor/workflow-runs/${parentWorkflowRunId}`"
+              :to="parentWorkflowLink"
             >
               #{{ parentWorkflowRunId }} →
             </router-link>
+          </div>
+          <div v-if="parentNodeCode" class="run-profile-kv">
+            <span class="run-profile-kv__label">{{ t('monitor.profileWorkflowNode') }}</span>
+            <span class="run-profile-kv__val run-profile-kv__val--mono">{{ parentNodeCode }}</span>
           </div>
           <div v-if="row.parentInstanceId" class="run-profile-kv">
             <span class="run-profile-kv__label">{{ t('monitor.detailParentInstance') }}</span>
@@ -253,17 +257,25 @@
   import { fmtDatetime, fmtDuration } from '@/utils/datetime'
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import type { ConsoleJobInstanceResponse } from '@/types/console-api'
+  import { buildParentWorkflowRunLocation } from '../jobInstanceProvenance'
 
   const props = defineProps<{
     row: ConsoleJobInstanceResponse
     durationLabel: string
     parentWorkflowRunId: number | null
+    parentNodeCode?: string | null
     hideParentWorkflow?: boolean
     lineageLink?: string | null
     canOpenBatchDays: boolean
     fromPath: string
     fallbackTriggerType?: string | null
   }>()
+
+  const parentWorkflowLink = computed(() =>
+    props.parentWorkflowRunId
+      ? buildParentWorkflowRunLocation(props.parentWorkflowRunId, props.parentNodeCode)
+      : '/monitor/workflow-runs',
+  )
 
   const emit = defineEmits<{
     copy: [text: string]

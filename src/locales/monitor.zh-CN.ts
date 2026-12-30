@@ -15,6 +15,15 @@ export default {
   runColDefId: '定义 ID',
   runColWorkflow: '工作流',
   runManagedSingleJobBadge: '受管单作业',
+  runUserWorkflowBadge: '用户编排',
+  runManagedSingleJobHint:
+    '由单作业触发创建的 ADR-048 受管顶层运行；尚无作业实例时的启动失败与整轮控制均在此查看与操作。',
+  runNoJobInstanceYet: '尚无作业实例',
+  openManagedJobDefinition: '来源作业 #{id}',
+  openRelatedJobWithId: '作业实例 #{id}',
+  preInstanceRunTitle: '当前顶层运行尚未生成作业实例',
+  preInstanceRunHint:
+    '单作业或工作流在启动校验、排队等待或启动前取消阶段尚未创建作业实例；整轮状态查询与取消/终止/重放控制仍在当前工作流运行页完成。',
   runColDuration: '耗时',
   runDurationRunning: '运行中',
   runColStatus: '状态',
@@ -199,6 +208,7 @@ export default {
   profileWorkerGroup: 'Worker 分组',
   profilePriority: '优先级',
   profileWorkflowRun: '所属工作流',
+  profileWorkflowNode: '所属节点',
   openParentWorkflow: '工作流 #{id}',
   detailTabPayload: '参数与结果',
   detailTabStages: '执行阶段',

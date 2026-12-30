@@ -6,6 +6,8 @@ export default {
   detailBucket: '存储桶',
   detailPath: '存储路径',
   detailRelatedRuns: '关联排障',
+  detailViewDispatches: '查看投递回执',
+  detailViewErrors: '查看行级错误',
   detailViewTrace: '查看全链路',
   detailViewJobs: '查看作业运行',
   detailViewSameBizDateJobs: '查看同业务日作业',

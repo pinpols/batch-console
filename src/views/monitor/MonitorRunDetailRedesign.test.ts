@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   jobList: vi.fn(),
   wfDetail: vi.fn(),
   wfNodes: vi.fn(),
+  wfDefDetail: vi.fn(),
   replace: vi.fn(),
   push: vi.fn(),
 }))
@@ -67,6 +68,9 @@ vi.mock('@/api/instance', () => ({
 }))
 vi.mock('@/api/workflowQueries', () => ({
   queryWorkflowNodeRunsPaged: mocks.wfNodes,
+}))
+vi.mock('@/api/workflow', () => ({
+  workflowApi: { detailById: mocks.wfDefDetail },
 }))
 vi.mock('@/api/workflowRuns', () => ({
   cancelWorkflowRun: vi.fn(),
@@ -163,6 +167,12 @@ beforeEach(() => {
     traceId: 'trace-55',
     startedAt: '2026-12-27T02:00:00Z',
     finishedAt: '2026-12-27T02:04:00Z',
+  })
+  mocks.wfDefDetail.mockReset().mockResolvedValue({
+    id: 12,
+    workflowCode: 'WF_SETTLE',
+    workflowName: '日终清算编排',
+    singleJobDefinitionId: null,
   })
   mocks.wfNodes.mockReset().mockResolvedValue({
     records: [
@@ -265,7 +275,9 @@ describe('WorkflowRunDetail 满宽布局、搜索筛选与服务端分页', () =
       path: '/monitor/workflow-runs/55',
       fullPath: '/monitor/workflow-runs/55',
     })
-    const wrapper = shallowMount(WorkflowRunDetail, { global: { stubs: commonStubs } })
+    const wrapper = shallowMount(WorkflowRunDetail, {
+      global: { stubs: { ...commonStubs, WorkflowRunOwnershipBadges: false } },
+    })
     await flushPromises()
 
     expect(wrapper.find('[data-testid="workflow-progress-focus"]').exists()).toBe(true)
@@ -329,7 +341,9 @@ describe('WorkflowRunDetail 满宽布局、搜索筛选与服务端分页', () =
       ],
       total: 1,
     })
-    const wrapper = shallowMount(WorkflowRunDetail, { global: { stubs: commonStubs } })
+    const wrapper = shallowMount(WorkflowRunDetail, {
+      global: { stubs: { ...commonStubs, WorkflowRunOwnershipBadges: false } },
+    })
     await flushPromises()
 
     expect(wrapper.find('.run-alert-strip').exists()).toBe(false)
@@ -337,5 +351,57 @@ describe('WorkflowRunDetail 满宽布局、搜索筛选与服务端分页', () =
       .findAll('[role="tab"]')
       .find((tab) => tab.text().includes('aiDiag.harness.title'))
     expect(diagTab).toBeUndefined()
+  })
+
+  it('受管单作业启动前失败（尚无作业实例）展示受管归属、来源作业与未生成实例提示，并保留整轮操作入口', async () => {
+    mocks.route = reactive({
+      params: { id: '55' },
+      query: {},
+      name: 'workflow-run-detail',
+      path: '/monitor/workflow-runs/55',
+      fullPath: '/monitor/workflow-runs/55',
+    })
+    mocks.wfDefDetail.mockResolvedValueOnce({
+      id: 12,
+      workflowCode: 'JOB-SHELL-77',
+      workflowName: '日终核对',
+      singleJobDefinitionId: 77,
+    })
+    mocks.wfNodes.mockResolvedValueOnce({ records: [], total: 0 })
+    const wrapper = shallowMount(WorkflowRunDetail, {
+      global: { stubs: { ...commonStubs, WorkflowRunOwnershipBadges: false } },
+    })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('monitor.runManagedSingleJobBadge')
+    expect(wrapper.text()).toContain('monitor.runNoJobInstanceYet')
+    expect(wrapper.text()).toContain('monitor.preInstanceRunHint')
+    expect(wrapper.text()).toContain('monitor.replayWholeWorkflowButton')
+  })
+
+  it('作业实例详情承接父工作流与节点溯源并回跳携带 nodeCode，切实例时清空旧溯源', async () => {
+    mocks.route = reactive({
+      params: { id: '91' },
+      query: { fromWorkflowRunId: '55', fromNodeCode: 'RUN_SETTLE' },
+      name: 'job-instance-detail',
+      path: '/monitor/job-instances/91',
+      fullPath: '/monitor/job-instances/91?fromWorkflowRunId=55&fromNodeCode=RUN_SETTLE',
+    })
+    const wrapper = shallowMount(JobInstanceDetail, { global: { stubs: commonStubs } })
+    await flushPromises()
+
+    const rail = wrapper.findComponent(JobRunProfileRail)
+    expect(rail.props('parentWorkflowRunId')).toBe(55)
+    expect(rail.props('parentNodeCode')).toBe('RUN_SETTLE')
+
+    const parentBtn = wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('monitor.openParentWorkflow'))!
+    expect(parentBtn.text()).toContain('RUN_SETTLE')
+    await parentBtn.trigger('click')
+    expect(mocks.push).toHaveBeenCalledWith({
+      path: '/monitor/workflow-runs/55',
+      query: { nodeCode: 'RUN_SETTLE' },
+    })
   })
 })
