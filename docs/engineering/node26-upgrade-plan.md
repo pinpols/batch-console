@@ -1,6 +1,6 @@
 # batch-console 构建环境升级至 Node 26 LTS
 
-2026-12-30 · 本地基线 `8b2aee4f`，实施分支基于最新 `origin/main`（`234f948d`）。FE1 已实施，待双仓 FE2/BE3 联验。双仓待办 FE-NODE-1230，配对方案位于 batch-platform 的 `docs/plans/node26-upgrade-plan-2026-12-30.md`。
+2026-12-30 · 本地基线 `8b2aee4f`，实施分支基于最新 `origin/main`（`234f948d`）。FE1 已合入 main（PR #604，merge `0d937f6e`），FE2 本地配对验证通过；FE3 已实施（Vite `8.4.6`、Vitest `5.1.2`、`@vitest/coverage-v8 5.1.2`），待双仓 PR 连续合入、远端 CI/E2E 与回滚演练验收。双仓待办 FE-NODE-1230，配对方案位于 batch-platform 的 `docs/plans/node26-upgrade-plan-2026-12-30.md`。
 
 **目标**：保留单一前端构建版本，和后端工具使用同一精确补丁。当前 [运行时规范](./runtime-versions.md) 仍生效。Node 26 已列为 [LTS](https://nodejs.org/en/about/previous-releases)，候选 26.15.1 须有可验证的官方镜像和目标架构摘要才能采用。运行容器继续使用 Nginx。
 
@@ -29,3 +29,10 @@ npm run docs:build
 ```
 
 **回滚**。任何关键路径、镜像扫描、双仓版本或预算检查失败即停发。已部署时优先恢复上次验证的 Nginx 镜像及配套静态资源，核对缓存和路由。两仓同步回退版本文件、engines、类型、锁文件、builder 摘要、守卫和 CI，使用 24.21.0 重跑 FE0。记录两仓 SHA、镜像摘要、测试链接、未测环境和回退结果。
+
+
+## 2026-12-30 FE3 实施与验证记录
+
+- **依赖升级**：`vite` `8.3.8`（锁文件 `8.4.4`）→ `8.4.6`，`vitest` `5.0.4` → `5.1.2`，`@vitest/coverage-v8` `5.0.4` → `5.1.2`；保持 Vue `3.5.44`、TypeScript `6.0.3`、`@vitejs/plugin-vue 6.0.10`、`vue-tsc 3.3.13` 与 VitePress `1.6.4`（其嵌套 `vite 6.4.6` 独立保留）。本轮不切 TypeScript 7。
+- **验证**：Node `26.15.1` 下 `npm ci --ignore-scripts`、`npm run verify:local` 全部门禁通过（596 个测试文件 / 3266 项测试通过），`npm run build`、`npm run size` 与 `npm run docs:build` 通过；主包 gzip `43696`（FE0 `43678`）、`vendor-element-plus` `296360`（FE0 `296372`）、`vendor-vue` `29440` 保持不变，预算门禁通过。SBOM 与第三方许可证快照已同步刷新。
+- **未测边界**：远端 CI、Docker 构建/Trivy、真实 E2E 与旧资源回滚演练仍待执行；FE3 与双仓 Node 26 改动需按配对方案连续合入复验。

@@ -1,0 +1,1 @@
+- FE3 前端构建补丁升级：Vite `8.4.4` → `8.4.6`、Vitest `5.0.4` → `5.1.2`、`@vitest/coverage-v8` `5.0.4` → `5.1.2`；保留 VitePress 嵌套 Vite `6.4.6` 与 Vue/TypeScript 基线，Node 26 下 `verify:local`（596 文件/3266 测试）、build、size、docs build 通过，同步刷新 SBOM 与第三方许可证。
