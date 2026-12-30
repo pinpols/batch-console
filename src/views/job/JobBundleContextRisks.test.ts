@@ -1135,16 +1135,17 @@ describe('作业向导步骤校验边界', () => {
 })
 
 describe('作业包与普通作业创建的权限边界', () => {
-  it('租户管理员保留普通新建，打包向导和导入入口禁用', async () => {
+  it('租户管理员保留普通新建，不渲染平台管理员向导和作业包导入入口', async () => {
     mocks.context.writer = false
     mocks.context.tenantAdmin = true
     const wrapper = shallowMount(DefinitionList, { global: { stubs } })
     await flushPromises()
-    const action = (label: string) =>
-      wrapper.findAll('button').find((button) => button.text().includes(label))!
-    expect(action('jobDefinitionList.headerNew').attributes('disabled')).toBeUndefined()
-    expect(action('jobDefinitionList.headerNewWizard').attributes('disabled')).toBeDefined()
-    expect(action('jobDefinitionList.headerBundle').attributes('disabled')).toBeDefined()
+    const buttons = wrapper.findAll('button')
+    const create = buttons.find((button) => button.text() === 'jobDefinitionList.headerNew')
+    expect(create).toBeDefined()
+    expect(create!.attributes('disabled')).toBeUndefined()
+    expect(wrapper.text()).not.toContain('jobDefinitionList.headerNewWizardAdminOnly')
+    expect(wrapper.text()).not.toContain('jobDefinitionList.headerBundle')
   })
 })
 
