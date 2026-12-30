@@ -55,10 +55,14 @@
                   :placeholder="t('monitor.runListWorkflowPlaceholder')"
                 >
                   <el-option
-                    v-for="code in workflowCodeOptions"
-                    :key="code"
-                    :label="code"
-                    :value="code"
+                    v-for="option in workflowCodeOptions"
+                    :key="option.code"
+                    :label="
+                      option.managed
+                        ? `${option.code} (${t('monitor.runManagedSingleJobBadge')})`
+                        : option.code
+                    "
+                    :value="option.code"
                   />
                 </el-select>
               </el-form-item>
@@ -121,18 +125,39 @@
                     definitionById.get(row.workflowDefinitionId)?.workflowName ??
                     `#${row.workflowDefinitionId}`
                   }}</span>
+                  <el-tooltip
+                    v-if="isManagedRunRow(row as ConsoleWorkflowRunResponse)"
+                    :content="t('monitor.runManagedSingleJobHint')"
+                    placement="top"
+                    :trigger-keys="[]"
+                  >
+                    <el-tag size="small" type="info" effect="plain" class="wf-cell__managed">
+                      {{ t('monitor.runManagedSingleJobBadge') }}
+                    </el-tag>
+                  </el-tooltip>
                   <el-tag
-                    v-if="
-                      definitionById.get(row.workflowDefinitionId)?.singleJobDefinitionId != null
-                    "
+                    v-else-if="definitionById.get(row.workflowDefinitionId)"
                     size="small"
-                    type="info"
                     effect="plain"
                     class="wf-cell__managed"
                   >
-                    {{ t('monitor.runManagedSingleJobBadge') }}
+                    {{ t('monitor.runUserWorkflowBadge') }}
                   </el-tag>
-                  <span v-if="definitionById.get(row.workflowDefinitionId)" class="wf-cell__code"
+                  <router-link
+                    v-if="managedJobIdOf(row as ConsoleWorkflowRunResponse)"
+                    class="cell-link wf-cell__code"
+                    :to="`/jobs/definitions/${managedJobIdOf(row as ConsoleWorkflowRunResponse)}`"
+                    @click.stop
+                  >
+                    {{
+                      t('monitor.openManagedJobDefinition', {
+                        id: managedJobIdOf(row as ConsoleWorkflowRunResponse),
+                      })
+                    }}
+                  </router-link>
+                  <span
+                    v-else-if="definitionById.get(row.workflowDefinitionId)"
+                    class="wf-cell__code"
                     >{{ definitionById.get(row.workflowDefinitionId)?.workflowCode }} · #{{
                       row.workflowDefinitionId
                     }}</span
@@ -211,16 +236,28 @@
               v-if="isColVisible('relatedJobInstanceId')"
               prop="relatedJobInstanceId"
               :label="t('monitor.runColRelated')"
-              width="116"
+              width="128"
               align="center"
             >
               <template #default="{ row }">
                 <router-link
                   v-if="row.relatedJobInstanceId"
-                  class="cell-link"
-                  :to="`/monitor/job-instances/${row.relatedJobInstanceId}`"
-                  >{{ row.relatedJobInstanceId }}</router-link
+                  class="cell-link mono"
+                  :to="{
+                    path: `/monitor/job-instances/${row.relatedJobInstanceId}`,
+                    query: { fromWorkflowRunId: String(row.id) },
+                  }"
                 >
+                  #{{ row.relatedJobInstanceId }}
+                </router-link>
+                <el-tag
+                  v-else-if="isPreInstanceManagedRun(row as ConsoleWorkflowRunResponse)"
+                  size="small"
+                  type="warning"
+                  effect="plain"
+                >
+                  {{ t('monitor.runNoJobInstanceYet') }}
+                </el-tag>
                 <span v-else class="muted">—</span>
               </template>
             </el-table-column>
@@ -288,6 +325,10 @@
   import { usePagedList } from '@/composables/usePagedList'
   import type { ConsoleWorkflowRunResponse } from '@/types/console-api'
   import { trimmedText } from '@/utils/trimmedText'
+  import {
+    isManagedSingleJobDefinition,
+    isPreInstanceManagedWorkflowRun,
+  } from './jobInstanceProvenance'
 
   const router = useRouter()
   const route = useRoute()
@@ -310,7 +351,7 @@
       showAbove: 'xl' as const,
     },
     { key: 'duration', label: t('monitor.runColDuration') },
-    { key: 'relatedJobInstanceId', label: t('monitor.runColRelated'), defaultHidden: true },
+    { key: 'relatedJobInstanceId', label: t('monitor.runColRelated') },
   ])
   function positiveQueryNumber(value: unknown, fallback: number) {
     const parsed = Number(value)
@@ -344,7 +385,11 @@
     traceId: trimmedText(route.query.traceId),
   })
   const appliedFilters = ref({ ...filterDraft })
-  const workflowCodeOptions = ref<string[]>([])
+  interface WorkflowCodeOptionItem {
+    code: string
+    managed: boolean
+  }
+  const workflowCodeOptions = ref<WorkflowCodeOptionItem[]>([])
 
   const auth = useAuthStore()
   const savedFilters = useSavedFilters({
@@ -383,8 +428,15 @@
         const definitions = await queryWorkflowDefinitions(tenantId, { excludeSystemShell: false })
         if (!codesScope.isCurrent(scope)) return
         cachedDefs.value = definitions
-        const codes = definitions.map((definition) => definition.workflowCode).filter(Boolean)
-        workflowCodeOptions.value = Array.from(new Set(codes)).sort((a, b) => a.localeCompare(b))
+        const byCode = new Map<string, boolean>()
+        for (const definition of definitions) {
+          if (!definition.workflowCode) continue
+          const prev = byCode.get(definition.workflowCode) ?? false
+          byCode.set(definition.workflowCode, prev || isManagedSingleJobDefinition(definition))
+        }
+        workflowCodeOptions.value = Array.from(byCode.entries())
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([code, managed]) => ({ code, managed }))
         definitionsTenant = tenantId
       } catch (error) {
         if (codesScope.isCurrent(scope)) {
@@ -408,6 +460,21 @@
   const definitionById = computed(
     () => new Map(cachedDefs.value.map((definition) => [definition.id, definition])),
   )
+
+  function isManagedRunRow(row: ConsoleWorkflowRunResponse): boolean {
+    const def = definitionById.value.get(row.workflowDefinitionId)
+    return isManagedSingleJobDefinition(def)
+  }
+
+  function managedJobIdOf(row: ConsoleWorkflowRunResponse): number | null {
+    const def = definitionById.value.get(row.workflowDefinitionId)
+    return def?.singleJobDefinitionId ?? null
+  }
+
+  function isPreInstanceManagedRun(row: ConsoleWorkflowRunResponse): boolean {
+    const def = definitionById.value.get(row.workflowDefinitionId)
+    return isPreInstanceManagedWorkflowRun(row, def)
+  }
 
   function runDuration(row: ConsoleWorkflowRunResponse) {
     if (!row.startedAt) return '—'

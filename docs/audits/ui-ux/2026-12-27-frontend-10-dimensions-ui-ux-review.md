@@ -339,3 +339,17 @@
 
 - P2 归属不清。WorkflowRunList.vue 未区分受管运行，JobInstanceList.vue 列表缺少所属编排上下文。保留两个入口和统一调度模型。工作流运行默认聚焦用户编排，作业运行展示所有实际作业并区分独立执行和工作流节点，可追溯所属运行。按启动时 single_job_definition_id 区分受管关系，历史空值需核实，不能按节点数量判断。
 - 隐藏受管记录前须保留未生成实例的等待、失败和取消记录的可查入口，以及根运行操作与历史深链。整轮取消、重放与单实例操作分清影响范围，统计分别按顶层运行和实例计数。验证受管启动失败、单节点人工编排、多节点、重试和历史记录，列表与总数须在服务端使用相同条件。仅记录设计建议，未变更功能。
+
+#### 9.6.1 复核结论与实施收口（2026-12-30 · FE-IA-1227-02）
+
+依据后端 `origin/main` 权威契约（ADR-048、`WorkflowRunQueryRequest`、`ConsoleWorkflowRunResponse`、`ConsoleJobInstanceResponse`、`JobExecutionProgressResponse`）与前端当前监控、移动端及批次日视图（`WorkflowRunList.vue`、`WorkflowRunDetail.vue`、`JobInstanceList.vue`、`JobInstanceDetail.vue`、`JobRunProfileRail.vue`、`MWorkflowRuns.vue`、`MJobInstanceDetail.vue`、`BatchDayWindow.vue`、`BatchDayGovernanceDrawer.vue`、`BatchDayReplay.vue`）完成复核，结论如下：
+
+1. **保留双入口与 ADR-048 顶层运行模型，禁止纯前端隐藏受管单作业运行**：
+   - 核实后端 `WorkflowRunQueryRequest`（`/api/console/queries/workflow-runs`）目前尚无服务端 `runOrigin` / `excludeManagedSingleJob` 过滤参数。按 §9.6 与 ADR-048 约束（列表与 `total` 须在服务端使用同一条件，且不得隐藏尚无作业实例的启动失败/等待/取消记录），前端不在客户端静默剔除受管运行，确保分页总数准确与异常运行 100% 可查。
+2. **明确展示归属与控制边界（本轮已落地前端整改与单测）**：
+   - **工作流运行列表与详情（`WorkflowRunList.vue` / `WorkflowRunDetail.vue` / `MWorkflowRuns.vue`）**：严格按定义上的 `singleJobDefinitionId != null`（绝不按节点数量）区分「受管单作业」与「用户编排」，并补齐来源作业定义直达（`/jobs/definitions/:id`）与关联作业实例直达（携带 `fromWorkflowRunId`）。当顶层运行尚无任何 `job_instance`（如启动校验失败、排队等待或启动前取消）时，列表与详情明确呈现「尚无作业实例」状态提示，同时保持整轮取消、终止、暂停/恢复与整轮重放控制可达。
+   - **作业运行列表与详情（`JobInstanceList.vue` / `JobInstanceDetail.vue` / `JobRunProfileRail.vue`）**：列表按后端 `rootTriggerType` / `triggerType === 'EVENT'` / 快照 `workflowRunId` 区分工作流节点派发与独立执行，并提供所属工作流运行溯源链接；详情页同时承接 `execution-progress`、路由参数（`fromWorkflowRunId` / `workflowRunId` / `fromNodeCode` / `nodeCode`）及快照兜底的节点溯源信息，回跳父工作流运行自动携带 `nodeCode` 精准定位，并在切换实例或租户时重置旧溯源状态；单实例重试与失败分区重试留在作业实例侧，整轮控制留在工作流运行侧。
+   - **批次日视图（`BatchDayWindow.vue` / `BatchDayGovernanceDrawer.vue` / `BatchDayReplay.vue`）**：以日历/业务日维度承载日终窗口、单日治理、区间重放与结果版本治理，分别直达作业实例列表与计划触发记录，与顶层运行/实例监控边界清晰、无双入口冲突。
+3. **后续后端可选演进前置条件（明确记录，不在前端伪造）**：
+   - 若后续产品需要「工作流运行列表默认仅看用户编排」，须先在配对后端 `WorkflowRunQueryRequest` 增加服务端 `runOrigin`（含保留未生成实例异常记录的策略）过滤与对应 `total` 统计，并视需在 `ConsoleJobInstanceResponse` 投影 `workflowRunId` / `nodeCode`；在后端契约就绪前，当前「显式归属标识 + 全量诚实分页 + 双向溯源」为最终收敛形态。
+   - 验证边界：本轮已通过 Vitest 单元/组件回归、TypeScript 类型检查、ESLint、i18n 与构建验证；真实多角色后端与真机联调留待目标环境验收。

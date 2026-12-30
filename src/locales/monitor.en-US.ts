@@ -15,6 +15,15 @@ export default {
   runColDefId: 'Definition ID',
   runColWorkflow: 'Workflow',
   runManagedSingleJobBadge: 'Managed single-job',
+  runUserWorkflowBadge: 'User workflow',
+  runManagedSingleJobHint:
+    'ADR-048 managed top-level run created for a standalone job trigger; launch failures prior to job-instance creation and whole-round controls live here.',
+  runNoJobInstanceYet: 'No job instance yet',
+  openManagedJobDefinition: 'Source job #{id}',
+  openRelatedJobWithId: 'Job instance #{id}',
+  preInstanceRunTitle: 'No job instance created for this top-level run yet',
+  preInstanceRunHint:
+    'Launch validation failures, queued waits, or cancellations before a job instance exists stay queryable here alongside whole-round cancel, terminate, and replay controls.',
   runColDuration: 'Duration',
   runDurationRunning: 'Running',
   runColStatus: 'Status',
@@ -204,6 +213,7 @@ export default {
   profileWorkerGroup: 'Worker group',
   profilePriority: 'Priority',
   profileWorkflowRun: 'Workflow run',
+  profileWorkflowNode: 'Workflow node',
   openParentWorkflow: 'Workflow #{id}',
   detailTabPayload: 'Params & result',
   detailTabStages: 'Stages',

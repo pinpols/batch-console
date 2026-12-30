@@ -39,6 +39,15 @@
             <StatusTag :value="job.jobType" category="jobType" />
             <StatusTag :value="String(job.enabled)" category="yn" />
             <StatusTag :value="job.executionMode || 'FULL'" category="executionMode" />
+            <button
+              v-if="job.version != null"
+              type="button"
+              class="job-detail-version-chip mono"
+              :title="t('jobDefinitionVersions.tabVersions')"
+              @click="activeTab = 'versions'"
+            >
+              v{{ job.version }}
+            </button>
           </div>
         </div>
         <div class="job-detail-topbar__actions">
@@ -1017,6 +1026,7 @@
   }
 
   function onJobVersionRolledBack() {
+    auditsLoaded.value = false
     void load()
   }
 

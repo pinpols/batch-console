@@ -31,21 +31,32 @@
           @reset="onResetAll"
           @refresh="emit('refresh')"
         >
+          <el-form-item :label="t('filePipelineObservability.colFileId')">
+            <el-input
+              class="query-w-140"
+              :model-value="fileId"
+              clearable
+              :placeholder="t('filePipelineObservability.fileIdPlaceholder')"
+              @update:model-value="emit('update:fileId', $event)"
+              @keyup.enter="emit('search')"
+            />
+          </el-form-item>
           <el-form-item :label="t('fourLayer.colDeliveryAck')">
             <el-segmented v-model="deliveryFilter" size="small" :options="deliveryFilterOptions" />
           </el-form-item>
           <el-form-item :label="t('filePipelineObservability.keywordLabel')">
             <el-input
-              class="query-w-280"
+              class="query-w-260"
               :model-value="keyword"
               clearable
               :placeholder="t('filePipelineObservability.dispatchesKw')"
               @update:model-value="emit('update:keyword', $event)"
+              @keyup.enter="emit('search')"
             />
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column :label="t('filePipelineObservability.colIds')" width="144">
+      <el-table-column :label="t('filePipelineObservability.colIds')" width="156">
         <template #default="{ row }">
           <span class="cell-inline-pair mono">
             <span>#{{ row.id }}</span>
@@ -63,7 +74,10 @@
               <router-link
                 v-if="row.pipelineInstanceId"
                 class="cell-link"
-                :to="`/files/pipeline-obs?pipelineInstanceId=${row.pipelineInstanceId}`"
+                :to="{
+                  path: '/files/pipeline-obs',
+                  query: { tab: 'dispatches', pipelineInstanceId: String(row.pipelineInstanceId) },
+                }"
               >
                 P#{{ row.pipelineInstanceId }}
               </router-link>
@@ -190,6 +204,7 @@
     total: number
     page: number
     pageSize: number
+    fileId: string
     keyword: string
     deliveryFilter?: 'all' | 'sentPending' | 'acked' | 'failed'
   }>()
@@ -197,6 +212,7 @@
   const emit = defineEmits<{
     'update:page': [value: number]
     'update:pageSize': [value: number]
+    'update:fileId': [value: string]
     'update:keyword': [value: string]
     'update:deliveryFilter': [value: 'all' | 'sentPending' | 'acked' | 'failed']
     search: []
@@ -270,7 +286,9 @@
   })
 
   function onResetAll() {
-    deliveryFilter.value = 'all'
+    if (props.deliveryFilter === undefined) {
+      internalDeliveryFilter.value = 'all'
+    }
     emit('reset')
   }
 </script>

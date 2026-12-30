@@ -1,348 +1,144 @@
 <template>
   <PageContainer>
-    <PageHeader />
+    <PageHeader :description="t('filePipelineObservability.ledgerDescription')">
+      <template #actions>
+        <el-button @click="openJobInstancesTarget">
+          {{
+            resolvedJobInstanceId
+              ? t('filePipelineObservability.openJobInstanceDetails', {
+                  id: resolvedJobInstanceId,
+                })
+              : t('filePipelineObservability.openJobInstancesList')
+          }}
+        </el-button>
+      </template>
+    </PageHeader>
+
     <el-alert
-      v-if="progressUnavailable"
-      class="pipeline-stage-error"
+      v-if="legacyTabNotice"
+      class="ledger-notice"
+      type="info"
+      show-icon
+      closable
+      :title="t('filePipelineObservability.legacyTabConvergedTitle')"
+      @close="legacyTabNotice = null"
+    >
+      <template #default>
+        <div class="ledger-notice__body">
+          <span>{{ t('filePipelineObservability.legacyTabConvergedHint') }}</span>
+          <router-link class="cell-link" :to="jobInstancesTargetLocation">
+            {{
+              resolvedJobInstanceId
+                ? t('filePipelineObservability.openJobInstanceDetails', {
+                    id: resolvedJobInstanceId,
+                  })
+                : t('filePipelineObservability.openJobInstancesList')
+            }}
+            →
+          </router-link>
+        </div>
+      </template>
+    </el-alert>
+
+    <el-alert
+      v-if="hasInvalidFileId"
+      class="ledger-notice"
       type="warning"
       show-icon
       :closable="false"
-      :title="t('filePipelineObservability.progressUnavailable')"
+      :title="t('filePipelineObservability.invalidFileIdHint')"
     />
 
     <el-alert
       v-if="fileSummaryUnavailable"
+      class="ledger-notice"
       type="warning"
       show-icon
       :closable="false"
       :title="t('filePipelineObservability.fileSummaryUnavailable')"
     />
 
-    <div v-if="currentFile" class="current-file-bar">
-      <span class="current-file-bar__label">{{ t('filePipelineObservability.currentFile') }}</span>
-      <span v-if="currentFile.fileName" class="current-file-bar__name">
-        {{ currentFile.fileName }}
-      </span>
-      <router-link
-        v-if="currentFile.fileId"
-        class="cell-link"
-        :to="`/files/list?fileId=${currentFile.fileId}`"
-      >
-        #{{ currentFile.fileId }}
-      </router-link>
-      <span v-if="!currentFile.fileName && !currentFile.fileId" class="muted">—</span>
+    <div v-if="hasContextBar" class="current-file-bar">
+      <div class="current-file-bar__items">
+        <span v-if="contextFileId || currentFile?.fileName" class="current-file-bar__group">
+          <span class="current-file-bar__label">{{
+            t('filePipelineObservability.currentFile')
+          }}</span>
+          <span v-if="currentFile?.fileName" class="current-file-bar__name">
+            {{ currentFile.fileName }}
+          </span>
+          <router-link
+            v-if="contextFileId"
+            class="cell-link mono"
+            :to="{ path: '/files/list', query: { fileId: String(contextFileId) } }"
+          >
+            #{{ contextFileId }}
+          </router-link>
+        </span>
+
+        <span v-if="contextPipelineId" class="current-file-bar__group">
+          <span class="current-file-bar__label">{{
+            t('filePipelineObservability.colPipeline')
+          }}</span>
+          <span class="mono">P#{{ contextPipelineId }}</span>
+          <code v-if="resolvedPipeline?.jobCode" class="current-file-bar__code">
+            {{ resolvedPipeline.jobCode }}
+          </code>
+          <StatusTag
+            v-if="resolvedPipeline?.runStatus"
+            :value="String(resolvedPipeline.runStatus)"
+            category="workflow"
+          />
+        </span>
+
+        <span v-if="resolvedJobInstanceId" class="current-file-bar__group">
+          <router-link
+            class="cell-link mono"
+            :to="`/monitor/job-instances/${resolvedJobInstanceId}`"
+          >
+            {{
+              t('filePipelineObservability.openJobInstanceDetails', { id: resolvedJobInstanceId })
+            }}
+          </router-link>
+        </span>
+
+        <span v-if="contextBizDate" class="current-file-bar__group">
+          <span class="current-file-bar__label">{{
+            t('filePipelineObservability.contextBizDate')
+          }}</span>
+          <router-link
+            class="cell-link mono"
+            :to="{ path: '/monitor/job-instances', query: { bizDate: contextBizDate } }"
+          >
+            {{ contextBizDate }}
+          </router-link>
+        </span>
+
+        <span v-if="contextTraceId" class="current-file-bar__group">
+          <router-link
+            class="cell-link"
+            :to="{ path: '/observability/trace', query: { traceId: contextTraceId } }"
+          >
+            {{ t('filePipelineObservability.relatedTrace') }}: {{ contextTraceId }}
+          </router-link>
+        </span>
+      </div>
+
+      <div class="current-file-bar__actions">
+        <el-button
+          v-if="contextFileId && String(contextFileId) !== fileIdApplied"
+          link
+          type="primary"
+          @click="applyContextFileLookup"
+        >
+          {{ t('filePipelineObservability.filterByContextFile', { id: contextFileId }) }}
+        </el-button>
+      </div>
     </div>
 
     <div class="workspace-card">
       <div class="workspace-card__body">
         <el-tabs v-model="activeTab" class="pill-tabs" @tab-change="onTabChange">
-          <el-tab-pane :label="t('filePipelineObservability.tabPipelines')" name="pipelines">
-            <div
-              class="pipeline-workspace"
-              :class="{ 'pipeline-workspace--empty': !selectedPipeline && !pipelineRows.length }"
-            >
-              <ProTable
-                class="pipeline-workspace__master"
-                :data="pipelineRows"
-                :loading="tableBlocking"
-                :total="total"
-                auto-fill-height
-                v-model:page="page"
-                v-model:page-size="pageSize"
-                @change="onPageChange"
-                :error="loadError"
-                :on-retry="loadPipelines"
-                :has-active-filters="!!kwApplied.trim()"
-                @reset="onReset"
-                @row-click="selectPipeline"
-              >
-                <template #query>
-                  <ListPageQueryBar
-                    :filter-busy="queryActionBusy"
-                    :refresh-busy="loading"
-                    :disabled="loading"
-                    @search="onSearch"
-                    @reset="onReset"
-                    @refresh="refreshTab"
-                  >
-                    <template #prepend>
-                      <OpsListToolbar
-                        :status="live.status.value"
-                        :last-refreshed-at="live.lastRefreshedAt.value"
-                      />
-                    </template>
-                    <el-form-item :label="t('filePipelineObservability.keywordLabel')">
-                      <el-input
-                        class="query-w-280"
-                        v-model="kwDraft"
-                        clearable
-                        :placeholder="t('filePipelineObservability.pipelinesKw')"
-                      />
-                    </el-form-item>
-                  </ListPageQueryBar>
-                </template>
-                <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="84">
-                  <template #default="{ row }">
-                    <button
-                      type="button"
-                      class="pipeline-row-select cell-link"
-                      :aria-pressed="selectedPipeline?.id === row.id"
-                      :aria-label="t('filePipelineObservability.selectedRun', { id: row.id })"
-                      @click.stop="selectPipeline(row as ConsoleFilePipelineResponse)"
-                    >
-                      #{{ row.id }}
-                    </button>
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="jobCode"
-                  :label="t('filePipelineObservability.colJob')"
-                  min-width="124"
-                >
-                  <template #default="{ row }"
-                    ><CopyableText v-if="row.jobCode" :text="row.jobCode"
-                  /></template>
-                </el-table-column>
-                <el-table-column
-                  prop="pipelineType"
-                  :label="t('filePipelineObservability.colType')"
-                  width="104"
-                >
-                  <template #default="{ row }">
-                    <span v-if="row.pipelineType" class="pipeline-inline-icon">
-                      <component
-                        :is="resolveWorkerTypeIcon(row.pipelineType)"
-                        :size="13"
-                        class="pipeline-inline-icon__svg"
-                        aria-hidden="true"
-                      />
-                      <span>{{ row.pipelineType }}</span>
-                    </span>
-                    <span v-else class="cell-empty">—</span>
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="runStatus"
-                  :label="t('filePipelineObservability.colStatus')"
-                  width="116"
-                >
-                  <template #default="{ row }">
-                    <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="currentStage"
-                  :label="t('filePipelineObservability.colCurrentStage')"
-                  width="112"
-                  show-overflow-tooltip
-                >
-                  <template #default="{ row }">
-                    <span v-if="row.currentStage" class="pipeline-inline-icon">
-                      <component
-                        :is="resolveExecutionStepIcon('STAGE', row.currentStage)"
-                        :size="13"
-                        class="pipeline-inline-icon__svg"
-                        aria-hidden="true"
-                      />
-                      <span>{{ stageLabel(row.currentStage) }}</span>
-                    </span>
-                    <span v-else class="cell-empty">—</span>
-                  </template>
-                </el-table-column>
-                <el-table-column
-                  prop="relatedJobInstanceId"
-                  :label="t('filePipelineObservability.colRelatedInstance')"
-                  width="104"
-                >
-                  <template #default="{ row }">
-                    <router-link
-                      v-if="row.relatedJobInstanceId"
-                      class="cell-link mono"
-                      :to="`/monitor/job-instances/${row.relatedJobInstanceId}`"
-                      @click.stop
-                    >
-                      #{{ row.relatedJobInstanceId }}
-                    </router-link>
-                    <span v-else class="cell-empty">—</span>
-                  </template>
-                </el-table-column>
-                <DatetimeColumn prop="startedAt" :label="t('filePipelineObservability.colStart')" />
-              </ProTable>
-              <aside v-if="selectedPipeline" class="pipeline-workspace__detail">
-                <el-alert
-                  v-if="selectedPipelineProgress && !selectedPipelineProgress.stageGraphAvailable"
-                  :title="t('filePipelineObservability.stageVersionUnavailable')"
-                  type="warning"
-                  :closable="false"
-                />
-                <SelectedPipelinePanel
-                  :pipeline="selectedPipelineDisplay!"
-                  :stages="selectedStages"
-                  :selected-code="selectedStageCode"
-                  :loading="selectedStepsLoading"
-                  :load-error="Boolean(selectedStepLoadError)"
-                  @stage-click="focusStage"
-                  @open-tab="openPipelineDetailTab"
-                  @retry="reloadSelectedSteps"
-                />
-              </aside>
-              <div v-else-if="pipelineRows.length" class="pipeline-workspace__hint">
-                <EmptyState
-                  :description="t('filePipelineObservability.selectRunHint')"
-                  :image-size="64"
-                />
-              </div>
-            </div>
-          </el-tab-pane>
-
-          <el-tab-pane :label="t('filePipelineObservability.tabSteps')" name="steps">
-            <ProTable
-              :data="stepRows"
-              :loading="tableBlocking"
-              :error="stepLoadError"
-              :on-retry="loadSteps"
-              :has-active-filters="!!kwApplied.trim()"
-              @reset="onReset"
-              :total="total"
-              auto-fill-height
-              v-model:page="page"
-              v-model:page-size="pageSize"
-              @change="onPageChange"
-            >
-              <template #toolbar>
-                <OpsListToolbar
-                  :status="live.status.value"
-                  :last-refreshed-at="progressLastSucceededAt"
-                />
-              </template>
-              <template #query>
-                <ListPageQueryBar
-                  :filter-busy="queryActionBusy"
-                  :refresh-busy="loading"
-                  :disabled="loading"
-                  @search="onSearch"
-                  @reset="onReset"
-                  @refresh="refreshTab"
-                >
-                  <el-form-item :label="t('filePipelineObservability.keywordLabel')">
-                    <el-input
-                      class="query-w-280"
-                      v-model="kwDraft"
-                      clearable
-                      :placeholder="t('filePipelineObservability.stepsKw')"
-                    />
-                  </el-form-item>
-                  <el-form-item :label="t('filePipelineObservability.colToggleHint')">
-                    <el-checkbox v-model="showProgressColumns">
-                      {{ t('filePipelineObservability.colRowsProcessed') }} /
-                      {{ t('filePipelineObservability.colTotalRowsEta') }}
-                    </el-checkbox>
-                  </el-form-item>
-                </ListPageQueryBar>
-              </template>
-              <el-table-column :label="t('filePipelineObservability.colIds')" width="136">
-                <template #default="{ row }">
-                  <span class="cell-inline-pair mono">
-                    <span>#{{ row.id }}</span>
-                    <span v-if="row.pipelineInstanceId" class="cell-inline-pair__sub">
-                      · P#{{ row.pipelineInstanceId }}
-                    </span>
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column :label="t('filePipelineObservability.colStepStage')" min-width="180">
-                <template #default="{ row }">
-                  <span class="cell-inline-pair">
-                    <CopyableText v-if="row.stepCode" :text="row.stepCode" />
-                    <span v-else class="cell-empty">—</span>
-                    <span
-                      v-if="row.stageCode"
-                      class="cell-inline-pair__sub"
-                      :title="String(row.stageCode)"
-                    >
-                      · {{ row.stageCode }}
-                    </span>
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                prop="runSeq"
-                :label="t('filePipelineObservability.colSeq')"
-                width="54"
-                align="right"
-              />
-              <el-table-column
-                prop="stepStatus"
-                :label="t('filePipelineObservability.colStatus')"
-                width="120"
-              >
-                <template #default="{ row }">
-                  <StatusTag :value="String(row.stepStatus ?? '')" category="partition" />
-                </template>
-              </el-table-column>
-              <el-table-column
-                prop="retryCount"
-                :label="t('filePipelineObservability.colRetry')"
-                width="56"
-                align="right"
-              />
-              <el-table-column
-                v-if="showProgressColumns"
-                :label="t('filePipelineObservability.colRowsProcessed')"
-                width="86"
-                align="right"
-              >
-                <template #default="{ row }">
-                  {{ formatProcessed(row as ConsoleFilePipelineStepResponse) }}
-                </template>
-              </el-table-column>
-              <el-table-column
-                v-if="showProgressColumns"
-                :label="t('filePipelineObservability.colTotalRowsEta')"
-                width="124"
-              >
-                <template #default="{ row }">
-                  {{ formatTotalEta(row as ConsoleFilePipelineStepResponse) }}
-                  <StageProgressDetails
-                    :sample="progressByStepId.get(row.id)"
-                    :running="
-                      currentStep(row as ConsoleFilePipelineStepResponse).stepStatus === 'RUNNING'
-                    "
-                    :now="progressNow"
-                  />
-                </template>
-              </el-table-column>
-              <el-table-column :label="t('filePipelineObservability.colStepWindow')" width="244">
-                <template #default="{ row }">
-                  <span v-if="row.startedAt || row.finishedAt" class="cell-inline-pair">
-                    <span class="cell-inline-pair__main"
-                      ><DatetimeText :value="row.startedAt"
-                    /></span>
-                    <span v-if="row.finishedAt" class="cell-inline-pair__sub"
-                      >~ <DatetimeText :value="row.finishedAt"
-                    /></span>
-                  </span>
-                  <span v-else class="cell-empty">—</span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="t('filePipelineObservability.colError')"
-                min-width="126"
-                show-overflow-tooltip
-              >
-                <template #default="{ row }">
-                  <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
-                </template>
-              </el-table-column>
-              <el-table-column
-                prop="durationMs"
-                :label="t('filePipelineObservability.colDurationMs')"
-                width="76"
-                align="right"
-              />
-            </ProTable>
-          </el-tab-pane>
-
           <el-tab-pane :label="t('filePipelineObservability.tabDispatches')" name="dispatches">
             <FilePipelineDispatchesTable
               :rows="dispatchRows"
@@ -351,11 +147,12 @@
               :query-action-busy="queryActionBusy"
               :error="dispatchLoadError"
               :on-retry="loadDispatches"
-              :has-active-filters="!!kwApplied.trim() || dispatchDeliveryFilter !== 'all'"
+              :has-active-filters="hasDispatchFilters"
               :total="total"
               :delivery-filter="dispatchDeliveryFilter"
               v-model:page="page"
               v-model:page-size="pageSize"
+              v-model:file-id="fileIdDraft"
               v-model:keyword="kwDraft"
               @update:delivery-filter="onDispatchDeliveryFilterChange"
               @search="onSearch"
@@ -373,10 +170,11 @@
               :query-action-busy="queryActionBusy"
               :error="errorLoadError"
               :on-retry="loadErrors"
-              :has-active-filters="!!kwApplied.trim()"
+              :has-active-filters="hasErrorFilters"
               :total="total"
               v-model:page="page"
               v-model:page-size="pageSize"
+              v-model:file-id="fileIdDraft"
               v-model:keyword="kwDraft"
               @search="onSearch"
               @reset="onReset"
@@ -391,496 +189,69 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, watch, onActivated } from 'vue'
+  import { computed, onActivated, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useRoute, useRouter } from 'vue-router'
   import { useRouteOwnership } from '@/composables/useRouteOwnership'
-  import { fetchAllPageItems } from '@/api/adapters'
   import {
     queryFileDispatchPage,
     queryFileErrorPage,
     queryFilePipelinePage,
-    queryFilePipelineStepPage,
   } from '@/api/filePipelineQuery'
-
-  const { t, te } = useI18n({ useScope: 'global' })
+  import { getPipelineProgressSnapshot } from '@/api/pipelineProgress'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
-  import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
-  import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
-  import EmptyState from '@/components/common/EmptyState.vue'
-  import CopyableText from '@/components/common/CopyableText.vue'
-  import DatetimeText from '@/components/common/DatetimeText.vue'
-  import ErrorDetailsText from '@/components/common/ErrorDetailsText.vue'
-  import SelectedPipelinePanel from './components/SelectedPipelinePanel.vue'
   import FilePipelineDispatchesTable from './components/FilePipelineDispatchesTable.vue'
   import FilePipelineErrorsTable from './components/FilePipelineErrorsTable.vue'
   import type {
     ConsoleFileDispatchRecordResponse,
     ConsoleFileErrorRecordResponse,
     ConsoleFilePipelineResponse,
-    ConsoleFilePipelineStepResponse,
   } from '@/types/console-api'
-  import { getPipelineProgressSnapshot } from '@/api/pipelineProgress'
-  import { useLivePipelineProgress } from '@/composables/useLivePipelineProgress'
-  import { processedCountFromSummary } from '@/utils/pipelineStepSummary'
-  import { fmtNumber } from '@/utils/number'
-  import StageProgressDetails from '@/components/common/StageProgressDetails.vue'
-  import { isProgressHeartbeatStale, useProgressClock } from '@/composables/useProgressClock'
-  import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
-  import SectionCard from '@/components/common/SectionCard.vue'
-  import { pipelineStageCodes } from './pipelineStageModel'
-  import { resolveExecutionStepIcon, resolveWorkerTypeIcon } from '@/constants/semanticIcons'
 
+  const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
   const route = useRoute()
   const router = useRouter()
-  type PipelineTab = 'pipelines' | 'steps' | 'dispatches' | 'errors'
-  const validPipelineTabs = new Set<PipelineTab>(['pipelines', 'steps', 'dispatches', 'errors'])
-  function resolvePipelineTab(raw: unknown): PipelineTab {
-    return typeof raw === 'string' && validPipelineTabs.has(raw as PipelineTab)
-      ? (raw as PipelineTab)
-      : 'pipelines'
-  }
-  const activeTab = ref<PipelineTab>(resolvePipelineTab(route.query.tab))
-  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/files/pipeline-obs')
-  watch([() => route.query.tab, isOwnedActive], ([raw, ownedActive]) => {
-    if (!ownedActive) return
-    const next = resolvePipelineTab(raw)
-    if (next !== activeTab.value) {
-      activeTab.value = next
-      onTabChange()
-    }
-  })
-  watch(activeTab, (tab) => {
-    if (!isOwnedRouteActive()) return
-    if (route.query.tab !== tab) {
-      void router.replace({ query: { ...route.query, tab } })
-    }
-  })
-  const loading = ref(false)
-  const loadError = ref<unknown>(null)
-  const {
-    filterBusy: queryActionBusy,
-    tableBlocking,
-    runSearch,
-    runReset,
-    runRefresh,
-  } = useListFilterFeedback(loading)
-  const page = ref(1)
-  const pageSize = ref(15)
-  const initialPipelineInstanceValue = route.query.pipelineInstanceId ?? ''
-  const initialPipelineInstanceText = String(initialPipelineInstanceValue)
-  const initialPipelineInstanceId = initialPipelineInstanceText.trim()
-  const initialTraceId = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
-  const initialKeyword = initialPipelineInstanceId || initialTraceId
-  const kwDraft = ref(initialKeyword)
-  const kwApplied = ref(initialKeyword)
 
-  // 深链打开时从正式进度响应读取文件摘要，错误与真实空摘要分开展示。
-  const currentFile = ref<{
-    pipelineId: number
-    fileId: number | null
-    fileName: string | null
-  } | null>(null)
-  const fileSummaryUnavailable = ref(false)
-  let fileSummaryRequestId = 0
-  let fileSummaryPushRevision = 0
-
-  async function loadCurrentFile(pipelineInstanceId: string) {
-    const requestId = ++fileSummaryRequestId
-    const requestedTenant = tenant.tenantId
-    const revision = fileSummaryPushRevision
-    currentFile.value = null
-    fileSummaryUnavailable.value = false
-    const pid = Number(pipelineInstanceId)
-    if (!Number.isFinite(pid) || pid <= 0) {
-      currentFile.value = null
-      return
-    }
-    try {
-      const response = await getPipelineProgressSnapshot(String(pid), requestedTenant)
-      const snapshot = response.pipelines.find((p) => p.pipelineInstanceId === pid)
-      if (!snapshot || response.tenantId !== requestedTenant)
-        throw new Error('Pipeline snapshot scope mismatch')
-      if (
-        requestId === fileSummaryRequestId &&
-        requestedTenant === tenant.tenantId &&
-        revision === fileSummaryPushRevision &&
-        (!selectedPipeline.value || selectedPipeline.value.id === pid)
-      )
-        currentFile.value = {
-          pipelineId: pid,
-          fileId: snapshot.fileId ?? null,
-          fileName: snapshot.fileName ?? null,
-        }
-    } catch {
-      if (
-        requestId === fileSummaryRequestId &&
-        requestedTenant === tenant.tenantId &&
-        revision === fileSummaryPushRevision &&
-        (!selectedPipeline.value || selectedPipeline.value.id === pid)
-      )
-        fileSummaryUnavailable.value = true
-    }
-  }
-
-  const allPipelines = ref<ConsoleFilePipelineResponse[]>([])
-  const allSteps = ref<ConsoleFilePipelineStepResponse[]>([])
-  const stepLoadError = ref<unknown>(null)
-  const selectedPipelineSteps = ref<ConsoleFilePipelineStepResponse[]>([])
-  const selectedStepsLoading = ref(false)
-  const selectedStepLoadError = ref<unknown>(null)
-  let selectedStepsRequestId = 0
-  const allDispatches = ref<ConsoleFileDispatchRecordResponse[]>([])
-  const allErrors = ref<ConsoleFileErrorRecordResponse[]>([])
-  const dispatchLoadError = ref<unknown>(null)
-  const errorLoadError = ref<unknown>(null)
-  const serverTotal = ref(0)
-  const selectedPipeline = ref<ConsoleFilePipelineResponse | null>(null)
-  const selectedStageCode = ref<string | null>(null)
-  const selectedSteps = computed(() => selectedPipelineSteps.value)
-  const selectedPipelineProgress = computed(() =>
-    progress.progress.value?.pipelines.find(
-      (p) => p.pipelineInstanceId === selectedPipeline.value?.id,
-    ),
-  )
-  const selectedPipelineDisplay = computed(() =>
-    selectedPipeline.value
-      ? {
-          ...selectedPipeline.value,
-          runStatus: selectedPipelineProgress.value?.runStatus ?? selectedPipeline.value.runStatus,
-          currentStage:
-            selectedPipelineProgress.value?.currentStage ?? selectedPipeline.value.currentStage,
-        }
-      : null,
-  )
-  const selectedStages = computed(() => {
-    const snapshot = selectedPipelineProgress.value
-    const steps = snapshot?.steps ?? selectedSteps.value
-    const code = snapshot?.systemPipelineCode ?? ''
-    const catalog = snapshot?.stageGraphAvailable ? { [code]: snapshot.stageCodes } : {}
-    return pipelineStageCodes(code, steps, catalog).map((code, index) => {
-      const step = steps.find((item) => item.stageCode?.toUpperCase() === code)
-      const terminal =
-        snapshot && ['SUCCESS', 'FAILED', 'CANCELLED', 'TERMINATED'].includes(snapshot.runStatus)
-      const status = String(step?.stepStatus ?? (terminal ? 'NOT_EXECUTED' : ''))
-      const normalized = status.toUpperCase()
-      const tone: 'success' | 'danger' | 'active' | 'pending' = [
-        'SUCCESS',
-        'COMPLETED',
-        'SUCCEEDED',
-      ].includes(normalized)
-        ? 'success'
-        : ['FAILED', 'ERROR'].includes(normalized)
-          ? 'danger'
-          : ['RUNNING', 'PROCESSING'].includes(normalized)
-            ? 'active'
-            : 'pending'
-      return {
-        code,
-        index: index + 1,
-        label: stageLabel(code),
-        status: status
-          ? te(`workflowProgress.states.${status}`)
-            ? t(`workflowProgress.states.${status}`)
-            : status
-          : t('filePipelineObservability.stageNoRecord'),
-        error: step?.errorCode || '',
-        tone,
-      }
-    })
-  })
-
-  async function loadSelectedSteps(pipelineInstanceId: number) {
-    const requestId = ++selectedStepsRequestId
-    const requestedTenant = tenant.tenantId
-    selectedStepsLoading.value = true
-    selectedStepLoadError.value = null
-    try {
-      const steps = await fetchAllPageItems<ConsoleFilePipelineStepResponse>(
-        '/api/console/queries/file-pipeline-steps',
-        { tenantId: tenant.tenantId, pipelineInstanceId },
-      )
-      if (
-        requestId === selectedStepsRequestId &&
-        requestedTenant === tenant.tenantId &&
-        selectedPipeline.value?.id === pipelineInstanceId
-      )
-        selectedPipelineSteps.value = steps
-    } catch (error) {
-      if (requestId === selectedStepsRequestId && requestedTenant === tenant.tenantId)
-        selectedStepLoadError.value = error
-    } finally {
-      if (requestId === selectedStepsRequestId && requestedTenant === tenant.tenantId)
-        selectedStepsLoading.value = false
-    }
-  }
-
-  function reloadSelectedSteps() {
-    const pipelineInstanceId = selectedPipeline.value?.id
-    if (pipelineInstanceId) void loadSelectedSteps(pipelineInstanceId)
-  }
-
-  function selectPipeline(row: ConsoleFilePipelineResponse) {
-    selectedPipeline.value = row
-    selectedStageCode.value = null
-    selectedPipelineSteps.value = []
-    void loadSelectedSteps(row.id)
-  }
-
-  /** 阶段编码转为用户可读名称；未登记的编码原样显示，空值显示破折号 */
-  function stageLabel(code?: string | null): string {
-    if (!code) return '—'
-    return te(`filePipelineObservability.stage${code}`)
-      ? t(`filePipelineObservability.stage${code}`)
-      : code
-  }
-
-  function focusStage(code: string) {
-    const nextStage = selectedStageCode.value === code ? null : code
-    selectedStageCode.value = nextStage
-    activeTab.value = 'steps'
-    page.value = 1
-    void loadSteps()
-  }
-
-  /** 从已选流水线快速进入该次运行对应的投递回执或行级错误台账 */
-  function openPipelineDetailTab(tab: 'dispatches' | 'errors') {
-    const pipeline = selectedPipeline.value
-    const keyword = pipeline?.fileId ? String(pipeline.fileId) : pipeline ? String(pipeline.id) : ''
-    selectedStageCode.value = null
-    kwDraft.value = keyword
-    kwApplied.value = keyword
-    page.value = 1
-    activeTab.value = tab
-    void runActive()
-  }
-
-  // 默认展示行级进度；未知总量不推断预计完成时间。
-  const showProgressColumns = ref(false)
-  // stepId → 最新进度采样(BE pipeline-progress 端点上报)
-  const progressIds = computed(() =>
-    activeTab.value === 'pipelines'
-      ? allPipelines.value.map((p) => p.id)
-      : activeTab.value === 'steps' && showProgressColumns.value
-        ? allSteps.value.map((s) => s.pipelineInstanceId).filter((id): id is number => id != null)
-        : [],
-  )
-  const progress = useLivePipelineProgress(() => tenant.tenantId, progressIds)
-  const {
-    byStepId: progressByStepId,
-    unavailable: progressUnavailable,
-    lastSucceededAt: progressLastSucceededAt,
-  } = progress
-  watch([progress.progress, () => selectedPipeline.value?.id], ([data, selected]) => {
-    if (!route.query.pipelineInstanceId) return
-    if (selected && currentFile.value?.pipelineId !== selected) currentFile.value = null
-    const id = selected ?? Number(route.query.pipelineInstanceId)
-    const current = data?.pipelines.find((p) => p.pipelineInstanceId === id)
-    if (current) {
-      fileSummaryPushRevision++
-      currentFile.value = {
-        pipelineId: id,
-        fileId: current.fileId ?? null,
-        fileName: current.fileName ?? null,
-      }
-      fileSummaryUnavailable.value = false
-    }
-  })
-  const progressNow = useProgressClock(
-    () => activeTab.value === 'steps' && showProgressColumns.value,
-    () => progress.progress.value?.generatedAt,
-  )
-
-  function formatRowsCompact(n: number): string {
-    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-    if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
-    return String(n)
-  }
-
-  function formatProcessed(row: ConsoleFilePipelineStepResponse): string {
-    const prog = progressByStepId.value.get(row.id)
-    if (prog?.rowsProcessed != null) return fmtNumber(prog.rowsProcessed)
-    if (currentStep(row).stepStatus !== 'SUCCESS') return '—'
-    const fromSummary = processedCountFromSummary(row.stageCode, row.outputSummary)
-    if (fromSummary != null) return fmtNumber(fromSummary)
-    return '—'
-  }
-
-  function formatTotalEta(row: ConsoleFilePipelineStepResponse): string {
-    if (
-      row.pipelineInstanceId != null &&
-      progress.failedPipelineIds.value.has(row.pipelineInstanceId)
-    )
-      return '—'
-    const prog = progressByStepId.value.get(row.id)
-    if (!prog || prog.totalRowsHint == null) return '—'
-    const totalStr = formatRowsCompact(prog.totalRowsHint)
-
-    if (isProgressHeartbeatStale(prog.lastHeartbeatAt, progressNow.value)) return totalStr
-    const minutes = progress.estimateMinutes(prog)
-    return minutes == null ? totalStr : `${totalStr} · ${t('common.etaPattern', { minutes })}`
-  }
-
-  const live = { status: progress.status, lastRefreshedAt: progress.lastSucceededAt }
-  function currentStep(row: ConsoleFilePipelineStepResponse) {
-    const sample = progressByStepId.value.get(row.id)
-    return sample?.pipelineInstanceId === row.pipelineInstanceId
-      ? {
-          ...row,
-          stepStatus: sample.stepStatus ?? row.stepStatus,
-          runSeq: sample.runSeq ?? row.runSeq,
-          errorCode: sample.errorCode ?? '',
-          errorMessage: sample.errorCode === row.errorCode ? row.errorMessage : '',
-        }
-      : row
-  }
-  const total = computed(() => serverTotal.value)
-  const pipelineRows = computed(() =>
-    allPipelines.value.map((row) => {
-      const current = progress.progress.value?.pipelines.find(
-        (p) => p.pipelineInstanceId === row.id,
-      )
-      return {
-        ...row,
-        runStatus: current?.runStatus ?? row.runStatus,
-        currentStage: current?.currentStage ?? row.currentStage,
-      }
-    }),
-  )
-  const stepRows = computed(() => allSteps.value.map(currentStep))
-  const dispatchRows = computed(() => allDispatches.value)
-  const errorRows = computed(() => allErrors.value)
-
-  function onSearch() {
-    return runSearch(async () => {
-      kwApplied.value = kwDraft.value.trim()
-      page.value = 1
-      await runActive()
-      throwIfActiveLoadFailed()
-    }).catch(() => {
-      // 错误已由当前页签展示。
-    })
-  }
-
-  function onReset() {
-    return runReset(async () => {
-      kwDraft.value = ''
-      kwApplied.value = ''
-      page.value = 1
-      await runActive()
-      throwIfActiveLoadFailed()
-    }).catch(() => {
-      // 错误已由当前页签展示。
-    })
-  }
-
-  function throwIfActiveLoadFailed() {
-    const error =
-      activeTab.value === 'pipelines'
-        ? loadError.value
-        : activeTab.value === 'steps'
-          ? stepLoadError.value
-          : activeTab.value === 'dispatches'
-            ? dispatchLoadError.value
-            : errorLoadError.value
-    if (error) throw error
-  }
-
-  function refreshTab() {
-    return runRefresh(reloadTab).catch(() => {
-      // 错误已由当前页签展示。
-    })
-  }
-
-  function onPageChange() {
-    void runActive()
-  }
-
-  function exactDeepPipelineId() {
-    const text = String(route.query.pipelineInstanceId ?? '').trim()
-    const id = Number(text)
-    return kwApplied.value === text && Number.isSafeInteger(id) && id > 0 ? id : undefined
-  }
-  let pipelinesRequestId = 0
-  async function loadPipelines() {
-    const requestId = ++pipelinesRequestId
-    const requestedTenant = tenant.tenantId
-    const valid = () => requestId === pipelinesRequestId && requestedTenant === tenant.tenantId
-    loading.value = true
-    loadError.value = null
-    try {
-      const result = await queryFilePipelinePage({
-        tenantId: tenant.tenantId,
-        pageNo: page.value,
-        pageSize: pageSize.value,
-        keyword: kwApplied.value || undefined,
-        pipelineInstanceId: exactDeepPipelineId(),
-      })
-      if (!valid()) return
-      allPipelines.value = result.items ?? []
-      serverTotal.value = result.total ?? 0
-      const requestedId = Number(route.query.pipelineInstanceId)
-      const previousId = selectedPipeline.value?.id
-      selectedPipeline.value =
-        allPipelines.value.find((item) => item.id === requestedId) ??
-        allPipelines.value.find((item) => item.id === previousId) ??
-        allPipelines.value[0] ??
-        null
-    } catch (error) {
-      if (valid()) loadError.value = error
-    } finally {
-      if (valid()) loading.value = false
-    }
-    if (valid() && selectedPipeline.value) {
-      selectedPipelineSteps.value = []
-      void loadSelectedSteps(selectedPipeline.value.id)
-    }
-  }
-
-  let stepsRequestId = 0
-
-  async function loadSteps() {
-    const requestId = ++stepsRequestId
-    const requestedTenant = tenant.tenantId
-    loading.value = true
-    stepLoadError.value = null
-    try {
-      const result = await queryFilePipelineStepPage({
-        tenantId: tenant.tenantId,
-        pageNo: page.value,
-        pageSize: pageSize.value,
-        keyword: kwApplied.value || undefined,
-        pipelineInstanceId: selectedStageCode.value
-          ? selectedPipeline.value?.id
-          : exactDeepPipelineId(),
-        stageCode: selectedStageCode.value || undefined,
-      })
-      if (requestId !== stepsRequestId || requestedTenant !== tenant.tenantId) return
-      allSteps.value = result.items ?? []
-      serverTotal.value = result.total ?? 0
-    } catch (error) {
-      if (requestId === stepsRequestId && requestedTenant === tenant.tenantId)
-        stepLoadError.value = error
-    } finally {
-      if (requestId === stepsRequestId && requestedTenant === tenant.tenantId) loading.value = false
-    }
-  }
-
+  type LedgerTab = 'dispatches' | 'errors'
+  type LegacyTab = 'pipelines' | 'steps'
   type DispatchDeliveryFilter = 'all' | 'sentPending' | 'acked' | 'failed'
+
+  function readQueryString(raw: unknown): string {
+    const first = Array.isArray(raw) ? raw[0] : raw
+    return typeof first === 'string' ? first.trim() : ''
+  }
+
+  function parsePositiveInt(raw: string): number | undefined {
+    if (!raw) return undefined
+    const parsed = Number(raw)
+    return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined
+  }
+
+  function resolveLedgerTab(raw: unknown): LedgerTab {
+    return readQueryString(raw) === 'errors' ? 'errors' : 'dispatches'
+  }
+
+  function detectLegacyTab(raw: unknown): LegacyTab | null {
+    const val = readQueryString(raw)
+    if (val === 'pipelines' || val === 'steps') return val
+    return null
+  }
+
   function resolveDispatchDeliveryFilterFromRoute(): DispatchDeliveryFilter {
-    const dispatchStatus = String(route.query.dispatchStatus ?? '').toUpperCase()
-    const receiptStatus = String(route.query.receiptStatus ?? '').toUpperCase()
+    const dispatchStatus = readQueryString(route.query.dispatchStatus).toUpperCase()
+    const receiptStatus = readQueryString(route.query.receiptStatus).toUpperCase()
     if (dispatchStatus === 'SENT' && receiptStatus === 'PENDING') return 'sentPending'
     if (dispatchStatus === 'ACKED' || receiptStatus === 'SUCCESS') return 'acked'
     if (dispatchStatus === 'FAILED' || receiptStatus === 'FAILED') return 'failed'
     return 'all'
   }
+
   function dispatchFilterQueryParams(filter: DispatchDeliveryFilter): {
     dispatchStatus?: string
     receiptStatus?: string
@@ -890,39 +261,230 @@
     if (filter === 'failed') return { dispatchStatus: 'FAILED' }
     return {}
   }
+
+  const activeTab = ref<LedgerTab>(resolveLedgerTab(route.query.tab))
+  const legacyTabNotice = ref<LegacyTab | null>(detectLegacyTab(route.query.tab))
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/files/pipeline-obs')
+
+  const loading = ref(false)
+  const {
+    filterBusy: queryActionBusy,
+    tableBlocking,
+    runSearch,
+    runReset,
+    runRefresh,
+  } = useListFilterFeedback(loading)
+
+  const page = ref(1)
+  const pageSize = ref(15)
+
+  const initialFileId = readQueryString(route.query.fileId)
+  const initialPipelineInstanceId = readQueryString(route.query.pipelineInstanceId)
+  const initialJobInstanceId = readQueryString(route.query.jobInstanceId)
+  const initialBizDate = readQueryString(route.query.bizDate)
+  const initialTraceId = readQueryString(route.query.traceId)
+
+  const fileIdDraft = ref(initialFileId)
+  const fileIdApplied = ref(initialFileId)
+  const kwDraft = ref(initialFileId ? '' : initialPipelineInstanceId)
+  const kwApplied = ref(initialFileId ? '' : initialPipelineInstanceId)
+
+  const contextPipelineId = ref(initialPipelineInstanceId)
+  const contextJobInstanceId = ref(initialJobInstanceId)
+  const contextBizDate = ref(initialBizDate)
+  const contextTraceId = ref(initialTraceId)
+
   const dispatchDeliveryFilter = ref<DispatchDeliveryFilter>(
     resolveDispatchDeliveryFilterFromRoute(),
   )
-  function onDispatchDeliveryFilterChange(next: DispatchDeliveryFilter) {
-    if (dispatchDeliveryFilter.value === next) return
-    dispatchDeliveryFilter.value = next
-    page.value = 1
-    const nextQuery = { ...route.query }
-    delete nextQuery.dispatchStatus
-    delete nextQuery.receiptStatus
-    const filterParams = dispatchFilterQueryParams(next)
-    if (filterParams.dispatchStatus) nextQuery.dispatchStatus = filterParams.dispatchStatus
-    if (filterParams.receiptStatus) nextQuery.receiptStatus = filterParams.receiptStatus
-    if (route.path === '/files/pipeline-obs') {
+
+  const currentFile = ref<{
+    pipelineId: number | null
+    fileId: number | null
+    fileName: string | null
+  } | null>(null)
+  const resolvedPipeline = ref<ConsoleFilePipelineResponse | null>(null)
+  const fileSummaryUnavailable = ref(false)
+  let contextRequestId = 0
+
+  const allDispatches = ref<ConsoleFileDispatchRecordResponse[]>([])
+  const allErrors = ref<ConsoleFileErrorRecordResponse[]>([])
+  const dispatchLoadError = ref<unknown>(null)
+  const errorLoadError = ref<unknown>(null)
+  const serverTotal = ref(0)
+
+  const total = computed(() => serverTotal.value)
+  const dispatchRows = computed(() => allDispatches.value)
+  const errorRows = computed(() => allErrors.value)
+
+  const appliedFileIdNumber = computed(() => parsePositiveInt(fileIdApplied.value))
+  const hasInvalidFileId = computed(
+    () => Boolean(fileIdApplied.value.trim()) && appliedFileIdNumber.value == null,
+  )
+  const hasDispatchFilters = computed(
+    () =>
+      Boolean(fileIdApplied.value.trim()) ||
+      Boolean(kwApplied.value.trim()) ||
+      dispatchDeliveryFilter.value !== 'all',
+  )
+  const hasErrorFilters = computed(
+    () => Boolean(fileIdApplied.value.trim()) || Boolean(kwApplied.value.trim()),
+  )
+
+  const contextFileId = computed<number | null>(
+    () =>
+      appliedFileIdNumber.value ??
+      currentFile.value?.fileId ??
+      resolvedPipeline.value?.fileId ??
+      null,
+  )
+
+  const resolvedJobInstanceId = computed<number | null>(() => {
+    const queryJobId = parsePositiveInt(contextJobInstanceId.value)
+    if (queryJobId != null) return queryJobId
+    const pipelineJobId = resolvedPipeline.value?.relatedJobInstanceId
+    return typeof pipelineJobId === 'number' && pipelineJobId > 0 ? pipelineJobId : null
+  })
+
+  const hasContextBar = computed(() =>
+    Boolean(
+      contextFileId.value ||
+      currentFile.value?.fileName ||
+      contextPipelineId.value ||
+      resolvedJobInstanceId.value ||
+      contextBizDate.value ||
+      contextTraceId.value,
+    ),
+  )
+
+  const jobInstancesTargetLocation = computed(() => {
+    if (resolvedJobInstanceId.value) {
+      return `/monitor/job-instances/${resolvedJobInstanceId.value}`
+    }
+    const query: Record<string, string> = {}
+    if (contextBizDate.value) query.bizDate = contextBizDate.value
+    if (contextTraceId.value) query.traceId = contextTraceId.value
+    return { path: '/monitor/job-instances', query }
+  })
+
+  function openJobInstancesTarget() {
+    void router.push(jobInstancesTargetLocation.value)
+  }
+
+  function syncUrlQuery() {
+    if (!isOwnedRouteActive()) return
+    const nextQuery: Record<string, string> = { tab: activeTab.value }
+    if (fileIdApplied.value.trim()) nextQuery.fileId = fileIdApplied.value.trim()
+    if (contextPipelineId.value) nextQuery.pipelineInstanceId = contextPipelineId.value
+    if (contextJobInstanceId.value) nextQuery.jobInstanceId = contextJobInstanceId.value
+    if (contextBizDate.value) nextQuery.bizDate = contextBizDate.value
+    if (contextTraceId.value) nextQuery.traceId = contextTraceId.value
+    const fromTrace = readQueryString(route.query.fromTrace)
+    if (fromTrace) nextQuery.fromTrace = fromTrace
+    if (activeTab.value === 'dispatches') {
+      const filterParams = dispatchFilterQueryParams(dispatchDeliveryFilter.value)
+      if (filterParams.dispatchStatus) nextQuery.dispatchStatus = filterParams.dispatchStatus
+      if (filterParams.receiptStatus) nextQuery.receiptStatus = filterParams.receiptStatus
+    }
+    const same =
+      Object.keys(nextQuery).length === Object.keys(route.query).length &&
+      Object.entries(nextQuery).every(([k, v]) => readQueryString(route.query[k]) === v)
+    if (!same) {
       void router.replace({ query: nextQuery })
     }
-    if (activeTab.value === 'dispatches') {
-      void loadDispatches()
-    }
   }
-  watch(
-    () => [route.query.dispatchStatus, route.query.receiptStatus],
-    () => {
-      const next = resolveDispatchDeliveryFilterFromRoute()
-      if (next !== dispatchDeliveryFilter.value) {
-        dispatchDeliveryFilter.value = next
-        if (activeTab.value === 'dispatches') {
-          page.value = 1
-          void loadDispatches()
+
+  async function resolveContextualLinks() {
+    const requestId = ++contextRequestId
+    const requestedTenant = tenant.tenantId
+    const valid = () => requestId === contextRequestId && requestedTenant === tenant.tenantId
+    currentFile.value = null
+    resolvedPipeline.value = null
+    fileSummaryUnavailable.value = false
+
+    const pid = parsePositiveInt(contextPipelineId.value)
+    const fid = appliedFileIdNumber.value
+    const jid = parsePositiveInt(contextJobInstanceId.value)
+    const tid = contextTraceId.value
+
+    if (!requestedTenant) return
+
+    if (pid != null) {
+      try {
+        const [snapshotResult, pipelineResult] = await Promise.allSettled([
+          getPipelineProgressSnapshot(String(pid), requestedTenant),
+          queryFilePipelinePage({
+            tenantId: requestedTenant,
+            pageNo: 1,
+            pageSize: 5,
+            pipelineInstanceId: pid,
+          }),
+        ])
+        if (!valid()) return
+        let snapshotMatched = false
+        if (snapshotResult.status === 'fulfilled') {
+          const response = snapshotResult.value
+          const snapshot = response.pipelines.find((p) => p.pipelineInstanceId === pid)
+          if (snapshot && response.tenantId === requestedTenant) {
+            currentFile.value = {
+              pipelineId: pid,
+              fileId: snapshot.fileId ?? null,
+              fileName: snapshot.fileName ?? null,
+            }
+            snapshotMatched = true
+          }
+        }
+        if (pipelineResult.status === 'fulfilled') {
+          const matched = pipelineResult.value.items?.find((item) => item.id === pid) ?? null
+          resolvedPipeline.value = matched
+          if (!snapshotMatched && matched?.fileId != null) {
+            currentFile.value = {
+              pipelineId: pid,
+              fileId: matched.fileId,
+              fileName: null,
+            }
+            snapshotMatched = true
+          }
+        }
+        if (!snapshotMatched && snapshotResult.status === 'rejected') {
+          fileSummaryUnavailable.value = true
+        }
+      } catch {
+        if (valid()) fileSummaryUnavailable.value = true
+      }
+      return
+    }
+
+    const lookupKeyword = jid != null ? String(jid) : tid
+    if (fid == null && !lookupKeyword) return
+
+    try {
+      const pageResult = await queryFilePipelinePage({
+        tenantId: requestedTenant,
+        pageNo: 1,
+        pageSize: 10,
+        ...(fid != null ? { fileId: fid } : { keyword: lookupKeyword }),
+      })
+      if (!valid()) return
+      const items = pageResult.items ?? []
+      const matched =
+        (fid != null ? items.find((item) => item.fileId === fid) : undefined) ??
+        (jid != null ? items.find((item) => item.relatedJobInstanceId === jid) : undefined) ??
+        (tid ? items.find((item) => item.traceId === tid) : undefined) ??
+        null
+      if (!matched) return
+      resolvedPipeline.value = matched
+      if (matched.fileId != null) {
+        currentFile.value = {
+          pipelineId: matched.id,
+          fileId: matched.fileId,
+          fileName: null,
         }
       }
-    },
-  )
+    } catch {
+      // 反查关联流水线为辅助导航，失败不阻断台账查询。
+    }
+  }
 
   let dispatchesRequestId = 0
   async function loadDispatches() {
@@ -932,14 +494,21 @@
       requestId === dispatchesRequestId &&
       requestedTenant === tenant.tenantId &&
       activeTab.value === 'dispatches'
-    loading.value = true
     dispatchLoadError.value = null
+    if (hasInvalidFileId.value) {
+      allDispatches.value = []
+      serverTotal.value = 0
+      loading.value = false
+      return
+    }
+    loading.value = true
     try {
       const filterParams = dispatchFilterQueryParams(dispatchDeliveryFilter.value)
       const result = await queryFileDispatchPage({
         tenantId: tenant.tenantId,
         pageNo: page.value,
         pageSize: pageSize.value,
+        ...(appliedFileIdNumber.value != null ? { fileId: appliedFileIdNumber.value } : {}),
         keyword: kwApplied.value || undefined,
         ...filterParams,
       })
@@ -961,13 +530,20 @@
       requestId === errorsRequestId &&
       requestedTenant === tenant.tenantId &&
       activeTab.value === 'errors'
-    loading.value = true
     errorLoadError.value = null
+    if (hasInvalidFileId.value) {
+      allErrors.value = []
+      serverTotal.value = 0
+      loading.value = false
+      return
+    }
+    loading.value = true
     try {
       const result = await queryFileErrorPage({
         tenantId: tenant.tenantId,
         pageNo: page.value,
         pageSize: pageSize.value,
+        ...(appliedFileIdNumber.value != null ? { fileId: appliedFileIdNumber.value } : {}),
         keyword: kwApplied.value || undefined,
       })
       if (!valid()) return
@@ -980,118 +556,240 @@
     }
   }
 
+  async function runActive() {
+    if (activeTab.value === 'dispatches') await loadDispatches()
+    else await loadErrors()
+  }
+
+  function throwIfActiveLoadFailed() {
+    const error = activeTab.value === 'dispatches' ? dispatchLoadError.value : errorLoadError.value
+    if (error) throw error
+  }
+
+  function rememberCurrentRouteQuery() {
+    lastRouteQuery = {
+      fileId: fileIdApplied.value.trim(),
+      pipelineInstanceId: contextPipelineId.value,
+      jobInstanceId: contextJobInstanceId.value,
+      bizDate: contextBizDate.value,
+      traceId: contextTraceId.value,
+    }
+  }
+
+  function onSearch() {
+    return runSearch(async () => {
+      fileIdApplied.value = fileIdDraft.value.trim()
+      kwApplied.value = kwDraft.value.trim()
+      page.value = 1
+      rememberCurrentRouteQuery()
+      syncUrlQuery()
+      await Promise.all([runActive(), resolveContextualLinks()])
+      throwIfActiveLoadFailed()
+    }).catch(() => {
+      // 错误已由当前页签展示。
+    })
+  }
+
+  function onReset() {
+    return runReset(async () => {
+      fileIdDraft.value = ''
+      fileIdApplied.value = ''
+      kwDraft.value = ''
+      kwApplied.value = ''
+      contextPipelineId.value = ''
+      contextJobInstanceId.value = ''
+      contextBizDate.value = ''
+      contextTraceId.value = ''
+      dispatchDeliveryFilter.value = 'all'
+      currentFile.value = null
+      resolvedPipeline.value = null
+      fileSummaryUnavailable.value = false
+      page.value = 1
+      rememberCurrentRouteQuery()
+      syncUrlQuery()
+      await runActive()
+      throwIfActiveLoadFailed()
+    }).catch(() => {
+      // 错误已由当前页签展示。
+    })
+  }
+
+  function applyContextFileLookup() {
+    if (!contextFileId.value) return
+    const fidText = String(contextFileId.value)
+    fileIdDraft.value = fidText
+    fileIdApplied.value = fidText
+    kwDraft.value = ''
+    kwApplied.value = ''
+    page.value = 1
+    rememberCurrentRouteQuery()
+    syncUrlQuery()
+    void runActive()
+  }
+
   async function reloadTab() {
     page.value = 1
-    const pipelineInstanceValue = route.query.pipelineInstanceId ?? ''
-    const pipelineInstanceText = String(pipelineInstanceValue)
-    const pipelineInstanceId = pipelineInstanceText.trim()
     await Promise.all([
       runActive(),
-      fileSummaryUnavailable.value ? loadCurrentFile(pipelineInstanceId) : Promise.resolve(),
+      fileSummaryUnavailable.value ? resolveContextualLinks() : Promise.resolve(),
     ])
     throwIfActiveLoadFailed()
   }
 
-  function onTabChange() {
-    if (activeTab.value !== 'steps') selectedStageCode.value = null
-    page.value = 1
-    const deepFilter = exactDeepPipelineId() ? String(route.query.pipelineInstanceId).trim() : ''
-    kwDraft.value = deepFilter
-    kwApplied.value = deepFilter
+  function refreshTab() {
+    return runRefresh(reloadTab).catch(() => {
+      // 错误已由当前页签展示。
+    })
+  }
+
+  function onPageChange() {
     void runActive()
   }
 
-  async function runActive() {
-    if (activeTab.value === 'pipelines') await loadPipelines()
-    else if (activeTab.value === 'steps') await loadSteps()
-    else if (activeTab.value === 'dispatches') await loadDispatches()
-    else await loadErrors()
+  function onTabChange() {
+    page.value = 1
+    syncUrlQuery()
+    void runActive()
   }
+
+  function onDispatchDeliveryFilterChange(next: DispatchDeliveryFilter) {
+    if (dispatchDeliveryFilter.value === next) return
+    dispatchDeliveryFilter.value = next
+    page.value = 1
+    syncUrlQuery()
+    if (activeTab.value === 'dispatches') {
+      void loadDispatches()
+    }
+  }
+
+  watch([() => route.query.tab, isOwnedActive], ([raw, ownedActive]) => {
+    if (!ownedActive) return
+    const legacy = detectLegacyTab(raw)
+    if (legacy) legacyTabNotice.value = legacy
+    const next = resolveLedgerTab(raw)
+    if (next !== activeTab.value) {
+      activeTab.value = next
+      onTabChange()
+    } else if (legacy) {
+      syncUrlQuery()
+    }
+  })
+
+  watch(activeTab, () => {
+    syncUrlQuery()
+  })
+
+  watch(
+    () => [isOwnedActive.value, route.query.dispatchStatus, route.query.receiptStatus],
+    ([ownedActive]) => {
+      if (!ownedActive) return
+      const next = resolveDispatchDeliveryFilterFromRoute()
+      if (next !== dispatchDeliveryFilter.value) {
+        dispatchDeliveryFilter.value = next
+        if (activeTab.value === 'dispatches') {
+          page.value = 1
+          void loadDispatches()
+        }
+      }
+    },
+  )
 
   let lastLoadedTenantId = ''
   let lastRouteQuery = {
+    fileId: initialFileId,
     pipelineInstanceId: initialPipelineInstanceId,
+    jobInstanceId: initialJobInstanceId,
+    bizDate: initialBizDate,
     traceId: initialTraceId,
   }
 
   useTenantReload(() => {
     const tenantChanged = Boolean(lastLoadedTenantId) && lastLoadedTenantId !== tenant.tenantId
     lastLoadedTenantId = tenant.tenantId
-    stepsRequestId++
-    pipelinesRequestId++
-    selectedStepsRequestId++
     dispatchesRequestId++
     errorsRequestId++
-    fileSummaryRequestId++
+    contextRequestId++
     fileSummaryUnavailable.value = false
-    progress.reset()
     page.value = 1
-    selectedPipeline.value = null
-    selectedStageCode.value = null
-    allPipelines.value = []
-    allSteps.value = []
-    selectedPipelineSteps.value = []
-    selectedStepLoadError.value = null
-    stepLoadError.value = null
     dispatchLoadError.value = null
     errorLoadError.value = null
     allDispatches.value = []
     allErrors.value = []
     currentFile.value = null
+    resolvedPipeline.value = null
     if (tenantChanged) {
+      fileIdDraft.value = ''
+      fileIdApplied.value = ''
       kwDraft.value = ''
       kwApplied.value = ''
-      lastRouteQuery = { pipelineInstanceId: '', traceId: '' }
+      contextPipelineId.value = ''
+      contextJobInstanceId.value = ''
+      contextTraceId.value = ''
+      lastRouteQuery = {
+        fileId: '',
+        pipelineInstanceId: '',
+        jobInstanceId: '',
+        bizDate: contextBizDate.value,
+        traceId: '',
+      }
+      syncUrlQuery()
     }
-    const pipelineInstanceValue = route.query.pipelineInstanceId ?? ''
-    const pipelineInstanceText = String(pipelineInstanceValue)
-    const pipelineInstanceId = tenantChanged ? '' : pipelineInstanceText.trim()
-    if (pipelineInstanceId) void loadCurrentFile(pipelineInstanceId)
-    return runActive()
+    if (legacyTabNotice.value) syncUrlQuery()
+    return Promise.all([runActive(), resolveContextualLinks()]).then(() => undefined)
   })
 
   function syncRouteFilter() {
     if (!isOwnedRouteActive()) return
-    const nextPid =
-      typeof route.query.pipelineInstanceId === 'string'
-        ? route.query.pipelineInstanceId.trim()
-        : ''
-    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
-    if (nextPid === lastRouteQuery.pipelineInstanceId && nextTrace === lastRouteQuery.traceId) {
+    const nextFileId = readQueryString(route.query.fileId)
+    const nextPid = readQueryString(route.query.pipelineInstanceId)
+    const nextJobId = readQueryString(route.query.jobInstanceId)
+    const nextBizDate = readQueryString(route.query.bizDate)
+    const nextTrace = readQueryString(route.query.traceId)
+    if (
+      nextFileId === lastRouteQuery.fileId &&
+      nextPid === lastRouteQuery.pipelineInstanceId &&
+      nextJobId === lastRouteQuery.jobInstanceId &&
+      nextBizDate === lastRouteQuery.bizDate &&
+      nextTrace === lastRouteQuery.traceId
+    ) {
       return
     }
-    lastRouteQuery = { pipelineInstanceId: nextPid, traceId: nextTrace }
-    const nextKw = nextPid || nextTrace
-    if (nextPid) {
-      activeTab.value = 'pipelines'
-      selectedStageCode.value = null
+    lastRouteQuery = {
+      fileId: nextFileId,
+      pipelineInstanceId: nextPid,
+      jobInstanceId: nextJobId,
+      bizDate: nextBizDate,
+      traceId: nextTrace,
     }
+    fileIdDraft.value = nextFileId
+    fileIdApplied.value = nextFileId
+    contextPipelineId.value = nextPid
+    contextJobInstanceId.value = nextJobId
+    contextBizDate.value = nextBizDate
+    contextTraceId.value = nextTrace
+    const nextKw = nextFileId ? '' : nextPid
     kwDraft.value = nextKw
     kwApplied.value = nextKw
     page.value = 1
     if (tenant.tenantSwitching || Boolean(tenant.tenantSwitchError)) {
       currentFile.value = null
+      resolvedPipeline.value = null
       fileSummaryUnavailable.value = false
       return
     }
-    if (nextPid) {
-      const pipelineInstanceId = Number(nextPid)
-      selectedPipeline.value =
-        allPipelines.value.find((item) => item.id === pipelineInstanceId) ?? selectedPipeline.value
-      if (selectedPipeline.value) {
-        selectedPipelineSteps.value = []
-        void loadSelectedSteps(selectedPipeline.value.id)
-      }
-      void loadCurrentFile(nextPid)
-    } else {
-      currentFile.value = null
-      fileSummaryUnavailable.value = false
-    }
-    void runActive()
+    void Promise.all([runActive(), resolveContextualLinks()])
   }
+
   onActivated(syncRouteFilter)
   watch(
-    () => [isOwnedActive.value, route.query.pipelineInstanceId, route.query.traceId],
+    () => [
+      isOwnedActive.value,
+      route.query.fileId,
+      route.query.pipelineInstanceId,
+      route.query.jobInstanceId,
+      route.query.bizDate,
+      route.query.traceId,
+    ],
     syncRouteFilter,
   )
 </script>

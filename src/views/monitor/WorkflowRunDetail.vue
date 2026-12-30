@@ -17,6 +17,7 @@
                 #{{ run?.id ?? runId }}
               </button>
               <StatusTag v-if="run" :value="run.runStatus" category="workflow" />
+              <WorkflowRunOwnershipBadges :run="run" :definition="runDefinition" />
             </div>
           </div>
 
@@ -229,6 +230,16 @@
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+        <div
+          v-if="isPreInstanceRun"
+          class="run-alert-strip run-alert-strip--attached is-warning"
+          role="status"
+        >
+          <div class="run-alert-strip__body">
+            <span class="run-alert-strip__code">{{ t('monitor.runNoJobInstanceYet') }}</span>
+            <span class="run-alert-strip__text">{{ t('monitor.preInstanceRunHint') }}</span>
           </div>
         </div>
       </header>
@@ -588,6 +599,7 @@
   import { useI18n } from 'vue-i18n'
   import { useResponsive } from '@/composables/useResponsive'
   import { instanceApi } from '@/api/instance'
+  import { workflowApi } from '@/api/workflow'
   import type { ConsoleJobPartitionResponse } from '@/api/queries/partitions'
   import WorkflowExecutionPanel from '@/components/workflow/WorkflowExecutionPanel.vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
@@ -624,10 +636,12 @@
     ConsoleWorkflowRunResponse,
     ConsoleJobInstanceResponse,
     ConsoleJobStepInstanceResponse,
+    WorkflowDefinitionDetailResponse,
   } from '@/types/console-api'
   import { useWorkflowRunActions } from './composables/useWorkflowRunActions'
   import WorkflowNodeProfileRail from './components/WorkflowNodeProfileRail.vue'
   import WorkflowNodesGantt from './components/WorkflowNodesGantt.vue'
+  import WorkflowRunOwnershipBadges from './components/WorkflowRunOwnershipBadges.vue'
   import { workflowNodeSkipReasonText } from './workflowNodeSkipReason'
   import { canSkipWorkflowNode } from './canSkipWorkflowNode'
   import { canReplayFailedWorkflowJobNode } from './canReplayFailedWorkflowJobNode'
@@ -652,7 +666,17 @@
   const nodeLoading = ref(false)
   const loading = computed(() => mainLoading.value || nodeLoading.value)
   const run = ref<ConsoleWorkflowRunResponse | null>(null)
+  const runDefinition = ref<WorkflowDefinitionDetailResponse | null>(null)
   const runId = computed(() => Number(route.params.id))
+  const isPreInstanceRun = computed(() => {
+    if (!run.value || nodeLoading.value || mainLoading.value) return false
+    if (run.value.relatedJobInstanceId || nodeTotal.value > 0) return false
+    const status = (run.value.runStatus ?? '').toUpperCase()
+    return (
+      runDefinition.value?.singleJobDefinitionId != null ||
+      ['FAILED', 'CANCELLED', 'TERMINATED', 'WAITING', 'CREATED', 'PENDING'].includes(status)
+    )
+  })
 
   const lifecycleAction = computed(() =>
     runLifecycleAction(run.value?.runStatus, canWriteSystem.value),
@@ -1062,6 +1086,7 @@
       resetActionState()
       ++loadSequence
       run.value = null
+      runDefinition.value = null
       latestProgress.value = null
       nodeRuns.value = []
       nodeTotal.value = 0
@@ -1108,6 +1133,16 @@
       completeTaskPhaseForCurrentPath('detail-actionable', 'success', taskPath)
       if (latestProgress.value && observedProgress !== progressRevision) {
         onExecutionSnapshot(latestProgress.value)
+      }
+      if (detail.workflowDefinitionId) {
+        void workflowApi
+          .detailById(detail.workflowDefinitionId, requestedTenant)
+          .then((def) => {
+            if (isCurrent()) runDefinition.value = def
+          })
+          .catch(() => {
+            if (isCurrent()) runDefinition.value = null
+          })
       }
       nodePage.value = 1
       await loadNodeRuns()

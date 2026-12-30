@@ -109,6 +109,12 @@
                       >{{ workflowCodeOf(row) }}</span
                     >
                     <span class="m-mono m-wf-sub__id">#{{ row.id }}</span>
+                    <span v-if="isManagedRun(row)" class="m-chip m-chip--muted">
+                      {{ t('monitor.runManagedSingleJobBadge') }}
+                    </span>
+                    <span v-if="isPreInstanceManaged(row)" class="m-chip m-chip--warning">
+                      {{ t('monitor.runNoJobInstanceYet') }}
+                    </span>
                   </div>
                   <div class="m-run-meta">
                     <div class="m-run-meta__group">
@@ -182,6 +188,12 @@
               >{{ workflowCodeOf(group.row) }}</span
             >
             <span class="m-mono m-wf-sub__id">#{{ group.row.id }}</span>
+            <span v-if="isManagedRun(group.row)" class="m-chip m-chip--muted">
+              {{ t('monitor.runManagedSingleJobBadge') }}
+            </span>
+            <span v-if="isPreInstanceManaged(group.row)" class="m-chip m-chip--warning">
+              {{ t('monitor.runNoJobInstanceYet') }}
+            </span>
           </div>
           <div class="m-run-meta">
             <div class="m-run-meta__group">
@@ -353,6 +365,15 @@
 
   function workflowCodeOf(row: ConsoleWorkflowRunResponse) {
     return definitionById.value.get(row.workflowDefinitionId)?.workflowCode || ''
+  }
+
+  function isManagedRun(row: ConsoleWorkflowRunResponse): boolean {
+    const def = definitionById.value.get(row.workflowDefinitionId)
+    return def?.singleJobDefinitionId != null
+  }
+
+  function isPreInstanceManaged(row: ConsoleWorkflowRunResponse): boolean {
+    return isManagedRun(row) && !row.relatedJobInstanceId
   }
 
   function runDuration(row: ConsoleWorkflowRunResponse) {

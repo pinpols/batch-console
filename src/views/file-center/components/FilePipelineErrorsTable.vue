@@ -31,6 +31,16 @@
           @reset="emit('reset')"
           @refresh="emit('refresh')"
         >
+          <el-form-item :label="t('filePipelineObservability.colFileId')">
+            <el-input
+              class="query-w-140"
+              :model-value="fileId"
+              clearable
+              :placeholder="t('filePipelineObservability.fileIdPlaceholder')"
+              @update:model-value="emit('update:fileId', $event)"
+              @keyup.enter="emit('search')"
+            />
+          </el-form-item>
           <el-form-item :label="t('filePipelineObservability.keywordLabel')">
             <el-input
               class="query-w-280"
@@ -38,21 +48,34 @@
               clearable
               :placeholder="t('filePipelineObservability.errorsKw')"
               @update:model-value="emit('update:keyword', $event)"
+              @keyup.enter="emit('search')"
             />
           </el-form-item>
         </ListPageQueryBar>
       </template>
       <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
-      <el-table-column prop="fileId" :label="t('filePipelineObservability.colFileId')" width="112">
+      <el-table-column prop="fileId" :label="t('filePipelineObservability.colFileId')" width="144">
         <template #default="{ row }">
-          <router-link
-            v-if="row.fileId"
-            class="cell-link mono"
-            :to="`/files/list?fileId=${row.fileId}`"
-          >
-            #{{ row.fileId }}
-          </router-link>
-          <span v-else class="muted">—</span>
+          <span class="cell-inline-pair mono">
+            <router-link
+              v-if="row.fileId"
+              class="cell-link"
+              :to="`/files/list?fileId=${row.fileId}`"
+            >
+              #{{ row.fileId }}
+            </router-link>
+            <span v-else class="muted">—</span>
+            <router-link
+              v-if="row.pipelineInstanceId"
+              class="cell-link cell-inline-pair__sub"
+              :to="{
+                path: '/files/pipeline-obs',
+                query: { tab: 'errors', pipelineInstanceId: String(row.pipelineInstanceId) },
+              }"
+            >
+              · P#{{ row.pipelineInstanceId }}
+            </router-link>
+          </span>
         </template>
       </el-table-column>
       <el-table-column
@@ -117,12 +140,14 @@
     total: number
     page: number
     pageSize: number
+    fileId: string
     keyword: string
   }>()
 
   const emit = defineEmits<{
     'update:page': [value: number]
     'update:pageSize': [value: number]
+    'update:fileId': [value: string]
     'update:keyword': [value: string]
     search: []
     reset: []
