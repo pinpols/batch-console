@@ -71,7 +71,7 @@ jobs:
           echo "docs-only=${docs_only}" >> "${GITHUB_OUTPUT}"
 
   validate:
-    name: Docs & Compat / Node 24 compatibility
+    name: Docs & Compat / Node 26 compatibility
     needs: changes
     if: github.event_name == 'workflow_dispatch' && needs.changes.outputs.docs-only != 'true'
     runs-on: ubuntu-26.04

@@ -1,0 +1,1 @@
+- 构建、CI、Docker builder 与本地版本基线从 Node 24.21.0 升级至 Node 26.15.1 LTS（`engines.node` 为 `^26`，`@types/node` 为 26），Docker builder 固定 `node:26.15.1-alpine3.24` 多架构 digest；同步运行时、部署、CI 与贡献文档。

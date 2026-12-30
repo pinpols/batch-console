@@ -25,7 +25,7 @@
 | 类别 | 基线 | 约束 |
 |---|---|---|
 | Runner | `ubuntu-26.04` | 使用显式 GA 标签，禁止 `ubuntu-latest` |
-| Node | Node 24.21.0 | `.node-version` 与 `.nvmrc` 固定精确 patch，工作流通过 `setup-node` 读取 |
+| Node | Node 26.15.1 | `.node-version` 与 `.nvmrc` 固定精确 patch，工作流通过 `setup-node` 读取 |
 | 仓库检出 | `actions/checkout` v7 对应 SHA | 跨仓文档检出同样使用该基线 |
 | Artifact | `actions/upload-artifact@v7`、`actions/download-artifact@v8` | 升级后必须验证跨 Job 上传、下载、解压和消费 |
 | Docker | QEMU/Buildx/Login v4、Metadata v6、Build Push v7 | 必须覆盖多架构构建、GHCR 登录和推送 |

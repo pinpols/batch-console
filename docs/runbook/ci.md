@@ -13,7 +13,7 @@ GitHub Security 告警的分类、修复、误报处理和合并后验证遵循[
 | Workflow                         | 文件                                                      | 触发                                                                    | 角色                                                                                                                                                                                                                                                                                                 | 预估耗时  |
 | -------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | `pr-gate`                        | `.github/workflows/pr-gate.yml`                           | PR → main / `merge_group` / push main / 手动                            | PR 必过门禁,fast feedback；纯文档 PR 走轻量路径（workflow 语法、密钥扫描、文档治理与编码/版本检查），代码 PR 在范围探测后先经 `Checks / 00b Fast Lint & Format` 极速校验（零依赖元数据/编码/注释/i18n/Changelog + 变更文件 ESLint/Prettier，几十秒打回 `--no-verify` 脏提交），通过后再启动 Vitest 4 分片单测、TypeCheck+Vite 构建与发布兼容校验、无后端可靠性 2 分片回归（与全量静态治理 `Checks / 01` 并行），最后在 `Gate / PR Lint & Build` 合并覆盖率与任务性能报告并校验阈值 | ~2 min（纯文档 < 2 min）   |
-| `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR/push 命中文档/桥接/依赖路径 / 手动                                   | 前端统一文档站构建（仅文档相关变更触发，避免纯业务代码 PR 空跑）；Node 24 兼容套件仅手动执行；main 分支排队折叠 | 1-2 min（非文档 PR 跳过） |
+| `frontend-ci`                    | `.github/workflows/frontend-ci.yml`                       | PR/push 命中文档/桥接/依赖路径 / 手动                                   | 前端统一文档站构建（仅文档相关变更触发，避免纯业务代码 PR 空跑）；Node 26 兼容套件仅手动执行；main 分支排队折叠 | 1-2 min（非文档 PR 跳过） |
 | `full-ci-gate`                   | `.github/workflows/full-ci-gate.yml`                      | PR → main / `merge_group` / push main / 每周一 02:00 UTC（10:00 北京）/ 手动 | 全量回归；main push / 定时 / 手动采用 4 路并行（静态治理 / Vitest 4 分片 / TypeCheck+Vite 构建 / 可靠性回归 2 分片）并在 `Gate / Full Static & Unit` 汇总，构建产物产出后即并行启动 Lighthouse；main 分支采用排队折叠（不中途取消运行中任务）；Markdown-only PR 保留 required check 但跳过构建和全量审计 | 3-5 min（PR ~1 min） |
 | `staging-gate`                   | `.github/workflows/staging-gate.yml`                      | tag `v*` / 手动(可输入 base_url)                                        | 真实环境安全头、Playwright/axe、视觉及跨浏览器路由验收                                                                                                                                                                                                                                               | 20-35 min |
 | `prepare-platform-release`       | 配对后端 `.github/workflows/prepare-platform-release.yml` | 后端仓库手动选择 bump 类型                                              | 校验版本并创建双仓 Release PR；不合并/发布，需 GitHub App                                                                                                                                                                                                                                            | ≤15 min   |
@@ -112,11 +112,11 @@ CI 使用 GitHub 托管的 `ubuntu-26.04`，Action 运行时统一到 Node 24 �
 
 artifact 上传下载升级后，必须手动运行一次 `full-ci-gate`，确认 `static-and-unit` 上传的 `dist` 能在 `lighthouse` job 下载、解压并启动预览；仅通过 workflow 语法检查不算闭环验证。
 
-## frontend-ci 详情(Node 24 兼容 + 文档)
+## frontend-ci 详情(Node 26 兼容 + 文档)
 
-`frontend-ci` 自动构建文档，并保留按需手动运行的 Node 24 兼容套件：
+`frontend-ci` 自动构建文档，并保留按需手动运行的 Node 26 兼容套件：
 
-1. **Node 24 兼容构建（仅手动）**:在 Node 24 下跑 `check:version`、`typecheck`、`check:i18n`、`test:unit`、`build`。
+1. **Node 26 兼容构建（仅手动）**:在 Node 26 下跑 `check:version`、`typecheck`、`check:i18n`、`test:unit`、`build`。
 2. **统一文档构建**:检出配对后端文档并跑 `npm run docs:build`，先执行 `test:docs-publication` 无损分卷与导航回归，确保前后端共享的 `tools/docs-bridge/frontend` 站点可生成，再执行文档 chunk 与搜索索引预算检查（普通 chunk raw 850 KB / gzip 220 KB；搜索索引 raw 4.5 MB / gzip 1.23 MB）。带日期的后端设计稿、ADR与工程标准仅索引一至三级标题，页面正文仍完整发布；无日期的当前设计、API、产品指南与运维文档保留全文搜索。分卷及主题行为变化另验旧锚点和前后卷／目录导航，方法见[统一文档站](../engineering/unified-documentation-site.md)。
 
 PR 主门禁使用同一 `.node-version`，已覆盖版本检查、fixture 治理、类型检查、国际化、单测和生产构建；手动兼容套件用于独立复验，避免 PR 和 main push 重复执行相同套件。

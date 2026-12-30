@@ -9,7 +9,7 @@
 [![Container Image](https://img.shields.io/github/actions/workflow/status/pinpols/batch-console/build-image.yml?branch=main&style=flat-square&logo=docker&logoColor=white&label=Container%20Image)](https://github.com/pinpols/batch-console/actions/workflows/build-image.yml)
 <br />
 [![License](https://img.shields.io/badge/license-Apache--2.0-3b82f6?style=flat-square)](LICENSE)
-![Node 24](https://img.shields.io/badge/Node-24-2ea44f?style=flat-square&logo=nodedotjs&logoColor=white)
+![Node 26](https://img.shields.io/badge/Node-26-2ea44f?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Stack](https://img.shields.io/badge/Vue%203-TypeScript-42b883?style=flat-square&logo=vuedotjs&logoColor=white)
 ![Deploy](https://img.shields.io/badge/deploy-Nginx%20%C2%B7%20PWA-555?style=flat-square)
 
@@ -32,7 +32,7 @@ Scheduling and execution remain in the paired [batch-platform](https://github.co
 
 ## Quick start
 
-Requires **Node.js 24** (see `.node-version`) and a running `batch-console-api` backend (default `http://localhost:18080`).
+Requires **Node.js 26** (see `.node-version`) and a running `batch-console-api` backend (default `http://localhost:18080`).
 
 ```bash
 npm ci
