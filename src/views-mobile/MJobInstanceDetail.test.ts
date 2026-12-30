@@ -11,13 +11,17 @@ const state = vi.hoisted(() => ({
   permission: null as unknown as { allowed: boolean },
   tenant: null as unknown as { tenantId: string },
   route: null as unknown as { params: { id: string }; query: Record<string, unknown> },
+  push: vi.fn(),
 }))
 vi.mock('@/composables/usePermission', async () => {
   const { computed } = await import('vue')
   return { usePermission: () => ({ canWriteSystem: computed(() => state.permission.allowed) }) }
 })
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => state.tenant }))
-vi.mock('vue-router', () => ({ useRoute: () => state.route, useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('vue-router', () => ({
+  useRoute: () => state.route,
+  useRouter: () => ({ push: state.push }),
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key, te: () => false }),
@@ -27,7 +31,13 @@ vi.mock('element-plus', async (original) => ({
   ElMessage: { success: vi.fn(), error: vi.fn() },
 }))
 vi.mock('@/api/instance', () => ({
-  instanceApi: { detail: vi.fn(), partitions: vi.fn(), retry: vi.fn(), terminate: vi.fn() },
+  instanceApi: {
+    detail: vi.fn(),
+    partitions: vi.fn(),
+    retry: vi.fn(),
+    getCompensationCommandStatus: vi.fn(),
+    terminate: vi.fn(),
+  },
 }))
 vi.mock('@/api/taskHeartbeat', () => ({
   getTaskHeartbeatDetails: vi.fn(),
@@ -309,6 +319,49 @@ describe('mobile Job notification target', () => {
       expect(document.activeElement).toBe(overviewTab.element)
     } finally {
       wrapper.unmount()
+    }
+  })
+
+  it('移动端重跑追踪 commandNo 回执：落库直达新实例，挂起按精确 jobCode 与跨日 bizDate 定位列表（FE-IA-1228-01）', async () => {
+    vi.mocked(instanceApi.detail).mockResolvedValue(job('ta', 'FAILED'))
+    vi.mocked(instanceApi.retry).mockResolvedValueOnce('CMD-M-1')
+    vi.mocked(instanceApi.getCompensationCommandStatus).mockResolvedValueOnce({
+      commandNo: 'CMD-M-1',
+      tenantId: 'ta',
+      commandStatus: 'SUCCEEDED',
+      newJobInstanceId: 8801,
+      newInstanceNo: 'inst-new-8801',
+    })
+
+    const wrapper = render()
+    await flushPromises()
+    const rerunBtn = wrapper
+      .findAll('button')
+      .find((candidate) => candidate.text() === 'mobile.jobs.retry')
+    await rerunBtn!.trigger('click')
+    await flushPromises()
+    expect(state.push).toHaveBeenCalledWith('/m/jobs/8801')
+
+    // 跨日异步挂起：携带 exactJobCode + bizDate 跳转移动作业列表
+    state.push.mockClear()
+    vi.useFakeTimers()
+    try {
+      vi.mocked(instanceApi.retry).mockResolvedValueOnce('CMD-M-PENDING')
+      vi.mocked(instanceApi.getCompensationCommandStatus).mockResolvedValue({
+        commandNo: 'CMD-M-PENDING',
+        tenantId: 'ta',
+        commandStatus: 'PENDING',
+        newJobInstanceId: null,
+      })
+      await rerunBtn!.trigger('click')
+      await vi.advanceTimersByTimeAsync(2000)
+      await flushPromises()
+      expect(state.push).toHaveBeenCalledWith({
+        path: '/m/jobs',
+        query: { exactJobCode: 'JOB_ta', bizDate: '2026-10-20' },
+      })
+    } finally {
+      vi.useRealTimers()
     }
   })
 })

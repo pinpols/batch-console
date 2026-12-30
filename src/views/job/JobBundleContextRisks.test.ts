@@ -100,6 +100,7 @@ vi.mock('@/composables/queries/useJobDefinitionsPaged', () => ({
 }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: ref({}) }),
+  useMetaWorkerGroupsQuery: () => ({ data: ref([]) }),
 }))
 vi.mock('@/api/job', () => ({
   jobApi: {

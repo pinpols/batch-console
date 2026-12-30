@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyJobDefinitionCreateForm, createEmptyJobEditForm } from './jobEditFormTypes'
-import { buildJobEditUpdateRequest } from './jobEditFormRules'
+import { buildJobEditUpdateRequest, isVersionConflictError } from './jobEditFormRules'
 
 describe('jobEditFormTypes', () => {
   it('keeps monitoring policy out of the regular job creation form', () => {
@@ -31,5 +31,19 @@ describe('jobEditFormTypes', () => {
     const withoutVersion = buildJobEditUpdateRequest(editForm, 'ta', true)
     expect(withoutVersion).not.toHaveProperty('expectedVersion')
     expect(withoutVersion).not.toHaveProperty('enabled')
+  })
+
+  it('recognizes HTTP 409 and CONFLICT/STATE_CONFLICT/VERSION_CONFLICT codes', () => {
+    expect(isVersionConflictError({ response: { status: 409 } })).toBe(true)
+    expect(isVersionConflictError({ status: 409 })).toBe(true)
+    expect(isVersionConflictError({ code: 'CONFLICT' })).toBe(true)
+    expect(
+      isVersionConflictError({ response: { status: 200, data: { code: 'STATE_CONFLICT' } } }),
+    ).toBe(true)
+    expect(isVersionConflictError({ code: 'VERSION_CONFLICT' })).toBe(true)
+    expect(
+      isVersionConflictError({ response: { status: 400, data: { code: 'BAD_REQUEST' } } }),
+    ).toBe(false)
+    expect(isVersionConflictError(null)).toBe(false)
   })
 })

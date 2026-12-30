@@ -98,6 +98,9 @@ export interface JobDefinitionListParams {
   pageNo: number
   pageSize: number
   jobCode?: string
+  jobName?: string
+  workerGroup?: string
+  queueCode?: string
   scheduleType?: 'CRON' | 'FIXED_RATE' | 'MANUAL'
   triggerMode?: 'SCHEDULED' | 'API' | 'MANUAL' | 'EVENT' | 'MIXED'
   hasUpstreamDependency?: boolean
@@ -125,7 +128,7 @@ export const jobApi = {
     }),
 
   /**
-   * 服务端分页版本。后端 OpenAPI `queryJobDefinitions` 支持调度类型、启停状态等筛选。
+   * 服务端分页版本。后端 OpenAPI `queryJobDefinitions` 支持作业编码、名称、Worker 组、队列、调度类型、启停状态等全量服务端筛选。
    */
   listDefinitionsPaged: async (params: JobDefinitionListParams) => {
     const { pageNo, pageSize } = params
@@ -139,6 +142,9 @@ export const jobApi = {
       pageNo,
       pageSize,
       ...(params.jobCode ? { jobCode: params.jobCode } : {}),
+      ...(params.jobName ? { jobName: params.jobName } : {}),
+      ...(params.workerGroup ? { workerGroup: params.workerGroup } : {}),
+      ...(params.queueCode ? { queueCode: params.queueCode } : {}),
       ...(params.exactJobCode ? { exactJobCode: params.exactJobCode } : {}),
       ...(params.dependsOnJobCode ? { dependsOnJobCode: params.dependsOnJobCode } : {}),
       ...(params.includeDisabled ? { includeDisabled: true } : {}),

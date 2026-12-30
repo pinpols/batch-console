@@ -75,7 +75,11 @@
     createEmptyJobEditForm,
     jobResponseToEditForm,
   } from '../jobEditFormTypes'
-  import { buildJobEditUpdateRequest, createJobEditFormRules } from '../jobEditFormRules'
+  import {
+    buildJobEditUpdateRequest,
+    createJobEditFormRules,
+    isVersionConflictError,
+  } from '../jobEditFormRules'
 
   const visible = defineModel<boolean>('visible', { required: true })
 
@@ -207,8 +211,7 @@
       visible.value = false
       emit('saved')
     } catch (error: unknown) {
-      const err = error as { status?: number; code?: string; response?: { status?: number } } | null
-      if (err?.response?.status === 409 || err?.status === 409 || err?.code === 'CONFLICT') {
+      if (isVersionConflictError(error)) {
         ElMessage.warning(t('jobDefinitionList.versionConflictReloadHint'))
         return
       }

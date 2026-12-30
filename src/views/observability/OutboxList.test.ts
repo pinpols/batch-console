@@ -7,17 +7,20 @@ import OutboxList from './OutboxList.vue'
 
 const mocks = vi.hoisted(() => ({
   page: vi.fn(),
+  deliveriesPage: vi.fn(),
   republish: vi.fn(),
   confirm: vi.fn(),
+  route: null as unknown as { path: string; query: Record<string, string> },
+  replace: vi.fn(),
   state: null as unknown as { tenantId: string; writer: boolean; writesFrozen: boolean },
 }))
 vi.mock('vue-router', () => ({
-  useRoute: () => ({ query: {} }),
-  useRouter: () => ({ replace: vi.fn() }),
+  useRoute: () => mocks.route,
+  useRouter: () => ({ replace: mocks.replace }),
 }))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
-  useI18n: () => ({ t: (key: string) => key }),
+  useI18n: () => ({ t: (key: string) => key, te: () => false }),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.state }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => mocks.state }))
@@ -41,9 +44,7 @@ vi.mock('@/composables/useSseAutoReload', () => ({
 }))
 vi.mock('@/api/observabilityQueries', () => ({
   queryOutboxRetriesPage: mocks.page,
-  queryOutboxRetries: vi.fn().mockResolvedValue([]),
-  queryOutboxDeliveriesPage: vi.fn().mockResolvedValue({ items: [], total: 0 }),
-  queryOutboxDeliveries: vi.fn().mockResolvedValue([]),
+  queryOutboxDeliveriesPage: mocks.deliveriesPage,
 }))
 vi.mock('@/api/ops', () => ({
   getOutboxStats: vi.fn().mockResolvedValue({ statusBreakdown: [] }),
@@ -56,15 +57,27 @@ vi.mock('element-plus', async (original) => ({
 enableAutoUnmount(afterEach)
 const table = defineComponent({
   name: 'ProTable',
-  props: ['data'],
-  emits: ['selection-change'],
+  props: ['data', 'total', 'page'],
+  emits: ['selection-change', 'update:page', 'change'],
   setup(props, { emit, slots }) {
     return () =>
       h('section', [
+        h('span', { class: 'table-total' }, String(props.total ?? 0)),
         h(
           'button',
           { class: 'select-rows', onClick: () => emit('selection-change', props.data) },
           '选择当前页',
+        ),
+        h(
+          'button',
+          {
+            class: 'goto-page-267',
+            onClick: () => {
+              emit('update:page', 267)
+              emit('change')
+            },
+          },
+          'page-267',
         ),
         slots.toolbar?.(),
       ])
@@ -80,6 +93,19 @@ function render() {
         PageContainer: { template: '<main><slot /></main>' },
         ProTable: table,
         BulkActionBar: { template: '<div><slot :running="false" /></div>' },
+        ActiveFilterBar: {
+          props: ['items'],
+          emits: ['remove'],
+          template:
+            '<div class="active-filter-bar"><button class="clear-multi-status" @click="$emit(\'remove\', \'retryStatus\')">clear</button></div>',
+        },
+        ListPageQueryBar: {
+          emits: ['search', 'reset', 'refresh'],
+          template:
+            '<div class="query-bar"><button class="reset-btn" @click="$emit(\'reset\')">reset</button><slot /></div>',
+        },
+        ElTabs: { template: '<div><slot /></div>' },
+        ElTabPane: { template: '<div class="tab-pane"><slot name="label" /></div>' },
         ElButton: { template: '<button><slot /></button>' },
       },
     },
@@ -96,7 +122,10 @@ async function selectAndSubmit(wrapper: ReturnType<typeof render>) {
 describe('Outbox 租户上下文与实际重投结果', () => {
   beforeEach(() => {
     mocks.state = reactive({ tenantId: 'tenant-a', writer: true, writesFrozen: false })
+    mocks.route = reactive({ path: '/observability/outbox', query: {} as Record<string, string> })
+    mocks.replace.mockReset()
     mocks.page.mockReset().mockResolvedValue({ items: [row(41)], total: 1 })
+    mocks.deliveriesPage.mockReset().mockResolvedValue({ items: [], total: 0 })
     mocks.republish
       .mockReset()
       .mockResolvedValue({ tenantId: 'tenant-a', requestedCount: 1, resetCount: 1 })
@@ -218,5 +247,87 @@ describe('Outbox 租户上下文与实际重投结果', () => {
     await selectAndSubmit(wrapper)
     await flushPromises()
     expect(mocks.republish).not.toHaveBeenCalled()
+  })
+
+  it('4,001 条重试记录走服务端多状态与关键字分页：Tab 徽章显示真实总数 4001，第 267 页可定位第 4001 条，清除多状态触发重新请求（FE-IA-1228-01）', async () => {
+    mocks.route.query = {
+      tab: 'retry',
+      status: 'FAILED,EXHAUSTED',
+      traceId: 'trace-4001',
+    }
+    mocks.page.mockImplementation(
+      (_tenant: string, pageNo: number, _pageSize: number, filters?: Record<string, unknown>) => {
+        if (pageNo === 267) {
+          return Promise.resolve({ items: [row(4001, 'EXHAUSTED')], total: 4001 })
+        }
+        return Promise.resolve({
+          items: [row(1, filters?.retryStatuses ? 'FAILED' : 'SUCCESS')],
+          total: filters?.retryStatuses ? 4001 : 5000,
+        })
+      },
+    )
+
+    const wrapper = render()
+    await flushPromises()
+
+    expect(mocks.page).toHaveBeenLastCalledWith('tenant-a', 1, 15, {
+      keyword: 'trace-4001',
+      retryStatus: undefined,
+      retryStatuses: 'FAILED,EXHAUSTED',
+    })
+    // Tab 徽章展示真实总数 4001，而不是当前页长度 1
+    expect(wrapper.get('.pill-tab-count').text()).toBe('4001')
+
+    // 翻至第 267 页定位第 4,001 条耗尽记录
+    await wrapper.get('.goto-page-267').trigger('click')
+    await flushPromises()
+    expect(mocks.page).toHaveBeenLastCalledWith('tenant-a', 267, 15, {
+      keyword: 'trace-4001',
+      retryStatus: undefined,
+      retryStatuses: 'FAILED,EXHAUSTED',
+    })
+    expect(wrapper.findComponent(table).props('data')).toEqual([row(4001, 'EXHAUSTED')])
+
+    // 清除多状态筛选必须重查服务端而非仅本地 sliceRetry
+    await wrapper.get('.clear-multi-status').trigger('click')
+    await flushPromises()
+    expect(mocks.page).toHaveBeenLastCalledWith('tenant-a', 1, 15, {
+      keyword: 'trace-4001',
+      retryStatus: undefined,
+      retryStatuses: undefined,
+    })
+    expect(wrapper.get('.pill-tab-count').text()).toBe('5000')
+  })
+
+  it('KeepAlive 跨 tab 导航携带相同 status/traceId 时正确应用到 delivery tab，点击重置同步剥离 URL traceId', async () => {
+    mocks.route.query = { tab: 'retry', status: 'FAILED', traceId: 'tr-cross' }
+    mocks.replace.mockImplementation(({ query }: { query: Record<string, string> }) => {
+      mocks.route.query = { ...query }
+      return Promise.resolve()
+    })
+    const wrapper = render()
+    await flushPromises()
+    expect(mocks.page).toHaveBeenLastCalledWith('tenant-a', 1, 15, {
+      keyword: 'tr-cross',
+      retryStatus: 'FAILED',
+      retryStatuses: undefined,
+    })
+
+    // 切到 delivery tab 且携带相同的 status=FAILED 与 traceId=tr-cross
+    mocks.route.query = { tab: 'delivery', status: 'FAILED', traceId: 'tr-cross' }
+    await flushPromises()
+    expect(mocks.deliveriesPage).toHaveBeenLastCalledWith('tenant-a', 1, 15, {
+      keyword: 'tr-cross',
+      deliveryStatus: 'FAILED',
+      deliveryStatuses: undefined,
+    })
+
+    // 点击重置必须同步剥离 URL 上的 status 和 traceId，避免刷新恢复
+    mocks.replace.mockClear()
+    await wrapper.get('.reset-btn').trigger('click')
+    await flushPromises()
+    expect(mocks.replace).toHaveBeenCalledWith({ query: { tab: 'delivery' } })
+    expect(mocks.route.query.traceId).toBeUndefined()
+    expect(mocks.route.query.status).toBeUndefined()
   })
 })

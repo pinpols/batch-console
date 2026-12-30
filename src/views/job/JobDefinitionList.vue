@@ -118,6 +118,8 @@
                   v-model="filters.workerGroup"
                   clearable
                   filterable
+                  allow-create
+                  default-first-option
                   :placeholder="t('jobDefinitionList.workerGroupPlaceholder')"
                 >
                   <el-option
@@ -558,7 +560,10 @@
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useJobDefinitionsPaged } from '@/composables/queries/useJobDefinitionsPaged'
   import { triggerJobWithReceipt } from './triggerJobWithReceipt'
-  import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
+  import {
+    useConsoleMetaEnumsQuery,
+    useMetaWorkerGroupsQuery,
+  } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { getActivePinia } from 'pinia'
@@ -690,11 +695,19 @@
   } = useListFilterFeedback(remoteBlocking)
 
   const pageRows = computed(() => data.value?.records ?? [])
+  const { data: metaWorkerGroups } = useMetaWorkerGroupsQuery()
 
   const workerGroupOptions = computed(() => {
-    const workerGroups = pageRows.value.map((row) => row.workerGroup)
-    const availableWorkerGroups = workerGroups.filter((value): value is string => !!value)
-    const uniqueWorkerGroups = new Set(availableWorkerGroups)
+    const uniqueWorkerGroups = new Set<string>()
+    for (const opt of metaWorkerGroups.value ?? []) {
+      const value = opt.value?.trim()
+      if (value) uniqueWorkerGroups.add(value)
+    }
+    for (const row of pageRows.value) {
+      const value = row.workerGroup?.trim()
+      if (value) uniqueWorkerGroups.add(value)
+    }
+    if (filters.workerGroup.trim()) uniqueWorkerGroups.add(filters.workerGroup.trim())
     return Array.from(uniqueWorkerGroups)
   })
 

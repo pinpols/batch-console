@@ -1,14 +1,13 @@
 import { computed, type Ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
-import { fetchAllPageItems } from '@/api/adapters'
 import { jobApi, type JobDefinitionListParams } from '@/api/job'
 import { useTenantStore } from '@/stores/tenant'
-import type { ConsoleJobDefinitionResponse } from '@/types/console-api'
 
 /**
- * 服务端分页版 Job 定义查询。分页、作业编码、启用、调度、触发模式和依赖条件变化时自动重取，
- * 切租户也会自动失效（tenantId 进 queryKey）。当启用后端尚未支持的次要条件（名称、Worker 组、队列）
- * 时，先跨全部分页拉取并过滤，再计算真实总数与当前页切片，避免“第一页无命中就搜不到”的漏查。
+ * 服务端分页版 Job 定义查询。
+ * 分页与全部筛选维度（作业编码、作业名称、Worker 组、队列、启用状态、调度类型、触发模式、上游依赖）
+ * 统一直传后端 `GET /api/console/queries/job-definitions`，消除前端全量拉取与 4,000 行截断；
+ * 切租户自动失效（tenantId 进 queryKey）。
  */
 export function useJobDefinitionsPaged(args: {
   page: Ref<number>
@@ -48,9 +47,9 @@ export function useJobDefinitionsPaged(args: {
       const pageNo = args.page.value
       const pageSize = args.pageSize.value
       const code = args.jobCode?.value?.trim()
-      const jobName = args.jobName?.value?.trim().toLowerCase() ?? ''
-      const workerGroup = args.workerGroup?.value?.trim().toLowerCase() ?? ''
-      const queueCode = args.queueCode?.value?.trim().toLowerCase() ?? ''
+      const jobName = args.jobName?.value?.trim()
+      const workerGroup = args.workerGroup?.value?.trim()
+      const queueCode = args.queueCode?.value?.trim()
 
       const params: JobDefinitionListParams = {
         tenantId: effectiveTenantId.value,
@@ -58,6 +57,9 @@ export function useJobDefinitionsPaged(args: {
         pageSize,
       }
       if (code) params.jobCode = code
+      if (jobName) params.jobName = jobName
+      if (workerGroup) params.workerGroup = workerGroup
+      if (queueCode) params.queueCode = queueCode
       if (args.enabled?.value != null) params.enabled = args.enabled.value
       if (args.scheduleType?.value) params.scheduleType = args.scheduleType.value
       if (args.triggerMode?.value) params.triggerMode = args.triggerMode.value
@@ -65,58 +67,7 @@ export function useJobDefinitionsPaged(args: {
         params.hasUpstreamDependency = args.hasUpstreamDependency.value
       }
 
-      if (!jobName && !workerGroup && !queueCode) {
-        return jobApi.listDefinitionsPaged(params)
-      }
-
-      // 后端 queryJobDefinitions 暂未暴露 jobName/workerGroup/queueCode 时，
-      // 先带上服务端支持的筛选拉全量，再跨页过滤并重新计数分页，确保总数与页码真实一致。
-      const allRows = await fetchAllPageItems<ConsoleJobDefinitionResponse>(
-        '/api/console/queries/job-definitions',
-        {
-          tenantId: params.tenantId,
-          ...(params.jobCode ? { jobCode: params.jobCode } : {}),
-          ...(params.enabled != null ? { enabled: params.enabled } : {}),
-          ...(params.scheduleType ? { scheduleType: params.scheduleType } : {}),
-          ...(params.triggerMode ? { triggerMode: params.triggerMode } : {}),
-          ...(params.hasUpstreamDependency != null
-            ? { hasUpstreamDependency: params.hasUpstreamDependency }
-            : {}),
-        },
-      )
-      const matched = allRows.filter((row) => {
-        if (
-          jobName &&
-          !String(row.jobName ?? '')
-            .toLowerCase()
-            .includes(jobName)
-        )
-          return false
-        if (
-          workerGroup &&
-          !String(row.workerGroup ?? '')
-            .toLowerCase()
-            .includes(workerGroup)
-        ) {
-          return false
-        }
-        if (
-          queueCode &&
-          !String(row.queueCode ?? '')
-            .toLowerCase()
-            .includes(queueCode)
-        ) {
-          return false
-        }
-        return true
-      })
-      const start = Math.max(0, (pageNo - 1) * pageSize)
-      return {
-        records: matched.slice(start, start + pageSize),
-        total: matched.length,
-        page: pageNo,
-        pageSize,
-      }
+      return jobApi.listDefinitionsPaged(params)
     },
     // 翻页/改筛选允许保留上一页减少闪烁；切租户时立即丢弃旧租户行。
     placeholderData: (previousData, previousQuery) =>

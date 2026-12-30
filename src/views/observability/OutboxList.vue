@@ -321,16 +321,12 @@
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
   import { confirmDanger } from '@/composables/useDangerConfirm'
-  import {
-    queryOutboxDeliveries,
-    queryOutboxDeliveriesPage,
-    queryOutboxRetries,
-    queryOutboxRetriesPage,
-  } from '@/api/observabilityQueries'
+  import { queryOutboxDeliveriesPage, queryOutboxRetriesPage } from '@/api/observabilityQueries'
   import { getOutboxStats, republishOutbox } from '@/api/ops'
 
   const { t, te } = useI18n({ useScope: 'global' })
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -341,7 +337,6 @@
   import { useSavedFilters } from '@/composables/useSavedFilters'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
-  import { toPageResult } from '@/api/adapters'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
@@ -372,6 +367,7 @@
   const actionScope = useTenantRequestScope()
   const route = useRoute()
   const router = useRouter()
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/observability/outbox')
   const tab = ref<'retry' | 'delivery'>(route.query.tab === 'delivery' ? 'delivery' : 'retry')
   const loading = ref(false)
   const loadError = ref<unknown>(null)
@@ -383,8 +379,6 @@
     runRefresh,
   } = useListFilterFeedback(loading)
 
-  const retriesAll = ref<ConsoleOutboxRetryLogResponse[]>([])
-  const deliveriesAll = ref<ConsoleOutboxDeliveryLogResponse[]>([])
   const deliveredTotal = ref(0)
   // 各 tab 是否已拉过数据:未拉过时 tab 计数不显示(0 会误导)
   const retryLoaded = ref(false)
@@ -438,7 +432,8 @@
     retryStatusDraft.value = ''
     retryStatusApplied.value = ''
     retryPage.value = 1
-    sliceRetry()
+    lastRouteStatus = ''
+    void loadTab()
   }
 
   // ── 批量操作:多选 + 批量重投(仅未发布/可重试的 outbox 事件)──────────────
@@ -498,7 +493,7 @@
     await bulk.runBulk(
       uniqueEvents,
       async (row) => {
-        const stillEligible = retriesAll.value.some(
+        const stillEligible = retryRows.value.some(
           (item) => item.outboxEventId === row.outboxEventId && isRepublishable(item),
         )
         if (!isCurrent() || !stillEligible) throw new Error(t('common.cancel'))
@@ -529,76 +524,6 @@
     pickMetaEnumGroup(metaEnums.value, 'outboxPublishStatus'),
   )
 
-  const filteredRetries = computed(() => {
-    let r = retriesAll.value
-    const trimmedKeyword = retryKwApplied.value.trim()
-    const k = trimmedKeyword.toLowerCase()
-    if (k) {
-      r = r.filter(
-        (row) =>
-          row.eventType?.toLowerCase().includes(k) ||
-          row.eventKey?.toLowerCase().includes(k) ||
-          String((row as { traceId?: string }).traceId ?? '')
-            .toLowerCase()
-            .includes(k),
-      )
-    }
-    const s = trimmedText(retryStatusApplied.value)
-    if (s) {
-      // 支持 CSV 多状态深链(如 OpsSummary「Outbox 重试积压」卡片传 WAITING,RUNNING,FAILED)
-      const wanted = new Set(
-        s
-          .split(',')
-          .map((item) => item.trim().toUpperCase())
-          .filter(Boolean),
-      )
-      r = r.filter((row) => wanted.has(String(row.retryStatus ?? '').toUpperCase()))
-    }
-    return r
-  })
-
-  const filteredDeliveries = computed(() => {
-    let r = deliveriesAll.value
-    const trimmedKeyword = deliveryKwApplied.value.trim()
-    const k = trimmedKeyword.toLowerCase()
-    if (k) {
-      r = r.filter(
-        (row) =>
-          row.eventType?.toLowerCase().includes(k) ||
-          row.eventKey?.toLowerCase().includes(k) ||
-          String(row.traceId ?? '')
-            .toLowerCase()
-            .includes(k) ||
-          String(row.targetTopic ?? '')
-            .toLowerCase()
-            .includes(k),
-      )
-    }
-    const s = trimmedText(deliveryStatusApplied.value)
-    if (s) {
-      const wanted = new Set(
-        s
-          .split(',')
-          .map((item) => item.trim().toUpperCase())
-          .filter(Boolean),
-      )
-      r = r.filter((row) => wanted.has(String(row.deliveryStatus ?? '').toUpperCase()))
-    }
-    return r
-  })
-
-  function sliceRetry() {
-    const pr = toPageResult(filteredRetries.value, retryPage.value, retryPageSize.value)
-    retryRows.value = pr.records as ConsoleOutboxRetryLogResponse[]
-    retryTotal.value = pr.total
-  }
-
-  function sliceDelivery() {
-    const pr = toPageResult(filteredDeliveries.value, deliveryPage.value, deliveryPageSize.value)
-    deliveryRows.value = pr.records as ConsoleOutboxDeliveryLogResponse[]
-    deliveryTotal.value = pr.total
-  }
-
   function onRetrySearch() {
     return runSearch(async () => {
       retryKwApplied.value = retryKwDraft.value.trim()
@@ -615,6 +540,9 @@
       retryKwApplied.value = ''
       retryStatusApplied.value = ''
       retryPage.value = 1
+      lastRouteStatus = ''
+      lastRouteTrace = ''
+      syncFiltersToUrl()
       await loadTab()
     })
   }
@@ -635,6 +563,9 @@
       deliveryKwApplied.value = ''
       deliveryStatusApplied.value = ''
       deliveryPage.value = 1
+      lastRouteStatus = ''
+      lastRouteTrace = ''
+      syncFiltersToUrl()
       await loadTab()
     })
   }
@@ -675,11 +606,11 @@
   )
 
   function onRetryPageChange() {
-    return retryKwApplied.value ? sliceRetry() : loadTab()
+    return loadTab()
   }
 
   function onDeliveryPageChange() {
-    return deliveryKwApplied.value ? sliceDelivery() : loadTab()
+    return loadTab()
   }
 
   function parseDeliveredTotal(value: unknown) {
@@ -707,54 +638,42 @@
       if (targetTab === 'retry') {
         const rawRetryStatus = trimmedText(retryStatusApplied.value)
         const isMultiRetryStatus = rawRetryStatus.includes(',')
-        // BE-IA-1228-01 已支持 retryStatuses 逗号多状态服务端过滤，仅自由关键字搜索时退回前端分页。
+        const keyword = retryKwApplied.value.trim()
+        // BE-IA-1228-01：多状态（retryStatuses）与 keyword 全部服务端过滤分页，消除 4,000 行截断。
         const filters = {
+          ...(keyword ? { keyword } : {}),
           retryStatus: rawRetryStatus && !isMultiRetryStatus ? rawRetryStatus : undefined,
           retryStatuses: isMultiRetryStatus ? rawRetryStatus : undefined,
         }
-        if (retryKwApplied.value) {
-          const rows = await queryOutboxRetries(scope.tenantId, filters)
-          if (!isCurrent()) return
-          retriesAll.value = rows
-          sliceRetry()
-        } else {
-          const result = await queryOutboxRetriesPage(
-            scope.tenantId,
-            retryPage.value,
-            retryPageSize.value,
-            filters,
-          )
-          if (!isCurrent()) return
-          retriesAll.value = result.items
-          retryRows.value = result.items
-          retryTotal.value = result.total
-        }
+        const result = await queryOutboxRetriesPage(
+          scope.tenantId,
+          retryPage.value,
+          retryPageSize.value,
+          filters,
+        )
+        if (!isCurrent()) return
+        retryRows.value = result.items
+        retryTotal.value = result.total
         retryLoaded.value = true
       } else {
         const rawDeliveryStatus = trimmedText(deliveryStatusApplied.value)
         const isMultiDeliveryStatus = rawDeliveryStatus.includes(',')
+        const keyword = deliveryKwApplied.value.trim()
         const filters = {
+          ...(keyword ? { keyword } : {}),
           deliveryStatus:
             rawDeliveryStatus && !isMultiDeliveryStatus ? rawDeliveryStatus : undefined,
           deliveryStatuses: isMultiDeliveryStatus ? rawDeliveryStatus : undefined,
         }
-        if (deliveryKwApplied.value) {
-          const rows = await queryOutboxDeliveries(scope.tenantId, filters)
-          if (!isCurrent()) return
-          deliveriesAll.value = rows
-          sliceDelivery()
-        } else {
-          const result = await queryOutboxDeliveriesPage(
-            scope.tenantId,
-            deliveryPage.value,
-            deliveryPageSize.value,
-            filters,
-          )
-          if (!isCurrent()) return
-          deliveriesAll.value = result.items
-          deliveryRows.value = result.items
-          deliveryTotal.value = result.total
-        }
+        const result = await queryOutboxDeliveriesPage(
+          scope.tenantId,
+          deliveryPage.value,
+          deliveryPageSize.value,
+          filters,
+        )
+        if (!isCurrent()) return
+        deliveryRows.value = result.items
+        deliveryTotal.value = result.total
         deliveryLoaded.value = true
       }
       const outboxStats = await getOutboxStats(scope.tenantId)
@@ -772,8 +691,6 @@
   watch(
     () => tenant.tenantId,
     () => {
-      retriesAll.value = []
-      deliveriesAll.value = []
       retryRows.value = []
       deliveryRows.value = []
       retryTotal.value = 0
@@ -823,13 +740,13 @@
           key: 'retry',
           tone: 'warning',
           label: t('observability.outboxTabRetry'),
-          count: retryLoaded.value ? filteredRetries.value.length : null,
+          count: retryLoaded.value ? retryTotal.value : null,
         },
         {
           key: 'delivery',
           tone: 'info',
           label: t('observability.outboxTabDelivery'),
-          count: deliveryLoaded.value ? filteredDeliveries.value.length : null,
+          count: deliveryLoaded.value ? deliveryTotal.value : null,
         },
       ] as const,
   )
@@ -848,7 +765,7 @@
 
   // URL state:tab + 当前活动 tab 的 status / page / pageSize round-trip
   function syncFiltersToUrl() {
-    if (route.path && route.path !== '/observability/outbox') return
+    if (!isOwnedRouteActive()) return
     const params: Record<string, string> = { tab: tab.value }
     if (tab.value === 'retry') {
       if (retryStatusApplied.value) params.status = retryStatusApplied.value
@@ -859,8 +776,11 @@
       if (deliveryPage.value > 1) params.page = String(deliveryPage.value)
       if (deliveryPageSize.value !== 15) params.pageSize = String(deliveryPageSize.value)
     }
-    if (typeof route.query.traceId === 'string' && route.query.traceId.trim()) {
-      params.traceId = route.query.traceId.trim()
+    const activeKw =
+      tab.value === 'retry' ? retryKwApplied.value.trim() : deliveryKwApplied.value.trim()
+    const queryTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    if (queryTrace && activeKw === queryTrace) {
+      params.traceId = queryTrace
     }
     if (typeof route.query.fromTrace === 'string' && route.query.fromTrace.trim()) {
       params.fromTrace = route.query.fromTrace.trim()
@@ -868,27 +788,63 @@
     void router.replace({ query: params })
   }
 
+  let lastRouteStatus = String(route.query.status ?? '').trim()
+  let lastRouteTrace = initialTrace
+
   function syncRouteTrace() {
-    if (route.path && route.path !== '/observability/outbox') return
+    if (!isOwnedRouteActive() || tenant.tenantSwitching || tenant.tenantSwitchError) return
     const nextTab =
       route.query.tab === 'delivery' ? 'delivery' : route.query.tab === 'retry' ? 'retry' : null
+    const tabChanged = Boolean(nextTab && nextTab !== tab.value)
     if (nextTab && nextTab !== tab.value) tab.value = nextTab
-    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
-    if (!nextTrace) return
-    if (tab.value === 'delivery') {
-      if (deliveryKwApplied.value !== nextTrace) {
-        deliveryKwDraft.value = nextTrace
-        deliveryKwApplied.value = nextTrace
-        deliveryPage.value = 1
+
+    let filterChanged = false
+    const nextStatus = typeof route.query.status === 'string' ? route.query.status.trim() : ''
+    if (tabChanged || nextStatus !== lastRouteStatus) {
+      lastRouteStatus = nextStatus
+      if (tab.value === 'delivery') {
+        if (deliveryStatusApplied.value !== nextStatus) {
+          deliveryStatusDraft.value = nextStatus.includes(',') ? '' : nextStatus
+          deliveryStatusApplied.value = nextStatus
+          deliveryPage.value = 1
+          filterChanged = true
+        }
+      } else if (retryStatusApplied.value !== nextStatus) {
+        retryStatusDraft.value = nextStatus.includes(',') ? '' : nextStatus
+        retryStatusApplied.value = nextStatus
+        retryPage.value = 1
+        filterChanged = true
       }
-    } else if (retryKwApplied.value !== nextTrace) {
-      retryKwDraft.value = nextTrace
-      retryKwApplied.value = nextTrace
-      retryPage.value = 1
+    }
+
+    const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
+    if (tabChanged || nextTrace !== lastRouteTrace) {
+      lastRouteTrace = nextTrace
+      if (tab.value === 'delivery') {
+        if (deliveryKwApplied.value !== nextTrace) {
+          deliveryKwDraft.value = nextTrace
+          deliveryKwApplied.value = nextTrace
+          deliveryPage.value = 1
+          filterChanged = true
+        }
+      } else if (retryKwApplied.value !== nextTrace) {
+        retryKwDraft.value = nextTrace
+        retryKwApplied.value = nextTrace
+        retryPage.value = 1
+        filterChanged = true
+      }
+    }
+    if (filterChanged && !tabChanged) {
+      void loadTab().catch(() => {
+        /* 查询错误已保留在表格错误态。 */
+      })
     }
   }
   onActivated(syncRouteTrace)
-  watch(() => [route.path, route.query.tab, route.query.traceId], syncRouteTrace)
+  watch(
+    [isOwnedActive, () => route.query.tab, () => route.query.status, () => route.query.traceId],
+    syncRouteTrace,
+  )
   onMounted(() => {
     const q = route.query
     if (q.page) {

@@ -469,6 +469,7 @@
   import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
@@ -499,6 +500,7 @@
 
   const router = useRouter()
   const route = useRoute()
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, ROUTE_PATHS.jobInstances)
   const tenant = useTenantStore()
   const countScope = useTenantRequestScope()
   const codeScope = useTenantRequestScope()
@@ -979,7 +981,10 @@
   }
 
   function syncQueryFromRoute() {
-    if (route.path && route.path !== ROUTE_PATHS.jobInstances) return
+    if (!isOwnedRouteActive() || tenant.tenantSwitching || tenant.tenantSwitchError) return
+    const nextExactJobCode =
+      typeof route.query.exactJobCode === 'string' ? route.query.exactJobCode.trim() : ''
+    const nextJobCode = typeof route.query.jobCode === 'string' ? route.query.jobCode.trim() : ''
     const nextTrace = typeof route.query.traceId === 'string' ? route.query.traceId.trim() : ''
     const nextBizDate = typeof route.query.bizDate === 'string' ? route.query.bizDate.trim() : ''
     const nextStatuses = typeof route.query.statuses === 'string' ? route.query.statuses.trim() : ''
@@ -987,6 +992,19 @@
     const nextRange = typeof route.query.range === 'string' ? route.query.range.trim() : ''
 
     let changed = false
+    if (nextExactJobCode && nextExactJobCode !== query.exactJobCode) {
+      query.exactJobCode = nextExactJobCode
+      query.jobCode = nextExactJobCode
+      changed = true
+    } else if (
+      !nextExactJobCode &&
+      nextJobCode &&
+      (nextJobCode !== query.jobCode || Boolean(query.exactJobCode))
+    ) {
+      query.exactJobCode = ''
+      query.jobCode = nextJobCode
+      changed = true
+    }
     if (nextTrace && nextTrace !== query.traceId) {
       traceDraft.value = nextTrace
       query.traceId = nextTrace
@@ -1020,13 +1038,15 @@
   }
   onActivated(syncQueryFromRoute)
   watch(
-    () => [
-      route.path,
-      route.query.traceId,
-      route.query.bizDate,
-      route.query.status,
-      route.query.statuses,
-      route.query.range,
+    [
+      isOwnedActive,
+      () => route.query.exactJobCode,
+      () => route.query.jobCode,
+      () => route.query.traceId,
+      () => route.query.bizDate,
+      () => route.query.status,
+      () => route.query.statuses,
+      () => route.query.range,
     ],
     syncQueryFromRoute,
   )

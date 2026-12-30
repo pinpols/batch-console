@@ -284,7 +284,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onActivated, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { formatWorkflowCurrentNodeLabel } from '@/constants/workflowDagVisual'
@@ -305,6 +305,7 @@
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useInfiniteList } from '@/composables/useInfiniteList'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
@@ -317,7 +318,17 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
-  const initialQuery = router?.currentRoute?.value?.query
+  const currentRouteRef = computed(() => router?.currentRoute?.value)
+  const routeProxy = {
+    get path() {
+      return currentRouteRef.value?.path ?? ''
+    },
+  }
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(routeProxy, [
+    '/m/workflow-runs',
+    '/m/workflows',
+  ])
+  const initialQuery = currentRouteRef.value?.query
   const tenant = useTenantStore()
   const { canWriteSystem } = usePermission()
   const { writesFrozen } = useWriteAvailability()
@@ -403,8 +414,20 @@
     void reset()
   }
 
+  function workflowRouteSignature(q?: Record<string, unknown>): string {
+    return [
+      readQueryString(q?.status),
+      readQueryString(q?.runStatus),
+      readQueryString(q?.workflowCode),
+      readQueryString(q?.traceId),
+    ].join('|')
+  }
+
+  let lastWorkflowRouteSig = workflowRouteSignature(initialQuery as Record<string, unknown>)
+
   function syncWorkflowUrlFilters() {
-    const cur = router?.currentRoute?.value
+    if (!isOwnedRouteActive()) return
+    const cur = currentRouteRef.value
     if (!cur || typeof router.replace !== 'function') return
     const q: Record<string, unknown> = { ...cur.query }
     delete q.status
@@ -420,8 +443,38 @@
       if (isTraceIdInput(trimmed)) q.traceId = trimmed
       else q.workflowCode = trimmed
     }
+    lastWorkflowRouteSig = workflowRouteSignature(q)
     void router.replace({ path: cur.path, query: q as Record<string, string> })
   }
+
+  function syncWorkflowFiltersFromRoute() {
+    if (!isOwnedRouteActive() || tenant.tenantSwitching || tenant.tenantSwitchError) return
+    const q = currentRouteRef.value?.query as Record<string, unknown> | undefined
+    const nextSig = workflowRouteSignature(q)
+    if (nextSig === lastWorkflowRouteSig) return
+    lastWorkflowRouteSig = nextSig
+    const nextCode = readQueryString(q?.workflowCode)
+    const nextTrace = readQueryString(q?.traceId)
+    const nextStatus = (readQueryString(q?.status) || readQueryString(q?.runStatus)).toUpperCase()
+    explicitWorkflowCode.value = nextCode
+    explicitTraceId.value = nextTrace
+    keyword.value = nextCode || nextTrace
+    explicitRunStatus.value =
+      nextStatus && !['RUNNING', 'FAILED', 'PAUSED'].includes(nextStatus) ? nextStatus : ''
+    statusFilter.value = ['RUNNING', 'FAILED', 'PAUSED'].includes(nextStatus) ? nextStatus : ''
+    collapseAllWallets()
+    void refreshStatusTotals()
+    void reset()
+  }
+
+  onActivated(syncWorkflowFiltersFromRoute)
+  watch(
+    [
+      isOwnedActive,
+      () => workflowRouteSignature(currentRouteRef.value?.query as Record<string, unknown>),
+    ],
+    syncWorkflowFiltersFromRoute,
+  )
 
   function onSearchChange() {
     const trimmed = keyword.value.trim()

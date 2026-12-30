@@ -34,10 +34,16 @@ export interface ExecutionLogFilters {
 }
 
 export interface OutboxRetryFilters {
+  /** 精确匹配事件 ID */
+  outboxEventId?: number | string
   /** 精确匹配 */
   eventType?: string
   /** 精确匹配 */
   eventKey?: string
+  /** 精确匹配链路 ID */
+  traceId?: string
+  /** 服务端关键字子串搜索（eventType / eventKey / traceId / outboxEventId） */
+  keyword?: string
   /** 精确匹配 */
   retryStatus?: string
   /** 逗号分隔多状态服务端过滤（BE-IA-1228-01） */
@@ -45,6 +51,8 @@ export interface OutboxRetryFilters {
 }
 
 export interface OutboxDeliveryFilters {
+  /** 精确匹配事件 ID */
+  outboxEventId?: number | string
   /** 精确匹配 */
   eventType?: string
   /** 精确匹配 */
@@ -57,6 +65,8 @@ export interface OutboxDeliveryFilters {
   targetTopic?: string
   /** 精确匹配 */
   traceId?: string
+  /** 服务端关键字子串搜索（eventType / eventKey / traceId / targetTopic / outboxEventId） */
+  keyword?: string
 }
 
 export interface AiAuditFilters {
@@ -105,8 +115,13 @@ export function queryAuditsPage(
 export function queryOutboxRetries(tenantId: string, filters?: OutboxRetryFilters) {
   return fetchAllPageItems<ConsoleOutboxRetryLogResponse>('/api/console/queries/outbox-retries', {
     tenantId,
+    ...(filters?.outboxEventId != null && filters.outboxEventId !== ''
+      ? { outboxEventId: filters.outboxEventId }
+      : {}),
     ...(filters?.eventType ? { eventType: filters.eventType } : {}),
     ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
+    ...(filters?.traceId ? { traceId: filters.traceId } : {}),
+    ...(filters?.keyword ? { keyword: filters.keyword } : {}),
     ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
     ...(filters?.retryStatuses ? { retryStatuses: filters.retryStatuses } : {}),
   })
@@ -122,8 +137,13 @@ export function queryOutboxRetriesPage(
     tenantId,
     pageNo,
     pageSize,
+    ...(filters?.outboxEventId != null && filters.outboxEventId !== ''
+      ? { outboxEventId: filters.outboxEventId }
+      : {}),
     ...(filters?.eventType ? { eventType: filters.eventType } : {}),
     ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
+    ...(filters?.traceId ? { traceId: filters.traceId } : {}),
+    ...(filters?.keyword ? { keyword: filters.keyword } : {}),
     ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
     ...(filters?.retryStatuses ? { retryStatuses: filters.retryStatuses } : {}),
   })
@@ -134,12 +154,16 @@ export function queryOutboxDeliveries(tenantId: string, filters?: OutboxDelivery
     '/api/console/queries/outbox-deliveries',
     {
       tenantId,
+      ...(filters?.outboxEventId != null && filters.outboxEventId !== ''
+        ? { outboxEventId: filters.outboxEventId }
+        : {}),
       ...(filters?.eventType ? { eventType: filters.eventType } : {}),
       ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
       ...(filters?.deliveryStatus ? { deliveryStatus: filters.deliveryStatus } : {}),
       ...(filters?.deliveryStatuses ? { deliveryStatuses: filters.deliveryStatuses } : {}),
       ...(filters?.targetTopic ? { targetTopic: filters.targetTopic } : {}),
       ...(filters?.traceId ? { traceId: filters.traceId } : {}),
+      ...(filters?.keyword ? { keyword: filters.keyword } : {}),
     },
   )
 }
@@ -156,12 +180,16 @@ export function queryOutboxDeliveriesPage(
       tenantId,
       pageNo,
       pageSize,
+      ...(filters?.outboxEventId != null && filters.outboxEventId !== ''
+        ? { outboxEventId: filters.outboxEventId }
+        : {}),
       ...(filters?.eventType ? { eventType: filters.eventType } : {}),
       ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
       ...(filters?.deliveryStatus ? { deliveryStatus: filters.deliveryStatus } : {}),
       ...(filters?.deliveryStatuses ? { deliveryStatuses: filters.deliveryStatuses } : {}),
       ...(filters?.targetTopic ? { targetTopic: filters.targetTopic } : {}),
       ...(filters?.traceId ? { traceId: filters.traceId } : {}),
+      ...(filters?.keyword ? { keyword: filters.keyword } : {}),
     },
   )
 }

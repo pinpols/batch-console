@@ -71,6 +71,16 @@ export async function resolveRerunCommandReceipt(
       const receipt = await options.fetchStatus(normalizedCommandNo, options.tenantId)
       if (!options.isCurrent()) return null
       lastStatus = receipt.commandStatus
+      const upperStatus = (receipt.commandStatus ?? '').toUpperCase()
+      if (FAILED_COMMAND_STATUSES.has(upperStatus)) {
+        return {
+          kind: 'failed',
+          commandNo: normalizedCommandNo,
+          commandStatus: receipt.commandStatus,
+          errorCode: receipt.errorCode ?? null,
+          errorMessage: receipt.errorMessage ?? null,
+        }
+      }
       if (
         typeof receipt.newJobInstanceId === 'number' &&
         Number.isSafeInteger(receipt.newJobInstanceId) &&
@@ -82,16 +92,6 @@ export async function resolveRerunCommandReceipt(
           newJobInstanceId: receipt.newJobInstanceId,
           newInstanceNo: receipt.newInstanceNo ?? null,
           commandStatus: receipt.commandStatus,
-        }
-      }
-      const upperStatus = (receipt.commandStatus ?? '').toUpperCase()
-      if (FAILED_COMMAND_STATUSES.has(upperStatus)) {
-        return {
-          kind: 'failed',
-          commandNo: normalizedCommandNo,
-          commandStatus: receipt.commandStatus,
-          errorCode: receipt.errorCode ?? null,
-          errorMessage: receipt.errorMessage ?? null,
         }
       }
     } catch {

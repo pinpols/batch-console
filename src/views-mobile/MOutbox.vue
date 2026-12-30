@@ -9,6 +9,7 @@
           ref="searchBarRef"
           v-model="keyword"
           :placeholder="t('mobile.outbox.searchPlaceholder')"
+          @search="onKeywordSearch"
         />
       </transition>
 
@@ -48,17 +49,17 @@
         </button>
       </div>
 
-      <MSkeleton v-if="loading && filtered.length === 0" :count="3" />
+      <MSkeleton v-if="loading && rows.length === 0" :count="3" />
       <MEmptyState
-        v-else-if="loadError"
+        v-else-if="loadError && rows.length === 0"
         class="m-outbox-error"
         tone="error"
         :title="t('mobile.common.loadFail')"
         :primary-action-label="t('common.retry')"
-        @primary="load"
+        @primary="() => load()"
       />
       <MEmptyState
-        v-else-if="filtered.length === 0"
+        v-else-if="rows.length === 0"
         :tone="filter !== 'all' || explicitStatusSet.length || keyword.trim() ? 'search' : 'empty'"
         :title="
           t(
@@ -230,18 +231,39 @@
           </div>
         </div>
       </template>
+
+      <div v-if="rows.length > 0" class="m-load-more">
+        <div v-if="loadMoreError" class="m-load-error" role="alert">
+          <span>{{ t('mobile.common.loadFail') }}</span>
+          <button class="m-btn" type="button" @click="loadMore">{{ t('common.retry') }}</button>
+        </div>
+        <button
+          v-else-if="hasMore"
+          type="button"
+          class="m-btn m-load-more__icon-btn"
+          :disabled="loadingMore"
+          :aria-label="loadingMore ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          :title="loadingMore ? t('mobile.common.loadingMore') : t('mobile.common.loadMore')"
+          @click="loadMore"
+        >
+          <Loader2 v-if="loadingMore" :size="18" class="m-spin" aria-hidden="true" />
+          <ChevronsDown v-else :size="18" aria-hidden="true" />
+        </button>
+        <span v-else class="m-infinite__text">{{ t('mobile.common.noMore') }}</span>
+      </div>
     </div>
   </MPullRefresh>
 </template>
 
 <script setup lang="ts">
-  import { computed, ref, watch } from 'vue'
+  import { computed, onActivated, onBeforeUnmount, onDeactivated, ref, watch } from 'vue'
   import { useRouter } from 'vue-router'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { chipToCardTone } from './mobileCardTone'
   import { useWalletStack } from './composables/useWalletStack'
   import { useI18n } from 'vue-i18n'
-  import { Send } from '@lucide/vue'
+  import { ChevronsDown, Loader2, Send } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
   import { useTenantStore } from '@/stores/tenant'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
@@ -257,7 +279,7 @@
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'
-  import { queryOutboxRetries } from '@/api/observabilityQueries'
+  import { queryOutboxRetriesPage, type OutboxRetryFilters } from '@/api/observabilityQueries'
   import { republishOutbox } from '@/api/ops'
   import type { ConsoleOutboxRetryLogResponse } from '@/types/console-api'
   import { usePermission } from '@/composables/usePermission'
@@ -265,6 +287,13 @@
 
   const { t, te } = useI18n({ useScope: 'global' })
   const router = useRouter()
+  const currentRouteRef = computed(() => router?.currentRoute?.value)
+  const routeProxy = {
+    get path() {
+      return currentRouteRef.value?.path ?? ''
+    },
+  }
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(routeProxy, '/m/outbox')
   const tenant = useTenantStore()
   const { canMutateConfig } = usePermission()
   const { writesFrozen } = useWriteAvailability()
@@ -272,12 +301,19 @@
   import { useEnumLabel } from '@/composables/useEnumLabel'
   const { resolveEnumLabel } = useEnumLabel({ emptyText: '—', metaEnums })
 
+  const PAGE_SIZE = 15
   const loading = ref(false)
+  const loadingMore = ref(false)
   const loadError = ref(false)
+  const loadMoreError = ref(false)
   const rows = ref<ConsoleOutboxRetryLogResponse[]>([])
+  const total = ref(0)
+  const page = ref(1)
+  const hasMore = ref(false)
   const busyId = ref<number | null>(null)
-  const keyword = ref('')
-  const searchOpen = ref(false)
+  const initialKeyword = readQueryText(currentRouteRef.value?.query?.keyword)
+  const keyword = ref(initialKeyword)
+  const searchOpen = ref(Boolean(initialKeyword))
   const searchBarRef = ref<InstanceType<typeof MSearchBar> | null>(null)
   const topSearchActive = computed(() => searchOpen.value || Boolean(keyword.value.trim()))
   const { toggleSearch } = useMobileSearchToggle({ searchOpen, searchBarRef, keyword })
@@ -288,14 +324,49 @@
   })
   let requestSequence = 0
   let tenantRevision = 0
+  let keywordTimer: ReturnType<typeof setTimeout> | null = null
+  let suppressKeywordWatch = false
+  const statusCounts = ref<Record<OutboxFilter, number>>({
+    failed: 0,
+    giveup: 0,
+    pending: 0,
+    published: 0,
+    all: 0,
+  })
+
+  function cancelKeywordTimer() {
+    if (keywordTimer) {
+      clearTimeout(keywordTimer)
+      keywordTimer = null
+    }
+  }
+
+  function setKeywordSilently(next: string) {
+    suppressKeywordWatch = true
+    keyword.value = next
+    suppressKeywordWatch = false
+  }
+
+  onDeactivated(cancelKeywordTimer)
+  onBeforeUnmount(cancelKeywordTimer)
+
   watch(
     () => tenant.tenantId,
     () => {
+      cancelKeywordTimer()
       tenantRevision += 1
       requestSequence += 1
+      setKeywordSilently('')
+      explicitStatusSet.value = []
       rows.value = []
+      total.value = 0
+      page.value = 1
+      hasMore.value = false
+      statusCounts.value = { failed: 0, giveup: 0, pending: 0, published: 0, all: 0 }
       loading.value = false
+      loadingMore.value = false
       loadError.value = false
+      loadMoreError.value = false
     },
     { flush: 'sync' },
   )
@@ -315,6 +386,7 @@
   }
 
   function statusToFilter(status: string): OutboxFilter | null {
+    if (status === 'ALL') return 'all'
     if (status === 'FAILED') return 'failed'
     if (status === 'EXHAUSTED') return 'giveup'
     if (status === 'WAITING') return 'pending'
@@ -327,54 +399,121 @@
     if (next === 'giveup') return 'EXHAUSTED'
     if (next === 'pending') return 'WAITING'
     if (next === 'published') return 'SUCCESS'
-    return ''
+    return 'ALL'
   }
 
-  const initialRawStatus =
-    readQueryText(router?.currentRoute?.value?.query?.statuses) ||
-    readQueryText(router?.currentRoute?.value?.query?.status)
-  const initialTokens = initialRawStatus
-    ? Array.from(new Set(initialRawStatus.split(',').map(normalizeRetryStatus).filter(Boolean)))
-    : []
-  const explicitStatusSet = ref<string[]>(initialTokens.length > 1 ? initialTokens : [])
-  const initialTabFilter: OutboxFilter =
-    initialTokens.length === 1
-      ? (statusToFilter(initialTokens[0]) ?? 'all')
-      : initialTokens.length > 1
-        ? 'all'
-        : 'failed'
-  const filter = ref<OutboxFilter>(initialTabFilter)
+  function parseRouteStatus(q?: Record<string, unknown>): {
+    explicit: string[]
+    tab: OutboxFilter
+  } {
+    const rawStatus = readQueryText(q?.statuses) || readQueryText(q?.status)
+    const tokens = rawStatus
+      ? Array.from(new Set(rawStatus.split(',').map(normalizeRetryStatus).filter(Boolean)))
+      : []
+    if (tokens.length > 1) return { explicit: tokens, tab: 'all' }
+    if (tokens.length === 1) {
+      const mapped = statusToFilter(tokens[0])
+      if (mapped) return { explicit: [], tab: mapped }
+      return { explicit: [tokens[0]], tab: 'all' }
+    }
+    return { explicit: [], tab: 'failed' }
+  }
+
+  const initialParsed = parseRouteStatus(currentRouteRef.value?.query as Record<string, unknown>)
+  const explicitStatusSet = ref<string[]>(initialParsed.explicit)
+  const filter = ref<OutboxFilter>(initialParsed.tab)
 
   const explicitStatusChipLabel = computed(() =>
     explicitStatusSet.value.map((s) => resolveEnumLabel('outboxPublishStatus', s)).join(' / '),
   )
 
+  function outboxRouteSignature(q?: Record<string, unknown>): string {
+    return [readQueryText(q?.status), readQueryText(q?.statuses), readQueryText(q?.keyword)].join(
+      '|',
+    )
+  }
+
+  let lastOutboxRouteSig = outboxRouteSignature(
+    currentRouteRef.value?.query as Record<string, unknown>,
+  )
+
   function syncOutboxUrlStatus() {
-    const cur = router?.currentRoute?.value
+    if (!isOwnedRouteActive()) return
+    const cur = currentRouteRef.value
     if (!cur || typeof router.replace !== 'function') return
     const q: Record<string, unknown> = { ...cur.query }
     delete q.status
     delete q.statuses
-    if (explicitStatusSet.value.length > 1) {
+    delete q.keyword
+    if (explicitStatusSet.value.length > 0) {
       q.status = explicitStatusSet.value.join(',')
     } else {
-      const mapped = filterToQueryStatus(filter.value)
-      if (mapped) q.status = mapped
+      q.status = filterToQueryStatus(filter.value)
     }
+    const kw = keyword.value.trim()
+    if (kw) q.keyword = kw
+    lastOutboxRouteSig = outboxRouteSignature(q)
     void router.replace({ path: cur.path, query: q as Record<string, string> })
   }
 
+  function syncOutboxFiltersFromRoute() {
+    if (!isOwnedRouteActive() || tenant.tenantSwitching || tenant.tenantSwitchError) return
+    const q = currentRouteRef.value?.query as Record<string, unknown> | undefined
+    const nextSig = outboxRouteSignature(q)
+    if (nextSig === lastOutboxRouteSig) return
+    lastOutboxRouteSig = nextSig
+    cancelKeywordTimer()
+    const parsed = parseRouteStatus(q)
+    explicitStatusSet.value = parsed.explicit
+    filter.value = parsed.tab
+    setKeywordSilently(readQueryText(q?.keyword))
+    void load(true)
+  }
+
+  onActivated(syncOutboxFiltersFromRoute)
+  watch(
+    [
+      isOwnedActive,
+      () => outboxRouteSignature(currentRouteRef.value?.query as Record<string, unknown>),
+    ],
+    syncOutboxFiltersFromRoute,
+  )
+
   function selectFilter(next: OutboxFilter) {
+    cancelKeywordTimer()
     explicitStatusSet.value = []
     filter.value = next
     syncOutboxUrlStatus()
+    void load(true)
   }
 
   function clearExplicitStatusFilter() {
+    cancelKeywordTimer()
     explicitStatusSet.value = []
     filter.value = 'all'
     syncOutboxUrlStatus()
+    void load(true)
   }
+
+  function onKeywordSearch() {
+    cancelKeywordTimer()
+    syncOutboxUrlStatus()
+    void load(true)
+  }
+
+  watch(
+    keyword,
+    (next, prev) => {
+      if (suppressKeywordWatch || next === prev) return
+      cancelKeywordTimer()
+      keywordTimer = setTimeout(() => {
+        if (!isOwnedRouteActive()) return
+        syncOutboxUrlStatus()
+        void load(true)
+      }, 250)
+    },
+    { flush: 'sync' },
+  )
 
   const filterOptions = computed(() => [
     { value: 'failed', label: t('mobile.outbox.filterFailed') },
@@ -384,13 +523,7 @@
     { value: 'all', label: t('mobile.outbox.filterAll') },
   ])
 
-  const counts = computed<Record<string, number>>(() => ({
-    failed: rows.value.filter((r) => r.retryStatus === 'FAILED').length,
-    giveup: rows.value.filter((r) => r.retryStatus === 'EXHAUSTED').length,
-    pending: rows.value.filter((r) => r.retryStatus === 'WAITING').length,
-    published: rows.value.filter((r) => r.retryStatus === 'SUCCESS').length,
-    all: rows.value.length,
-  }))
+  const counts = computed<Record<string, number>>(() => statusCounts.value)
 
   function badgeToneFor(key: string) {
     if (key === 'failed' || key === 'giveup') return 'm-tab__badge--danger'
@@ -400,33 +533,29 @@
   }
 
   function clearOutboxFilters() {
-    keyword.value = ''
+    cancelKeywordTimer()
+    setKeywordSilently('')
     explicitStatusSet.value = []
     filter.value = 'all'
     syncOutboxUrlStatus()
+    void load(true)
   }
 
-  const filtered = computed(() => {
-    let list = rows.value
-    if (explicitStatusSet.value.length) {
-      const wanted = new Set(explicitStatusSet.value)
-      list = list.filter((r) => wanted.has(String(r.retryStatus ?? '').toUpperCase()))
-    } else if (filter.value === 'failed') {
-      list = list.filter((r) => r.retryStatus === 'FAILED')
-    } else if (filter.value === 'giveup') {
-      list = list.filter((r) => r.retryStatus === 'EXHAUSTED')
-    } else if (filter.value === 'pending') {
-      list = list.filter((r) => r.retryStatus === 'WAITING')
-    } else if (filter.value === 'published') {
-      list = list.filter((r) => r.retryStatus === 'SUCCESS')
+  function buildRetryServerFilters(): OutboxRetryFilters {
+    const kw = keyword.value.trim()
+    const base: OutboxRetryFilters = kw ? { keyword: kw } : {}
+    if (explicitStatusSet.value.length > 1) {
+      return { ...base, retryStatuses: explicitStatusSet.value.join(',') }
     }
-    const kw = keyword.value.trim().toLowerCase()
-    if (!kw) return list
-    return list.filter((r) => {
-      const haystack = `${r.id} ${r.eventType ?? ''} ${eventTypeLabel(r.eventType)} ${r.eventKey ?? ''}`
-      return haystack.toLowerCase().includes(kw)
-    })
-  })
+    if (explicitStatusSet.value.length === 1) {
+      return { ...base, retryStatus: explicitStatusSet.value[0] }
+    }
+    if (filter.value === 'failed') return { ...base, retryStatus: 'FAILED' }
+    if (filter.value === 'giveup') return { ...base, retryStatus: 'EXHAUSTED' }
+    if (filter.value === 'pending') return { ...base, retryStatus: 'WAITING' }
+    if (filter.value === 'published') return { ...base, retryStatus: 'SUCCESS' }
+    return base
+  }
 
   const {
     groups: outboxDisplayGroups,
@@ -434,7 +563,7 @@
     toggle: toggleWallet,
     collapseAll: collapseAllWallets,
   } = useWalletStack<ConsoleOutboxRetryLogResponse, number>({
-    rows: filtered,
+    rows,
     getId: (row) => row.id,
     isQuiet: (row) => row.retryStatus === 'SUCCESS',
   })
@@ -455,23 +584,93 @@
     return 'm-chip--info'
   }
 
-  async function load() {
+  async function refreshCounts(sequence: number, tenantId: string, kw: string) {
+    const base: OutboxRetryFilters = kw ? { keyword: kw } : {}
+    try {
+      const [failed, giveup, pending, published, all] = await Promise.all([
+        queryOutboxRetriesPage(tenantId, 1, 1, { ...base, retryStatus: 'FAILED' }),
+        queryOutboxRetriesPage(tenantId, 1, 1, { ...base, retryStatus: 'EXHAUSTED' }),
+        queryOutboxRetriesPage(tenantId, 1, 1, { ...base, retryStatus: 'WAITING' }),
+        queryOutboxRetriesPage(tenantId, 1, 1, { ...base, retryStatus: 'SUCCESS' }),
+        queryOutboxRetriesPage(tenantId, 1, 1, base),
+      ])
+      if (sequence !== requestSequence || tenant.tenantId !== tenantId) return
+      statusCounts.value = {
+        failed: failed?.total ?? 0,
+        giveup: giveup?.total ?? 0,
+        pending: pending?.total ?? 0,
+        published: published?.total ?? 0,
+        all: all?.total ?? 0,
+      }
+    } catch {
+      /* 计数查询失败不阻断列表展示 */
+    }
+  }
+
+  async function load(preserveView = false) {
     const tenantId = tenant.tenantId
     if (!tenantId) return
     const sequence = ++requestSequence
     loading.value = true
+    loadingMore.value = false
     loadError.value = false
+    loadMoreError.value = false
+    collapseAllWallets()
+    if (!preserveView) {
+      rows.value = []
+      total.value = 0
+      hasMore.value = false
+    }
+    page.value = 1
     try {
-      const result = await queryOutboxRetries(tenantId)
-      if (sequence === requestSequence && tenant.tenantId === tenantId) rows.value = result
+      const filters = buildRetryServerFilters()
+      const result = await queryOutboxRetriesPage(tenantId, 1, PAGE_SIZE, filters)
+      if (sequence !== requestSequence || tenant.tenantId !== tenantId) return
+      const items = result?.items ?? []
+      rows.value = items
+      total.value = result?.total ?? items.length
+      hasMore.value = items.length < total.value
+      void refreshCounts(sequence, tenantId, keyword.value.trim())
     } catch {
       if (sequence === requestSequence && tenant.tenantId === tenantId) {
         rows.value = []
+        total.value = 0
+        hasMore.value = false
         loadError.value = true
         ElMessage.error(t('mobile.common.loadFail'))
       }
     } finally {
       if (sequence === requestSequence) loading.value = false
+    }
+  }
+
+  async function loadMore() {
+    const tenantId = tenant.tenantId
+    if (!tenantId || loading.value || loadingMore.value || !hasMore.value) return
+    const sequence = requestSequence
+    const nextPage = page.value + 1
+    loadingMore.value = true
+    loadMoreError.value = false
+    try {
+      const result = await queryOutboxRetriesPage(
+        tenantId,
+        nextPage,
+        PAGE_SIZE,
+        buildRetryServerFilters(),
+      )
+      if (sequence !== requestSequence || tenant.tenantId !== tenantId) return
+      const known = new Set(rows.value.map((r) => r.id))
+      const fresh = (result?.items ?? []).filter((r) => !known.has(r.id))
+      rows.value.push(...fresh)
+      page.value = nextPage
+      total.value = result?.total ?? rows.value.length
+      hasMore.value = fresh.length > 0 && rows.value.length < total.value
+    } catch {
+      if (sequence === requestSequence && tenant.tenantId === tenantId) {
+        loadMoreError.value = true
+      }
+    } finally {
+      if (sequence === requestSequence) loadingMore.value = false
     }
   }
 

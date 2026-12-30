@@ -3858,6 +3858,26 @@ export interface paths {
     patch?: never
     trace?: never
   }
+  '/api/console/queries/outbox-events': {
+    parameters: {
+      query?: never
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    /**
+     * Query authoritative outbox events
+     * @description 仅 ROLE_ADMIN、ROLE_TENANT_ADMIN 可调用，直接查询 batch.outbox_event 主表并聚合重试记录数，覆盖无重试记录的 FAILED/GIVE_UP 事件与指定事件 ID 核对重投场景。
+     */
+    get: operations['queryOutboxEvents']
+    put?: never
+    post?: never
+    delete?: never
+    options?: never
+    head?: never
+    patch?: never
+    trace?: never
+  }
   '/api/console/queries/outbox-retries': {
     parameters: {
       query?: never
@@ -9859,6 +9879,9 @@ export interface components {
     CommonResponseConsoleAuditLogList: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['PageResponse']
     }
+    CommonResponseConsoleOutboxEventList: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['PageResponse']
+    }
     CommonResponseConsoleOutboxRetryLogList: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['PageResponse']
     }
@@ -13723,6 +13746,41 @@ export interface components {
     ConsoleFileChannelExcelUploadResponse: components['schemas']['ExcelUploadResponse']
     ConsoleFileChannelExcelApplyResponse: components['schemas']['ExcelApplyResponse']
     ConsoleFileChannelExcelRowIssueResponse: components['schemas']['ExcelRowIssue']
+    ConsoleOutboxEventResponse: {
+      /**
+       * Format: int64
+       * @description 权威 outbox_event.id；重投接口 POST /api/console/ops/outbox/republish 使用该值。
+       */
+      id: number
+      tenantId: string
+      aggregateType: string
+      /** Format: int64 */
+      aggregateId: number
+      eventType: string
+      eventKey: string
+      /** @description 发布状态（NEW/PUBLISHING/PUBLISHED/FAILED/GIVE_UP）。 */
+      publishStatus: string
+      /** Format: int32 */
+      publishAttempt: number
+      /** Format: date-time */
+      nextPublishAt?: string | null
+      traceId?: string | null
+      /** Format: int32 */
+      priority?: number | null
+      /**
+       * Format: int32
+       * @description 关联的 event_outbox_retry 记录条数；0 表示尚无重试日志记录。
+       */
+      retryRecordCount: number
+      /** @description 最近一条重试日志状态；无重试记录时为 null。 */
+      latestRetryStatus?: string | null
+      /** @description 服务端判定的当前可重投标记（仅 FAILED 或 GIVE_UP 为 true）。 */
+      republishable: boolean
+      /** Format: date-time */
+      createdAt: string
+      /** Format: date-time */
+      updatedAt: string
+    }
     ConsoleOutboxRetryLogResponse: {
       /** Format: int64 */
       id: number
@@ -13734,6 +13792,7 @@ export interface components {
       tenantId: string
       eventType: string
       eventKey: string
+      traceId?: string | null
       retryStatus: string
       /** Format: int32 */
       retryCount: number
@@ -13748,6 +13807,11 @@ export interface components {
     ConsoleOutboxDeliveryLogResponse: {
       /** Format: int64 */
       id: number
+      /**
+       * Format: int64
+       * @description 关联的 outbox_event.id，便于从投递失败日志直接定位并核对重投。
+       */
+      outboxEventId?: number | null
       tenantId: string
       eventType: string
       eventKey: string
@@ -22091,9 +22155,9 @@ export interface operations {
         jobCode?: components['parameters']['JobCodeFilter']
         /** @description Filter by job display name (case-insensitive substring match). */
         jobName?: string
-        /** @description Filter by target worker group. */
+        /** @description Filter by target worker group (case-insensitive substring match). */
         workerGroup?: string
-        /** @description Filter by scheduler resource queue code. */
+        /** @description Filter by scheduler resource queue code (case-insensitive substring match). */
         queueCode?: string
         /** @description Filter by exact job code (for dependency lookup). */
         exactJobCode?: string
@@ -22151,6 +22215,62 @@ export interface operations {
       }
     }
   }
+  queryOutboxEvents: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+        /** @description 深翻页上限 10000;超深页请改用 cursor 分页(ADR-031) */
+        pageNo?: components['parameters']['PageNoQuery']
+        pageSize?: components['parameters']['PageSizeQuery']
+        /** @description 不透明分页游标；空字符串表示游标首页，省略时使用普通分页。 */
+        cursor?: string
+        /** @description 按 outbox_event.id 精确查询单条事件。 */
+        eventId?: number
+        /** @description 按单个发布状态过滤（NEW/PUBLISHING/PUBLISHED/FAILED/GIVE_UP）。 */
+        publishStatus?: string
+        /** @description 逗号分隔的多发布状态过滤（如 FAILED,GIVE_UP），优先生效。 */
+        publishStatuses?: string
+        /** @description Filter by event type (exact match) */
+        eventType?: components['parameters']['EventTypeFilter']
+        /** @description Filter by event key (exact match) */
+        eventKey?: components['parameters']['EventKeyFilter']
+        /** @description 按聚合根类型精确过滤。 */
+        aggregateType?: string
+        /** @description 按聚合根 ID 精确过滤。 */
+        aggregateId?: number
+        /** @description 按 traceId 精确过滤。 */
+        traceId?: string
+        /** @description 关键字模糊匹配（大小写不敏感子串，覆盖 eventId/eventType/eventKey/traceId/aggregateType/aggregateId）。 */
+        keyword?: string
+        /** @description 按是否存在重试日志过滤（false 仅返回无重试记录的事件，true 仅返回已有重试记录的事件，省略返回全部）。 */
+        hasRetryRecord?: boolean
+      }
+      header?: never
+      path?: never
+      cookie?: never
+    }
+    requestBody?: never
+    responses: {
+      /** @description Outbox event list */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseConsoleOutboxEventList']
+        }
+      }
+      /** @description Invalid query or cursor */
+      400: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseObject']
+        }
+      }
+    }
+  }
   queryOutboxRetries: {
     parameters: {
       query?: {
@@ -22160,6 +22280,8 @@ export interface operations {
         pageSize?: components['parameters']['PageSizeQuery']
         /** @description 不透明分页游标；空字符串表示游标首页，省略时使用普通分页。 */
         cursor?: string
+        /** @description 按关联的 outbox_event.id 精确过滤。 */
+        outboxEventId?: number
         /** @description Filter by event type (exact match) */
         eventType?: components['parameters']['EventTypeFilter']
         /** @description Filter by event key (exact match) */
@@ -22168,6 +22290,10 @@ export interface operations {
         retryStatus?: components['parameters']['RetryStatusFilter']
         /** @description 逗号分隔的多重试状态过滤（如 FAILED,EXHAUSTED） */
         retryStatuses?: string
+        /** @description 按 traceId 精确过滤（匹配重试行或父 outbox_event）。 */
+        traceId?: string
+        /** @description 关键字模糊匹配（大小写不敏感子串，覆盖 outboxEventId/eventType/eventKey/traceId）。 */
+        keyword?: string
       }
       header?: never
       path?: never
@@ -22204,17 +22330,21 @@ export interface operations {
         pageSize?: components['parameters']['PageSizeQuery']
         /** @description 不透明分页游标；空字符串表示游标首页，省略时使用普通分页。 */
         cursor?: string
+        /** @description 按关联的 outbox_event.id 精确过滤。 */
+        outboxEventId?: number
         /** @description Filter by event type (exact match) */
         eventType?: components['parameters']['EventTypeFilter']
         /** @description Filter by event key (exact match) */
         eventKey?: components['parameters']['EventKeyFilter']
         /** @description Filter by delivery status (exact match) */
         deliveryStatus?: components['parameters']['DeliveryStatusFilter']
-        /** @description 逗号分隔的多投递状态过滤（如 FAILED,DEAD_LETTER） */
+        /** @description 逗号分隔的多投递状态过滤（如 FAILED,GIVE_UP） */
         deliveryStatuses?: string
         /** @description Filter by target topic (case-insensitive literal substring match) */
         targetTopic?: components['parameters']['TargetTopicFilter']
         traceId?: string
+        /** @description 关键字模糊匹配（大小写不敏感子串，覆盖 outboxEventId/eventType/eventKey/traceId/targetTopic）。 */
+        keyword?: string
       }
       header?: never
       path?: never
@@ -22544,9 +22674,9 @@ export interface operations {
         jobCode?: components['parameters']['JobCodeFilter']
         /** @description Filter by job display name (case-insensitive substring match). */
         jobName?: string
-        /** @description Filter by target worker group. */
+        /** @description Filter by target worker group (case-insensitive substring match). */
         workerGroup?: string
-        /** @description Filter by scheduler resource queue code. */
+        /** @description Filter by scheduler resource queue code (case-insensitive substring match). */
         queueCode?: string
         /** @description Filter by exact job code; takes precedence over the partial jobCode filter. */
         exactJobCode?: string
@@ -22750,9 +22880,11 @@ export interface operations {
         /** @description 深翻页上限 10000;超深页请改用 cursor 分页(ADR-031) */
         pageNo?: components['parameters']['PageNoQuery']
         pageSize?: components['parameters']['PageSizeQuery']
-        /** @description Filter by workflow code (partial match) */
+        /** @description Filter by workflow code (case-insensitive substring match) */
         workflowCode?: string
-        /** @description Filter by workflow name (partial match) */
+        /** @description Filter by exact workflow code */
+        exactWorkflowCode?: string
+        /** @description Filter by workflow name (case-insensitive substring match) */
         workflowName?: string
         workflowType?: string
         /** @description Return workflows that contain this tenant-scoped Job Definition. */
@@ -22843,12 +22975,18 @@ export interface operations {
         /** @description 深翻页上限 10000;超深页请改用 cursor 分页(ADR-031) */
         pageNo?: components['parameters']['PageNoQuery']
         pageSize?: components['parameters']['PageSizeQuery']
+        /** @description 不透明分页游标；空字符串表示游标首页，省略时使用普通分页。 */
+        cursor?: string
         /** @description Filter by workflow definition ID */
         workflowDefinitionId?: components['parameters']['WorkflowDefinitionIdFilter']
         /** @description 按工作流编码精确匹配，包含该编码的所有定义版本。 */
         workflowCode?: string
         /** @description Filter by run status (exact match) */
         runStatus?: components['parameters']['RunStatusFilter']
+        /** @description 逗号分隔的多运行状态过滤（如 FAILED,TERMINATED），优先生效。 */
+        runStatuses?: string
+        /** @description 按业务日期精确匹配（YYYY-MM-DD）。 */
+        bizDate?: string
         /** @description Filter by trace ID (partial match) */
         traceId?: components['parameters']['TraceIdFilter']
         /** @description Trigger 受理响应中返回的请求标识，按精确值匹配。 */

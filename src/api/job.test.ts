@@ -275,26 +275,32 @@ describe('jobApi', () => {
   })
 
   describe('listDefinitionsPaged', () => {
-    it('passes pageNo + pageSize + optional jobCode/enabled', async () => {
-      mg.mockResolvedValue({ items: [{ id: 1 } as never], total: 1, pageNo: 1, pageSize: 15 })
+    it('passes pageNo + pageSize + optional jobCode/jobName/workerGroup/queueCode/enabled', async () => {
+      mg.mockResolvedValue({ items: [{ id: 1 } as never], total: 5001, pageNo: 200, pageSize: 15 })
       const out = await jobApi.listDefinitionsPaged({
         tenantId: 'ta',
-        pageNo: 1,
+        pageNo: 200,
         pageSize: 15,
         jobCode: 'JOB_A',
+        jobName: '日终结算',
+        workerGroup: 'wg-core',
+        queueCode: 'q-high',
         enabled: true,
       })
       expect(mg).toHaveBeenCalledWith('/api/console/queries/job-definitions', {
         tenantId: 'ta',
-        pageNo: 1,
+        pageNo: 200,
         pageSize: 15,
         jobCode: 'JOB_A',
+        jobName: '日终结算',
+        workerGroup: 'wg-core',
+        queueCode: 'q-high',
         enabled: true,
       })
       expect(out).toEqual({
         records: [{ id: 1 }],
-        total: 1,
-        page: 1,
+        total: 5001,
+        page: 200,
         pageSize: 15,
       })
     })
