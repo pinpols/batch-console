@@ -55,10 +55,18 @@
           <header class="wizard-head">
             <div class="wizard-head__idx">{{ step + 1 }} / {{ steps.length }}</div>
             <div class="wizard-head__text">
-              <h2 class="wizard-head__title">{{ current.title }}</h2>
+              <div class="wizard-head__title-row">
+                <h2 class="wizard-head__title">{{ current.title }}</h2>
+                <el-tag size="small" effect="plain" type="info">
+                  {{ t('jobDefinitionWizard.adminScopeTag') }}
+                </el-tag>
+              </div>
               <p class="wizard-head__desc">{{ current.desc }}</p>
             </div>
             <div class="wizard-head__actions">
+              <el-button plain @click="switchToQuickCreate">
+                {{ t('jobDefinitionWizard.switchToQuickCreate') }}
+              </el-button>
               <el-button :icon="Upload" @click="bundlePrefillVisible = !bundlePrefillVisible">
                 {{ t('jobDefinitionWizard.importBundleJson') }}
               </el-button>
@@ -1030,6 +1038,10 @@
       workflowDefinitions: [...workflowRefs, ...parseArray(workflowDefinitionsJson.value)],
       alertRoutings: [...alertRoutingRefs, ...parseArray(alertRoutingsJson.value)],
     }
+  }
+
+  function switchToQuickCreate() {
+    void router.push({ path: '/jobs/definitions', query: { action: 'create' } })
   }
 
   async function submit() {

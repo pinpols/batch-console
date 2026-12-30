@@ -36,6 +36,7 @@ export type ConsoleWorkflowEdgeResponse = components['schemas']['ConsoleWorkflow
 export type ConsoleWorkflowRunResponse = components['schemas']['ConsoleWorkflowRunResponse']
 export type ConsoleWorkflowNodeRunResponse = components['schemas']['ConsoleWorkflowNodeRunResponse']
 export type ConsoleAuditLogResponse = components['schemas']['ConsoleAuditLogResponse']
+export type ConsoleOutboxEventResponse = components['schemas']['ConsoleOutboxEventResponse']
 export type ConsoleOutboxRetryLogResponse = components['schemas']['ConsoleOutboxRetryLogResponse']
 export type ConsoleOutboxDeliveryLogResponse =
   components['schemas']['ConsoleOutboxDeliveryLogResponse']

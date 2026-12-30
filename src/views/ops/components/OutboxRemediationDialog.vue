@@ -2,7 +2,7 @@
   <el-dialog
     v-model="visible"
     :title="t('opsDiagnostic.cardRemediation')"
-    width="500px"
+    width="540px"
     align-center
   >
     <div class="diag-dialog-body diag-card--danger">
@@ -11,9 +11,17 @@
         <el-icon><InfoFilled /></el-icon>
         <span>{{ t('opsDiagnostic.remediationPrereq') }}</span>
       </div>
+      <div v-if="republishCandidateCount !== null" class="diag-card__hint">
+        <span>{{
+          t('opsDiagnostic.republishCandidateSummary', { count: republishCandidateCount })
+        }}</span>
+      </div>
       <footer class="diag-card__action diag-card__action--dual button-row--gap">
         <el-button type="primary" size="small" @click="emit('open-outbox')">
           {{ t('opsDiagnostic.btnGoOutbox') }} →
+        </el-button>
+        <el-button plain size="small" @click="emit('open-outbox-no-retry')">
+          {{ t('opsDiagnostic.btnGoOutboxNoRetry') }} →
         </el-button>
         <el-tooltip
           :content="cleanupDisableReason || t('opsDiagnostic.cleanupTip')"
@@ -44,15 +52,20 @@
   import { useI18n } from 'vue-i18n'
   import { Info as InfoFilled, Trash2 as Delete } from '@lucide/vue'
 
-  defineProps<{
-    cleanupDisableReason: string
-    writesFrozen: boolean
-    cleaning: boolean
-  }>()
+  withDefaults(
+    defineProps<{
+      cleanupDisableReason: string
+      republishCandidateCount?: number | null
+      writesFrozen: boolean
+      cleaning: boolean
+    }>(),
+    { republishCandidateCount: null },
+  )
 
   const emit = defineEmits<{
     cleanup: []
     'open-outbox': []
+    'open-outbox-no-retry': []
   }>()
 
   const visible = defineModel<boolean>({ required: true })

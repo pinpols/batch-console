@@ -22,6 +22,7 @@ const hiddenParents: Record<string, string> = {
   '/ops/batch-day-replay': '/scheduler/batch-days',
   '/governance/windows': '/governance/calendars',
   '/governance/queues': '/governance/calendars',
+  '/observability/alert-routings': '/observability/alerts',
   '/observability/operation-audits': '/observability/audit',
   '/observability/audits': '/observability/audit',
   '/system/parameters': '/system/settings',

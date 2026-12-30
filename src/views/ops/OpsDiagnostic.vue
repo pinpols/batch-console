@@ -221,13 +221,15 @@
       </div>
     </el-dialog>
 
-    <!-- Outbox 补救：诊断侧仅保留历史清理与跳转事件投递补发（补发统一收口到事件投递页） -->
+    <!-- Outbox 补救：诊断侧仅保留历史清理与结构化跳转事件投递补发（覆盖多状态与无重试记录事件，无手输 ID） -->
     <OutboxRemediationDialog
       v-model="remediationDialogVisible"
       :cleanup-disable-reason="cleanupDisableReason"
+      :republish-candidate-count="republishCandidateCount"
       :writes-frozen="writesFrozen"
       :cleaning="cleaning"
       @open-outbox="openOutboxEvents"
+      @open-outbox-no-retry="openNoRetryOutboxEvents"
       @cleanup="doCleanup"
     />
 
@@ -437,7 +439,15 @@
     remediationDialogVisible.value = false
     void activeRouter?.push({
       path: '/observability/outbox',
-      query: { status: 'FAILED,EXHAUSTED' },
+      query: { tab: 'events', status: 'FAILED,GIVE_UP' },
+    })
+  }
+
+  function openNoRetryOutboxEvents() {
+    remediationDialogVisible.value = false
+    void activeRouter?.push({
+      path: '/observability/outbox',
+      query: { tab: 'events', status: 'FAILED,GIVE_UP', hasRetryRecord: 'false' },
     })
   }
   const tenant = useTenantStore()
@@ -1029,6 +1039,15 @@
    * 前置条件：清理需 ADMIN + 统计中存在已发布或已放弃事件，保留期由服务端判断。
    */
   const isAdmin = computed(() => auth.role === 'ADMIN')
+
+  const republishCandidateCount = computed<number | null>(() => {
+    const stats = cardOutboxStats.data as Record<string, unknown> | null
+    if (!stats || !Array.isArray(stats.statusBreakdown)) return null
+    return stats.statusBreakdown.reduce((sum: number, row: Record<string, unknown>) => {
+      const eligible = row.publishStatus === 'FAILED' || row.publishStatus === 'GIVE_UP'
+      return sum + (eligible ? Number(row.count ?? 0) : 0)
+    }, 0)
+  })
 
   const cleanupDisableReason = computed<string>(() => {
     if (writesFrozen.value) return maintenanceWriteReason.value ?? ''
