@@ -9,12 +9,16 @@
               <span class="ob-stat__label">{{ t('observability.outboxStatSuccess') }}</span>
               <span class="ob-stat__value">{{ fmtNumber(successCount) }}</span>
             </div>
-            <OpsListToolbar
-              :status="activeLive.status.value"
-              :last-refreshed-at="activeLive.lastRefreshedAt.value"
-            />
-            <SavedFiltersMenu :handle="savedFilters" />
-            <ExportCenterLink :report="tab === 'retry' ? 'outbox-retries' : 'outbox-deliveries'" />
+            <template v-if="tab !== 'events'">
+              <OpsListToolbar
+                :status="activeLive.status.value"
+                :last-refreshed-at="activeLive.lastRefreshedAt.value"
+              />
+              <SavedFiltersMenu :handle="savedFilters" />
+              <ExportCenterLink
+                :report="tab === 'retry' ? 'outbox-retries' : 'outbox-deliveries'"
+              />
+            </template>
           </div>
           <el-tabs v-model="outboxSegmentValue" class="pill-tabs pill-tabs--nav-only">
             <el-tab-pane v-for="item in obTabs" :key="item.key" :name="item.key">
@@ -432,12 +436,10 @@
   function onEventsLoaded(summary: { total: number }) {
     eventsTotal.value = summary.total
     eventsLoaded.value = true
-    if (tenant.tenantId) {
-      void getOutboxStats(tenant.tenantId)
-        .then((stats) => {
-          deliveredTotal.value = parseDeliveredTotal(stats)
-        })
-        .catch(() => undefined)
+    if (tab.value === 'events') {
+      void loadTab().catch(() => {
+        /* 统计请求与页签切换共用租户校验和错误状态。 */
+      })
     }
   }
 

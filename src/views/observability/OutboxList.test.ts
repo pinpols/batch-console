@@ -6,6 +6,7 @@ import { ElMessage } from 'element-plus'
 import OutboxList from './OutboxList.vue'
 
 const mocks = vi.hoisted(() => ({
+  stats: vi.fn(),
   page: vi.fn(),
   deliveriesPage: vi.fn(),
   republish: vi.fn(),
@@ -47,7 +48,7 @@ vi.mock('@/api/observabilityQueries', () => ({
   queryOutboxDeliveriesPage: mocks.deliveriesPage,
 }))
 vi.mock('@/api/ops', () => ({
-  getOutboxStats: vi.fn().mockResolvedValue({ statusBreakdown: [] }),
+  getOutboxStats: mocks.stats,
   republishOutbox: mocks.republish,
 }))
 vi.mock('element-plus', async (original) => ({
@@ -123,6 +124,7 @@ describe('Outbox 租户上下文与实际重投结果', () => {
   beforeEach(() => {
     mocks.state = reactive({ tenantId: 'tenant-a', writer: true, writesFrozen: false })
     mocks.route = reactive({ path: '/observability/outbox', query: {} as Record<string, string> })
+    mocks.stats.mockReset().mockResolvedValue({ statusBreakdown: [] })
     mocks.replace.mockReset()
     mocks.page.mockReset().mockResolvedValue({ items: [row(41)], total: 1 })
     mocks.deliveriesPage.mockReset().mockResolvedValue({ items: [], total: 0 })
@@ -132,6 +134,32 @@ describe('Outbox 租户上下文与实际重投结果', () => {
     mocks.confirm.mockReset().mockResolvedValue(undefined)
     vi.mocked(ElMessage.success).mockClear()
     vi.mocked(ElMessage.error).mockClear()
+  })
+
+  it('事件列表刷新期间切租户，旧统计不能覆盖新租户数据', async () => {
+    mocks.route.query.tab = 'events'
+    const wrapper = render()
+    await flushPromises()
+    let finish!: (value: unknown) => void
+    mocks.stats.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    wrapper.getComponent({ name: 'OutboxEventsRedeliverPanel' }).vm.$emit('loaded', { total: 1 })
+    await flushPromises()
+    mocks.state.tenantId = 'tenant-b'
+    await flushPromises()
+    finish({ statusBreakdown: [{ publishStatus: 'PUBLISHED', count: 45 }] })
+    await flushPromises()
+    expect(wrapper.get('.ob-stat__value').text()).toBe('0')
+  })
+
+  it('事件页签不展示投递记录的导出入口', async () => {
+    mocks.route.query.tab = 'events'
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'ExportCenterLink' }).exists()).toBe(false)
   })
 
   it('危险确认期间切租户，不向新租户提交旧事件', async () => {
