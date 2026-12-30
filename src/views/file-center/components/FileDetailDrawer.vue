@@ -27,11 +27,33 @@
         </span>
       </el-descriptions-item>
       <el-descriptions-item
-        v-if="record?.traceId || record?.bizDate"
+        v-if="detail.id || record?.traceId || record?.bizDate"
         :label="t('fileList.detailRelatedRuns')"
         :span="isMobile ? 1 : 2"
       >
         <div class="file-detail__links">
+          <router-link
+            v-if="detail.id"
+            class="cell-link"
+            :to="{
+              path: '/files/pipeline-obs',
+              query: { tab: 'dispatches', fileId: String(detail.id) },
+            }"
+            @click="visible = false"
+          >
+            {{ t('fileList.detailViewDispatches') }}
+          </router-link>
+          <router-link
+            v-if="detail.id"
+            class="cell-link"
+            :to="{
+              path: '/files/pipeline-obs',
+              query: { tab: 'errors', fileId: String(detail.id) },
+            }"
+            @click="visible = false"
+          >
+            {{ t('fileList.detailViewErrors') }}
+          </router-link>
           <router-link
             v-if="record?.traceId"
             class="cell-link"
@@ -40,7 +62,12 @@
           >
             {{ t('fileList.detailViewTrace') }}
           </router-link>
-          <router-link class="cell-link" :to="relatedJobsLocation" @click="visible = false">
+          <router-link
+            v-if="record?.traceId || record?.bizDate"
+            class="cell-link"
+            :to="relatedJobsLocation"
+            @click="visible = false"
+          >
             {{
               record?.traceId
                 ? t('fileList.detailViewJobs')

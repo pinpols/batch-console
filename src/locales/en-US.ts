@@ -3009,6 +3009,9 @@ const messages: Messages = {
   jobInstanceList: {
     exactJobCodeHint: 'Exact job code: {code}',
     bizDateHint: 'Biz date: {date}',
+    originWorkflowNode: 'Workflow node',
+    originStandalone: 'Standalone',
+    traceParentWorkflow: 'Trace workflow',
     savedFilters: 'Saved filters',
     actionSteps: 'Steps',
     saveCurrentFilter: 'Save current filter',
@@ -4107,6 +4110,17 @@ const messages: Messages = {
     colToggleHint: 'Toggle columns',
     currentFile: 'Current file',
     selectRunHint: 'Select a pipeline run to inspect its stages and related records.',
+    ledgerDescription:
+      'File-centric dispatch receipts and row-level error ledger with exact fileId lookup; run lists and stage details live in Job instance details.',
+    fileIdPlaceholder: 'Exact file ID',
+    contextBizDate: 'Biz date',
+    openJobInstanceDetails: 'Job instance #{id} stages',
+    openJobInstancesList: 'Open job runs for stage details',
+    legacyTabConvergedTitle: 'Run list and stage details have converged into Job Monitoring',
+    legacyTabConvergedHint:
+      'This page now focuses on file dispatch receipts and row-level error ledgers to avoid duplicating job execution flows. Use the link to open stage and partition details.',
+    filterByContextFile: 'Filter by file #{id}',
+    invalidFileIdHint: 'File ID must be a positive integer. Correct it or reset the filter.',
   },
   userRole: {
     btnRefreshLogin: 'Refresh login',

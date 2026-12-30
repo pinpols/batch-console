@@ -39,10 +39,17 @@ interface FilePipelinePageParams {
   pageNo: number
   pageSize: number
   keyword?: string
+  fileId?: number
   pipelineInstanceId?: number
   stageCode?: string
+  channelCode?: string
   dispatchStatus?: string
   receiptStatus?: string
+  fromTime?: string
+  toTime?: string
+  errorStage?: string
+  errorCode?: string
+  skipped?: boolean
 }
 
 export function queryFilePipelinePage(params: FilePipelinePageParams) {

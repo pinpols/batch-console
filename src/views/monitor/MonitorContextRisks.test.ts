@@ -333,4 +333,60 @@ describe('Workflow 运行列表的筛选依赖', () => {
     expect(mocks.defs).toHaveBeenCalledWith('tenant-a', { excludeSystemShell: false })
     wrapper.unmount()
   })
+
+  it('保留受管单作业与用户编排运行不隐藏，区分归属徽标并对未生成作业实例的运行给出提示', async () => {
+    mocks.route.query = {}
+    mocks.defs.mockResolvedValueOnce([
+      { id: 10, workflowCode: 'WF_USER', workflowName: '用户编排', singleJobDefinitionId: null },
+      { id: 11, workflowCode: 'JOB-SHELL-77', workflowName: '受管作业', singleJobDefinitionId: 77 },
+    ])
+    mocks.runs.mockResolvedValueOnce({
+      records: [
+        { id: 1001, workflowDefinitionId: 10, runStatus: 'SUCCESS', relatedJobInstanceId: null },
+        { id: 1002, workflowDefinitionId: 11, runStatus: 'FAILED', relatedJobInstanceId: null },
+      ],
+      total: 2,
+    })
+    const renderedRows: Array<Record<string, unknown>> = []
+    const proTableStub = {
+      props: ['data'],
+      template: '<div><slot :is-col-visible="() => true" /></div>',
+    }
+    const wrapper = shallowMount(WorkflowList, {
+      global: {
+        stubs: {
+          ...stubs,
+          ProTable: proTableStub,
+          ElTableColumn: {
+            props: ['prop'],
+            template: '<div><slot :row="row" /></div>',
+            computed: {
+              row(): Record<string, unknown> {
+                return (
+                  renderedRows[0] ?? {
+                    id: 1002,
+                    workflowDefinitionId: 11,
+                    runStatus: 'FAILED',
+                    relatedJobInstanceId: null,
+                  }
+                )
+              },
+            },
+          },
+          ElTooltip: pass,
+          RouterLink: {
+            props: ['to'],
+            template:
+              '<a :data-to="typeof to === \'string\' ? to : JSON.stringify(to)"><slot /></a>',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.findComponent(proTableStub).props('data')).toHaveLength(2)
+    expect(wrapper.text()).toContain('monitor.runManagedSingleJobBadge')
+    expect(wrapper.text()).toContain('monitor.runNoJobInstanceYet')
+    expect(wrapper.find('a[data-to="/jobs/definitions/77"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
 })

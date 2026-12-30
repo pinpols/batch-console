@@ -101,7 +101,8 @@
             />
             <span v-if="hasPrimaryActions" class="run-topbar__action-sep" aria-hidden="true" />
             <el-button v-if="effectiveWorkflowRunId" :icon="Workflow" @click="openParentWorkflow">
-              {{ t('monitor.openParentWorkflow', { id: effectiveWorkflowRunId }) }}
+              {{ t('monitor.openParentWorkflow', { id: effectiveWorkflowRunId })
+              }}<template v-if="effectiveNodeCode"> · {{ effectiveNodeCode }}</template>
             </el-button>
             <el-button :icon="FileText" @click="openExecLogs">
               {{ t('monitor.viewExecLogs') }}
@@ -492,6 +493,7 @@
           :row="row"
           :duration-label="instanceDurationLabel"
           :parent-workflow-run-id="effectiveWorkflowRunId"
+          :parent-node-code="effectiveNodeCode"
           hide-parent-workflow
           :lineage-link="lineageLink"
           :can-open-batch-days="canOpenPath('/scheduler/batch-days')"
@@ -521,6 +523,10 @@
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { useJobInstanceActions } from './composables/useJobInstanceActions'
   import { buildJobOverviewSummary } from './jobOverviewSummary'
+  import {
+    buildParentWorkflowRunLocation,
+    extractJobInstanceWorkflowProvenance,
+  } from './jobInstanceProvenance'
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { fmtDatetime, fmtDuration } from '@/utils/datetime'
@@ -610,20 +616,35 @@
   ]
 
   const parentWorkflowRunId = ref<number | null>(null)
+  const parentNodeCode = ref<string | null>(null)
   const queryWorkflowRunId = computed<number | null>(() => {
-    const raw = Array.isArray(route.query.fromWorkflowRunId)
-      ? route.query.fromWorkflowRunId[0]
-      : route.query.fromWorkflowRunId
-    const parsed = Number(raw)
+    const raw = route.query.fromWorkflowRunId ?? route.query.workflowRunId
+    const first = Array.isArray(raw) ? raw[0] : raw
+    const parsed = Number(first)
     return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
   })
+  const queryNodeCode = computed<string | null>(() => {
+    const raw = route.query.fromNodeCode ?? route.query.nodeCode
+    const first = Array.isArray(raw) ? raw[0] : raw
+    const trimmed = typeof first === 'string' ? first.trim() : ''
+    return trimmed || null
+  })
+  const snapshotProvenance = computed(() => extractJobInstanceWorkflowProvenance(row.value))
   const effectiveWorkflowRunId = computed<number | null>(
-    () => parentWorkflowRunId.value ?? queryWorkflowRunId.value,
+    () =>
+      parentWorkflowRunId.value ??
+      queryWorkflowRunId.value ??
+      snapshotProvenance.value.workflowRunId,
+  )
+  const effectiveNodeCode = computed<string | null>(
+    () => parentNodeCode.value ?? queryNodeCode.value ?? snapshotProvenance.value.nodeCode,
   )
 
   function openParentWorkflow() {
     if (!effectiveWorkflowRunId.value) return
-    void router.push(`/monitor/workflow-runs/${effectiveWorkflowRunId.value}`)
+    void router.push(
+      buildParentWorkflowRunLocation(effectiveWorkflowRunId.value, effectiveNodeCode.value),
+    )
   }
 
   const hasPrimaryActions = computed(() => {
@@ -812,6 +833,7 @@
     if (data.tenantId !== tenant.tenantId || data.jobInstanceId !== instanceId.value) return
     progressRevision++
     parentWorkflowRunId.value = data.workflowRunId ?? null
+    parentNodeCode.value = data.nodeCode ?? null
     const current = row.value
     if (current && current.id === data.jobInstanceId) {
       row.value = {
@@ -952,6 +974,8 @@
       activeLoadKey = null
       activeLoadPromise = null
       row.value = null
+      parentWorkflowRunId.value = null
+      parentNodeCode.value = null
       activeTab.value = resolveDetailTab(route.query.tab)
       partitionStatusFilter.value = ''
       hasJobFlowGraph.value = false

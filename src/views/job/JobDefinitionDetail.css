@@ -58,6 +58,32 @@
   margin-left: 2px;
 }
 
+.job-detail-version-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-subtle);
+  color: var(--color-primary-text);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.job-detail-version-chip:hover {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.job-detail-version-chip:focus-visible {
+  outline: 2px solid var(--button-focus-ring);
+  outline-offset: 2px;
+}
+
 .job-detail-topbar__actions {
   flex: 0 0 auto;
   display: inline-flex;

@@ -25,6 +25,41 @@ describe('filePipelineQuery', () => {
     await query(params)
     expect(get).toHaveBeenCalledWith(path, params)
   })
+
+  it('file-dispatches 与 file-errors 支持按精确 fileId 反查透传', async () => {
+    vi.mocked(get).mockResolvedValue({ items: [], total: 1 })
+    await queryFileDispatchPage({
+      tenantId: 'ta',
+      pageNo: 1,
+      pageSize: 15,
+      fileId: 301,
+      dispatchStatus: 'SENT',
+      receiptStatus: 'PENDING',
+    })
+    expect(get).toHaveBeenCalledWith('/api/console/queries/file-dispatches', {
+      tenantId: 'ta',
+      pageNo: 1,
+      pageSize: 15,
+      fileId: 301,
+      dispatchStatus: 'SENT',
+      receiptStatus: 'PENDING',
+    })
+
+    await queryFileErrorPage({
+      tenantId: 'ta',
+      pageNo: 1,
+      pageSize: 15,
+      fileId: 301,
+      errorStage: 'PARSE',
+    })
+    expect(get).toHaveBeenCalledWith('/api/console/queries/file-errors', {
+      tenantId: 'ta',
+      pageNo: 1,
+      pageSize: 15,
+      fileId: 301,
+      errorStage: 'PARSE',
+    })
+  })
 })
 
 describe('queryPipelineProgress', () => {

@@ -6,6 +6,8 @@ export default {
   detailBucket: 'Storage bucket',
   detailPath: 'Storage path',
   detailRelatedRuns: 'Related diagnostics',
+  detailViewDispatches: 'Dispatch receipts',
+  detailViewErrors: 'Row-level errors',
   detailViewTrace: 'View trace',
   detailViewJobs: 'View job runs',
   detailViewSameBizDateJobs: 'View same-biz-date jobs',

@@ -433,6 +433,69 @@ describe('作业实例列表的读取与批量操作上下文', () => {
     expect(mocks.cancel).toHaveBeenCalledWith(41, 'tenant-a')
     expect(ElMessage.success).toHaveBeenCalledOnce()
   })
+
+  it('作业实例列表区分工作流节点派发与独立执行，并提供所属工作流运行溯源链接', async () => {
+    mocks.page.mockResolvedValue({
+      records: [
+        {
+          ...row(41, 'SUCCESS'),
+          triggerType: 'EVENT',
+          rootTriggerType: 'SCHEDULED',
+          traceId: 'trace-wf-1',
+          paramsSnapshot: '{"workflowRunId":55,"nodeCode":"RUN_SETTLE"}',
+        },
+        {
+          ...row(42, 'SUCCESS'),
+          triggerType: 'MANUAL',
+          rootTriggerType: null,
+          traceId: 'trace-standalone',
+        },
+      ],
+      total: 2,
+    })
+    const triggerTable = defineComponent({
+      props: ['data'],
+      setup(props, { slots }) {
+        provide(
+          'triggerTestRows',
+          computed(() => props.data ?? []),
+        )
+        return () =>
+          h('section', slots.default?.({ isColVisible: (key: string) => key === 'triggerType' }))
+      },
+    })
+    const triggerColumn = defineComponent({
+      props: ['label'],
+      setup(props, { slots }) {
+        const rows = inject<Ref<Array<Record<string, unknown>>>>('triggerTestRows')!
+        return () =>
+          props.label === 'jobInstanceList.colTrigger'
+            ? h(
+                'div',
+                rows.value.map((item) =>
+                  h('div', { class: 'trigger-row' }, slots.default?.({ row: item })),
+                ),
+              )
+            : null
+      },
+    })
+    const wrapper = render({
+      ProTable: triggerTable,
+      ElTableColumn: triggerColumn,
+      JobInstanceTriggerCell: false,
+      RouterLink: {
+        props: ['to'],
+        template: '<a :data-to="typeof to === \'string\' ? to : JSON.stringify(to)"><slot /></a>',
+      },
+    })
+    await flushPromises()
+    const triggerRows = wrapper.findAll('.trigger-row')
+    expect(triggerRows).toHaveLength(2)
+    expect(triggerRows[0]!.text()).toContain('WF#55')
+    expect(triggerRows[0]!.find('a').attributes('data-to')).toContain('/monitor/workflow-runs/55')
+    expect(triggerRows[0]!.find('a').attributes('data-to')).toContain('RUN_SETTLE')
+    expect(triggerRows[1]!.find('a').exists()).toBe(false)
+  })
 })
 
 describe('作业运行空表文案', () => {
