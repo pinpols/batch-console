@@ -62,6 +62,7 @@
 
 | 文档 | 用途 |
 |---|---|
+| [构建环境升级至 Node 26 LTS](./node26-upgrade-plan.md) | 2026-12-30 实施：Node 26.15.1 基线、CI 与 Docker builder 同步，待双仓联验 |
 | [作业与工作流联动、系统 Pipeline 前端实施方案](./workflow-job-pipeline-unification-plan-2026-10-14.md) | ImplementationInProgress：Workflow、作业与系统 Pipeline 联动的当前范围、本地进展与验收边界 |
 | [FE 手写 Wrapper 到 OpenAPI 类型迁移计划](./fe-wrapper-migration-plan-2026-06-02.md) | 迁移状态与剩余范围（2026-10-25 复核，未重跑 API 联调） |
 | [产品信息架构整改方案](./product-ia-remediation-plan-2026-11-06.md) | 批次 1–4 已合入（#394/#411/#1482）；剩余目标环境验收与 P9-4 真实 CATCH_UP 回归 |

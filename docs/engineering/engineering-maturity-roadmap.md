@@ -14,7 +14,7 @@
 | UI 体系 | 设计 Token、共享控件（AT01–AT06）、`ProTable`/`RowActions`、`FormDrawer`/`FormDialog`、统一空态与移动端范式已落地；组件展示与视觉/无障碍基线已建立 | 列表页、筛选栏、空态、危险操作、详情抽屉和 TraceId 展示全部组件化 |
 | 权限体验 | 四角色菜单 / 路由 / 按钮持续收敛 | 菜单、按钮、空态、降级页、接口错误提示全部由同一权限模型驱动 |
 | 真实验收 | staging-gate 承担 Playwright 真环境验收；本地确定性/Jitter/长稳/回滚演练边界分明 | 角色 x 核心流程 x 租户切换 x 降级场景形成固定矩阵 |
-| 运行时一致性 | Node 24、Docker、Nginx、版本接口已治理 | 本地、CI、容器、staging 对 Node/npm/浏览器/环境变量无隐式差异 |
+| 运行时一致性 | Node 26、Docker、Nginx、版本接口已治理 | 本地、CI、容器、staging 对 Node/npm/浏览器/环境变量无隐式差异 |
 | 文档与证据 | README、runbook、user-guide 分层；`check:docs-freshness` 守护索引与状态一致性 | 每个上线阻断项都有文档入口、命令入口和当前证据边界 |
 
 > 2026-12-23 复核更新：UI 体系与文档口径已按1–10治理结果同步；真实后端、真机/PWA、目标 Staging 与隔离环境回滚仍以各专项方案/报告边界为准，不代表已验收。

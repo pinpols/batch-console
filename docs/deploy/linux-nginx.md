@@ -4,7 +4,7 @@
 
 ## 前置条件
 
-- 使用已通过 CI/staging 的同一前端提交；构建机有 Node 24、锁文件依赖和配对后端的 `docs/`。后端文档只在构建时读取，不需要部署后端源码到服务主机。
+- 使用已通过 CI/staging 的同一前端提交；构建机有 Node 26、锁文件依赖和配对后端的 `docs/`。后端文档只在构建时读取，不需要部署后端源码到服务主机。
 - Console API 在服务主机可达；示例使用 `127.0.0.1:18080`，实际部署以真实地址为准。`GET /api/console/auth/check` 必须可用，未登录返回 401、登录后返回 204。
 - 域名、可信 TLS 证书及其续期机制已由平台准备好。以下示例域名为 `console.example.com`；生产必须替换。仅在内网临时验收时可用 HTTP，不要让登录 Cookie 经公网明文传输。
 - 本手册假设 Nginx 包含 `http_auth_request` 模块，且配置的 `http` 块包含 `/etc/nginx/conf.d/*.conf`。安装后以 `nginx -V` 和 `nginx -t` 验证。
