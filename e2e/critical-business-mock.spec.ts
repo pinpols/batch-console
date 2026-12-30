@@ -304,7 +304,9 @@ test.describe('critical business mock regression · 关键业务路径', () => {
     await drawer.getByRole('button', { name: pauseLabel, exact: true }).click()
     const confirmDialog = page.getByRole('dialog', { name: confirmTitle, exact: true })
     await expect(confirmDialog).toBeVisible()
-    await expect(confirmDialog.getByRole('button', { name: confirmLabel, exact: true })).toBeDisabled()
+    await expect(
+      confirmDialog.getByRole('button', { name: confirmLabel, exact: true }),
+    ).toBeDisabled()
     await confirmDialog.getByRole('button', { name: cancelLabel, exact: true }).click()
     await expect(confirmDialog).not.toBeVisible()
     expect(writes).toHaveLength(0)

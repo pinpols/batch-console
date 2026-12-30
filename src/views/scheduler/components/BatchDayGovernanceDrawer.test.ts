@@ -37,7 +37,10 @@ vi.mock('element-plus', async (importOriginal) => ({
   ...(await importOriginal<typeof import('element-plus')>()),
   ElMessage: { success: vi.fn() },
 }))
-function preview(date: string, overrides: Partial<{ catchupPaused: boolean; catchupPauseReason: string }> = {}) {
+function preview(
+  date: string,
+  overrides: Partial<{ catchupPaused: boolean; catchupPauseReason: string }> = {},
+) {
   return {
     currentBizDate: date,
     lastScannedBizDate: date,
@@ -72,7 +75,8 @@ const ButtonStub = defineComponent({
 const AlertStub = defineComponent({
   props: { title: String, type: String },
   setup(props, { slots }) {
-    return () => h('div', { role: 'alert', 'data-alert-type': props.type }, [props.title, slots.default?.()])
+    return () =>
+      h('div', { role: 'alert', 'data-alert-type': props.type }, [props.title, slots.default?.()])
   },
 })
 const DialogStub = defineComponent({
@@ -81,7 +85,10 @@ const DialogStub = defineComponent({
   setup(props, { slots }) {
     return () =>
       props.modelValue
-        ? h('div', { role: 'dialog', 'aria-label': props.title }, [slots.default?.(), slots.footer?.()])
+        ? h('div', { role: 'dialog', 'aria-label': props.title }, [
+            slots.default?.(),
+            slots.footer?.(),
+          ])
         : null
   },
 })
@@ -93,7 +100,8 @@ const InputStub = defineComponent({
       h('textarea', {
         value: props.modelValue,
         disabled: props.disabled,
-        onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLTextAreaElement).value),
+        onInput: (event: Event) =>
+          emit('update:modelValue', (event.target as HTMLTextAreaElement).value),
       })
   },
 })
@@ -106,7 +114,8 @@ const DatePickerStub = defineComponent({
         'data-testid': 'date-picker',
         value: props.modelValue,
         disabled: props.disabled,
-        onInput: (event: Event) => emit('update:modelValue', (event.target as HTMLInputElement).value),
+        onInput: (event: Event) =>
+          emit('update:modelValue', (event.target as HTMLInputElement).value),
       })
   },
 })
