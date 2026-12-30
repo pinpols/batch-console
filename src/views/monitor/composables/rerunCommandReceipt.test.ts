@@ -160,4 +160,74 @@ describe('resolveRerunCommandReceipt & useJobInstanceActions.confirmRerun', () =
       'monitor.rerunCommandFailed{"commandNo":"CMD-FAIL","reason":"upstream missing"}',
     )
   })
+
+  it('命令终态失败时即使响应带有旧实例 ID 也必须判为 failed，不误报已创建新实例', async () => {
+    const receipt = await resolveRerunCommandReceipt({
+      commandNo: 'CMD-FAIL-WITH-OLD-ID',
+      tenantId: 'tenant-a',
+      isCurrent: () => true,
+      fetchStatus: vi.fn().mockResolvedValueOnce({
+        commandNo: 'CMD-FAIL-WITH-OLD-ID',
+        tenantId: 'tenant-a',
+        commandStatus: 'FAILED',
+        newJobInstanceId: 100,
+        errorMessage: 'source conflict',
+      }),
+      pollIntervalMs: 0,
+    })
+
+    expect(receipt).toEqual({
+      kind: 'failed',
+      commandNo: 'CMD-FAIL-WITH-OLD-ID',
+      commandStatus: 'FAILED',
+      errorCode: null,
+      errorMessage: 'source conflict',
+    })
+  })
+
+  it('跨日重跑命令仍在异步受理中时展示诚实受理回执与 commandNo，跳转列表按 exactJobCode + 精确 bizDate + range=all 定位', async () => {
+    const row = ref<ConsoleJobInstanceResponse | null>({
+      id: 101,
+      instanceNo: 'inst-crossday-101',
+      jobCode: 'JOB_CROSS_DAY',
+      bizDate: '2026-05-10',
+      instanceStatus: 'FAILED',
+      tenantId: 'tenant-a',
+    } as ConsoleJobInstanceResponse)
+
+    const actions = useJobInstanceActions({
+      t: (key, params) => `${key}${params ? JSON.stringify(params) : ''}`,
+      router: { push: mocks.push } as unknown as Router,
+      tenantId: () => mocks.tenantId,
+      operatorKey: () => 'admin',
+      instanceId: computed(() => 101),
+      row,
+      isTerminal: computed(() => true),
+      canRetryFailedPartitions: computed(() => false),
+      canWriteSystem: computed(() => true),
+      lifecycleAction: computed(() => null),
+      ensureWriteAvailable: () => true,
+      reloadAll: vi.fn().mockResolvedValue(undefined),
+      reloadSteps: vi.fn().mockResolvedValue(undefined),
+    })
+
+    mocks.retry.mockResolvedValueOnce('CMD-CROSS-510')
+    mocks.getCompensationCommandStatus.mockResolvedValue({
+      commandNo: 'CMD-CROSS-510',
+      tenantId: 'tenant-a',
+      commandStatus: 'PENDING',
+      newJobInstanceId: null,
+    })
+
+    await actions.confirmRerun()
+    expect(mocks.showCreateSuccess).toHaveBeenCalledTimes(1)
+    const arg = mocks.showCreateSuccess.mock.calls[0][0]
+    expect(arg.title).toBe('monitor.rerunSuccessTitle')
+    expect(arg.message).toContain('CMD-CROSS-510')
+    arg.primary.onClick()
+    expect(mocks.push).toHaveBeenCalledWith({
+      path: '/monitor/job-instances',
+      query: { exactJobCode: 'JOB_CROSS_DAY', bizDate: '2026-05-10', range: 'all' },
+    })
+  })
 })

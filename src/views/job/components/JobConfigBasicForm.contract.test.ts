@@ -83,4 +83,25 @@ describe('JobConfigBasicForm dependency input', () => {
     expect(toggles[1].attributes('aria-expanded')).toBe('false')
     wrapper.unmount()
   })
+
+  it('编辑态（readonlyIdentity=true）隐藏可写 enabled 开关，新建态（readonlyIdentity=false）保留初始启停选择', () => {
+    const model = createEmptyJobEditForm()
+    const itemStub = {
+      props: ['prop'],
+      template: '<div :data-prop="prop"><slot /></div>',
+    }
+    const editWrapper = shallowMount(JobConfigBasicForm, {
+      props: { model, sections: ['basic'], readonlyIdentity: true },
+      global: { stubs: { ElFormItem: itemStub } },
+    })
+    expect(editWrapper.find('[data-prop="enabled"]').exists()).toBe(false)
+    editWrapper.unmount()
+
+    const createWrapper = shallowMount(JobConfigBasicForm, {
+      props: { model, sections: ['basic'], readonlyIdentity: false },
+      global: { stubs: { ElFormItem: itemStub } },
+    })
+    expect(createWrapper.find('[data-prop="enabled"]').exists()).toBe(true)
+    createWrapper.unmount()
+  })
 })

@@ -578,6 +578,14 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
 
   // ── Outbox (/observability/outbox) ──
   {
+    id: 'outbox-events-tab',
+    parentPath: '/observability/outbox',
+    to: '/observability/outbox?tab=events&status=FAILED,GIVE_UP',
+    titleKey: 'observability.outboxTabEvents',
+    breadcrumbKeys: ['page.observabilityOutbox.title'],
+    keywords: ['outbox', 'event', 'republish', '待补发事件', '失败事件', '无重试记录', '补发'],
+  },
+  {
     id: 'outbox-retry-tab',
     parentPath: '/observability/outbox',
     to: '/observability/outbox?tab=retry',
@@ -791,6 +799,17 @@ export const COMMAND_SUB_ENTRIES: readonly CommandSubEntry[] = [
   },
 
   // ── 独立业务/账号入口（不占侧栏菜单，但在 ⌘K 权限范围内可直达） ──
+  {
+    id: 'job-definition-quick-create',
+    parentPath: '/jobs/definitions',
+    accessPath: '/jobs/definitions',
+    authorities: [AUTHORITY_ROLES.ADMIN, AUTHORITY_ROLES.TENANT_ADMIN],
+    to: '/jobs/definitions?action=create',
+    titleKey: 'jobDefinitionList.headerNew',
+    breadcrumbKeys: ['page.jobsDefinitions.title'],
+    keywords: ['job', 'new', 'create', 'quick', '新建作业', '快速新建', '新增作业'],
+    showInSidebar: false,
+  },
   {
     id: 'job-definition-wizard',
     parentPath: '/jobs/definitions',

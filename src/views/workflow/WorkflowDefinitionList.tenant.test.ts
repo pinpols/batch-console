@@ -172,4 +172,40 @@ describe('WorkflowDefinitionList 租户切换', () => {
     ).map((r) => r.workflowCode)
     expect(visibleCodes).toEqual(['WF_USER_COMPOSED', 'WF-SCHEDULED-LEGACY'])
   })
+
+  it('20,001 条工作流定义走服务端 excludeSystemShell=true 单次分页，不触发 20 页客户端扫描截断（FE-IA-1228-01）', async () => {
+    mocks.listDefinitions.mockResolvedValueOnce({
+      records: [
+        {
+          ...workflowRow('tenant-a'),
+          id: 20001,
+          workflowCode: 'WF_20001',
+          workflowName: '第 20001 条用户工作流',
+        },
+      ],
+      total: 20001,
+      page: 1,
+      pageSize: 15,
+    })
+
+    const wrapper = shallowMount(WorkflowDefinitionList, {
+      global: { renderStubDefaultSlot: true, stubs: { teleport: true, ProTable: ProTableStub } },
+    })
+    await flushPromises()
+
+    expect(mocks.listDefinitions).toHaveBeenCalledTimes(1)
+    expect(mocks.listDefinitions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        excludeSystemShell: true,
+        page: 1,
+        pageSize: 15,
+      }),
+    )
+    const table = wrapper.findComponent(ProTableStub)
+    expect(table.props('total')).toBe(20001)
+    expect(table.props('data')).toEqual([
+      expect.objectContaining({ id: 20001, workflowCode: 'WF_20001' }),
+    ])
+  })
 })

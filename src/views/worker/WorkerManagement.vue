@@ -1067,6 +1067,18 @@
   })
 
   watch(
+    () => tenant.tenantId,
+    () => {
+      // 切租户时清除原租户对象级筛选（Worker 编码 / 分组 / 状态）并重置页码，避免旧条件泄漏到新租户
+      workerFilters.workerGroup = ''
+      workerFilters.status = ''
+      workerFilters.keyword = ''
+      resetWorkerPage()
+    },
+    { flush: 'sync' },
+  )
+
+  watch(
     [
       () => tenant.tenantId,
       () => auth.isLoggedIn,
@@ -1128,18 +1140,26 @@
     if (!isOwnedRouteActive()) return
     if (tab === 'workers' && !route.query.tab) return
     if (route.query.tab !== tab && typeof router?.replace === 'function') {
-      void router.replace({ query: { ...route.query, tab } })
+      const nextQuery = { ...route.query, tab } as Record<string, unknown>
+      if (tab !== 'workers') {
+        delete nextQuery.status
+        delete nextQuery.group
+        delete nextQuery.workerCode
+      }
+      void router.replace({ query: nextQuery as Record<string, string> })
     }
   })
 
-  // Worker 列表筛选条件与 URL 双向同步（刷新不丢状态）
+  // Worker 列表筛选条件与 URL 双向同步（刷新与 KeepAlive 往返保持严格等价）
   watch(
     () => [workerFilters.status, workerFilters.workerGroup, workerFilters.keyword] as const,
     ([status, group, workerCode]) => {
       if (!isOwnedRouteActive()) return
       if (activeTab.value !== 'workers' || typeof router?.replace !== 'function') return
-      const next: Record<string, string> = {}
-      if (route.query.tab) next.tab = String(route.query.tab)
+      const next = { ...route.query } as Record<string, unknown>
+      delete next.status
+      delete next.group
+      delete next.workerCode
       if (status.trim()) next.status = status.trim()
       if (group.trim()) next.group = group.trim()
       if (workerCode.trim()) next.workerCode = workerCode.trim()
@@ -1147,13 +1167,13 @@
       const curGroup = String(route.query.group ?? '')
       const curCode = String(route.query.workerCode ?? '')
       if (
-        curStatus === (next.status ?? '') &&
-        curGroup === (next.group ?? '') &&
-        curCode === (next.workerCode ?? '')
+        curStatus === String(next.status ?? '') &&
+        curGroup === String(next.group ?? '') &&
+        curCode === String(next.workerCode ?? '')
       ) {
         return
       }
-      void router.replace({ query: next })
+      void router.replace({ query: next as Record<string, string> })
     },
   )
 </script>

@@ -7,6 +7,8 @@ import MJobInstances from './MJobInstances.vue'
 
 const mocks = vi.hoisted(() => ({
   list: vi.fn(),
+  replace: vi.fn(),
+  push: vi.fn(),
   tenant: null as unknown as { tenantId: string },
   intersect: null as null | (() => void),
   route: null as unknown as { path: string; query: Record<string, string> },
@@ -18,7 +20,7 @@ vi.mock('@/composables/queries/useConsoleMeta', () => ({
 }))
 vi.mock('vue-router', () => ({
   useRoute: () => mocks.route,
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
 }))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
@@ -32,6 +34,11 @@ vi.mock('element-plus', async (original) => ({
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   mocks.list.mockReset()
+  mocks.replace.mockReset().mockImplementation(({ query }: { query: Record<string, string> }) => {
+    mocks.route.query = { ...query }
+    return Promise.resolve()
+  })
+  mocks.push.mockReset()
   mocks.tenant = reactive({ tenantId: 'tenant-a' })
   mocks.route = reactive({ path: '/m/jobs', query: {} })
   mocks.intersect = null
@@ -437,5 +444,66 @@ describe('移动作业列表加载', () => {
     expect(reasons[1]).toContain('ERR_DQ_REJECT')
     expect(reasons[1]).toContain('金额字段校验失败')
     expect(reasons[2]).toContain('ERR_LEASE_EXPIRED')
+  })
+
+  it('单失败深链 status=FAILED 不扩大为双失败态，清除后刷新不再恢复旧条件（FE-IA-1228-01）', async () => {
+    mocks.route.query = { status: 'FAILED' }
+    mocks.list.mockResolvedValue({ records: [], total: 0, hasMore: false })
+
+    const wrapper = render()
+    await flushPromises()
+    const mainCall = mocks.list.mock.calls.find(([q]) => q.pageSize !== 1)?.[0]
+    expect(mainCall?.instanceStatus).toBe('FAILED')
+    expect(mainCall?.instanceStatuses).toBeUndefined()
+    // 显式单值筛选不得误亮「全部」页签
+    expect(wrapper.findAll('.m-tab--active')).toHaveLength(0)
+
+    await wrapper.get('.m-filter-chip__clear').trigger('click')
+    await flushPromises()
+    expect(mocks.route.query.status).toBeUndefined()
+    expect(mocks.route.query.statuses).toBeUndefined()
+    wrapper.unmount()
+
+    // 模拟浏览器刷新（沿用被 router.replace 清理后的 URL 重挂）
+    mocks.list.mockClear()
+    const refreshed = render()
+    await flushPromises()
+    const refreshedMainCall = mocks.list.mock.calls.find(([q]) => q.pageSize !== 1)?.[0]
+    expect(refreshedMainCall?.instanceStatus).toBeUndefined()
+    expect(refreshedMainCall?.instanceStatuses).toBeUndefined()
+    expect(refreshed.find('.m-filter-chip').exists()).toBe(false)
+  })
+
+  it('切换状态页签与清除筛选不重复触发两次列表请求，且卸载时取消未触发的搜索防抖', async () => {
+    vi.useFakeTimers()
+    try {
+      mocks.route.query = { status: 'FAILED' }
+      mocks.list.mockResolvedValue({ records: [], total: 0, hasMore: false })
+      const wrapper = render()
+      await flushPromises()
+      mocks.list.mockClear()
+
+      // 点击清除显式筛选：URL 写回后不应再次被 route watcher 触发二次主查询
+      await wrapper.get('.m-filter-chip__clear').trigger('click')
+      await flushPromises()
+      const mainCallsAfterClear = mocks.list.mock.calls.filter(([q]) => q.pageSize !== 1)
+      expect(mainCallsAfterClear).toHaveLength(1)
+
+      // 切换至「运行中」页签：同样只触发一次主查询
+      mocks.list.mockClear()
+      await wrapper.get('.m-tabs .m-tab:nth-child(1)').trigger('click')
+      await flushPromises()
+      const mainCallsAfterTab = mocks.list.mock.calls.filter(([q]) => q.pageSize !== 1)
+      expect(mainCallsAfterTab).toHaveLength(1)
+
+      // 离开 /m/jobs 后不回写无关路由的 query
+      mocks.replace.mockClear()
+      mocks.route.path = '/m/home'
+      await wrapper.get('.m-tabs .m-tab:nth-child(2)').trigger('click')
+      await flushPromises()
+      expect(mocks.replace).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -170,7 +170,7 @@
                 @click="
                   router.push({
                     path: '/approvals',
-                    query: { status: 'PENDING', fromPath: '/config/releases' },
+                    query: { status: 'PENDING', fromPath: currentReleaseFromPath },
                   })
                 "
               >
@@ -192,7 +192,7 @@
                     query: {
                       aggregateType: 'config_release',
                       aggregateId: String(selectedRow.id),
-                      fromPath: '/config/releases',
+                      fromPath: currentReleaseFromPath,
                     },
                   })
                 "
@@ -213,17 +213,17 @@
           </aside>
 
           <aside
-            v-else-if="targetState !== 'idle' && requestedId != null"
+            v-else-if="targetState !== 'idle' && targetQuery.hasTarget"
             class="cr-panel cr-panel--missing"
           >
             <EmptyState
               :variant="targetState === 'load_error' ? 'error' : 'empty'"
               :title="
                 targetState === 'filtered_out'
-                  ? t('configReleaseList.targetFilteredOutTitle', { id: requestedId })
+                  ? t('configReleaseList.targetFilteredOutTitle', { id: targetQuery.rawText })
                   : targetState === 'load_error'
-                    ? t('configReleaseList.targetLoadErrorTitle', { id: requestedId })
-                    : t('configReleaseList.targetNotFoundTitle', { id: requestedId })
+                    ? t('configReleaseList.targetLoadErrorTitle', { id: targetQuery.rawText })
+                    : t('configReleaseList.targetNotFoundTitle', { id: targetQuery.rawText })
               "
               :description="
                 targetState === 'filtered_out'
@@ -558,7 +558,6 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { Plus, Settings2 } from '@lucide/vue'
   import { confirmDanger } from '@/composables/useDangerConfirm'
-  import { parseJsonSafe } from '@/utils/safeJson'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useDirtyForm } from '@/composables/useDirtyForm'
   import { useFormFocus } from '@/composables/useFormFocus'
@@ -586,13 +585,19 @@
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { fmtDatetime } from '@/utils/datetime'
   import {
+    buildConfigReleasePanelInfoItems,
     configReleaseStatusTone,
+    createConfigReleaseFormRules,
     createConfigReleaseStatusLabel,
+    resolveConfigReleaseEnumLabel,
   } from './configReleasePresentation'
   import { groupReleaseStacks, type ConfigReleaseStackGroup } from './configReleaseStack'
   import ConfigReleaseStackItem from './components/ConfigReleaseStackItem.vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
+  import { locateConfigReleasePage, parseConfigReleaseTargetId } from './configReleaseTarget'
+  import { readQueryText } from '@/utils/queryValue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import ExportCenterLink from '@/components/common/ExportCenterLink.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
@@ -605,7 +610,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
-  import type { FormInstance, FormRules } from 'element-plus'
+  import type { FormInstance } from 'element-plus'
   import type {
     ConfigGovernanceItemResponse,
     ConsoleConfigReleaseResponse,
@@ -616,6 +621,10 @@
   const route = useRoute()
   const router = useRouter()
   const { canOpenPath } = useRouteAccess()
+  const { isOwnedActive } = useRouteOwnership(route, ['/config/releases', '/config/management'])
+  const currentReleaseFromPath = computed(() =>
+    route.path === '/config/management' ? '/config/management?tab=releases' : '/config/releases',
+  )
   const statusLabel = createConfigReleaseStatusLabel(t, te)
   const { canManageSystem } = usePermission()
   const { isMobile } = useResponsive()
@@ -668,37 +677,7 @@
     configPayloadJson: '',
     releaseNote: '',
   })
-  const createRules: FormRules = {
-    configKey: [{ required: true, message: t('configReleaseList.ruleCreateKey'), trigger: 'blur' }],
-    configType: [
-      { required: true, message: t('configReleaseList.ruleCreateType'), trigger: 'blur' },
-    ],
-    configName: [
-      { required: true, message: t('configReleaseList.ruleCreateName'), trigger: 'blur' },
-    ],
-    configPayloadJson: [
-      { required: true, message: t('configReleaseList.ruleCreatePayload'), trigger: 'blur' },
-      {
-        validator: (_rule, value: string, callback) => {
-          try {
-            const parsed = parseJsonSafe(value)
-            if (!parsed || Array.isArray(parsed) || typeof parsed !== 'object') {
-              const errorMessage = t('configReleaseList.ruleCreatePayloadObject')
-              const validationError = new Error(errorMessage)
-              callback(validationError)
-              return
-            }
-            callback()
-          } catch {
-            const errorMessage = t('configReleaseList.ruleCreatePayloadJson')
-            const validationError = new Error(errorMessage)
-            callback(validationError)
-          }
-        },
-        trigger: 'blur',
-      },
-    ],
-  }
+  const createRules = createConfigReleaseFormRules(t)
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
 
@@ -774,51 +753,65 @@
   const { page, pageSize, rows, total, resetPage, changePageSize } = useLocalList(filtered)
 
   // ── 照 dump 双栏结构:左侧时间线卡片选中项驱动右侧 sticky 面板 ────────────
-  // URL 指定 ?id=... 时严格按完整列表定位并自动翻页；未命中时不回退到首行，杜绝误操作其他发布记录
-  const requestedId = computed<number | null>(() => {
-    const raw = Number(route?.query?.id)
-    return Number.isInteger(raw) && raw > 0 ? raw : null
-  })
+  // URL 指定 ?id=... 时严格按完整列表定位并自动翻页；无效或未命中时绝不回退到首行
+  const targetQuery = computed(() =>
+    isOwnedActive.value
+      ? parseConfigReleaseTargetId(route?.query?.id)
+      : { rawText: '', hasTarget: false, targetId: null },
+  )
+  const requestedId = computed<number | null>(() => targetQuery.value.targetId)
   const selectedId = ref<number | null>(requestedId.value)
 
-  watch(
-    [requestedId, filtered, pageSize],
-    ([targetId, list, size]) => {
-      if (targetId == null) return
-      const idx = list.findIndex((r) => r.id === targetId)
-      if (idx >= 0) {
-        selectedId.value = targetId
-        const targetPage = Math.floor(idx / Math.max(1, size)) + 1
-        if (page.value !== targetPage) {
-          page.value = targetPage
-        }
-      } else {
-        selectedId.value = null
+  function alignPageToRequestedTarget(): boolean {
+    if (!targetQuery.value.hasTarget) return false
+    const targetId = requestedId.value
+    if (targetId == null) {
+      selectedId.value = null
+      return true
+    }
+    const located = locateConfigReleasePage(filtered.value, targetId, pageSize.value)
+    if (located.found) {
+      selectedId.value = targetId
+      if (page.value !== located.page) {
+        page.value = located.page
       }
+      return true
+    }
+    selectedId.value = null
+    return true
+  }
+
+  watch(
+    [targetQuery, filtered, pageSize],
+    () => {
+      alignPageToRequestedTarget()
     },
     { immediate: true },
   )
 
   const selectedRow = computed<ConsoleConfigReleaseResponse | null>(() => {
-    if (requestedId.value != null) {
+    if (targetQuery.value.hasTarget) {
+      if (requestedId.value == null) return null
       return filtered.value.find((r) => r.id === requestedId.value) ?? null
     }
     return rows.value.find((r) => r.id === selectedId.value) ?? rows.value[0] ?? null
   })
 
   const targetState = computed<'idle' | 'filtered_out' | 'load_error' | 'not_found'>(() => {
-    if (requestedId.value == null || selectedRow.value != null || loading.value) {
+    if (!targetQuery.value.hasTarget || selectedRow.value != null || loading.value) {
       return 'idle'
     }
     if (loadError.value) return 'load_error'
-    if (allRows.value.some((r) => r.id === requestedId.value)) return 'filtered_out'
+    if (requestedId.value != null && allRows.value.some((r) => r.id === requestedId.value)) {
+      return 'filtered_out'
+    }
     return 'not_found'
   })
 
   function selectRelease(row: ConsoleConfigReleaseResponse) {
     selectedId.value = row.id
     if (
-      requestedId.value != null &&
+      targetQuery.value.hasTarget &&
       requestedId.value !== row.id &&
       typeof router?.replace === 'function'
     ) {
@@ -826,10 +819,24 @@
     }
   }
 
+  function stripRouteKeyFilter() {
+    lastRouteKey = ''
+    if (
+      isOwnedActive.value &&
+      typeof router?.replace === 'function' &&
+      route?.query?.key !== undefined
+    ) {
+      const nextQuery = { ...route.query }
+      delete nextQuery.key
+      void router.replace({ query: nextQuery })
+    }
+  }
+
   function clearFiltersForTarget() {
     filters.key = ''
     filters.name = ''
     filters.status = ''
+    stripRouteKeyFilter()
   }
 
   function clearTargetId() {
@@ -841,60 +848,30 @@
     }
   }
 
-  function enumLabel(group: string, value?: string | null): string {
-    const v = String(value ?? '')
-    if (!v) return '—'
-    const key = `configReleaseList.${group}.${v}`
-    return te(key) ? t(key) : v
-  }
+  const configSourceLabel = (value?: string | null) =>
+    resolveConfigReleaseEnumLabel(t, te, 'configSourceEnum', value)
+  const activationLabel = (value?: string | null) =>
+    resolveConfigReleaseEnumLabel(t, te, 'activationEnum', value)
+  const sensitivityLabel = (value?: string | null) =>
+    resolveConfigReleaseEnumLabel(t, te, 'sensitivityEnum', value)
 
-  function configSourceLabel(value?: string | null): string {
-    return enumLabel('configSourceEnum', value)
-  }
-
-  function activationLabel(value?: string | null): string {
-    return enumLabel('activationEnum', value)
-  }
-
-  function sensitivityLabel(value?: string | null): string {
-    return enumLabel('sensitivityEnum', value)
-  }
-
-  const panelInfoItems = computed(() => {
-    const r = selectedRow.value
-    if (!r) return []
-    return [
-      { label: t('configReleaseList.colType'), value: r.configType || '—' },
-      { label: t('configReleaseList.configSource'), value: configSourceLabel(r.configSource) },
-      { label: t('configReleaseList.activationMode'), value: activationLabel(r.activationMode) },
-      {
-        label: t('configReleaseList.restartRequired'),
-        value: r.restartRequired ? t('common.yes') : t('common.no'),
-      },
-      {
-        label: t('configReleaseList.applyConfirmationStatus'),
-        value: enumLabel('applyConfirmationEnum', r.applyConfirmationStatus),
-      },
-      { label: t('configReleaseList.colPublishedAt'), value: fmtDatetime(r.publishedAt) },
-      { label: t('configReleaseList.colEffectiveFrom'), value: fmtDatetime(r.effectiveFromAt) },
-      { label: t('configReleaseList.colEffectiveTo'), value: fmtDatetime(r.effectiveToAt) },
-      { label: t('configReleaseList.colRolledBackAt'), value: fmtDatetime(r.rolledBackAt) },
-    ]
-  })
+  const panelInfoItems = computed(() => buildConfigReleasePanelInfoItems(selectedRow.value, t, te))
 
   async function load(): Promise<boolean> {
     return loadLatest(
       (ctx) => listConfigReleases(ctx.tenantId),
       (result) => {
         allRows.value = result
-        resetPage()
+        if (!alignPageToRequestedTarget()) {
+          resetPage()
+        }
       },
     )
   }
 
   function onSearch() {
     return runSearch(() => {
-      resetPage()
+      if (!alignPageToRequestedTarget()) resetPage()
     })
   }
 
@@ -903,12 +880,20 @@
       filters.key = ''
       filters.name = ''
       filters.status = ''
-      resetPage()
+      stripRouteKeyFilter()
+      if (!alignPageToRequestedTarget()) resetPage()
     })
   }
 
+  let lastRouteKey = filters.key
+  watch([isOwnedActive, () => readQueryText(route?.query?.key)], ([ownedActive, nextKey]) => {
+    if (!ownedActive || nextKey === lastRouteKey) return
+    lastRouteKey = nextKey
+    filters.key = nextKey
+  })
+
   watch(filters, () => {
-    resetPage()
+    if (!alignPageToRequestedTarget()) resetPage()
   })
 
   function resetCreateForm() {
@@ -1140,6 +1125,9 @@
       actionScope.begin()
       createScope.begin()
       allRows.value = []
+      filters.key = ''
+      filters.name = ''
+      lastRouteKey = ''
       expandedStacks.value = {}
       resetPage()
       selectedId.value = null

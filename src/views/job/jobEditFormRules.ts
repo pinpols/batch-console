@@ -109,3 +109,5 @@ export function buildJobEditUpdateRequest(
     description: editForm.description.trim() || undefined,
   }
 }
+
+export { isVersionConflictError } from '@/utils/versionConflict'

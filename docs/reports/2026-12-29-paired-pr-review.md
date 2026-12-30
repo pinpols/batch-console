@@ -71,3 +71,13 @@
 - **P2 审计目标错位，已在 Chromium 复现**。使用上述浏览器与 UI Harness 模拟接口，在租户 ta 打开配置发布 42，点击操作审计，首个请求 aggregateId=42。后退选中 99 后再次点击操作审计，地址为 aggregateId=99，未立即发出 99 的查询，点击第 2 页实际请求仍为 aggregateId=42&pageNo=2。OperationAuditList.vue 第 443–468 行需在本页激活及对象参数变化时同步对象类型、对象 ID、链路和页码，避免保留旧对象。验收还应覆盖清空条件与前进后退。
 
 浏览器核对的是前端真实交互与出站请求，响应由夹具返回。数据库验证独立执行，不代表端到端验收。
+
+## 2026-12-30 P1 闭环补强与本地自动化复核
+
+基线：`batch-console` `origin/main`（`d9c30e1d`，已含 `#596`/`#598`/`#599`/`#600`/`#602`/`#603`）。针对本报告遗留的两项前端 P1（`FE-JOB-1229-01`、`FE-IA-1229-01`）完成代码核查、补强与确定性回归：
+
+- **`FE-JOB-1229-01`（作业编辑版本并发保护与启停解耦）**：核实主干已通过 `jobEditFormRules.ts`（省略 `enabled`、透传 `expectedVersion`）与 `JobConfigBasicForm.vue`（编辑态默认 `readonlyIdentity=true` 隐藏可写 `enabled` 开关、新建态保留）落地核心保护；本轮在 `jobEditFormRules.ts` 统一抽离 `isVersionConflictError` 同时识别 HTTP `409` 与 `CONFLICT` / `STATE_CONFLICT` / `VERSION_CONFLICT` 业务码，接入 `JobDefinitionEditDrawer.vue` 与 `useJobDefinitionEditDrawer.ts`，并补齐实挂 `JobConfigBasicForm` 的组件回归（验证编辑态 0 个可写 `enabled` 开关、提交省略 `enabled` 且带打开时 `expectedVersion`、409/冲突时保留草稿且不关闭抽屉）。
+- **`FE-IA-1229-01`（配置发布 → 操作审计 KeepAlive 目标同步与切租户清理）**：主干已初步监听 `aggregateId`，本轮为 `OperationAuditList.vue` 补齐 `useRouteOwnership` 守卫、`tenantSwitching`/`tenantSwitchError` 切换期静默保护以及 `reset()` 同步剥离 URL `aggregateId`/`aggregateType`/`traceId`；在 `OperationAuditList.routeSync.test.ts` 新增真实 `<KeepAlive>` + `createRouter(createMemoryHistory)` 回归，逐项验证同租户发布 `42` → 审计 → 发布 `99` → 审计 → 翻第 2 页 → 刷新全程携带 `aggregateId=99`（零旧 `42` 残留）、重置后二次进入发布 `42` 正常回填，以及切租户 `tenant-a → tenant-b` 切换期零旧租户请求且翻页无残留。
+- **验证边界**：本轮结论基于本地 Vitest、TypeScript 类型检查、ESLint、i18n 与生产构建；双人并发真实 PostgreSQL/HTTP 保存与真机/Staging 多租户联验仍单独保留为目标环境待验项。
+
+- **#608 契约校验**：前后端分支名不同，自动查找同名分支会回退到后端 main，导致生成类型检查失败。PR 描述需用 `Paired-Backend-SHA` 固定本轮查询契约提交；若后端契约继续调整，须同步更新 SHA 并重新执行 `npm run gen:api:check`。

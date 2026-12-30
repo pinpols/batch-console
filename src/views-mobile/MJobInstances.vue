@@ -352,8 +352,9 @@
 
 <script setup lang="ts">
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
-  import { computed, reactive, ref, watch } from 'vue'
+  import { computed, onActivated, onBeforeUnmount, onDeactivated, reactive, ref, watch } from 'vue'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useRoute, useRouter } from 'vue-router'
   import { chipToCardTone } from './mobileCardTone'
   import { jobInstanceStatusChipClass } from './mobileJobStatus'
@@ -402,6 +403,7 @@
 
   const route = useRoute()
   const router = useRouter()
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/m/jobs')
   const { t, te } = useI18n({ useScope: 'global' })
 
   const { data: metaEnums } = useConsoleMetaEnumsQuery()
@@ -539,11 +541,15 @@
   }
 
   function clearSlaFilter() {
-    const q = { ...route.query }
-    delete q.slaBreached
-    router.replace({ path: route.path, query: q })
+    cancelPendingKeywordTimer()
     query.slaBreached = false
-    load()
+    if (isOwnedRouteActive()) {
+      const q = { ...route.query }
+      delete q.slaBreached
+      lastRouteSig = routeFilterSignature(q as Record<string, unknown>)
+      void router.replace({ path: route.path, query: q })
+    }
+    void load(true)
   }
 
   function isQuietJobStatus(status?: string) {
@@ -767,6 +773,7 @@
   }
 
   function syncJobFiltersToUrl() {
+    if (!isOwnedRouteActive()) return
     const nextQuery = buildMobileJobRouteQuery({
       currentQuery: route.query as Record<string, unknown>,
       filter: currentStatusFilter(),
@@ -778,10 +785,22 @@
       endDate: query.endDate,
       slaBreached: query.slaBreached,
     })
+    lastRouteSig = routeFilterSignature(nextQuery)
     void router.replace({ path: route.path, query: nextQuery })
   }
 
+  function cancelPendingKeywordTimer() {
+    if (kwTimer) {
+      clearTimeout(kwTimer)
+      kwTimer = null
+    }
+  }
+
+  onDeactivated(cancelPendingKeywordTimer)
+  onBeforeUnmount(cancelPendingKeywordTimer)
+
   function clearExplicitStatusFilter() {
+    cancelPendingKeywordTimer()
     explicitStatus.value = ''
     explicitStatuses.value = ''
     query.instanceStatus = ''
@@ -797,6 +816,7 @@
     ) {
       return
     }
+    cancelPendingKeywordTimer()
     explicitStatus.value = ''
     explicitStatuses.value = ''
     query.instanceStatus = status
@@ -823,6 +843,7 @@
     // 250ms 防抖,避免每个字符都请求
     if (kwTimer) clearTimeout(kwTimer)
     kwTimer = setTimeout(() => {
+      if (!isOwnedRouteActive()) return
       syncJobFiltersToUrl()
       load()
     }, 250)
@@ -901,6 +922,7 @@
   )
 
   function clearJobFilters() {
+    cancelPendingKeywordTimer()
     searchKeyword.value = ''
     query.jobCode = ''
     query.exactJobCode = ''
@@ -930,9 +952,61 @@
     ]) {
       delete q[key]
     }
+    lastRouteSig = routeFilterSignature(q)
     void router.replace({ path: route.path, query: q as Record<string, string> })
     void load(true)
   }
+
+  function routeFilterSignature(q: Record<string, unknown>): string {
+    return [
+      readRouteText(q.status),
+      readRouteText(q.statuses),
+      readRouteText(q.jobCode),
+      readRouteText(q.exactJobCode),
+      readRouteText(q.traceId),
+      readRouteText(q.bizDate),
+      readRouteText(q.startDate),
+      readRouteText(q.endDate),
+      readRouteText(q.slaBreached),
+    ].join('|')
+  }
+
+  let lastRouteSig = routeFilterSignature(route.query as Record<string, unknown>)
+
+  function syncJobFiltersFromRoute() {
+    if (!isOwnedRouteActive() || tenant.tenantSwitching || tenant.tenantSwitchError) return
+    const nextSig = routeFilterSignature(route.query as Record<string, unknown>)
+    if (nextSig === lastRouteSig) return
+    lastRouteSig = nextSig
+    cancelPendingKeywordTimer()
+    const nextStatus = resolveInitialMobileJobStatus(
+      readRouteText(route.query.status),
+      readRouteText(route.query.statuses),
+    )
+    explicitStatus.value = nextStatus.explicitStatus
+    explicitStatuses.value = nextStatus.explicitStatuses
+    query.instanceStatus = nextStatus.tab
+    const nextExact = readRouteText(route.query.exactJobCode)
+    const nextJob = nextExact || readRouteText(route.query.jobCode)
+    const nextTrace = readRouteText(route.query.traceId)
+    query.exactJobCode = nextExact
+    query.jobCode = nextJob
+    query.traceId = nextTrace
+    explicitTraceId.value = nextTrace
+    searchKeyword.value = nextExact || nextJob || nextTrace
+    query.bizDate = readRouteText(route.query.bizDate)
+    query.startDate = readRouteText(route.query.startDate)
+    query.endDate = readRouteText(route.query.endDate)
+    query.slaBreached = route.query.slaBreached === '1'
+    if (!query.startDate && !query.endDate) timePreset.value = ''
+    void load(true)
+  }
+
+  onActivated(syncJobFiltersFromRoute)
+  watch(
+    [isOwnedActive, () => routeFilterSignature(route.query as Record<string, unknown>)],
+    syncJobFiltersFromRoute,
+  )
 
   function jobPartitionText(row: ConsoleJobInstanceResponse): string {
     const partitions = jobPartitionSummary(row)
@@ -1005,6 +1079,7 @@
   watch(
     () => tenant.tenantId,
     () => {
+      cancelPendingKeywordTimer()
       searchKeyword.value = ''
       query.jobCode = ''
       query.exactJobCode = ''

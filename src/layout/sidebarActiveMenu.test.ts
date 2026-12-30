@@ -45,6 +45,18 @@ describe('sidebar active menu', () => {
     expect(resolveSidebarActiveMenu('/governance/windows', {}, '/governance/windows', groups)).toBe(
       '/governance/calendars',
     )
+    expect(
+      resolveSidebarActiveMenu('/observability/alert-routings', {}, undefined, [
+        ...groups,
+        {
+          key: 'alerting',
+          children: [
+            { path: '/observability/alerts' },
+            { path: '/observability/alert-routings', hidden: true },
+          ],
+        },
+      ]),
+    ).toBe('/observability/alerts')
   })
   it('uses the most specific visible query target and detail parent', () => {
     expect(resolveSidebarActiveMenu('/approvals', { tab: 'catch-up' }, '/approvals', groups)).toBe(

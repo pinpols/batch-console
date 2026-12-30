@@ -158,4 +158,44 @@ describe('移动工作流运行搜索', () => {
       query: { workflowCode: 'WF_NEW' },
     })
   })
+
+  it('清除显式非页签状态筛选后同步剥离 URL，模拟刷新不再恢复旧状态（FE-IA-1228-01）', async () => {
+    mocks.currentRoute.value = {
+      path: '/m/workflows',
+      query: { status: 'SUCCESS', workflowCode: 'WF_DEMO' },
+    }
+    mocks.replace.mockImplementation(({ query }: { query: Record<string, string> }) => {
+      mocks.currentRoute.value = { path: '/m/workflows', query }
+      return Promise.resolve()
+    })
+
+    const wrapper = shallowMount(MWorkflowRuns, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          MSearchBar: MSearchBarStub,
+        },
+      },
+    })
+    await flushPromises()
+    expect(wrapper.find('.m-filter-chip').exists()).toBe(true)
+
+    await wrapper.get('.m-filter-chip__clear').trigger('click')
+    await flushPromises()
+    expect(mocks.currentRoute.value.query.status).toBeUndefined()
+    expect(mocks.currentRoute.value.query.runStatus).toBeUndefined()
+    wrapper.unmount()
+
+    const refreshed = shallowMount(MWorkflowRuns, {
+      global: {
+        stubs: {
+          MPullRefresh: { template: '<div><slot /></div>' },
+          MSearchBar: MSearchBarStub,
+        },
+      },
+    })
+    await flushPromises()
+    expect(refreshed.find('.m-filter-chip').exists()).toBe(false)
+    expect(refreshed.findAll('.m-tab--active')).toHaveLength(1)
+  })
 })

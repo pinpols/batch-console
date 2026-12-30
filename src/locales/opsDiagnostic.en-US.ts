@@ -153,7 +153,11 @@ export default {
   sumInconsistent: 'Inconsistent',
   cardRemediation: 'Outbox remediation',
   btnGoOutbox: 'Open Outbox events to verify & republish',
-  descRemediation: 'Cleanup expired / republish failed; dangerous operations require confirmation',
+  btnGoOutboxNoRetry: 'View events without retry logs',
+  republishCandidateSummary:
+    '{count} failed/given-up events detected. Review and republish them structurally on Outbox Events (including events with no retry records).',
+  descRemediation:
+    'Cleanup expired events or verify & republish failed events structurally; dangerous operations require confirmation',
   badgeDanger: 'Dangerous',
   statusIssues: 'Issues',
   sectionDiagnostics: 'Diagnostic checks',

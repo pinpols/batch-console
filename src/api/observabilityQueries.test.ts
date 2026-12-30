@@ -3,6 +3,8 @@ import {
   queryAuditsPage,
   queryDeadLettersPage,
   queryExecutionLogsPage,
+  queryOutboxDeliveriesPage,
+  queryOutboxRetriesPage,
   queryRetriesPage,
   replayDeadLetter,
 } from './observabilityQueries'
@@ -69,7 +71,6 @@ describe('observabilityQueries replayDeadLetter', () => {
   })
 })
 
-
 describe('观测查询服务端分页过滤', () => {
   beforeEach(() => mockedGet.mockReset())
 
@@ -129,6 +130,39 @@ describe('观测查询服务端分页过滤', () => {
       pageNo: path.includes('retries') ? 3 : path.includes('dead-letters') ? 2 : 1,
       pageSize: path.includes('retries') ? 30 : 15,
       ...filters,
+    })
+  })
+
+  it('queryOutboxRetriesPage 与 queryOutboxDeliveriesPage 透传多状态、keyword、outboxEventId 与 traceId', async () => {
+    mockedGet.mockResolvedValue({ items: [], total: 4001 })
+    await queryOutboxRetriesPage('tenant-a', 267, 15, {
+      retryStatuses: 'FAILED,EXHAUSTED',
+      keyword: 'JOB_4001',
+      traceId: 'trace-4001',
+      outboxEventId: 4001,
+    })
+    expect(mockedGet).toHaveBeenLastCalledWith('/api/console/queries/outbox-retries', {
+      tenantId: 'tenant-a',
+      pageNo: 267,
+      pageSize: 15,
+      retryStatuses: 'FAILED,EXHAUSTED',
+      keyword: 'JOB_4001',
+      traceId: 'trace-4001',
+      outboxEventId: 4001,
+    })
+
+    await queryOutboxDeliveriesPage('tenant-a', 2, 15, {
+      deliveryStatuses: 'FAILED,GIVE_UP',
+      keyword: 'topic-dlq',
+      outboxEventId: 88,
+    })
+    expect(mockedGet).toHaveBeenLastCalledWith('/api/console/queries/outbox-deliveries', {
+      tenantId: 'tenant-a',
+      pageNo: 2,
+      pageSize: 15,
+      deliveryStatuses: 'FAILED,GIVE_UP',
+      keyword: 'topic-dlq',
+      outboxEventId: 88,
     })
   })
 })

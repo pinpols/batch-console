@@ -1,12 +1,12 @@
 <template>
   <div class="job-config-basic-form">
-    <CalendarMiniCreateDrawer
+    <GovernanceCalendarCreateDialog
       v-if="tenantId && canWriteSystem"
       v-model:visible="calendarMiniVisible"
       :tenant-id="tenantId"
       @created="onCalendarCreated"
     />
-    <WindowMiniCreateDrawer
+    <GovernanceWindowCreateDialog
       v-if="tenantId && canWriteSystem"
       v-model:visible="windowMiniVisible"
       :tenant-id="tenantId"
@@ -131,7 +131,7 @@
           clearable
           :placeholder="t('jobConfigBasic.placeholderTimezone')"
         >
-          <el-option v-for="tz in TIMEZONE_OPTIONS" :key="tz" :label="tz" :value="tz" />
+          <el-option v-for="tz in GOVERNANCE_TIMEZONE_OPTIONS" :key="tz" :label="tz" :value="tz" />
         </el-select>
       </el-form-item>
       <template v-if="!isManualSchedule">
@@ -146,7 +146,7 @@
               :placeholder="t('jobConfigBasic.placeholderCalendar')"
             >
               <el-option
-                v-for="c in calendarOptions ?? []"
+                v-for="c in mergedCalendarOptions"
                 :key="c.value"
                 :label="c.label ?? c.value"
                 :value="c.value"
@@ -175,7 +175,7 @@
               :placeholder="t('jobConfigBasic.placeholderWindow')"
             >
               <el-option
-                v-for="w in windowOptions ?? []"
+                v-for="w in mergedWindowOptions"
                 :key="w.value"
                 :label="w.label ?? w.value"
                 :value="w.value"
@@ -459,8 +459,9 @@
   import { isTriggerModeCompatible } from '@/utils/scheduleTriggerModes'
   import type { MetaOption } from '@/api/meta'
   import type { JobEditFormState } from '@/views/job/jobEditFormTypes'
-  import CalendarMiniCreateDrawer from './CalendarMiniCreateDrawer.vue'
-  import WindowMiniCreateDrawer from './WindowMiniCreateDrawer.vue'
+  import GovernanceCalendarCreateDialog from '@/components/governance/GovernanceCalendarCreateDialog.vue'
+  import GovernanceWindowCreateDialog from '@/components/governance/GovernanceWindowCreateDialog.vue'
+  import { GOVERNANCE_TIMEZONE_OPTIONS } from '@/composables/governanceResourceFormContract'
   import CronExprInput from '@/components/common/CronExprInput.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
   import {
@@ -586,18 +587,42 @@
       : t('jobConfigBasic.advancedDefaultHint')
   })
 
-  // 「现场建子实体」mini drawer 状态。Day 3 calendar,Day 4 window。queue 不开放(运维角色管控)。
+  // 「现场建子实体」复用资源管理共享弹窗，创建成功后即时选回并补入本地选项
   const calendarMiniVisible = ref(false)
   const windowMiniVisible = ref(false)
+  const createdCalendarCodes = ref<string[]>([])
+  const createdWindowCodes = ref<string[]>([])
   // 下拉源:从 BE 拉取当前 tenant 的 calendar/window 列表,避免用户手输不存在的 code 造成脏引用
   // allow-create 兜底:编辑历史数据时 code 可能指向已删除资源,要让 UI 仍能正常显示
   const { data: calendarOptions } = useMetaCalendarsQuery()
   const { data: windowOptions } = useMetaWindowsQuery()
   const { data: bizTypeOptions } = useMetaBizTypesQuery()
+  const mergedCalendarOptions = computed<MetaOption[]>(() => {
+    const base = calendarOptions.value ?? []
+    const existing = new Set(base.map((item) => item.value))
+    const extras = createdCalendarCodes.value
+      .filter((code) => code && !existing.has(code))
+      .map((code) => ({ value: code, label: code }))
+    return extras.length ? [...base, ...extras] : base
+  })
+  const mergedWindowOptions = computed<MetaOption[]>(() => {
+    const base = windowOptions.value ?? []
+    const existing = new Set(base.map((item) => item.value))
+    const extras = createdWindowCodes.value
+      .filter((code) => code && !existing.has(code))
+      .map((code) => ({ value: code, label: code }))
+    return extras.length ? [...base, ...extras] : base
+  })
   function onCalendarCreated(code: string) {
+    if (code && !createdCalendarCodes.value.includes(code)) {
+      createdCalendarCodes.value = [...createdCalendarCodes.value, code]
+    }
     model.calendarCode = code
   }
   function onWindowCreated(code: string) {
+    if (code && !createdWindowCodes.value.includes(code)) {
+      createdWindowCodes.value = [...createdWindowCodes.value, code]
+    }
     model.windowCode = code
   }
 
@@ -613,18 +638,6 @@
   // Cron 预设 / 校验 / 下次执行预览已迁移至 CronExprInput 子组件,本文件不再维护 CRON_PRESETS。
 
   const { t } = useI18n({ useScope: 'global' })
-
-  // 常见 IANA 时区。allow-create 允许用户自定义其他时区字符串。
-  const TIMEZONE_OPTIONS = [
-    'Asia/Shanghai',
-    'Asia/Hong_Kong',
-    'Asia/Tokyo',
-    'Asia/Singapore',
-    'UTC',
-    'Europe/London',
-    'America/New_York',
-    'America/Los_Angeles',
-  ] as const
 </script>
 
 <style scoped>

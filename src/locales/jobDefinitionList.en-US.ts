@@ -8,13 +8,17 @@ export default {
   emptyGoImport: 'Open bulk import',
   headerNew: 'New job',
   headerNewWizard: 'Wizard (with related config)',
+  headerNewWizardAdminOnly: 'Admin guided wizard (with relations)',
   headerNewTip:
     'Step-by-step wizard for basics, schedule, execution and triggers; it can also create related file channels, templates, workflows and alert routes. Best for first-time setup.',
   headerQuickCreateTip:
     'Fill in only the job itself on this page, without creating related objects. Best when channels and workflows already exist.',
   headerQuickCreate: 'Quick form',
-  headerBundle: 'Bundle import',
+  headerBundle: 'Import job bundle (JSON)',
   headerBundleTip: 'Bulk import job definitions via a config bundle',
+  headerTenantPackageImport: 'Bulk config package import',
+  createSwitchToWizard: 'Need channels or workflows too? Switch to Admin Wizard',
+  wizardAdminOnlyFallback: 'Guided wizard is admin-only; opened the quick create form instead.',
   headerCreate: 'New job',
   actionExportBundle: 'Export',
   jobCodeLabel: 'Job Code',

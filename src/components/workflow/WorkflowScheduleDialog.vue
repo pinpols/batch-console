@@ -57,10 +57,51 @@
           />
         </el-form-item>
         <el-form-item :label="t('workflowDefinitionList.scheduleTimezone')">
-          <el-input v-model="form.timezone" maxlength="64" placeholder="UTC" />
+          <el-select
+            v-model="form.timezone"
+            class="u-w-full"
+            filterable
+            allow-create
+            clearable
+            placeholder="UTC"
+          >
+            <el-option
+              v-for="tz in GOVERNANCE_TIMEZONE_OPTIONS"
+              :key="tz"
+              :label="tz"
+              :value="tz"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('workflowDefinitionList.scheduleCalendar')">
-          <el-input v-model="form.calendarCode" maxlength="128" clearable />
+          <div class="schedule-inline-create">
+            <el-select
+              v-model="form.calendarCode"
+              class="schedule-inline-create__select"
+              filterable
+              allow-create
+              clearable
+              :loading="loading"
+              :placeholder="t('jobConfigBasic.placeholderCalendar')"
+            >
+              <el-option
+                v-for="cal in calendarOptions"
+                :key="cal.value"
+                :label="cal.label ?? cal.value"
+                :value="cal.value"
+              />
+            </el-select>
+            <el-button
+              v-if="canEdit && tenantId && canWriteSystem"
+              :icon="Plus"
+              link
+              type="primary"
+              class="schedule-inline-create__btn"
+              @click="calendarCreateVisible = true"
+            >
+              {{ t('jobConfigBasic.inlineCreateCalendar') }}
+            </el-button>
+          </div>
         </el-form-item>
         <el-form-item :label="t('workflowDefinitionList.scheduleDependency')">
           <el-select
@@ -86,6 +127,12 @@
         :closable="false"
       />
     </el-form>
+    <GovernanceCalendarCreateDialog
+      v-if="canEdit && tenantId && canWriteSystem"
+      v-model:visible="calendarCreateVisible"
+      :tenant-id="tenantId"
+      @created="onCalendarCreated"
+    />
   </FormDialog>
 </template>
 
@@ -93,12 +140,17 @@
   import { computed, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
+  import { Plus } from '@lucide/vue'
+  import { getMetaCalendars, type MetaOption } from '@/api/meta'
   import { workflowApi, type WorkflowScheduleUpdateRequest } from '@/api/workflow'
+  import { GOVERNANCE_TIMEZONE_OPTIONS } from '@/composables/governanceResourceFormContract'
   import { useJobCodeOptions } from '@/composables/useJobCodeOptions'
+  import { usePermission } from '@/composables/usePermission'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import { validateWorkflowScheduleLengths } from '@/utils/workflowScheduleValidation'
   import FormSection from '@/components/common/FormSection.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
+  import GovernanceCalendarCreateDialog from '@/components/governance/GovernanceCalendarCreateDialog.vue'
 
   /**
    * 工作流调度设置：从列表行内迁到设计器后的唯一编辑入口。
@@ -114,6 +166,7 @@
   const emit = defineEmits<{ 'update:modelValue': [value: boolean]; saved: [version: number] }>()
   const { t } = useI18n({ useScope: 'global' })
   const { load: loadJobCodes } = useJobCodeOptions()
+  const { canWriteSystem } = usePermission()
 
   const visible = computed({
     get: () => props.modelValue,
@@ -122,6 +175,8 @@
   const loading = ref(false)
   const saving = ref(false)
   const dependencyOptions = ref<string[]>([])
+  const calendarOptions = ref<MetaOption[]>([])
+  const calendarCreateVisible = ref(false)
   /** 读入时被纠正的原触发模式；为空表示读入值与调度类型兼容 */
   const normalizedTriggerMode = ref('')
   let generation = 0
@@ -154,6 +209,30 @@
     else form.triggerMode = 'MANUAL'
   }
 
+  function onCalendarCreated(code: string) {
+    const trimmed = code.trim()
+    if (!trimmed) return
+    if (!calendarOptions.value.some((item) => item.value === trimmed)) {
+      calendarOptions.value = [...calendarOptions.value, { value: trimmed, label: trimmed }]
+    }
+    form.calendarCode = trimmed
+  }
+
+  async function loadCalendars(targetTenantId: string, request: number) {
+    if (!targetTenantId) return
+    try {
+      const calendars = await getMetaCalendars(targetTenantId)
+      if (request !== generation) return
+      const configuredCalendar = form.calendarCode.trim()
+      calendarOptions.value =
+        configuredCalendar && !calendars.some((item) => item.value === configuredCalendar)
+          ? [...calendars, { value: configuredCalendar, label: configuredCalendar }]
+          : calendars
+    } catch {
+      // 日历元数据加载失败不阻塞主调度表单，仍允许手输或使用已有值
+    }
+  }
+
   async function load() {
     const id = props.workflowId
     if (!id) return
@@ -181,11 +260,16 @@
         normalizedTriggerMode.value = loadedTriggerMode
         onScheduleTypeChange(form.scheduleType ?? 'MANUAL')
       }
-      // 依赖已停用或从选项中移除时，仍保留历史配置值供用户查看。
+      // 依赖与日历已停用或从选项中移除时，仍保留历史配置值供用户查看。
       const configured = detail.dependsOnJobCode
       dependencyOptions.value = configured
         ? Array.from(new Set([...jobCodes, configured]))
         : jobCodes
+      const configuredCalendar = detail.calendarCode?.trim()
+      calendarOptions.value = configuredCalendar
+        ? [{ value: configuredCalendar, label: configuredCalendar }]
+        : []
+      void loadCalendars(props.tenantId, request)
     } catch (err: unknown) {
       if (request !== generation) return
       ElMessage.error(userErrorMessage(err))
@@ -245,3 +329,22 @@
     }
   }
 </script>
+
+<style scoped>
+  .schedule-inline-create {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    width: 100%;
+  }
+
+  .schedule-inline-create__select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .schedule-inline-create__btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+</style>

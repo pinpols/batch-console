@@ -31,6 +31,9 @@ vi.mock('@/stores/auth', () => ({ useAuthStore: () => mocks.auth }))
 vi.mock('@/composables/usePermission', () => ({
   usePermission: () => ({ canManageSystem: computed(() => mocks.state.writer) }),
 }))
+vi.mock('@/composables/useRouteAccess', () => ({
+  useRouteAccess: () => ({ canOpenPath: () => true }),
+}))
 vi.mock('@/composables/useWriteAvailability', () => ({
   useWriteAvailability: () => ({ writesFrozen: computed(() => mocks.state.writesFrozen) }),
 }))
@@ -82,6 +85,11 @@ const stubs = {
   PageContainer: pass,
   PageHeader: pass,
   ListPageQueryBar: pass,
+  EmptyState: {
+    name: 'EmptyState',
+    props: ['title', 'description', 'variant'],
+    template: '<div class="empty-state-stub"><slot /><slot name="action" /></div>',
+  },
   ElButton: { template: '<button><slot /></button>' },
   ElDrawer: overlay,
   DetailDrawer: false,
@@ -405,19 +413,102 @@ describe('配置发布的租户与异步操作边界', () => {
     }))
     mocks.list.mockResolvedValue(twentyRows)
 
-    // 1. 第二页目标 ID=119：必须选中 CHECK_119 而非首行 CHECK_100
+    // 1. 新路径 (/config/management?tab=releases&id=119) 第二页目标：必须定位至 CHECK_119，审计与回滚指向 119
+    mocks.route.path = '/config/management'
     mocks.route.query = { tab: 'releases', id: '119' }
     const wrapperPage2 = render()
     await flushPromises()
     expect(wrapperPage2.get('.cr-panel__key').text()).toBe('CHECK_119')
-    expect(wrapperPage2.text()).toContain('configReleaseList.actionRollback')
+    await click(wrapperPage2, 'configReleaseList.actionGoAudit')
+    expect(mocks.push).toHaveBeenLastCalledWith({
+      path: '/observability/audit',
+      query: {
+        aggregateType: 'config_release',
+        aggregateId: '119',
+        fromPath: '/config/management?tab=releases',
+      },
+    })
+    await click(wrapperPage2, 'configReleaseList.actionRollback')
+    expect(mocks.rollback).toHaveBeenLastCalledWith(119, {
+      tenantId: 'tenant-a',
+      expectedVersionNo: 3,
+      reason: 'reviewed',
+    })
 
-    // 2. 不存在的目标 ID=999：不得选中 CHECK_100，也不得渲染任何回滚按钮
-    mocks.route.query = { tab: 'releases', id: '999' }
-    const wrapperMissing = render()
+    // 2. 旧路径 (/config/releases?id=119) 第二页目标：同样定位至 CHECK_119，审计与回滚指向 119
+    mocks.route.path = '/config/releases'
+    mocks.route.query = { id: '119' }
+    const wrapperOldPath = render()
     await flushPromises()
-    expect(wrapperMissing.find('.cr-panel__key').exists()).toBe(false)
-    expect(wrapperMissing.find('.cr-panel--missing').exists()).toBe(true)
-    expect(wrapperMissing.text()).not.toContain('configReleaseList.actionRollback')
+    expect(wrapperOldPath.get('.cr-panel__key').text()).toBe('CHECK_119')
+    await click(wrapperOldPath, 'configReleaseList.actionGoAudit')
+    expect(mocks.push).toHaveBeenLastCalledWith({
+      path: '/observability/audit',
+      query: {
+        aggregateType: 'config_release',
+        aggregateId: '119',
+        fromPath: '/config/releases',
+      },
+    })
+
+    // 3. 新旧路径指定不存在 ID=999 或非法非数字 ID=abc：不得选中首行 CHECK_100，且不暴露审计与回滚操作
+    for (const [path, query] of [
+      ['/config/management', { tab: 'releases', id: '999' }],
+      ['/config/releases', { id: '999' }],
+      ['/config/releases', { id: 'abc' }],
+      ['/config/management', { tab: 'releases', id: '0' }],
+    ] as const) {
+      mocks.route.path = path
+      mocks.route.query = { ...query }
+      const wrapperMissing = render()
+      await flushPromises()
+      expect(wrapperMissing.find('.cr-panel__key').exists()).toBe(false)
+      expect(wrapperMissing.find('.cr-panel--missing').exists()).toBe(true)
+      expect(wrapperMissing.text()).not.toContain('configReleaseList.actionRollback')
+      expect(wrapperMissing.text()).not.toContain('configReleaseList.actionGoAudit')
+      wrapperMissing.unmount()
+    }
+  })
+
+  it('目标 ID 被当前筛选隐藏时阻断误操作，点击清除筛选后精准翻至第二页选中目标', async () => {
+    const twentyRows = Array.from({ length: 20 }, (_, i) => ({
+      ...row('PUBLISHED', `CHECK_${100 + i}`),
+      id: 100 + i,
+      configName: `Check ${100 + i}`,
+    }))
+    mocks.list.mockResolvedValue(twentyRows)
+    mocks.route.path = '/config/management'
+    mocks.route.query = { tab: 'releases', key: 'CHECK_100', id: '119' }
+
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.find('.cr-panel__key').exists()).toBe(false)
+    expect(wrapper.find('.cr-panel--missing').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('configReleaseList.actionRollback')
+
+    await click(wrapper, 'configReleaseList.targetClearFilters')
+    expect(mocks.replace).toHaveBeenCalledWith({
+      query: { tab: 'releases', id: '119' },
+    })
+    expect(wrapper.get('.cr-panel__key').text()).toBe('CHECK_119')
+    // 确认时间线已翻到第 2 页而非被 watch(filters) 覆盖回第 1 页
+    const pager = wrapper.findComponent({ name: 'TablePagerBar' })
+    expect(pager.props('page')).toBe(2)
+  })
+
+  it('切换租户时清除原租户配置键筛选，不遮蔽目标租户发布记录', async () => {
+    mocks.route.path = '/config/releases'
+    mocks.route.query = { key: 'ONLY_A' }
+    mocks.list
+      .mockResolvedValueOnce([row('PUBLISHED', 'ONLY_A', 'tenant-a')])
+      .mockResolvedValueOnce([row('PUBLISHED', 'RELEASE_B', 'tenant-b')])
+    const wrapper = render()
+    await flushPromises()
+    expect(wrapper.get('.cr-panel__key').text()).toBe('ONLY_A')
+
+    mocks.route.query = {}
+    mocks.state.tenantId = 'tenant-b'
+    await flushPromises()
+    expect(wrapper.get('.cr-panel__key').text()).toBe('RELEASE_B')
   })
 })

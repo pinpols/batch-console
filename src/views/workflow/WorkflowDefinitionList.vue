@@ -930,55 +930,34 @@
           singleJobWorkflow: ctx.query.singleJobWorkflow,
           version: ctx.query.version,
         }
+        // 服务端在 COUNT / LIMIT 前直接排除未定时内部托管壳（BE-IA-1228-02 / BE-WF-1227-02），
+        // 彻底消除 20 页客户端扫描与 2,000 / 20,000 条截断漏查；显式按编码或关联作业查询时放行。
+        const excludeSystemShell = hasExplicitWorkflowCodeQuery.value
+          ? false
+          : ctx.query.singleJobWorkflow === undefined
+            ? true
+            : undefined
         const firstPage = await workflowApi.listDefinitions({
           ...baseParams,
+          excludeSystemShell,
           page: ctx.pageNo,
           pageSize: ctx.pageSize,
         })
+        truncatedScan.value = false
         if (hasExplicitWorkflowCodeQuery.value) {
-          truncatedScan.value = false
           return firstPage
         }
         const hasHiddenOnPage = firstPage.records.some(isHiddenInternalShell)
-        if (!hasHiddenOnPage && firstPage.total <= firstPage.records.length) {
-          truncatedScan.value = false
+        if (!hasHiddenOnPage) {
           return firstPage
         }
-        // 单页已覆盖全量时直接本地剔除内部托管壳，零额外请求
-        if (firstPage.total <= firstPage.records.length && ctx.pageNo === 1) {
-          truncatedScan.value = false
-          const visible = firstPage.records.filter((row) => !isHiddenInternalShell(row))
-          return {
-            records: visible,
-            total: visible.length,
-            page: 1,
-            pageSize: ctx.pageSize,
-          }
-        }
-        // 多页且存在未定时内部托管单作业壳时，经由 workflowApi.listDefinitions 拉齐匹配页（上限 20 页防大租户性能雪崩）；
-        // 服务端分页过滤归口 BE-IA-1228-02 / BE-WF-1227-02；若存在截断则始终提示缩小筛选，不静默少计。
-        const batchSize = 100
-        const maxPages = Math.min(20, Math.ceil(firstPage.total / batchSize) || 1)
-        const allItems: ConsoleWorkflowDefinitionResponse[] = []
-        for (let p = 1; p <= maxPages; p++) {
-          const batch = await workflowApi.listDefinitions({
-            ...baseParams,
-            page: p,
-            pageSize: batchSize,
-          })
-          allItems.push(...batch.records)
-          if (allItems.length >= batch.total || batch.records.length < batchSize) break
-        }
-        const visible = allItems.filter((row) => !isHiddenInternalShell(row))
-        const truncated = allItems.length < firstPage.total
-        truncatedScan.value = truncated
-        if (truncated) {
-          ElMessage.warning(t('workflowDefinitionList.searchNarrowHint'))
-        }
-        const start = Math.max(0, (ctx.pageNo - 1) * ctx.pageSize)
+        // 兼容未过滤托管壳的旧响应/单页桩数据：仅过滤当前页，不再跨页扫描截断
+        const visible = firstPage.records.filter((row) => !isHiddenInternalShell(row))
+        const filteredTotal =
+          firstPage.total <= firstPage.records.length ? visible.length : firstPage.total
         return {
-          records: visible.slice(start, start + ctx.pageSize),
-          total: visible.length,
+          records: visible,
+          total: filteredTotal,
           page: ctx.pageNo,
           pageSize: ctx.pageSize,
         }

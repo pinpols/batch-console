@@ -100,6 +100,7 @@ beforeEach(() => {
           jobCode: tenantId,
           jobName: 'job',
           scheduleType: 'CRON',
+          version: 7,
         },
       ],
       total: 1,
@@ -107,6 +108,7 @@ beforeEach(() => {
   )
   state.update.mockReset().mockResolvedValue(undefined)
   vi.mocked(ElMessage.success).mockClear()
+  vi.mocked(ElMessage.warning).mockClear()
 })
 
 function render() {
@@ -238,5 +240,28 @@ describe('作业监控策略编辑上下文', () => {
         jobCode: undefined,
       }),
     )
+  })
+
+  it('保存时携带 expectedVersion，409 冲突时提示刷新并保留打开的抽屉草稿（FE-JOB-1229-01）', async () => {
+    state.update.mockRejectedValueOnce({
+      response: { status: 409, data: { code: 'STATE_CONFLICT', message: 'version mismatch' } },
+    })
+    const wrapper = render()
+    await flushPromises()
+    await openEditor(wrapper)
+    await wrapper.get('aside form').trigger('submit')
+    await flushPromises()
+
+    expect(state.update).toHaveBeenCalledWith(
+      1,
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        expectedVersion: 7,
+      }),
+    )
+    expect(ElMessage.warning).toHaveBeenCalledWith('jobDefinitionList.versionConflictReloadHint')
+    expect(ElMessage.success).not.toHaveBeenCalled()
+    // 抽屉保持打开，保留操作人草稿
+    expect(wrapper.find('aside').exists()).toBe(true)
   })
 })

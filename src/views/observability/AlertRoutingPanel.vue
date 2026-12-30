@@ -23,9 +23,15 @@
           :title="`${t('alertRoutingPanel.reservedTitle')} — ${t('alertRoutingPanel.reservedDescription')}`"
         >
           <template #default>
-            <router-link class="cell-link" to="/system/notifications">
-              {{ t('alertRoutingPanel.goNotifications') }} →
-            </router-link>
+            <p class="reserved-alert__note">{{ t('alertRoutingPanel.retiredSidebarNotice') }}</p>
+            <div class="reserved-alert__links">
+              <router-link class="cell-link" to="/system/notifications">
+                {{ t('alertRoutingPanel.goNotifications') }} →
+              </router-link>
+              <router-link class="cell-link" to="/observability/job-monitoring-policies">
+                {{ t('alertRoutingPanel.goAlertPolicies') }} →
+              </router-link>
+            </div>
           </template>
         </el-alert>
 
@@ -582,6 +588,17 @@
 
   .reserved-alert {
     margin-bottom: var(--page-block-gap);
+  }
+
+  .reserved-alert__note {
+    margin: 0 0 var(--space-2xs);
+  }
+
+  .reserved-alert__links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    flex-wrap: wrap;
   }
 
   .panel-title {

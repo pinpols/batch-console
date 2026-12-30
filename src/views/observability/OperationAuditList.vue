@@ -246,11 +246,12 @@
   defineProps<{ embedded?: boolean }>()
   import { computed, onActivated, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { RouterLink, useRoute } from 'vue-router'
+  import { RouterLink, useRoute, useRouter } from 'vue-router'
   import { ChartNoAxesCombined, FileClock } from '@lucide/vue'
   import { getActivePinia } from 'pinia'
   import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useSavedFilters } from '@/composables/useSavedFilters'
   import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useResponsive } from '@/composables/useResponsive'
@@ -384,10 +385,12 @@
   ]
 
   const route = useRoute()
+  const router = useRouter()
+  const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/observability/audit')
   const filters = reactive({
     action: '',
-    aggregateType: typeof route.query.aggregateType === 'string' ? route.query.aggregateType : '',
-    aggregateId: typeof route.query.aggregateId === 'string' ? route.query.aggregateId : '',
+    aggregateType: readQueryText(route.query.aggregateType),
+    aggregateId: readQueryText(route.query.aggregateId),
     operatorId: '',
     result: '',
     traceId: readQueryText(route.query.traceId),
@@ -465,6 +468,22 @@
       filters.startTime = ''
       filters.endTime = ''
       timeRange.value = null
+      lastRouteQuery.traceId = ''
+      lastRouteQuery.aggregateType = ''
+      lastRouteQuery.aggregateId = ''
+      if (isOwnedRouteActive() && typeof router?.replace === 'function') {
+        const hasContextQuery =
+          route.query.aggregateId !== undefined ||
+          route.query.aggregateType !== undefined ||
+          route.query.traceId !== undefined
+        if (hasContextQuery) {
+          const nextQuery = { ...route.query }
+          delete nextQuery.aggregateId
+          delete nextQuery.aggregateType
+          delete nextQuery.traceId
+          void router.replace({ query: nextQuery })
+        }
+      }
       resetPage()
       return load()
     })
@@ -482,7 +501,8 @@
   }
 
   function syncContextFromRoute() {
-    if (route.path && route.path !== '/observability/audit') return
+    if (!isOwnedRouteActive()) return
+    if (tenant.tenantSwitching || tenant.tenantSwitchError) return
     const nextTrace = readQueryText(route.query.traceId)
     const nextAggregateType = readQueryText(route.query.aggregateType)
     const nextAggregateId = readQueryText(route.query.aggregateId)
@@ -515,7 +535,12 @@
 
   onActivated(syncContextFromRoute)
   watch(
-    () => [route.path, route.query.traceId, route.query.aggregateType, route.query.aggregateId],
+    [
+      isOwnedActive,
+      () => route.query.traceId,
+      () => route.query.aggregateType,
+      () => route.query.aggregateId,
+    ],
     syncContextFromRoute,
   )
 

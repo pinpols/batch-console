@@ -454,6 +454,7 @@
   } from '@/types/console-api'
   import { fmtDuration } from '@/utils/datetime'
   import { safeParseJson } from '@/utils/safeJson'
+  import { resolveRerunCommandReceipt } from '@/views/monitor/composables/rerunCommandReceipt'
   import { notificationTenantMatches } from './mobileJobTarget'
 
   const { t, te } = useI18n({ useScope: 'global' })
@@ -695,8 +696,58 @@
         },
       )
       if (!isTargetCurrent(target) || !canWriteSystem.value) return
-      await instanceApi.retry(target.instanceNo, target.tenantId, target.jobCode, target.bizDate)
+      const commandNo = await instanceApi.retry(
+        target.instanceNo,
+        target.tenantId,
+        target.jobCode,
+        target.bizDate,
+      )
       if (!isTargetCurrent(target)) return
+      if (
+        typeof commandNo === 'string' &&
+        commandNo.trim() &&
+        typeof instanceApi.getCompensationCommandStatus === 'function'
+      ) {
+        const receipt = await resolveRerunCommandReceipt({
+          commandNo,
+          tenantId: target.tenantId,
+          isCurrent: () => isTargetCurrent(target),
+          fetchStatus: (cmdNo, tId) => instanceApi.getCompensationCommandStatus(cmdNo, tId, true),
+        })
+        if (!receipt || !isTargetCurrent(target)) return
+        if (receipt.kind === 'materialized') {
+          const instanceLabel = receipt.newInstanceNo || `#${receipt.newJobInstanceId}`
+          ElMessage.success(
+            t('monitor.rerunMaterializedMessage', {
+              code: target.jobCode,
+              newInstance: instanceLabel,
+              commandNo: receipt.commandNo,
+            }),
+          )
+          void router.push(`/m/jobs/${receipt.newJobInstanceId}`)
+          return
+        }
+        if (receipt.kind === 'failed') {
+          const reason =
+            receipt.errorMessage?.trim() || receipt.errorCode?.trim() || receipt.commandStatus
+          ElMessage.error(t('monitor.rerunCommandFailed', { commandNo: receipt.commandNo, reason }))
+          return
+        }
+        if (receipt.kind === 'pending') {
+          ElMessage.success(
+            t('monitor.rerunPendingMessage', {
+              no: target.instanceNo,
+              code: target.jobCode,
+              commandNo: receipt.commandNo,
+            }),
+          )
+          void router.push({
+            path: '/m/jobs',
+            query: { exactJobCode: target.jobCode, bizDate: target.bizDate },
+          })
+          return
+        }
+      }
       ElMessage.success(t('mobile.jobDetail.retrySuccess'))
       goBack()
     } catch {

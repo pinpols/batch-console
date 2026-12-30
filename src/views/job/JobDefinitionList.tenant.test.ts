@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   list: vi.fn(),
   getMetaEnums: vi.fn(),
   getMetaQueues: vi.fn(),
+  workerGroups: null as unknown as ReturnType<typeof ref<Array<{ value: string; label: string }>>>,
 }))
 
 vi.mock('vue-router', () => ({
@@ -49,6 +50,7 @@ vi.mock('@/composables/useEnumLabel', () => ({
 }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: ref({}) }),
+  useMetaWorkerGroupsQuery: () => ({ data: mocks.workerGroups }),
 }))
 vi.mock('@/composables/useDirtyForm', () => ({
   useDirtyForm: () => ({
@@ -94,6 +96,7 @@ beforeEach(() => {
   mocks.list.mockReset()
   mocks.getMetaEnums.mockReset().mockResolvedValue({})
   mocks.getMetaQueues.mockReset().mockResolvedValue([])
+  mocks.workerGroups = ref<Array<{ value: string; label: string }>>([])
 })
 
 describe('JobDefinitionList 租户切换', () => {
@@ -134,5 +137,52 @@ describe('JobDefinitionList 租户切换', () => {
     lateB.resolve({ records: [jobRow('tenant-b')], total: 1 })
     await flushPromises()
     expect(table().props('data')).toEqual([expect.objectContaining({ tenantId: 'tenant-b' })])
+  })
+
+  it('工作组筛选下拉合并跨页元数据与当前页数据并支持自定义输入（FE-IA-1228-01）', async () => {
+    mocks.workerGroups.value = [
+      { value: 'wg-meta-page2', label: 'wg-meta-page2' },
+      { value: 'wg-shared', label: 'wg-shared' },
+    ]
+    mocks.list.mockResolvedValue({
+      records: [{ ...jobRow('tenant-a'), workerGroup: 'wg-page1' }],
+      total: 30,
+    })
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const wrapper = shallowMount(JobDefinitionList, {
+      global: {
+        plugins: [[VueQueryPlugin, { queryClient }]],
+        stubs: {
+          PageContainer: { template: '<div><slot /></div>' },
+          SectionCard: { template: '<div><slot /></div>' },
+          ListPageQueryBar: { template: '<div><slot /></div>' },
+          ElFormItem: { template: '<div><slot /></div>' },
+          ElSelect: {
+            name: 'ElSelect',
+            props: ['modelValue', 'allowCreate', 'filterable'],
+            template: '<div class="el-select-stub"><slot /></div>',
+          },
+          ElOption: {
+            name: 'ElOption',
+            props: ['value', 'label'],
+            template: '<span class="el-option-stub">{{ value }}</span>',
+          },
+          ProTable: {
+            name: 'ProTable',
+            props: ['data', 'total', 'loading', 'error'],
+            template: '<div><slot name="query" /></div>',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    const filterSelect = wrapper.findComponent({ name: 'ElSelect' })
+    expect(filterSelect.props('allowCreate')).not.toBeUndefined()
+    const optionValues = filterSelect
+      .findAllComponents({ name: 'ElOption' })
+      .map((opt) => opt.props('value'))
+    expect(optionValues).toEqual(['wg-meta-page2', 'wg-shared', 'wg-page1'])
   })
 })

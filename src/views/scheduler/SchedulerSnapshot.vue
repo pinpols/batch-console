@@ -1,7 +1,31 @@
 <template>
   <PageContainer>
+    <SectionCard v-if="blockedTabNotice" id="snapshot-blocked-guard" class="mt">
+      <EmptyState
+        variant="no-permission"
+        :title="
+          blockedTabNotice === 'triggers'
+            ? t('schedulerSnapshot.blockedTriggersTitle')
+            : t('schedulerSnapshot.blockedWaitsTitle')
+        "
+        :description="
+          blockedTabNotice === 'triggers'
+            ? t('schedulerSnapshot.blockedTriggersDesc')
+            : t('schedulerSnapshot.blockedWaitsDesc')
+        "
+      >
+        <template #action>
+          <div class="snapshot-empty-actions">
+            <el-button type="primary" @click="enterSchedulingOverview">
+              {{ t('schedulerSnapshot.enterOverview') }}
+            </el-button>
+          </div>
+        </template>
+      </EmptyState>
+    </SectionCard>
+
     <el-alert
-      v-if="loadError && snap"
+      v-if="!blockedTabNotice && loadError && snap"
       class="snapshot-alert"
       type="error"
       show-icon
@@ -24,11 +48,11 @@
       </template>
     </el-alert>
 
-    <SectionCard v-if="!snap && loading" class="mt">
+    <SectionCard v-if="!blockedTabNotice && !snap && loading" class="mt">
       <el-skeleton :rows="6" animated />
     </SectionCard>
 
-    <SectionCard v-else-if="!snap && loadError" class="mt">
+    <SectionCard v-else-if="!blockedTabNotice && !snap && loadError" class="mt">
       <EmptyState
         variant="service-down"
         :title="t('schedulerSnapshot.loadErrorTitle')"
@@ -50,11 +74,14 @@
       </EmptyState>
     </SectionCard>
 
-    <SectionCard v-else-if="!snap && !tenant.tenantId" class="mt">
+    <SectionCard v-else-if="!blockedTabNotice && !snap && !tenant.tenantId" class="mt">
       <EmptyState :description="t('apiError.selectTenantFirst')" />
     </SectionCard>
 
-    <div v-if="snap" class="workspace-card workspace-card--flat-body snapshot-workbench">
+    <div
+      v-if="snap && !blockedTabNotice"
+      class="workspace-card workspace-card--flat-body snapshot-workbench"
+    >
       <div class="workspace-card__body">
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <div class="hub-tabs-shell__actions">
@@ -137,20 +164,6 @@
               {{ t('schedulerSnapshot.headerRefresh') }}
             </el-button>
           </div>
-
-          <el-alert
-            v-if="blockedTabNotice"
-            class="snapshot-blocked-alert"
-            type="warning"
-            show-icon
-            closable
-            :title="
-              blockedTabNotice === 'triggers'
-                ? t('schedulerSnapshot.blockedTriggersNotice')
-                : t('schedulerSnapshot.blockedWaitsNotice')
-            "
-            @close="blockedTabNotice = null"
-          />
 
           <el-tabs v-model="activePanel" class="pill-tabs pill-tabs--nav-only">
             <el-tab-pane v-for="tab in kpiTabs" :key="tab.key" :name="tab.key">
@@ -616,7 +629,7 @@
     </div>
 
     <DependencyWaitPanel
-      v-if="canReadWaits && !snap && !loading && loadError"
+      v-if="!blockedTabNotice && canReadWaits && !snap && !loading && loadError"
       id="snapshot-dependency-waits"
       class="mt"
     />
@@ -647,6 +660,8 @@
     resumeAllSchedulers,
   } from '@/api/scheduler'
   import { toPageResult } from '@/api/adapters'
+  import { getActivePinia } from 'pinia'
+  import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
   import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -680,6 +695,8 @@
   type KpiVariant = 'primary' | 'success' | 'warning' | 'info'
 
   const tenant = useTenantStore()
+  const auth = getActivePinia() ? useAuthStore() : null
+  const isAuthProfileReady = computed(() => (auth ? auth.profileLoaded : true))
   const { isMobile, isDesktop } = useResponsive()
   const snapshotScope = useTenantRequestScope()
   const { canManageSystem, hasPermission } = usePermission()
@@ -719,29 +736,40 @@
   const activePanel = ref<PanelKey>(resolvePanelFromQuery(route.query.tab))
   const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/scheduler/snapshot')
 
+  function enterSchedulingOverview() {
+    blockedTabNotice.value = null
+    activePanel.value = 'queues'
+    if (typeof router?.replace === 'function') {
+      const nextQuery: Record<string, unknown> = { ...route.query, tab: 'queues' }
+      delete nextQuery.waitTab
+      void router.replace({ query: nextQuery as Record<string, string> })
+    }
+  }
+
   watch(
-    [() => route.query.tab, canReadWaits, canManageTriggers, isOwnedActive],
-    ([tab, , , ownedActive]) => {
+    [() => route.query.tab, canReadWaits, canManageTriggers, isAuthProfileReady, isOwnedActive],
+    ([tab, , , profileReady, ownedActive]) => {
       if (!ownedActive) return
       const rawTab = typeof tab === 'string' ? tab : ''
+      if ((rawTab === 'triggers' || rawTab === 'waits') && !profileReady) {
+        return
+      }
       const blocked =
         (rawTab === 'triggers' && !canManageTriggers.value) ||
         (rawTab === 'waits' && !canReadWaits.value)
-      const next = resolvePanelFromQuery(tab)
       if (blocked) {
+        // 无权访问触发器/依赖等待深链时，明确展示权限阻断提示，禁止静默渲染资源队列
         blockedTabNotice.value = rawTab === 'triggers' ? 'triggers' : 'waits'
-        if (activePanel.value !== next) activePanel.value = next
-        const nextQuery: Record<string, unknown> = { ...route.query, tab: next }
-        delete nextQuery.waitTab
-        void router.replace({ query: nextQuery as Record<string, string> })
         return
       }
+      blockedTabNotice.value = null
+      const next = resolvePanelFromQuery(tab)
       if (next !== activePanel.value) activePanel.value = next
     },
     { immediate: true },
   )
   watch(activePanel, (tab) => {
-    if (!isOwnedRouteActive()) return
+    if (!isOwnedRouteActive() || blockedTabNotice.value) return
     const nextQuery: Record<string, unknown> = { ...route.query, tab }
     if (tab !== 'waits') delete nextQuery.waitTab
     if (route.query.tab !== tab || (tab !== 'waits' && route.query.waitTab)) {

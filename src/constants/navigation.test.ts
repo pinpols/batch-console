@@ -118,4 +118,13 @@ describe('navigation role authorities', () => {
   it('告警策略宿主路由对 OPERATOR 开放，由页签按原权限各自控制', () => {
     expect(item('/observability/job-monitoring-policies').minRole).toBe('OPERATOR')
   })
+
+  it('历史告警路由已退出侧栏（hidden: true），仍保留隐藏路由登记供直达审计访问 (FE-IA-1228-02 ④)', () => {
+    const alertRouting = item('/observability/alert-routings')
+    expect(alertRouting.hidden).toBe(true)
+    const visiblePaths = navigationGroups.flatMap((g) =>
+      g.children.filter((c) => !c.hidden).map((c) => c.path),
+    )
+    expect(visiblePaths).not.toContain('/observability/alert-routings')
+  })
 })

@@ -10,11 +10,13 @@ import type { components } from '@/types/api.generated'
 export interface WorkflowDefinitionQuery {
   tenantId?: string
   workflowCode?: string
+  exactWorkflowCode?: string
   workflowName?: string
   enabled?: boolean
   workflowType?: string
   relatedJobCode?: string
   singleJobWorkflow?: boolean
+  excludeSystemShell?: boolean
   version?: number
   page: number
   pageSize: number
@@ -39,15 +41,26 @@ export type ScheduledOccurrenceCatchUpRequest =
 export type ScheduledOccurrenceCatchUpResponse =
   components['schemas']['ScheduledOccurrenceCatchUpResponse']
 export type WorkflowTriggerStatusResponse = components['schemas']['WorkflowTriggerStatusResponse']
-export type WorkflowMonitoringPolicyRequest = components['schemas']['WorkflowMonitoringPolicyRequest']
-export type WorkflowMonitoringPolicyResponse = components['schemas']['WorkflowMonitoringPolicyResponse']
+export type WorkflowMonitoringPolicyRequest =
+  components['schemas']['WorkflowMonitoringPolicyRequest']
+export type WorkflowMonitoringPolicyResponse =
+  components['schemas']['WorkflowMonitoringPolicyResponse']
 
 export const workflowApi = {
   getMonitoringPolicy: (id: number, tenantId: string): Promise<WorkflowMonitoringPolicyResponse> =>
-    get<WorkflowMonitoringPolicyResponse>(`/api/console/workflow-definitions/${id}/monitoring-policy`, { tenantId }),
+    get<WorkflowMonitoringPolicyResponse>(
+      `/api/console/workflow-definitions/${id}/monitoring-policy`,
+      { tenantId },
+    ),
 
-  saveMonitoringPolicy: (id: number, body: WorkflowMonitoringPolicyRequest): Promise<WorkflowMonitoringPolicyResponse> =>
-    put<WorkflowMonitoringPolicyResponse>(`/api/console/workflow-definitions/${id}/monitoring-policy`, body),
+  saveMonitoringPolicy: (
+    id: number,
+    body: WorkflowMonitoringPolicyRequest,
+  ): Promise<WorkflowMonitoringPolicyResponse> =>
+    put<WorkflowMonitoringPolicyResponse>(
+      `/api/console/workflow-definitions/${id}/monitoring-policy`,
+      body,
+    ),
 
   /** 工作流定义列表直接使用后端过滤和分页，避免随定义数量增长聚合全量页。 */
   listDefinitions: async (
@@ -60,11 +73,15 @@ export const workflowApi = {
         pageNo: query.page,
         pageSize: query.pageSize,
         workflowCode: query.workflowCode,
+        ...(query.exactWorkflowCode ? { exactWorkflowCode: query.exactWorkflowCode } : {}),
         workflowName: query.workflowName,
         enabled: query.enabled,
         workflowType: query.workflowType,
         relatedJobCode: query.relatedJobCode,
         singleJobWorkflow: query.singleJobWorkflow,
+        ...(query.excludeSystemShell !== undefined
+          ? { excludeSystemShell: query.excludeSystemShell }
+          : {}),
         version: query.version,
       },
     )

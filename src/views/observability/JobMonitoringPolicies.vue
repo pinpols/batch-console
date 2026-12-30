@@ -233,6 +233,7 @@
   import { ElMessage } from 'element-plus'
   import { Pencil as Edit, RefreshCw as Refresh } from '@lucide/vue'
   import { jobApi } from '@/api/job'
+  import { isVersionConflictError } from '@/utils/versionConflict'
   import type { ConsoleJobDefinitionResponse } from '@/types/console-api'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRouteOwnership } from '@/composables/useRouteOwnership'
@@ -469,6 +470,9 @@
     try {
       await jobApi.updateDefinition(job.id, {
         tenantId: scope.tenantId,
+        ...(typeof job.version === 'number' && Number.isInteger(job.version) && job.version > 0
+          ? { expectedVersion: job.version }
+          : {}),
         ...form,
         completionDeadlineEnabled: Boolean(form.completionDeadlineLocalTime),
         completionDeadlineLocalTime: form.completionDeadlineLocalTime ?? undefined,
@@ -479,6 +483,10 @@
       await load()
     } catch (error) {
       if (!isCurrent()) return
+      if (isVersionConflictError(error)) {
+        ElMessage.warning(t('jobDefinitionList.versionConflictReloadHint'))
+        return
+      }
       const fallbackMessage = t('jobMonitoringPolicy.saveFailed')
       const displayMessage = userErrorMessage(error, fallbackMessage)
       ElMessage.error(displayMessage)

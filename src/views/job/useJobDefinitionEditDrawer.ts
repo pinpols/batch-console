@@ -29,6 +29,7 @@ import {
   createJobEditFormRules,
   createRequiredRule,
   createWatermarkRule,
+  isVersionConflictError,
 } from './jobEditFormRules'
 
 export interface UseJobDefinitionEditDrawerOptions {
@@ -353,8 +354,7 @@ export function useJobDefinitionEditDrawer(options: UseJobDefinitionEditDrawerOp
       jdVisible.value = false
       await refetch()
     } catch (error: unknown) {
-      const err = error as { status?: number; code?: string; response?: { status?: number } } | null
-      if (err?.response?.status === 409 || err?.status === 409 || err?.code === 'CONFLICT') {
+      if (isVersionConflictError(error)) {
         ElMessage.warning(t('jobDefinitionList.versionConflictReloadHint'))
         return
       }

@@ -5,11 +5,15 @@ import ElementPlus from 'element-plus'
 import { createPinia, setActivePinia } from 'pinia'
 import { useTenantStore } from '@/stores/tenant'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import CalendarMiniCreateDrawer from './CalendarMiniCreateDrawer.vue'
-import WindowMiniCreateDrawer from './WindowMiniCreateDrawer.vue'
+import GovernanceCalendarCreateDialog from '@/components/governance/GovernanceCalendarCreateDialog.vue'
+import GovernanceWindowCreateDialog from '@/components/governance/GovernanceWindowCreateDialog.vue'
 
 const api = vi.hoisted(() => ({ createCalendar: vi.fn(), createBatchWindow: vi.fn() }))
 vi.mock('@/api/governance', () => ({ governanceApi: api }))
+vi.mock('@/composables/queries/useConsoleMeta', async () => {
+  const { ref } = await import('vue')
+  return { useConsoleMetaEnumsQuery: () => ({ data: ref({}) }) }
+})
 
 const i18n = createI18n({
   legacy: false,
@@ -32,8 +36,8 @@ function pending<T>() {
 }
 
 describe.each([
-  ['calendar', CalendarMiniCreateDrawer, api.createCalendar],
-  ['window', WindowMiniCreateDrawer, api.createBatchWindow],
+  ['calendar', GovernanceCalendarCreateDialog, api.createCalendar],
+  ['window', GovernanceWindowCreateDialog, api.createBatchWindow],
 ] as const)('%s 快捷创建时区长度', (_kind, Component, submitApi) => {
   beforeEach(() => {
     setActivePinia(createPinia())
