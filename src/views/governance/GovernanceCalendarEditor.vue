@@ -10,20 +10,27 @@
     :saving="saving"
     @submit="emit('save')"
   >
-    <el-form :model="calendarForm" label-position="top" @submit.prevent>
+    <el-form :model="calendarForm" :rules="rules" label-position="top" @submit.prevent>
       <FormSection :title="t('queueConfig.sectionBasic')" :columns="2">
-        <el-form-item :label="t('queueConfig.fieldCalendarCode')" required>
+        <el-form-item :label="t('queueConfig.fieldCalendarCode')" prop="calendarCode" required>
           <el-input
             v-model="calendarForm.calendarCode"
             :disabled="calendarEditingId != null"
             maxlength="128"
           />
         </el-form-item>
-        <el-form-item :label="t('queueConfig.fieldCalendarName')" required>
+        <el-form-item :label="t('queueConfig.fieldCalendarName')" prop="calendarName" required>
           <el-input v-model="calendarForm.calendarName" maxlength="256" />
         </el-form-item>
-        <el-form-item :label="t('queueConfig.fieldTimezone')" required>
-          <el-input v-model="calendarForm.timezone" maxlength="64" />
+        <el-form-item :label="t('queueConfig.fieldTimezone')" prop="timezone" required>
+          <el-select v-model="calendarForm.timezone" class="query-w-full" filterable allow-create>
+            <el-option
+              v-for="tz in GOVERNANCE_TIMEZONE_OPTIONS"
+              :key="tz"
+              :label="tz"
+              :value="tz"
+            />
+          </el-select>
         </el-form-item>
         <el-form-item :label="t('queueConfig.fieldEnabled')">
           <el-switch v-model="calendarForm.enabled" />
@@ -64,12 +71,17 @@
 </template>
 
 <script setup lang="ts">
+  import { computed } from 'vue'
   import FormSection from '@/components/common/FormSection.vue'
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import { useI18n } from 'vue-i18n'
   import MetaSelect from '@/components/common/MetaSelect.vue'
+  import {
+    GOVERNANCE_TIMEZONE_OPTIONS,
+    buildGovernanceCalendarRules,
+  } from '@/composables/governanceResourceFormContract'
 
-  defineProps<{
+  const props = defineProps<{
     calendarForm: {
       calendarCode: string
       calendarName: string
@@ -85,5 +97,8 @@
   const visible = defineModel<boolean>({ required: true })
   const emit = defineEmits<{ save: [] }>()
   const { t } = useI18n({ useScope: 'global' })
+  const rules = computed(() =>
+    buildGovernanceCalendarRules(t, { editing: props.calendarEditingId != null }),
+  )
   const INT32_MAX = 2147483647
 </script>

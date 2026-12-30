@@ -16,6 +16,7 @@
             :aria-label="t('fileList.bizDate')"
             @update:model-value="onDateRangeSegmentChange"
           />
+          <SavedFiltersMenu :handle="savedFilters" />
         </div>
         <div class="workspace-card__bar-right">
           <el-button @click="arrivalGroupsVisible = true">
@@ -436,7 +437,11 @@
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { fileApi } from '@/api/file'
   import { downloadBlob } from '@/utils/download'
+  import { getActivePinia } from 'pinia'
+  import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { useSavedFilters } from '@/composables/useSavedFilters'
+  import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useRoute } from 'vue-router'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { startTaskPhaseForCurrentPath } from '@/utils/taskPerformance'
@@ -485,6 +490,7 @@
   } from '@/types/console-api'
 
   const tenant = useTenantStore()
+  const auth = getActivePinia() ? useAuthStore() : null
   const { isMobile } = useResponsive()
   const { canMutateConfig } = usePermission()
   const {
@@ -763,6 +769,31 @@
 
   // 状态 / 业务类型 / 文件名 / 链路 / 文件 ID / 今日到达任一生效时，空表是筛选造成的
   const hasListFilters = computed(() => hasFileListFilters(filters))
+
+  const savedFilters = useSavedFilters({
+    pageKey: 'files',
+    userId: () => auth?.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
+    getCurrent: () => ({
+      fileStatus: filters.fileStatus,
+      bizType: filters.bizType,
+      fileName: filters.fileName,
+      traceId: filters.traceId,
+      arrivalToday: filters.arrivalToday,
+      bizDateRange: bizDateRange.value,
+    }),
+    apply: (snap) => {
+      filters.fileStatus = snap.fileStatus ?? ''
+      filters.bizType = snap.bizType ?? ''
+      filters.fileName = snap.fileName ?? ''
+      filters.traceId = snap.traceId ?? ''
+      filters.arrivalToday = Boolean(snap.arrivalToday)
+      bizDateRange.value = Array.isArray(snap.bizDateRange) ? snap.bizDateRange : null
+      filters.startDate = bizDateRange.value?.[0] ?? ''
+      filters.endDate = bizDateRange.value?.[1] ?? ''
+      void onSearch()
+    },
+  })
 
   function reset() {
     return runReset(async () => {

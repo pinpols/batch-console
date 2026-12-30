@@ -36,7 +36,7 @@
       </el-form-item>
       <el-form-item :label="t('jobConfigBasic.fieldTimezone')" prop="timezone">
         <el-select v-model="form.timezone" class="query-w-full" filterable allow-create>
-          <el-option v-for="tz in TIMEZONE_OPTIONS" :key="tz" :label="tz" :value="tz" />
+          <el-option v-for="tz in GOVERNANCE_TIMEZONE_OPTIONS" :key="tz" :label="tz" :value="tz" />
         </el-select>
       </el-form-item>
       <el-form-item :label="t('jobDefinitionList.enabledLabel')" prop="enabled">
@@ -61,12 +61,15 @@
   import { reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { useQueryClient, type QueryClient } from '@tanstack/vue-query'
-  import { RESOURCE_CODE_PATTERN } from '@/utils/resourceCode'
   import FormDialog from '@/components/common/FormDialog.vue'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
   import { type GovernanceCalendarSavePayload } from '@/api/governance'
   import { createGovernanceCalendar } from '@/composables/governanceResourceMutations'
+  import {
+    GOVERNANCE_TIMEZONE_OPTIONS,
+    buildGovernanceCalendarRules,
+  } from '@/composables/governanceResourceFormContract'
   import { useDirtyForm } from '@/composables/useDirtyForm'
   import { useFormFocus } from '@/composables/useFormFocus'
   import { userErrorMessage } from '@/utils/userErrorMessage'
@@ -81,17 +84,6 @@
   const visible = defineModel<boolean>('visible', { default: false })
   const { t } = useI18n({ useScope: 'global' })
 
-  const TIMEZONE_OPTIONS = [
-    'Asia/Shanghai',
-    'Asia/Hong_Kong',
-    'Asia/Tokyo',
-    'Asia/Singapore',
-    'UTC',
-    'Europe/London',
-    'America/New_York',
-    'America/Los_Angeles',
-  ] as const
-
   const formRef = ref<FormInstance>()
   const submitScope = useTenantRequestScope()
   const saving = ref(false)
@@ -103,57 +95,7 @@
     enabled: false,
   })
 
-  const rules: FormRules = {
-    calendarCode: [
-      {
-        required: true,
-        message: t('jobConfigBasic.miniCalendarCodeRequired'),
-        trigger: ['blur', 'change'],
-      },
-      {
-        pattern: RESOURCE_CODE_PATTERN,
-        message: t('jobConfigBasic.miniCalendarCodePattern'),
-        trigger: 'blur',
-      },
-    ],
-    calendarName: [
-      {
-        required: true,
-        message: t('jobConfigBasic.miniCalendarNameRequired'),
-        trigger: ['blur', 'change'],
-      },
-      {
-        validator: (_r, v: unknown, cb) => {
-          const text = typeof v === 'string' ? v.trim() : ''
-          if (!text) {
-            const errorMessage = t('jobConfigBasic.miniCalendarNameRequired')
-            const validationError = new Error(errorMessage)
-            return cb(validationError)
-          }
-          if (text.length > 256) {
-            const errorMessage = t('common.maxLength', { max: 256 })
-            const validationError = new Error(errorMessage)
-            return cb(validationError)
-          }
-          return cb()
-        },
-        trigger: 'blur',
-      },
-    ],
-    timezone: [
-      { required: true, message: t('jobConfigBasic.miniTimezoneRequired'), trigger: 'change' },
-      {
-        validator: (_rule, value: unknown, callback) => {
-          if (typeof value === 'string' && value.length > 64) {
-            callback(new Error(t('common.maxLength', { max: 64 })))
-          } else {
-            callback()
-          }
-        },
-        trigger: 'change',
-      },
-    ],
-  }
+  const rules: FormRules = buildGovernanceCalendarRules(t)
 
   // 脏数据保护
   const dirty = useDirtyForm(() => form, { enabled: () => visible.value })

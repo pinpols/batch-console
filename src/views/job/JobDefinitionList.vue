@@ -22,6 +22,7 @@
             :aria-label="t('jobDefinitionList.enabledLabel')"
             @update:model-value="onEnabledSegmentChange"
           />
+          <SavedFiltersMenu :handle="savedFilters" />
         </div>
         <div class="workspace-card__bar-right job-header-actions">
           <!-- 统一「新建作业」主入口：主动作打开统一表单，下拉收口向导与配置包导入 -->
@@ -560,7 +561,11 @@
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useEnumLabel } from '@/composables/useEnumLabel'
+  import { getActivePinia } from 'pinia'
+  import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { useSavedFilters } from '@/composables/useSavedFilters'
+  import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { showCreateSuccess } from '@/composables/useCreateSuccess'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -588,6 +593,7 @@
   const router = useRouter()
 
   const tenant = useTenantStore()
+  const auth = getActivePinia() ? useAuthStore() : null
   const { canMutateConfig, canManageSystem, canWriteSystem } = usePermission()
   const page = ref(1)
   const pageSize = ref(15)
@@ -601,6 +607,28 @@
     workerGroup: '',
     queueCode: '',
     scheduleType: '',
+  })
+  const savedFilters = useSavedFilters({
+    pageKey: 'job-definitions',
+    userId: () => auth?.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
+    getCurrent: () => ({
+      jobCode: filters.jobCode,
+      jobName: filters.jobName,
+      enabled: filters.enabled,
+      workerGroup: filters.workerGroup,
+      queueCode: filters.queueCode,
+      scheduleType: filters.scheduleType,
+    }),
+    apply: (snap) => {
+      filters.jobCode = snap.jobCode ?? ''
+      filters.jobName = snap.jobName ?? ''
+      filters.enabled = snap.enabled
+      filters.workerGroup = snap.workerGroup ?? ''
+      filters.queueCode = snap.queueCode ?? ''
+      filters.scheduleType = snap.scheduleType ?? ''
+      void onSearch()
+    },
   })
   // Worker 组、队列、调度类型收在“更多筛选”里，有值时按钮显示数量
   watch(

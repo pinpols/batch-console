@@ -31,6 +31,7 @@
             :status="live.status.value"
             :last-refreshed-at="live.lastRefreshedAt.value"
           />
+          <SavedFiltersMenu :handle="savedFilters" />
         </div>
         <div class="workspace-card__bar-right">
           <el-button v-if="canTriggerWorkflows" :icon="Play" @click="bulkTriggerVisible = true">
@@ -412,7 +413,11 @@
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
   import OpsListToolbar from '@/components/table/OpsListToolbar.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
+  import { getActivePinia } from 'pinia'
+  import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { useSavedFilters } from '@/composables/useSavedFilters'
+  import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useJobCodeOptions } from '@/composables/useJobCodeOptions'
   import { useBulkSelection } from '@/composables/useBulkSelection'
@@ -446,6 +451,7 @@
   const router = useRouter()
   const { isMobile } = useResponsive()
   const tenant = useTenantStore()
+  const auth = getActivePinia() ? useAuthStore() : null
   // VIEWER 角色 toggle/archive 都属于破坏性,行内按钮需要灰显 + tooltip,而不是点了才弹 403
   const { canMutateConfig, canAccess } = usePermission()
   const canTriggerWorkflows = computed(() => canAccess('OPERATOR'))
@@ -611,6 +617,30 @@
     workflowType: '',
     singleJobWorkflow: undefined as boolean | undefined,
     version: undefined as number | undefined,
+  })
+  const savedFilters = useSavedFilters({
+    pageKey: 'workflow-definitions',
+    userId: () => auth?.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
+    getCurrent: () => ({
+      workflowCode: filters.workflowCode,
+      relatedJobCode: filters.relatedJobCode,
+      workflowName: filters.workflowName,
+      enabled: filters.enabled,
+      workflowType: filters.workflowType,
+      singleJobWorkflow: filters.singleJobWorkflow,
+      version: filters.version,
+    }),
+    apply: (snap) => {
+      filters.workflowCode = snap.workflowCode ?? ''
+      filters.relatedJobCode = snap.relatedJobCode ?? ''
+      filters.workflowName = snap.workflowName ?? ''
+      filters.enabled = snap.enabled
+      filters.workflowType = snap.workflowType ?? ''
+      filters.singleJobWorkflow = snap.singleJobWorkflow
+      filters.version = snap.version
+      void onSearch()
+    },
   })
   const pendingOpenScheduleCode = ref(
     route.query.openSchedule === '1' && typeof route.query.workflowCode === 'string'

@@ -2,7 +2,12 @@
   <el-dropdown trigger="click" :hide-on-click="false" placement="bottom-start">
     <el-button :icon="Star" size="default">
       {{ t('savedFilters.menu') }}
-      <el-badge v-if="sets.length" :value="sets.length" class="saved-filters__badge" type="info" />
+      <el-badge
+        v-if="resolvedSets.length"
+        :value="resolvedSets.length"
+        class="saved-filters__badge"
+        type="info"
+      />
     </el-button>
     <template #dropdown>
       <el-dropdown-menu class="saved-filters__menu">
@@ -10,9 +15,9 @@
           {{ t('savedFilters.saveCurrent') }}
         </el-dropdown-item>
         <el-dropdown-item divided disabled class="saved-filters__section">
-          {{ sets.length ? t('savedFilters.savedSection') : t('savedFilters.empty') }}
+          {{ resolvedSets.length ? t('savedFilters.savedSection') : t('savedFilters.empty') }}
         </el-dropdown-item>
-        <el-dropdown-item v-for="s in sets" :key="s.id" class="saved-filters__item">
+        <el-dropdown-item v-for="s in resolvedSets" :key="s.id" class="saved-filters__item">
           <div class="saved-filters__row">
             <button
               type="button"
@@ -57,6 +62,7 @@
 </template>
 
 <script setup lang="ts">
+  import { computed, type Ref } from 'vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import {
     Star,
@@ -70,17 +76,33 @@
   import { useI18n } from 'vue-i18n'
   import type { SavedFilterSet } from '@/composables/useSavedFilters'
 
-  type AnySet = SavedFilterSet<Record<string, unknown>>
+  type SavedFilterItem = Pick<SavedFilterSet<Record<string, unknown>>, 'id' | 'name'>
+
+  export interface SavedFiltersMenuHandle {
+    readonly sets: Ref<ReadonlyArray<SavedFilterItem>>
+    save: (name: string) => unknown
+    applySet: (id: string) => void
+    remove: (id: string) => void
+    rename: (id: string, name: string) => void
+    exportSets: () => string
+    importSets: (json: string) => number
+  }
 
   const props = defineProps<{
-    sets: AnySet[]
-    onSave: (name: string) => void
-    onApply: (id: string) => void
-    onRemove: (id: string) => void
-    onRename: (id: string, name: string) => void
-    onExport: () => string
-    onImport: (json: string) => number
+    /** 推荐：直接传入 useSavedFilters() 返回的句柄，省去 7 项样板属性。 */
+    handle?: SavedFiltersMenuHandle
+    sets?: ReadonlyArray<SavedFilterItem>
+    onSave?: (name: string) => void
+    onApply?: (id: string) => void
+    onRemove?: (id: string) => void
+    onRename?: (id: string, name: string) => void
+    onExport?: () => string
+    onImport?: (json: string) => number
   }>()
+
+  const resolvedSets = computed<ReadonlyArray<SavedFilterItem>>(
+    () => props.handle?.sets.value ?? props.sets ?? [],
+  )
 
   const { t } = useI18n({ useScope: 'global' })
 
@@ -96,19 +118,21 @@
         },
       )
       const name = value.trim()
-      props.onSave(name)
+      if (props.handle) props.handle.save(name)
+      else props.onSave?.(name)
       ElMessage.success(t('savedFilters.saved', { name }))
     } catch {
       /* 取消 */
     }
   }
 
-  function apply(s: AnySet) {
-    props.onApply(s.id)
+  function apply(s: SavedFilterItem) {
+    if (props.handle) props.handle.applySet(s.id)
+    else props.onApply?.(s.id)
     ElMessage.success(t('savedFilters.applied', { name: s.name }))
   }
 
-  async function promptRename(s: AnySet) {
+  async function promptRename(s: SavedFilterItem) {
     try {
       const { value } = await ElMessageBox.prompt(
         t('savedFilters.renamePrompt'),
@@ -120,20 +144,23 @@
           inputValidator: (v: string) => !!v?.trim() || t('savedFilters.nameRequired'),
         },
       )
-      props.onRename(s.id, value.trim())
+      const nextName = value.trim()
+      if (props.handle) props.handle.rename(s.id, nextName)
+      else props.onRename?.(s.id, nextName)
     } catch {
       /* 取消 */
     }
   }
 
-  async function confirmRemove(s: AnySet) {
+  async function confirmRemove(s: SavedFilterItem) {
     try {
       await ElMessageBox.confirm(t('savedFilters.deleteConfirm', { name: s.name }), {
         type: 'warning',
         confirmButtonText: t('common.confirm'),
         cancelButtonText: t('common.cancel'),
       })
-      props.onRemove(s.id)
+      if (props.handle) props.handle.remove(s.id)
+      else props.onRemove?.(s.id)
       ElMessage.success(t('savedFilters.deleted'))
     } catch {
       /* 取消 */
@@ -141,7 +168,7 @@
   }
 
   function doExport() {
-    const json = props.onExport()
+    const json = props.handle ? props.handle.exportSets() : (props.onExport?.() ?? '[]')
     if (navigator.clipboard?.writeText) {
       navigator.clipboard
         .writeText(json)
@@ -169,7 +196,9 @@
           inputType: 'textarea',
         },
       )
-      const n = props.onImport(value ?? '')
+      const n = props.handle
+        ? props.handle.importSets(value ?? '')
+        : (props.onImport?.(value ?? '') ?? 0)
       if (n > 0) ElMessage.success(t('savedFilters.importedN', { n }))
       else ElMessage.warning(t('savedFilters.importNone'))
     } catch {
