@@ -95,7 +95,7 @@
 | `@typescript-eslint/eslint-plugin` | `^8.71.2` |
 | `@typescript-eslint/parser` | `^8.71.2` |
 | `@vitejs/plugin-vue` | `^6.0.10` |
-| `@vitest/coverage-v8` | `^5.0.4` |
+| `@vitest/coverage-v8` | `^5.1.2` |
 | `@vue/test-utils` | `^2.5.1` |
 | `@vue/tsconfig` | `^0.9.1` |
 | `concurrently` | `^10.0.6` |
@@ -114,11 +114,11 @@
 | `typescript` | `^6.0.3` |
 | `unplugin-auto-import` | `^21.1.0` |
 | `unplugin-vue-components` | `^32.1.0` |
-| `vite` | `^8.3.8` |
+| `vite` | `^8.4.6` |
 | `vite-plugin-pwa` | `^1.3.0` |
 | `vitepress` | `^1.6.4` |
 | `vitepress-plugin-mermaid` | `^2.0.17` |
-| `vitest` | `^5.0.4` |
+| `vitest` | `^5.1.2` |
 | `vue-eslint-parser` | `^10.4.1` |
 | `vue-tsc` | `^3.3.13` |
 

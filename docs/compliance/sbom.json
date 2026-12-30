@@ -4440,10 +4440,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@oxc-project/types@0.163.0",
+      "bom-ref": "pkg:npm/@oxc-project/types@0.164.0",
       "name": "@oxc-project/types",
-      "version": "0.163.0",
-      "purl": "pkg:npm/@oxc-project/types@0.163.0",
+      "version": "0.164.0",
+      "purl": "pkg:npm/@oxc-project/types@0.164.0",
       "licenses": [
         {
           "license": {
@@ -4455,7 +4455,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@oxc-project/types/-/types-0.163.0.tgz"
+          "url": "https://registry.npmjs.org/@oxc-project/types/-/types-0.164.0.tgz"
         }
       ]
     },
@@ -4566,10 +4566,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-android-arm-eabi@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-android-arm-eabi@1.6.0",
       "name": "@rolldown/binding-android-arm-eabi",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-android-arm-eabi@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-android-arm-eabi@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4581,16 +4581,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-android-arm-eabi/-/binding-android-arm-eabi-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-android-arm64@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-android-arm64@1.6.0",
       "name": "@rolldown/binding-android-arm64",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-android-arm64@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-android-arm64@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4602,16 +4602,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-android-arm64/-/binding-android-arm64-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-darwin-arm64@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-darwin-arm64@1.6.0",
       "name": "@rolldown/binding-darwin-arm64",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-darwin-arm64@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-darwin-arm64@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4623,16 +4623,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-darwin-arm64/-/binding-darwin-arm64-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-darwin-x64@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-darwin-x64@1.6.0",
       "name": "@rolldown/binding-darwin-x64",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-darwin-x64@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-darwin-x64@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4644,16 +4644,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-darwin-x64/-/binding-darwin-x64-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-freebsd-x64@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-freebsd-x64@1.6.0",
       "name": "@rolldown/binding-freebsd-x64",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-freebsd-x64@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-freebsd-x64@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4665,16 +4665,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-freebsd-x64/-/binding-freebsd-x64-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-linux-arm-gnueabihf@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-linux-arm-gnueabihf@1.6.0",
       "name": "@rolldown/binding-linux-arm-gnueabihf",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-linux-arm-gnueabihf@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-linux-arm-gnueabihf@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4686,16 +4686,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-linux-arm-gnueabihf/-/binding-linux-arm-gnueabihf-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-linux-arm64-gnu@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-linux-arm64-gnu@1.6.0",
       "name": "@rolldown/binding-linux-arm64-gnu",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-linux-arm64-gnu@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-linux-arm64-gnu@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4707,16 +4707,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-gnu/-/binding-linux-arm64-gnu-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-linux-arm64-musl@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-linux-arm64-musl@1.6.0",
       "name": "@rolldown/binding-linux-arm64-musl",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-linux-arm64-musl@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-linux-arm64-musl@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4728,16 +4728,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-linux-arm64-musl/-/binding-linux-arm64-musl-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-linux-ppc64-gnu@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-linux-ppc64-gnu@1.6.0",
       "name": "@rolldown/binding-linux-ppc64-gnu",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-linux-ppc64-gnu@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-linux-ppc64-gnu@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4749,16 +4749,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-linux-ppc64-gnu/-/binding-linux-ppc64-gnu-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-linux-s390x-gnu@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-linux-s390x-gnu@1.6.0",
       "name": "@rolldown/binding-linux-s390x-gnu",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-linux-s390x-gnu@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-linux-s390x-gnu@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4770,16 +4770,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-linux-s390x-gnu/-/binding-linux-s390x-gnu-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-linux-x64-gnu@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-linux-x64-gnu@1.6.0",
       "name": "@rolldown/binding-linux-x64-gnu",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-linux-x64-gnu@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-linux-x64-gnu@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4791,16 +4791,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-linux-x64-gnu/-/binding-linux-x64-gnu-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-linux-x64-musl@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-linux-x64-musl@1.6.0",
       "name": "@rolldown/binding-linux-x64-musl",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-linux-x64-musl@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-linux-x64-musl@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4812,16 +4812,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-linux-x64-musl/-/binding-linux-x64-musl-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-openharmony-arm64@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-openharmony-arm64@1.6.0",
       "name": "@rolldown/binding-openharmony-arm64",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-openharmony-arm64@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-openharmony-arm64@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4833,16 +4833,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-openharmony-arm64/-/binding-openharmony-arm64-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-wasm32-wasi@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-wasm32-wasi@1.6.0",
       "name": "@rolldown/binding-wasm32-wasi",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-wasm32-wasi@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-wasm32-wasi@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4854,16 +4854,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-wasm32-wasi/-/binding-wasm32-wasi-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-win32-arm64-msvc@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-win32-arm64-msvc@1.6.0",
       "name": "@rolldown/binding-win32-arm64-msvc",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-win32-arm64-msvc@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-win32-arm64-msvc@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4875,16 +4875,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-win32-arm64-msvc/-/binding-win32-arm64-msvc-1.6.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@rolldown/binding-win32-x64-msvc@1.5.1",
+      "bom-ref": "pkg:npm/@rolldown/binding-win32-x64-msvc@1.6.0",
       "name": "@rolldown/binding-win32-x64-msvc",
-      "version": "1.5.1",
-      "purl": "pkg:npm/@rolldown/binding-win32-x64-msvc@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/@rolldown/binding-win32-x64-msvc@1.6.0",
       "licenses": [
         {
           "license": {
@@ -4896,7 +4896,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/@rolldown/binding-win32-x64-msvc/-/binding-win32-x64-msvc-1.6.0.tgz"
         }
       ]
     },
@@ -7527,10 +7527,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@vitest/coverage-v8@5.0.4",
+      "bom-ref": "pkg:npm/@vitest/coverage-v8@5.1.2",
       "name": "@vitest/coverage-v8",
-      "version": "5.0.4",
-      "purl": "pkg:npm/@vitest/coverage-v8@5.0.4",
+      "version": "5.1.2",
+      "purl": "pkg:npm/@vitest/coverage-v8@5.1.2",
       "licenses": [
         {
           "license": {
@@ -7542,16 +7542,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@vitest/coverage-v8/-/coverage-v8-5.0.4.tgz"
+          "url": "https://registry.npmjs.org/@vitest/coverage-v8/-/coverage-v8-5.1.2.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@vitest/istanbul-lib-coverage@1.0.2",
+      "bom-ref": "pkg:npm/@vitest/istanbul-lib-coverage@2.2.0",
       "name": "@vitest/istanbul-lib-coverage",
-      "version": "1.0.2",
-      "purl": "pkg:npm/@vitest/istanbul-lib-coverage@1.0.2",
+      "version": "2.2.0",
+      "purl": "pkg:npm/@vitest/istanbul-lib-coverage@2.2.0",
       "licenses": [
         {
           "license": {
@@ -7563,16 +7563,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@vitest/istanbul-lib-coverage/-/istanbul-lib-coverage-1.0.2.tgz"
+          "url": "https://registry.npmjs.org/@vitest/istanbul-lib-coverage/-/istanbul-lib-coverage-2.2.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@vitest/istanbul-lib-report@1.0.2",
+      "bom-ref": "pkg:npm/@vitest/istanbul-lib-report@2.2.0",
       "name": "@vitest/istanbul-lib-report",
-      "version": "1.0.2",
-      "purl": "pkg:npm/@vitest/istanbul-lib-report@1.0.2",
+      "version": "2.2.0",
+      "purl": "pkg:npm/@vitest/istanbul-lib-report@2.2.0",
       "licenses": [
         {
           "license": {
@@ -7584,16 +7584,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@vitest/istanbul-lib-report/-/istanbul-lib-report-1.0.2.tgz"
+          "url": "https://registry.npmjs.org/@vitest/istanbul-lib-report/-/istanbul-lib-report-2.2.0.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@vitest/mocker@5.0.4",
+      "bom-ref": "pkg:npm/@vitest/mocker@5.1.2",
       "name": "@vitest/mocker",
-      "version": "5.0.4",
-      "purl": "pkg:npm/@vitest/mocker@5.0.4",
+      "version": "5.1.2",
+      "purl": "pkg:npm/@vitest/mocker@5.1.2",
       "licenses": [
         {
           "license": {
@@ -7605,16 +7605,16 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.0.4.tgz"
+          "url": "https://registry.npmjs.org/@vitest/mocker/-/mocker-5.1.2.tgz"
         }
       ]
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/@vitest/spy@5.0.4",
+      "bom-ref": "pkg:npm/@vitest/spy@5.1.2",
       "name": "@vitest/spy",
-      "version": "5.0.4",
-      "purl": "pkg:npm/@vitest/spy@5.0.4",
+      "version": "5.1.2",
+      "purl": "pkg:npm/@vitest/spy@5.1.2",
       "licenses": [
         {
           "license": {
@@ -7626,7 +7626,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/@vitest/spy/-/spy-5.0.4.tgz"
+          "url": "https://registry.npmjs.org/@vitest/spy/-/spy-5.1.2.tgz"
         }
       ]
     },
@@ -8514,10 +8514,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/ast-v8-to-istanbul@1.0.7",
+      "bom-ref": "pkg:npm/ast-v8-to-istanbul@1.1.1",
       "name": "ast-v8-to-istanbul",
-      "version": "1.0.7",
-      "purl": "pkg:npm/ast-v8-to-istanbul@1.0.7",
+      "version": "1.1.1",
+      "purl": "pkg:npm/ast-v8-to-istanbul@1.1.1",
       "licenses": [
         {
           "license": {
@@ -8529,7 +8529,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/ast-v8-to-istanbul/-/ast-v8-to-istanbul-1.0.7.tgz"
+          "url": "https://registry.npmjs.org/ast-v8-to-istanbul/-/ast-v8-to-istanbul-1.1.1.tgz"
         }
       ]
     },
@@ -13575,10 +13575,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/js-tokens@10.0.0",
+      "bom-ref": "pkg:npm/js-tokens@10.0.3",
       "name": "js-tokens",
-      "version": "10.0.0",
-      "purl": "pkg:npm/js-tokens@10.0.0",
+      "version": "10.0.3",
+      "purl": "pkg:npm/js-tokens@10.0.3",
       "licenses": [
         {
           "license": {
@@ -13590,7 +13590,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/js-tokens/-/js-tokens-10.0.0.tgz"
+          "url": "https://registry.npmjs.org/js-tokens/-/js-tokens-10.0.3.tgz"
         }
       ]
     },
@@ -14352,10 +14352,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/magic-string@1.4.3",
+      "bom-ref": "pkg:npm/magic-string@1.5.4",
       "name": "magic-string",
-      "version": "1.4.3",
-      "purl": "pkg:npm/magic-string@1.4.3",
+      "version": "1.5.4",
+      "purl": "pkg:npm/magic-string@1.5.4",
       "licenses": [
         {
           "license": {
@@ -14367,7 +14367,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/magic-string/-/magic-string-1.4.3.tgz"
+          "url": "https://registry.npmjs.org/magic-string/-/magic-string-1.5.4.tgz"
         }
       ]
     },
@@ -16347,10 +16347,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/rolldown@1.5.1",
+      "bom-ref": "pkg:npm/rolldown@1.6.0",
       "name": "rolldown",
-      "version": "1.5.1",
-      "purl": "pkg:npm/rolldown@1.5.1",
+      "version": "1.6.0",
+      "purl": "pkg:npm/rolldown@1.6.0",
       "licenses": [
         {
           "license": {
@@ -16362,7 +16362,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/rolldown/-/rolldown-1.5.1.tgz"
+          "url": "https://registry.npmjs.org/rolldown/-/rolldown-1.6.0.tgz"
         }
       ]
     },
@@ -17481,10 +17481,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/tinybench@6.2.2",
+      "bom-ref": "pkg:npm/tinybench@6.2.6",
       "name": "tinybench",
-      "version": "6.2.2",
-      "purl": "pkg:npm/tinybench@6.2.2",
+      "version": "6.2.6",
+      "purl": "pkg:npm/tinybench@6.2.6",
       "licenses": [
         {
           "license": {
@@ -17496,7 +17496,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/tinybench/-/tinybench-6.2.2.tgz"
+          "url": "https://registry.npmjs.org/tinybench/-/tinybench-6.2.6.tgz"
         }
       ]
     },
@@ -18510,10 +18510,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/vite@8.4.4",
+      "bom-ref": "pkg:npm/vite@8.4.6",
       "name": "vite",
-      "version": "8.4.4",
-      "purl": "pkg:npm/vite@8.4.4",
+      "version": "8.4.6",
+      "purl": "pkg:npm/vite@8.4.6",
       "licenses": [
         {
           "license": {
@@ -18525,7 +18525,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/vite/-/vite-8.4.4.tgz"
+          "url": "https://registry.npmjs.org/vite/-/vite-8.4.6.tgz"
         }
       ]
     },
@@ -18594,10 +18594,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/vitest@5.0.4",
+      "bom-ref": "pkg:npm/vitest@5.1.2",
       "name": "vitest",
-      "version": "5.0.4",
-      "purl": "pkg:npm/vitest@5.0.4",
+      "version": "5.1.2",
+      "purl": "pkg:npm/vitest@5.1.2",
       "licenses": [
         {
           "license": {
@@ -18609,7 +18609,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/vitest/-/vitest-5.0.4.tgz"
+          "url": "https://registry.npmjs.org/vitest/-/vitest-5.1.2.tgz"
         }
       ]
     },
@@ -19899,28 +19899,28 @@
         "pkg:npm/@mermaid-js/parser@1.2.1",
         "pkg:npm/@napi-rs/lzma-linux-x64-gnu@1.5.1",
         "pkg:npm/@one-ini/wasm@0.2.1",
-        "pkg:npm/@oxc-project/types@0.163.0",
+        "pkg:npm/@oxc-project/types@0.164.0",
         "pkg:npm/@playwright/test@1.64.1",
         "pkg:npm/@popperjs/core@2.11.8",
         "pkg:npm/@redocly/ajv@8.11.2",
         "pkg:npm/@redocly/config@0.22.0",
         "pkg:npm/@redocly/openapi-core@1.34.20",
-        "pkg:npm/@rolldown/binding-android-arm-eabi@1.5.1",
-        "pkg:npm/@rolldown/binding-android-arm64@1.5.1",
-        "pkg:npm/@rolldown/binding-darwin-arm64@1.5.1",
-        "pkg:npm/@rolldown/binding-darwin-x64@1.5.1",
-        "pkg:npm/@rolldown/binding-freebsd-x64@1.5.1",
-        "pkg:npm/@rolldown/binding-linux-arm-gnueabihf@1.5.1",
-        "pkg:npm/@rolldown/binding-linux-arm64-gnu@1.5.1",
-        "pkg:npm/@rolldown/binding-linux-arm64-musl@1.5.1",
-        "pkg:npm/@rolldown/binding-linux-ppc64-gnu@1.5.1",
-        "pkg:npm/@rolldown/binding-linux-s390x-gnu@1.5.1",
-        "pkg:npm/@rolldown/binding-linux-x64-gnu@1.5.1",
-        "pkg:npm/@rolldown/binding-linux-x64-musl@1.5.1",
-        "pkg:npm/@rolldown/binding-openharmony-arm64@1.5.1",
-        "pkg:npm/@rolldown/binding-wasm32-wasi@1.5.1",
-        "pkg:npm/@rolldown/binding-win32-arm64-msvc@1.5.1",
-        "pkg:npm/@rolldown/binding-win32-x64-msvc@1.5.1",
+        "pkg:npm/@rolldown/binding-android-arm-eabi@1.6.0",
+        "pkg:npm/@rolldown/binding-android-arm64@1.6.0",
+        "pkg:npm/@rolldown/binding-darwin-arm64@1.6.0",
+        "pkg:npm/@rolldown/binding-darwin-x64@1.6.0",
+        "pkg:npm/@rolldown/binding-freebsd-x64@1.6.0",
+        "pkg:npm/@rolldown/binding-linux-arm-gnueabihf@1.6.0",
+        "pkg:npm/@rolldown/binding-linux-arm64-gnu@1.6.0",
+        "pkg:npm/@rolldown/binding-linux-arm64-musl@1.6.0",
+        "pkg:npm/@rolldown/binding-linux-ppc64-gnu@1.6.0",
+        "pkg:npm/@rolldown/binding-linux-s390x-gnu@1.6.0",
+        "pkg:npm/@rolldown/binding-linux-x64-gnu@1.6.0",
+        "pkg:npm/@rolldown/binding-linux-x64-musl@1.6.0",
+        "pkg:npm/@rolldown/binding-openharmony-arm64@1.6.0",
+        "pkg:npm/@rolldown/binding-wasm32-wasi@1.6.0",
+        "pkg:npm/@rolldown/binding-win32-arm64-msvc@1.6.0",
+        "pkg:npm/@rolldown/binding-win32-x64-msvc@1.6.0",
         "pkg:npm/@rolldown/pluginutils@1.0.1",
         "pkg:npm/@rollup/plugin-babel@6.1.0",
         "pkg:npm/@rollup/plugin-node-resolve@16.0.3",
@@ -20046,11 +20046,11 @@
         "pkg:npm/@ungap/structured-clone@1.4.0",
         "pkg:npm/@upsetjs/venn.js@2.0.0",
         "pkg:npm/@vitejs/plugin-vue@6.0.10",
-        "pkg:npm/@vitest/coverage-v8@5.0.4",
-        "pkg:npm/@vitest/istanbul-lib-coverage@1.0.2",
-        "pkg:npm/@vitest/istanbul-lib-report@1.0.2",
-        "pkg:npm/@vitest/mocker@5.0.4",
-        "pkg:npm/@vitest/spy@5.0.4",
+        "pkg:npm/@vitest/coverage-v8@5.1.2",
+        "pkg:npm/@vitest/istanbul-lib-coverage@2.2.0",
+        "pkg:npm/@vitest/istanbul-lib-report@2.2.0",
+        "pkg:npm/@vitest/mocker@5.1.2",
+        "pkg:npm/@vitest/spy@5.1.2",
         "pkg:npm/@volar/language-core@2.4.28",
         "pkg:npm/@volar/source-map@2.4.28",
         "pkg:npm/@volar/typescript@2.4.28",
@@ -20093,7 +20093,7 @@
         "pkg:npm/arraybuffer.prototype.slice@1.0.4",
         "pkg:npm/assertion-error@2.0.1",
         "pkg:npm/ast-kit@2.2.0",
-        "pkg:npm/ast-v8-to-istanbul@1.0.7",
+        "pkg:npm/ast-v8-to-istanbul@1.1.1",
         "pkg:npm/ast-walker-scope@0.10.0",
         "pkg:npm/async@3.2.6",
         "pkg:npm/async-function@1.0.0",
@@ -20334,7 +20334,7 @@
         "pkg:npm/js-beautify@2.0.3",
         "pkg:npm/js-cookie@3.0.8",
         "pkg:npm/js-levenshtein@1.1.6",
-        "pkg:npm/js-tokens@10.0.0",
+        "pkg:npm/js-tokens@10.0.3",
         "pkg:npm/js-yaml@4.3.2",
         "pkg:npm/jsdom@30.1.3",
         "pkg:npm/jsesc@3.1.0",
@@ -20371,7 +20371,7 @@
         "pkg:npm/lodash-unified@1.0.3",
         "pkg:npm/lodash.debounce@4.0.8",
         "pkg:npm/lru-cache@11.5.3",
-        "pkg:npm/magic-string@1.4.3",
+        "pkg:npm/magic-string@1.5.4",
         "pkg:npm/magic-string-ast@1.0.3",
         "pkg:npm/magicast@0.5.5",
         "pkg:npm/mark.js@8.11.1",
@@ -20466,7 +20466,7 @@
         "pkg:npm/resolve@1.22.12",
         "pkg:npm/rfdc@1.4.1",
         "pkg:npm/robust-predicates@3.0.3",
-        "pkg:npm/rolldown@1.5.1",
+        "pkg:npm/rolldown@1.6.0",
         "pkg:npm/rollup@4.63.5",
         "pkg:npm/roughjs@4.6.6",
         "pkg:npm/rw@1.3.3",
@@ -20520,7 +20520,7 @@
         "pkg:npm/temp-dir@2.0.0",
         "pkg:npm/tempy@0.6.0",
         "pkg:npm/terser@5.51.4",
-        "pkg:npm/tinybench@6.2.2",
+        "pkg:npm/tinybench@6.2.6",
         "pkg:npm/tinyexec@1.3.1",
         "pkg:npm/tinyglobby@0.2.17",
         "pkg:npm/tinyrainbow@3.2.0",
@@ -20569,11 +20569,11 @@
         "pkg:npm/uuid@14.0.2",
         "pkg:npm/vfile@6.0.3",
         "pkg:npm/vfile-message@4.0.3",
-        "pkg:npm/vite@8.4.4",
+        "pkg:npm/vite@8.4.6",
         "pkg:npm/vite-plugin-pwa@1.3.0",
         "pkg:npm/vitepress@1.6.4",
         "pkg:npm/vitepress-plugin-mermaid@2.0.17",
-        "pkg:npm/vitest@5.0.4",
+        "pkg:npm/vitest@5.1.2",
         "pkg:npm/vscode-uri@3.2.0",
         "pkg:npm/vue@3.5.44",
         "pkg:npm/vue-component-type-helpers@3.3.11",
