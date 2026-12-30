@@ -93,3 +93,8 @@
 - **P1 R1a（已修复并验证）**：`useManualFileUpload.ts` 在 `transferFileContent` 返回后、发起 `confirmFileArrival` 前及 `confirmFileArrival` 返回后、发起 `fileApi.list` 前均新增 `isCurrentRun()` 守卫，并在发起 `confirmFileArrival` 前复核 `canMutateConfig`（失效时停止后续提交并保留 `uploadStepUnconfirmed` + `fileId` 待核实态）。
 - **P2 R1b（已修复并验证）**：`useChunkedFileUploadState.ts` 引入 `transferSequence` 传输世代号，`reset()`、`watch(fingerprint)`、`discardCheckpoint()` 与 `onScopeDispose()` 均立即递增世代号；`onProgress`、`onMerging`、`catch` 与小文件直传 `finally` 均校验 `seq === transferSequence`，彻底隔离旧分片中止回调对新租户进度与状态的污染。
 - **验证证据**：`useManualFileUpload.test.ts` 新增 R1a（合并期切租户后 `confirmFileArrival` 调用 `0` 次）与 R1b（切租户重开弹窗后旧分片中止回调不污染 `progress`/`phase`），定向 Vitest 14 文件 **92/92**、`eslint --max-warnings=0`、`typecheck`、`check:docs`、`check:docs-freshness` 全部通过。
+
+### Q5 OttoK 模板定位收口（2026-12-30，本地待评审）
+
+- **P3 Q5（桌面端 `batch-toolkit` 已补齐并验证，待评审合入）**：在独立工作树 `batch-toolkit-wt-q5-template`（`fix/q5-deeplink-template-code-selection`）完成 React 19 桌面端模板深链闭环：`usePlatformLinkModal.ts` 接入 `deepLink.templateCode`（冷启动自动带入 `templateKeywordRef`、已连接状态收到新模板深链立即重查第 1 页），`PlatformTemplatesTab.tsx` 为精确匹配项补齐高亮与「已定位」徽标、缺失时展示「未找到匹配『xxx』的文件模板」，`src-tauri/src/deep_link.rs` 补齐 `ottok://template?server=...&templateCode=...` 解析测试。
+- **验证证据**：`batch-toolkit` Vitest `PlatformLinkModal.react.test.tsx` + `PlatformTemplatesTab.react.test.tsx` **17/17 通过**、`tsc --noEmit` 通过、Rust `cargo test deep_link` **2/2 通过**；仅余发布版安装包真机冷启动抽验。

@@ -14,6 +14,7 @@ export default {
   runColRunId: '运行 ID',
   runColDefId: '定义 ID',
   runColWorkflow: '工作流',
+  runManagedSingleJobBadge: '受管单作业',
   runColDuration: '耗时',
   runDurationRunning: '运行中',
   runColStatus: '状态',

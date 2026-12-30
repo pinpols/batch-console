@@ -149,6 +149,23 @@
                     <span v-else class="cell-empty">—</span>
                   </template>
                 </el-table-column>
+                <el-table-column
+                  prop="relatedJobInstanceId"
+                  :label="t('filePipelineObservability.colRelatedInstance')"
+                  width="104"
+                >
+                  <template #default="{ row }">
+                    <router-link
+                      v-if="row.relatedJobInstanceId"
+                      class="cell-link mono"
+                      :to="`/monitor/job-instances/${row.relatedJobInstanceId}`"
+                      @click.stop
+                    >
+                      #{{ row.relatedJobInstanceId }}
+                    </router-link>
+                    <span v-else class="cell-empty">—</span>
+                  </template>
+                </el-table-column>
                 <DatetimeColumn prop="startedAt" :label="t('filePipelineObservability.colStart')" />
               </ProTable>
               <aside v-if="selectedPipeline" class="pipeline-workspace__detail">
@@ -165,6 +182,7 @@
                   :loading="selectedStepsLoading"
                   :load-error="Boolean(selectedStepLoadError)"
                   @stage-click="focusStage"
+                  @open-tab="openPipelineDetailTab"
                   @retry="reloadSelectedSteps"
                 />
               </aside>
@@ -629,6 +647,18 @@
     activeTab.value = 'steps'
     page.value = 1
     void loadSteps()
+  }
+
+  /** 从已选流水线快速进入该次运行对应的投递回执或行级错误台账 */
+  function openPipelineDetailTab(tab: 'dispatches' | 'errors') {
+    const pipeline = selectedPipeline.value
+    const keyword = pipeline?.fileId ? String(pipeline.fileId) : pipeline ? String(pipeline.id) : ''
+    selectedStageCode.value = null
+    kwDraft.value = keyword
+    kwApplied.value = keyword
+    page.value = 1
+    activeTab.value = tab
+    void runActive()
   }
 
   // 默认展示行级进度；未知总量不推断预计完成时间。

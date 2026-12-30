@@ -43,11 +43,18 @@
         </ListPageQueryBar>
       </template>
       <el-table-column prop="id" :label="t('filePipelineObservability.colId')" width="88" />
-      <el-table-column
-        prop="fileId"
-        :label="t('filePipelineObservability.colFileId')"
-        width="112"
-      />
+      <el-table-column prop="fileId" :label="t('filePipelineObservability.colFileId')" width="112">
+        <template #default="{ row }">
+          <router-link
+            v-if="row.fileId"
+            class="cell-link mono"
+            :to="`/files/list?fileId=${row.fileId}`"
+          >
+            #{{ row.fileId }}
+          </router-link>
+          <span v-else class="muted">—</span>
+        </template>
+      </el-table-column>
       <el-table-column
         prop="recordNo"
         :label="t('filePipelineObservability.colRecordNo')"

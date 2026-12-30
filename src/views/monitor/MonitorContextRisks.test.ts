@@ -330,6 +330,7 @@ describe('Workflow 运行列表的筛选依赖', () => {
     expect(mocks.runs).not.toHaveBeenCalledWith(
       expect.objectContaining({ workflowDefinitionId: 2 }),
     )
+    expect(mocks.defs).toHaveBeenCalledWith('tenant-a', { excludeSystemShell: false })
     wrapper.unmount()
   })
 })

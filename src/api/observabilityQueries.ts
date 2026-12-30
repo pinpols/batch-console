@@ -40,6 +40,8 @@ export interface OutboxRetryFilters {
   eventKey?: string
   /** 精确匹配 */
   retryStatus?: string
+  /** 逗号分隔多状态服务端过滤（BE-IA-1228-01） */
+  retryStatuses?: string
 }
 
 export interface OutboxDeliveryFilters {
@@ -49,6 +51,8 @@ export interface OutboxDeliveryFilters {
   eventKey?: string
   /** 精确匹配 */
   deliveryStatus?: string
+  /** 逗号分隔多状态服务端过滤（BE-IA-1228-01） */
+  deliveryStatuses?: string
   /** 模糊匹配 */
   targetTopic?: string
   /** 精确匹配 */
@@ -104,6 +108,7 @@ export function queryOutboxRetries(tenantId: string, filters?: OutboxRetryFilter
     ...(filters?.eventType ? { eventType: filters.eventType } : {}),
     ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
     ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
+    ...(filters?.retryStatuses ? { retryStatuses: filters.retryStatuses } : {}),
   })
 }
 
@@ -120,6 +125,7 @@ export function queryOutboxRetriesPage(
     ...(filters?.eventType ? { eventType: filters.eventType } : {}),
     ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
     ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
+    ...(filters?.retryStatuses ? { retryStatuses: filters.retryStatuses } : {}),
   })
 }
 
@@ -131,6 +137,7 @@ export function queryOutboxDeliveries(tenantId: string, filters?: OutboxDelivery
       ...(filters?.eventType ? { eventType: filters.eventType } : {}),
       ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
       ...(filters?.deliveryStatus ? { deliveryStatus: filters.deliveryStatus } : {}),
+      ...(filters?.deliveryStatuses ? { deliveryStatuses: filters.deliveryStatuses } : {}),
       ...(filters?.targetTopic ? { targetTopic: filters.targetTopic } : {}),
       ...(filters?.traceId ? { traceId: filters.traceId } : {}),
     },
@@ -152,6 +159,7 @@ export function queryOutboxDeliveriesPage(
       ...(filters?.eventType ? { eventType: filters.eventType } : {}),
       ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
       ...(filters?.deliveryStatus ? { deliveryStatus: filters.deliveryStatus } : {}),
+      ...(filters?.deliveryStatuses ? { deliveryStatuses: filters.deliveryStatuses } : {}),
       ...(filters?.targetTopic ? { targetTopic: filters.targetTopic } : {}),
       ...(filters?.traceId ? { traceId: filters.traceId } : {}),
     },

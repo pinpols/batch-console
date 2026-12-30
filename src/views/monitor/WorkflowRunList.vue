@@ -121,6 +121,17 @@
                     definitionById.get(row.workflowDefinitionId)?.workflowName ??
                     `#${row.workflowDefinitionId}`
                   }}</span>
+                  <el-tag
+                    v-if="
+                      definitionById.get(row.workflowDefinitionId)?.singleJobDefinitionId != null
+                    "
+                    size="small"
+                    type="info"
+                    effect="plain"
+                    class="wf-cell__managed"
+                  >
+                    {{ t('monitor.runManagedSingleJobBadge') }}
+                  </el-tag>
                   <span v-if="definitionById.get(row.workflowDefinitionId)" class="wf-cell__code"
                     >{{ definitionById.get(row.workflowDefinitionId)?.workflowCode }} · #{{
                       row.workflowDefinitionId
@@ -368,7 +379,8 @@
     const scope = codesScope.begin()
     const request = (async () => {
       try {
-        const definitions = await queryWorkflowDefinitions(tenantId)
+        // 工作流运行列表含受管单作业顶层运行；显式保留系统托管壳定义以补全名称与受管归属标识。
+        const definitions = await queryWorkflowDefinitions(tenantId, { excludeSystemShell: false })
         if (!codesScope.isCurrent(scope)) return
         cachedDefs.value = definitions
         const codes = definitions.map((definition) => definition.workflowCode).filter(Boolean)
@@ -532,6 +544,10 @@
     font-weight: 600;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .wf-cell__managed {
+    flex: 0 0 auto;
   }
 
   .wf-cell__code {
