@@ -49,6 +49,9 @@
             @reset="reset"
             @refresh="() => runRefresh(load)"
           >
+            <template #prepend>
+              <SavedFiltersMenu :handle="savedFilters" />
+            </template>
             <el-form-item class="op-audit-action-item" :label="t('operationAuditList.actionLabel')">
               <el-input
                 v-model="filters.action"
@@ -245,7 +248,11 @@
   import { useI18n } from 'vue-i18n'
   import { RouterLink, useRoute } from 'vue-router'
   import { ChartNoAxesCombined, FileClock } from '@lucide/vue'
+  import { getActivePinia } from 'pinia'
+  import { useAuthStore } from '@/stores/auth'
   import { useTenantStore } from '@/stores/tenant'
+  import { useSavedFilters } from '@/composables/useSavedFilters'
+  import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useResponsive } from '@/composables/useResponsive'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
@@ -315,6 +322,7 @@
   }
 
   const tenant = useTenantStore()
+  const auth = getActivePinia() ? useAuthStore() : null
   const { isCompact } = useResponsive()
   interface OperationAuditQuery {
     action: string
@@ -418,6 +426,33 @@
       return load()
     })
   }
+
+  const savedFilters = useSavedFilters({
+    pageKey: 'operation-audits',
+    userId: () => auth?.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
+    getCurrent: () => ({
+      action: filters.action,
+      aggregateType: filters.aggregateType,
+      aggregateId: filters.aggregateId,
+      operatorId: filters.operatorId,
+      result: filters.result,
+      traceId: filters.traceId,
+      timeRange: timeRange.value,
+    }),
+    apply: (snap) => {
+      filters.action = snap.action ?? ''
+      filters.aggregateType = snap.aggregateType ?? ''
+      filters.aggregateId = snap.aggregateId ?? ''
+      filters.operatorId = snap.operatorId ?? ''
+      filters.result = snap.result ?? ''
+      filters.traceId = snap.traceId ?? ''
+      timeRange.value = Array.isArray(snap.timeRange) ? snap.timeRange : null
+      filters.startTime = timeRange.value?.[0] ?? ''
+      filters.endTime = timeRange.value?.[1] ?? ''
+      void search()
+    },
+  })
 
   function reset() {
     return runReset(() => {

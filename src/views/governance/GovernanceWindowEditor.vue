@@ -10,16 +10,16 @@
     :saving="saving"
     @submit="emit('save')"
   >
-    <el-form :model="windowForm" label-position="top" @submit.prevent>
+    <el-form :model="windowForm" :rules="rules" label-position="top" @submit.prevent>
       <FormSection :title="t('queueConfig.sectionBasic')" :columns="2">
-        <el-form-item :label="t('queueConfig.fieldWindowCode')" required>
+        <el-form-item :label="t('queueConfig.fieldWindowCode')" prop="windowCode" required>
           <el-input
             v-model="windowForm.windowCode"
             :disabled="windowEditingId != null"
             maxlength="128"
           />
         </el-form-item>
-        <el-form-item :label="t('queueConfig.fieldWindowName')">
+        <el-form-item :label="t('queueConfig.fieldWindowName')" prop="windowName">
           <el-input v-model="windowForm.windowName" maxlength="256" />
         </el-form-item>
         <el-form-item class="form-block__full" :label="t('queueConfig.fieldEnabled')">
@@ -31,17 +31,29 @@
         :description="t('queueConfig.sectionWindowTimeDesc')"
         :columns="2"
       >
-        <el-form-item class="form-block__full" :label="t('queueConfig.fieldTimezone')" required>
-          <el-input v-model="windowForm.timezone" maxlength="64" />
+        <el-form-item
+          class="form-block__full"
+          :label="t('queueConfig.fieldTimezone')"
+          prop="timezone"
+          required
+        >
+          <el-select v-model="windowForm.timezone" class="query-w-full" filterable allow-create>
+            <el-option
+              v-for="tz in GOVERNANCE_TIMEZONE_OPTIONS"
+              :key="tz"
+              :label="tz"
+              :value="tz"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item :label="t('queueConfig.fieldStartTime')" required>
+        <el-form-item :label="t('queueConfig.fieldStartTime')" prop="startTime" required>
           <el-time-picker
             v-model="windowForm.startTime"
             class="query-w-full"
             value-format="HH:mm:ss"
           />
         </el-form-item>
-        <el-form-item :label="t('queueConfig.fieldEndTime')" required>
+        <el-form-item :label="t('queueConfig.fieldEndTime')" prop="endTime" required>
           <el-time-picker
             v-model="windowForm.endTime"
             class="query-w-full"
@@ -103,6 +115,10 @@
   import FormSection from '@/components/common/FormSection.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import WindowSchedulePreview from './WindowSchedulePreview.vue'
+  import {
+    GOVERNANCE_TIMEZONE_OPTIONS,
+    buildGovernanceBatchWindowRules,
+  } from '@/composables/governanceResourceFormContract'
 
   /** 批次窗口编辑抽屉：从 QueueConfig 拆出，按“基本信息 / 开放时间 / 窗口外行为”分节 */
   const props = defineProps<{
@@ -124,6 +140,9 @@
   const visible = defineModel<boolean>({ required: true })
   const emit = defineEmits<{ save: [] }>()
   const { t } = useI18n({ useScope: 'global' })
+  const rules = computed(() =>
+    buildGovernanceBatchWindowRules(t, { editing: props.windowEditingId != null }),
+  )
   const behaviorSummary = computed(() => {
     const parts = [
       props.windowForm.endStrategy?.trim(),

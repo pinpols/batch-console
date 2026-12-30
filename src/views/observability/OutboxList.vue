@@ -13,6 +13,7 @@
               :status="activeLive.status.value"
               :last-refreshed-at="activeLive.lastRefreshedAt.value"
             />
+            <SavedFiltersMenu :handle="savedFilters" />
             <ExportCenterLink :report="tab === 'retry' ? 'outbox-retries' : 'outbox-deliveries'" />
           </div>
           <el-tabs v-model="outboxSegmentValue" class="pill-tabs pill-tabs--nav-only">
@@ -337,6 +338,8 @@
   import { usePermission } from '@/composables/usePermission'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { useAuthStore } from '@/stores/auth'
+  import { useSavedFilters } from '@/composables/useSavedFilters'
+  import SavedFiltersMenu from '@/components/table/SavedFiltersMenu.vue'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { toPageResult } from '@/api/adapters'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
@@ -643,6 +646,27 @@
   function onActiveReset() {
     return tab.value === 'retry' ? onRetryReset() : onDeliveryReset()
   }
+
+  const savedFilters = useSavedFilters({
+    pageKey: 'outbox',
+    userId: () => auth.userInfo?.userId,
+    tenantId: () => tenant.tenantId,
+    getCurrent: () => ({
+      tab: tab.value,
+      retryKw: retryKwDraft.value,
+      retryStatus: retryStatusDraft.value,
+      deliveryKw: deliveryKwDraft.value,
+      deliveryStatus: deliveryStatusDraft.value,
+    }),
+    apply: (snap) => {
+      if (snap.tab === 'retry' || snap.tab === 'delivery') tab.value = snap.tab
+      retryKwDraft.value = snap.retryKw ?? ''
+      retryStatusDraft.value = snap.retryStatus ?? ''
+      deliveryKwDraft.value = snap.deliveryKw ?? ''
+      deliveryStatusDraft.value = snap.deliveryStatus ?? ''
+      void onActiveSearch()
+    },
+  })
 
   const hasActiveOutboxFilters = computed(() =>
     tab.value === 'retry'
