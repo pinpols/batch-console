@@ -155,4 +155,27 @@ describe('文件流水线记录错误态', () => {
     expect(mocks.message).not.toHaveBeenCalled()
     expect(wrapper.findAllComponents({ name: 'ProTable' })[2]!.props('error')).toBeInstanceOf(Error)
   })
+
+  it('选中流水线卡切换投递/错行页签时保留当前文件/流水线筛选上下文', async () => {
+    mocks.pipelines.mockResolvedValueOnce({
+      items: [
+        { id: 88, fileId: 301, relatedJobInstanceId: 502, jobCode: 'J_IMP', runStatus: 'SUCCESS' },
+      ],
+      total: 1,
+    })
+    const wrapper = render()
+    await flushPromises()
+    const panel = wrapper.findComponent({ name: 'SelectedPipelinePanel' })
+    expect(panel.exists()).toBe(true)
+    panel.vm.$emit('openTab', 'dispatches')
+    await flushPromises()
+    expect(mocks.dispatches).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', keyword: '301' }),
+    )
+    panel.vm.$emit('openTab', 'errors')
+    await flushPromises()
+    expect(mocks.errors).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', keyword: '301' }),
+    )
+  })
 })

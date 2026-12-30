@@ -490,6 +490,8 @@
     realCalendarCodes.value.length > 0 ? realCalendarCodes.value : ['DEFAULT'],
   )
 
+  const loadError = ref<unknown>(null)
+
   // 当租户实际已启用的业务日历加载后，若当前仍停在不存在的占位值 DEFAULT，自动切到第一个真实日历避免治理预览 500
   watch(
     realCalendarCodes,
@@ -504,7 +506,6 @@
     { immediate: true },
   )
 
-  const loadError = ref<unknown>(null)
   const showEmptyMonthHint = computed(
     () => !loading.value && !loadError.value && calendarSummary.value.days === 0,
   )

@@ -19,10 +19,7 @@
         </span>
       </el-tag>
     </div>
-    <div
-      v-if="pipeline.fileId || pipeline.relatedJobInstanceId || pipeline.traceId"
-      class="pipeline-focus__links"
-    >
+    <div class="pipeline-focus__links">
       <router-link
         v-if="pipeline.fileId"
         class="pipeline-focus__link"
@@ -44,6 +41,20 @@
       >
         {{ t('filePipelineObservability.relatedTrace') }}
       </router-link>
+      <button
+        type="button"
+        class="pipeline-focus__link pipeline-focus__link--button"
+        @click="emit('openTab', 'dispatches')"
+      >
+        {{ t('filePipelineObservability.tabDispatches') }}
+      </button>
+      <button
+        type="button"
+        class="pipeline-focus__link pipeline-focus__link--button"
+        @click="emit('openTab', 'errors')"
+      >
+        {{ t('filePipelineObservability.tabErrors') }}
+      </button>
     </div>
     <el-alert
       v-if="loadError"
@@ -120,6 +131,7 @@
 
   const emit = defineEmits<{
     stageClick: [code: string]
+    openTab: [tab: 'dispatches' | 'errors']
     retry: []
   }>()
   const { t } = useI18n({ useScope: 'global' })
@@ -208,6 +220,13 @@
     font-weight: 500;
     text-decoration: none;
     transition: background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .pipeline-focus__link--button {
+    border: 0;
+    font-family: inherit;
+    font-size: inherit;
+    cursor: pointer;
   }
 
   .pipeline-focus__link:hover {

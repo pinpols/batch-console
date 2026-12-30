@@ -45,12 +45,29 @@
           </el-form-item>
         </ListPageQueryBar>
       </template>
-      <el-table-column :label="t('filePipelineObservability.colIds')" width="120">
+      <el-table-column :label="t('filePipelineObservability.colIds')" width="144">
         <template #default="{ row }">
           <span class="cell-inline-pair mono">
             <span>#{{ row.id }}</span>
             <span class="cell-inline-pair__sub">
-              · F#{{ row.fileId ?? '—' }} · P#{{ row.pipelineInstanceId ?? '—' }}
+              ·
+              <router-link
+                v-if="row.fileId"
+                class="cell-link"
+                :to="`/files/list?fileId=${row.fileId}`"
+              >
+                F#{{ row.fileId }}
+              </router-link>
+              <template v-else>F#—</template>
+              ·
+              <router-link
+                v-if="row.pipelineInstanceId"
+                class="cell-link"
+                :to="`/files/pipeline-obs?pipelineInstanceId=${row.pipelineInstanceId}`"
+              >
+                P#{{ row.pipelineInstanceId }}
+              </router-link>
+              <template v-else>P#—</template>
             </span>
           </span>
         </template>

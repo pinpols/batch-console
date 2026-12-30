@@ -11,11 +11,17 @@ import type {
 import type { PageResponse, PageResult } from '@/types'
 
 /** OpenAPI data 为 PageResponse，此处聚合全量供 DAG / 筛选使用 */
-export function queryWorkflowDefinitions(tenantId: string) {
+export function queryWorkflowDefinitions(
+  tenantId: string,
+  options?: { excludeSystemShell?: boolean },
+) {
   return fetchAllPageItems<ConsoleWorkflowDefinitionResponse>(
     '/api/console/queries/workflow-definitions',
     {
       tenantId,
+      ...(options?.excludeSystemShell !== undefined
+        ? { excludeSystemShell: options.excludeSystemShell }
+        : {}),
     },
   )
 }

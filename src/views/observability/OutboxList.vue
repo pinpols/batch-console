@@ -707,11 +707,12 @@
       if (targetTab === 'retry') {
         const rawRetryStatus = trimmedText(retryStatusApplied.value)
         const isMultiRetryStatus = rawRetryStatus.includes(',')
-        // 后端 retryStatus 为单值等值过滤，多状态深链（如 FAILED,EXHAUSTED）不可直传逗号串，拉全量后在 sliceRetry 精确集合过滤
+        // BE-IA-1228-01 已支持 retryStatuses 逗号多状态服务端过滤，仅自由关键字搜索时退回前端分页。
         const filters = {
           retryStatus: rawRetryStatus && !isMultiRetryStatus ? rawRetryStatus : undefined,
+          retryStatuses: isMultiRetryStatus ? rawRetryStatus : undefined,
         }
-        if (retryKwApplied.value || isMultiRetryStatus) {
+        if (retryKwApplied.value) {
           const rows = await queryOutboxRetries(scope.tenantId, filters)
           if (!isCurrent()) return
           retriesAll.value = rows
@@ -735,8 +736,9 @@
         const filters = {
           deliveryStatus:
             rawDeliveryStatus && !isMultiDeliveryStatus ? rawDeliveryStatus : undefined,
+          deliveryStatuses: isMultiDeliveryStatus ? rawDeliveryStatus : undefined,
         }
-        if (deliveryKwApplied.value || isMultiDeliveryStatus) {
+        if (deliveryKwApplied.value) {
           const rows = await queryOutboxDeliveries(scope.tenantId, filters)
           if (!isCurrent()) return
           deliveriesAll.value = rows

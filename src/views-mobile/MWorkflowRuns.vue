@@ -335,7 +335,10 @@
     const request = definitionsScope.begin()
     if (!request.tenantId) return
     try {
-      const definitions = await queryWorkflowDefinitions(request.tenantId)
+      // 移动端工作流运行列表同样包含受管单作业运行，保留托管壳定义避免标题退化为裸 ID。
+      const definitions = await queryWorkflowDefinitions(request.tenantId, {
+        excludeSystemShell: false,
+      })
       if (!definitionsScope.isCurrent(request)) return
       cachedDefs.value = definitions
     } catch {

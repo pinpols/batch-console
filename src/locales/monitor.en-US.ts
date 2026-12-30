@@ -14,6 +14,7 @@ export default {
   runColRunId: 'Run ID',
   runColDefId: 'Definition ID',
   runColWorkflow: 'Workflow',
+  runManagedSingleJobBadge: 'Managed single-job',
   runColDuration: 'Duration',
   runDurationRunning: 'Running',
   runColStatus: 'Status',
