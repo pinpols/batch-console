@@ -251,3 +251,35 @@ src/components/config/ConfigReleaseListPanel.vue:731–737 只在当前页 rows 
 - M01 调度、配置、Worker、通知、平台设置、队列与日历分别经事件投递返回，6 组目标页签及 24 次浏览器后退和前进均命中。Worker 指纹看板和自定义任务类型恢复正常。M02 队列与日历对照正常。
 - M03 从旧触发器、无参数发布管理和维护设置进入后，分别搜索对应名称，均只显示一个目标。M04 管理员分三组实点 49 个三级入口，最终地址与声明一致，不能据此推定所有对象和筛选都正确。
 - M07 上轮同范围 Vitest 20 文件 80 项全部通过，含此前三条失败断言。浏览器为 UI Harness 桌面模拟，另按本地 menu.yml 构造租户管理员、审计员和普通租户用户的部分菜单样本。租户管理员可见触发器，审计员可看发布列表，普通租户用户访问发布页返回运行概览。模拟角色不替代后端授权裁决。未执行真实业务写入，未验真机、真实角色矩阵及全量 CI。
+
+## 10. 第三批 IA 收口与按岗位侧栏复核结论（2026-12-30）
+
+基线 `batch-console` `origin/main`（`d9c30e1d`）+ 分支 `feat/fe-ia-p2-convergence-2026-12-30`（`FE-IA-1228-02` 第三批收口）。本节记录本地代码收口、四类正式岗位侧栏菜单矩阵复核及 M04/M05 残余闭环证据；真实多角色后端与真机验收仍归 M07 后续目标环境验证，不以本地单测替代。
+
+### 10.1 按岗位侧栏菜单矩阵评审结论
+
+对照 `src/constants/navigation.ts`、`src/stores/permission.ts`、`src/layout/sidebarActiveMenu.ts`、`src/constants/commandSubEntries.ts` 与后端 `batch-console-api/src/main/resources/menu.yml` 核查四类正式角色（`SidebarRoleMenuAudit.test.ts` 锁定回归）：
+
+| 正式角色 | 可见分组数 | 侧栏可见二级项 | 关键边界核验结论 |
+| --- | --- | --- | --- |
+| `ROLE_ADMIN`（平台管理员） | 7 组 | 27 项 | 与 §1.1 候选结构一致；`alert-routings`、`system/triggers`、`config/releases`、`system/ai-chat` 均退出常驻侧栏并保留直达/上下文入口 |
+| `ROLE_TENANT_ADMIN`（租户管理员） | 7 组 | 25 项 | 保留审批中心、我的服务、事件投递、触发器（调度概览内）；不含平台诊断、租户配额、批次窗口、资源队列维护及历史告警路由 |
+| `ROLE_AUDITOR`（审计员） | 7 组 | 15 项 | 仅只读监控、报表、用量容量、配置发布与同步（只读）与审计中心；不含我的服务、审批中心、写操作入口及历史告警路由 |
+| `ROLE_TENANT_USER`（租户使用者） | 6 组（无平台管理） | 12 项 | 工作台保留运行概览/我的服务/报表中心，不含审批中心与平台管理整组；不含历史告警路由 |
+
+- **历史告警路由退出侧栏（④）**：`/observability/alert-routings` 在 `navigation.ts` 标记 `hidden: true`（四类岗位均不出现在侧栏，不进入命令面板空词推荐与最近访问），`sidebarActiveMenu.ts` 显式映射父高亮 `/observability/alerts`；直达 URL 继续渲染只读 `AlertRoutingPanel.vue`（全部写入口关闭），展示退出侧栏说明并引导前往 `/system/notifications`（通知配置与投递）与 `/observability/job-monitoring-policies`（告警策略）。
+- **无悬停可达性**：全部 7 组常驻二级入口均可直接点击进入并在页内完成切换，三级浮层仅作为高频快捷直达，不构成唯一路径。
+
+### 10.2 M04 / M05 残余收口与 FE-IA-1228-02 ①②③ 联动
+
+- **M04 · Worker 筛选与 URL 一致性 + 术语统一**：`WorkerManagement.vue` 补齐切租户清空筛选、切至非 `workers` 页签清理地址旧筛选参数，以及 KeepAlive 往返时按路由 query 同步/清空 `workerFilters`（`WorkerManagement.m04.test.ts` 覆盖）；`SchedulerSnapshot.vue` 与中英词条统一只读快照口径为「生效配额 / 队列负载」（`Effective quotas / Queue load`），与维护页「资源队列」明确区分。
+- **M05 · 无权限深链阻断**：`SchedulerSnapshot.vue` 修正权限资料未就绪时的误判竞态，并在 `profileLoaded=true` 且无权访问 `?tab=triggers` / `?tab=waits` 时展示独立 `no-permission` 阻断卡（`#snapshot-blocked-guard`），**不再静默渲染资源队列**；用户点击「进入调度概览」后才切回队列负载并同步 URL 为 `?tab=queues`（`SchedulerSnapshot.m05.test.ts` 覆盖）。
+- **M03 · 带条件最近访问**：`CommandPalette.vue` 与 `CommandPalette.test.ts` 已覆盖带参数旧路径去重并展示「标题 · 条件值」统一落至聚合页签。
+- **① 作业新建入口收敛**：`JobDefinitionList.vue` 按角色收敛「新建作业」主入口——租户管理员不渲染灰显的平台管理员向导/作业包项；`?action=create` / `?action=create&mode=wizard` 补齐 KeepAlive 响应、只读拦截与租户管理员安全降级；快速新建抽屉（仅平台管理员）与 `JobDefinitionWizard.vue` 双向切换受未保存草稿保护（`JobDefinitionCreateConvergence.test.ts` 覆盖）。
+- **② 诊断页撤除手输 ID 补发**：`OpsDiagnostic.vue` / `OutboxRemediationDialog.vue` 零手输 ID 表单，按 `BE-IA-1228-01` 契约跳转至 `/observability/outbox?tab=events&status=FAILED,GIVE_UP` 及无重试记录视图（`hasRetryRecord=false`）；新增 `OutboxEventsRedeliverPanel.vue` 对接 `GET /api/console/queries/outbox-events` 实现多状态与无重试记录场景的结构化服务端分页补发（`OutboxEventsRedeliverPanel.test.ts`、`OpsDiagnostic.test.ts` 覆盖）。
+- **③ 日历/窗口现场创建与表单复用**：抽取 `GovernanceCalendarFormFields.vue` / `GovernanceWindowFormFields.vue` 及 `GovernanceCalendarCreateDialog.vue` / `GovernanceWindowCreateDialog.vue`，由资源管理编辑器（`GovernanceCalendarEditor` / `GovernanceWindowEditor`）、作业配置表单（`JobConfigBasicForm`）与工作流调度弹窗（`WorkflowScheduleDialog`）共同复用，现场创建后立即自动选中新建编码（`GovernanceInlineCreateReuse.test.ts` 覆盖）。
+
+### 10.3 验证边界说明
+
+- **本地已验证**：Vitest 单元/组件回归、`npm run typecheck`、`npm run lint:check`、`npm run check:i18n`、静态治理门禁与 `npm run build`（具体结果见本批次验收报告）。
+- **待目标环境验证（未在本地标为线上完成）**：真实多角色后端登录联调、真实 `batch.outbox_event` 4,001+ / 无重试记录数据补发验收，以及真机移动端验证（归口 M07）。

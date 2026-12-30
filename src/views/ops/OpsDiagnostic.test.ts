@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
 import { ref } from 'vue'
+import { routerKey } from 'vue-router'
 import {
   getClusterDiagnostic,
   getStalePipelinesHealth,
@@ -76,9 +77,15 @@ vi.mock('@/api/forensic', () => ({
 enableAutoUnmount(afterEach)
 const slotStub = { template: '<div><slot name="actions" /><slot /></div>' }
 
-function renderPage(locale: 'zh-CN' | 'en-US' = 'zh-CN') {
+function renderPage(
+  locale: 'zh-CN' | 'en-US' = 'zh-CN',
+  routerPush: ReturnType<typeof vi.fn> = vi.fn(),
+) {
   return mount(OpsDiagnostic, {
     global: {
+      provide: {
+        [routerKey as symbol]: { push: routerPush },
+      },
       plugins: [createI18n({ legacy: false, locale, messages: { 'zh-CN': zhCN, 'en-US': enUS } })],
       directives: { 'track-click': () => {} },
       stubs: {
@@ -360,5 +367,41 @@ describe('运维诊断结果', () => {
     await retentionItem.trigger('click')
     expect(wrapper.get('.diag-detail').text()).toContain('dead_letter_task')
     expect(wrapper.get('.diag-detail').text()).toContain('job_instance_2026_12')
+  })
+
+  it('撤除手输 ID 补发，改由结构化多状态与无重试记录深链跳转至事件投递页 (FE-IA-1228-02 ②)', async () => {
+    const push = vi.fn()
+    vi.mocked(getOutboxStats).mockResolvedValueOnce({
+      tenantId: 'tenant-a',
+      statusBreakdown: [
+        { publishStatus: 'FAILED', count: 3 },
+        { publishStatus: 'GIVE_UP', count: 2 },
+      ],
+    })
+    const wrapper = renderPage('zh-CN', push)
+    await flushPromises()
+
+    const dialog = wrapper.get('.diag-card--danger')
+    expect(dialog.find('textarea').exists()).toBe(false)
+    expect(dialog.find('input').exists()).toBe(false)
+    expect(dialog.text()).toContain('当前失败/已放弃事件共 5 条')
+
+    const goEventsBtn = dialog
+      .findAll('button')
+      .find((b) => b.text().includes('前往事件投递核对与补发'))!
+    await goEventsBtn.trigger('click')
+    expect(push).toHaveBeenCalledWith({
+      path: '/observability/outbox',
+      query: { tab: 'events', status: 'FAILED,GIVE_UP' },
+    })
+
+    const goNoRetryBtn = dialog
+      .findAll('button')
+      .find((b) => b.text().includes('仅看无重试记录事件'))!
+    await goNoRetryBtn.trigger('click')
+    expect(push).toHaveBeenCalledWith({
+      path: '/observability/outbox',
+      query: { tab: 'events', status: 'FAILED,GIVE_UP', hasRetryRecord: 'false' },
+    })
   })
 })

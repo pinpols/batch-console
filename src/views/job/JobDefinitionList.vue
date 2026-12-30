@@ -25,7 +25,7 @@
           <SavedFiltersMenu :handle="savedFilters" />
         </div>
         <div class="workspace-card__bar-right job-header-actions">
-          <!-- 统一「新建作业」主入口：主动作打开统一表单，下拉收口向导与配置包导入 -->
+          <!-- 统一「新建作业」主入口：主动作打开快速表单，按角色仅展示有权的高级向导与导入项 -->
           <el-tooltip
             :content="
               canMutateConfig
@@ -37,10 +37,10 @@
           >
             <span>
               <el-dropdown
+                v-if="canMutateConfig && hasCreateDropdownActions"
                 split-button
                 type="primary"
                 trigger="click"
-                :disabled="!canMutateConfig"
                 @click="openCreate"
                 @command="onCreateMenuCommand"
               >
@@ -50,15 +50,31 @@
                 </span>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="wizard" :disabled="!canWriteSystem">
-                      {{ t('jobDefinitionList.headerNewWizard') }}
+                    <el-dropdown-item v-if="canWriteSystem" command="wizard">
+                      {{ t('jobDefinitionList.headerNewWizardAdminOnly') }}
                     </el-dropdown-item>
-                    <el-dropdown-item command="bundle" :disabled="!canWriteSystem" :icon="Upload">
+                    <el-dropdown-item v-if="canWriteSystem" command="bundle" :icon="Upload">
                       {{ t('jobDefinitionList.headerBundle') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="canOpenTenantPackageImport"
+                      command="tenant-package"
+                      :icon="Upload"
+                    >
+                      {{ t('jobDefinitionList.headerTenantPackageImport') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
+              <el-button
+                v-else
+                type="primary"
+                :icon="Plus"
+                :disabled="!canMutateConfig"
+                @click="openCreate"
+              >
+                {{ t('jobDefinitionList.headerNew') }}
+              </el-button>
             </span>
           </el-tooltip>
         </div>
@@ -344,7 +360,13 @@
           type="info"
           :closable="false"
           show-icon
-        />
+        >
+          <template v-if="canWriteSystem" #default>
+            <el-button link type="primary" @click="switchToWizardFromCreate">
+              {{ t('jobDefinitionList.createSwitchToWizard') }} →
+            </el-button>
+          </template>
+        </el-alert>
         <FormSection :title="t('jobConfigBasic.groupBasic')" :columns="2">
           <el-form-item
             class="form-block__full"
@@ -557,6 +579,8 @@
   import { fmtDatetime } from '@/utils/datetime'
   import { getMetaEnums, getMetaQueues, type MetaOption } from '@/api/meta'
   import { usePermission } from '@/composables/usePermission'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { useRouteOwnership } from '@/composables/useRouteOwnership'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useJobDefinitionsPaged } from '@/composables/queries/useJobDefinitionsPaged'
   import { triggerJobWithReceipt } from './triggerJobWithReceipt'
@@ -600,6 +624,14 @@
   const tenant = useTenantStore()
   const auth = getActivePinia() ? useAuthStore() : null
   const { canMutateConfig, canManageSystem, canWriteSystem } = usePermission()
+  const { canOpenPath } = useRouteAccess()
+  const { isOwnedActive } = useRouteOwnership(route, '/jobs/definitions')
+  const canOpenTenantPackageImport = computed(
+    () => canMutateConfig.value && canOpenPath('/config/tenant-package'),
+  )
+  const hasCreateDropdownActions = computed(
+    () => canWriteSystem.value || canOpenTenantPackageImport.value,
+  )
   const page = ref(1)
   const pageSize = ref(15)
   const actingJobCode = ref('')
@@ -1077,14 +1109,46 @@
     isExternalEditOpen: () => editDrawerVisible.value,
   })
 
-  {
-    const q = route.query
-    if (q.jobCode) filters.jobCode = String(q.jobCode)
-    if (q.action === 'create') {
+  watch(
+    [
+      () => route.query.action,
+      () => route.query.mode,
+      () => auth?.profileLoaded ?? true,
+      canMutateConfig,
+      canWriteSystem,
+      isOwnedActive,
+    ],
+    ([action, mode, profileLoaded, canCreate, canWizard, ownedActive]) => {
+      if (!ownedActive || !profileLoaded || action !== 'create') return
+      const requestedMode = typeof mode === 'string' ? mode.trim().toLowerCase() : ''
+      if (requestedMode === 'wizard' && canWizard) {
+        if (typeof router.replace === 'function') {
+          void router.replace('/jobs/definitions/new')
+        } else {
+          void router.push('/jobs/definitions/new')
+        }
+        return
+      }
+      if (typeof router.replace === 'function') {
+        void router.replace({ query: { ...route.query, action: undefined, mode: undefined } })
+      }
+      if (requestedMode === 'wizard') {
+        if (canCreate) {
+          ElMessage.info(t('jobDefinitionList.wizardAdminOnlyFallback'))
+          openCreate()
+        } else {
+          ElMessage.warning(t('common.permissionDenied'))
+        }
+        return
+      }
+      if (!canCreate) {
+        ElMessage.warning(t('common.permissionDenied'))
+        return
+      }
       openCreate()
-      void router.replace({ query: { ...route.query, action: undefined } })
-    }
-  }
+    },
+    { immediate: true },
+  )
 
   async function openQueuesFromCreate() {
     if (!(await confirmLeaveCreate())) return
@@ -1092,11 +1156,20 @@
     void router.push('/governance/queues')
   }
 
+  async function switchToWizardFromCreate() {
+    if (!canWriteSystem.value) return
+    if (!(await confirmLeaveCreate())) return
+    jdVisible.value = false
+    void router.push('/jobs/definitions/new')
+  }
+
   function onCreateMenuCommand(command: string) {
     if (command === 'wizard' && canWriteSystem.value) {
       void router.push('/jobs/definitions/new')
     } else if (command === 'bundle' && canWriteSystem.value) {
       openBundleImport()
+    } else if (command === 'tenant-package' && canOpenTenantPackageImport.value) {
+      void router.push('/config/tenant-package')
     }
   }
 

@@ -70,4 +70,33 @@ describe('AlertRoutingPanel contract', () => {
     await expect(formComponent.vm.validate()).resolves.toBe(true)
     wrapper.unmount()
   })
+
+  it('直达只读页面隐藏全部新建/编辑/开关写入口，并引导前往通知配置与告警策略 (FE-IA-1228-02 ④)', () => {
+    const wrapper = mount(AlertRoutingPanel, {
+      global: {
+        directives: { loading: () => {} },
+        stubs: {
+          PageContainer: wrapperSlots,
+          PageHeader: wrapperSlots,
+          SectionCard: wrapperSlots,
+          ListPageQueryBar: true,
+          TablePagerBar: true,
+          ElTable: true,
+          ElAlert: {
+            props: ['title'],
+            template: '<div class="reserved-alert-stub">{{ title }}<slot /></div>',
+          },
+          FormDrawer: true,
+          RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+          ElButton: { template: '<button><slot /></button>' },
+        },
+      },
+    })
+    expect(wrapper.text()).toContain('alertRoutingPanel.retiredSidebarNotice')
+    const links = wrapper.findAll('a').map((a) => a.attributes('href'))
+    expect(links).toContain('/system/notifications')
+    expect(links).toContain('/observability/job-monitoring-policies')
+    expect(wrapper.text()).not.toContain('alertRoutingPanel.actionCreate')
+    wrapper.unmount()
+  })
 })

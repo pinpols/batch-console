@@ -13,6 +13,7 @@ import type {
   ConsoleOperationAuditResponse,
   DeadLetterReplayRequest,
   ConsoleOutboxDeliveryLogResponse,
+  ConsoleOutboxEventResponse,
   ConsoleOutboxRetryLogResponse,
   ConsoleRetryScheduleResponse,
   ConsoleWorkflowNodeRunResponse,
@@ -31,6 +32,31 @@ export interface ExecutionLogFilters {
   traceId?: string
   operationType?: string
   operationResult?: string
+}
+
+export type { ConsoleOutboxEventResponse }
+
+export interface OutboxEventFilters {
+  /** 精确匹配事件 ID */
+  eventId?: number | string
+  /** 单值发布状态 */
+  publishStatus?: string
+  /** 逗号分隔多状态服务端过滤（如 FAILED,GIVE_UP） */
+  publishStatuses?: string
+  /** 精确匹配 */
+  eventType?: string
+  /** 精确匹配 */
+  eventKey?: string
+  /** 精确匹配 */
+  aggregateType?: string
+  /** 精确匹配聚合 ID */
+  aggregateId?: number | string
+  /** 精确匹配 */
+  traceId?: string
+  /** 关键字检索（事件 ID / 类型 / Key / Trace ID / 聚合信息） */
+  keyword?: string
+  /** 是否存在重试日志：false 仅查无重试记录事件，true 仅查有重试日志事件 */
+  hasRetryRecord?: boolean
 }
 
 export interface OutboxRetryFilters {
@@ -109,6 +135,33 @@ export function queryAuditsPage(
     ...(filters?.operationResult ? { operationResult: filters.operationResult } : {}),
     ...(filters?.startTime ? { startTime: filters.startTime } : {}),
     ...(filters?.endTime ? { endTime: filters.endTime } : {}),
+  })
+}
+
+export function queryOutboxEventsPage(
+  tenantId: string,
+  pageNo: number,
+  pageSize: number,
+  filters?: OutboxEventFilters,
+): Promise<PageResponse<ConsoleOutboxEventResponse>> {
+  return get<PageResponse<ConsoleOutboxEventResponse>>('/api/console/queries/outbox-events', {
+    tenantId,
+    pageNo,
+    pageSize,
+    ...(filters?.eventId != null && filters.eventId !== '' ? { eventId: filters.eventId } : {}),
+    ...(filters?.publishStatus ? { publishStatus: filters.publishStatus } : {}),
+    ...(filters?.publishStatuses ? { publishStatuses: filters.publishStatuses } : {}),
+    ...(filters?.eventType ? { eventType: filters.eventType } : {}),
+    ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
+    ...(filters?.aggregateType ? { aggregateType: filters.aggregateType } : {}),
+    ...(filters?.aggregateId != null && filters.aggregateId !== ''
+      ? { aggregateId: filters.aggregateId }
+      : {}),
+    ...(filters?.traceId ? { traceId: filters.traceId } : {}),
+    ...(filters?.keyword ? { keyword: filters.keyword } : {}),
+    ...(typeof filters?.hasRetryRecord === 'boolean'
+      ? { hasRetryRecord: filters.hasRetryRecord }
+      : {}),
   })
 }
 

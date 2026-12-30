@@ -219,6 +219,7 @@ const navigationGroupsByKey = {
         menuAccessFallbacks: ['/ops/asset-freshness'],
         icon: Timer,
       },
+      // 历史告警路由已退出侧栏，仅保留隐藏路由登记以维持后端 menu.yml allowlist 与直达只读审计页可达。
       {
         title: pageTitle('/observability/alert-routings'),
         path: '/observability/alert-routings',

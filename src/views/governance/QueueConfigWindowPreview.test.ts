@@ -30,6 +30,7 @@ describe('批次窗口编辑预览', () => {
           ElForm: slot,
           ElFormItem: slot,
           WindowSchedulePreview: false,
+          GovernanceWindowFormFields: false,
           GovernanceWindowEditor: false,
           FormSection: slot,
         },

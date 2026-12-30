@@ -1601,7 +1601,10 @@ const messages: Messages = {
     reservedTitle: 'Reserved configuration; not active',
     reservedDescription:
       'Existing records are read-only for audit. Runtime alerts currently use static Prometheus / Alertmanager templates and the escalation webhook path; this page is not consumed.',
-    goNotifications: 'Go to notifications',
+    retiredSidebarNotice:
+      'This view has been retired from the sidebar and remains available by direct URL for read-only historical audit.',
+    goNotifications: 'Go to notifications & delivery',
+    goAlertPolicies: 'Go to alert policies',
     sectionTitle: 'Routing rules',
     emptyTitle: 'No alert routings',
     emptyDescription: 'No historical alert routings found.',
@@ -2545,6 +2548,8 @@ const messages: Messages = {
   jobDefinitionWizard: {
     reviewSelected: 'Selected: {names}',
     pageTitle: 'New job',
+    adminScopeTag: 'Admin Guided Wizard',
+    switchToQuickCreate: 'Use quick create',
     pageDescription:
       'Create a job step by step across job, schedule, resources, triggers, and related config.',
     importBundleJson: 'Import Bundle JSON',
@@ -2703,6 +2708,8 @@ const messages: Messages = {
     placeholderJson: 'JSON string, optional',
     ruleInvalidJson: 'Must be valid JSON',
     inlineCreateCalendar: 'New Calendar',
+    inlineResourceIndependentSaveHint:
+      'Resources created inline are saved immediately for the current tenant; cancelling the parent form will not roll them back.',
     miniCalendarTitle: 'New Business Calendar',
     miniCalendarCode: 'Calendar Code',
     miniCalendarCodePlaceholder: 'Letter-starting, e.g. holidays-cn',
@@ -2906,6 +2913,13 @@ const messages: Messages = {
       'You do not have permission to access Triggers. Switched to Scheduler Overview.',
     blockedWaitsNotice:
       'You do not have permission to access Dependency Waits. Switched to Scheduler Overview.',
+    blockedTriggersTitle: 'No permission to access Triggers',
+    blockedWaitsTitle: 'No permission to access Dependency Waits',
+    blockedTriggersDesc:
+      'Your current role cannot access Triggers, so resource queues are not rendered automatically. Open Scheduler Overview to inspect queue load or job runs.',
+    blockedWaitsDesc:
+      'Your current role cannot access Dependency Waits, so resource queues are not rendered automatically. Open Scheduler Overview to inspect queue load or workers.',
+    enterOverview: 'Open Scheduler Overview',
     backToOverview: 'Dismiss',
     partitionCapacity: 'Partitions / Limit',
     partitionCapacityUnknown: 'No limit or data unavailable',
@@ -2941,12 +2955,12 @@ const messages: Messages = {
     quotaResetPolicyLabel: 'Quota reset policy',
     heartbeatLabel: 'Heartbeat',
     kpiAriaLabel: 'Snapshot category',
-    kpiPolicies: 'Quota policies',
-    kpiQueues: 'Resource queues',
+    kpiPolicies: 'Effective quotas',
+    kpiQueues: 'Queue load',
     kpiWorkers: 'Worker load',
     kpiHistory: 'Snapshot history',
-    panelPolicies: 'Quota policies',
-    panelQueues: 'Resource queues',
+    panelPolicies: 'Effective quotas',
+    panelQueues: 'Queue load',
     panelWorkers: 'Workers (sample)',
     panelHistory: 'Snapshot history',
     countSuffix: '',

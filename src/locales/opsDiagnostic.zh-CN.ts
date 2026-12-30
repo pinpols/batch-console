@@ -145,7 +145,10 @@ export default {
   sumInconsistent: '发现不一致',
   cardRemediation: 'Outbox 补救',
   btnGoOutbox: '前往事件投递核对与补发',
-  descRemediation: '清理过期事件 / 重投失败事件，高危操作需确认',
+  btnGoOutboxNoRetry: '仅看无重试记录事件',
+  republishCandidateSummary:
+    '当前失败/已放弃事件共 {count} 条，前往事件投递按结构化条件核对后补发（含无重试记录事件）。',
+  descRemediation: '清理过期事件 / 前往事件投递按结构化条件核对补发，高危操作需确认',
   badgeDanger: '高危',
   statusIssues: '有异常',
   sectionDiagnostics: '诊断检查',
