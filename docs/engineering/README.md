@@ -7,6 +7,7 @@
 | 文档 | 用途 |
 |---|---|
 | [前端 Agent Skill 使用指南](./agent-skills-guide.md) | 选择、组合和验收 Agent Skill |
+| [前端 Agent Skills 与批次日验收派工单](./agent-harness-plan.md) | 技能对照、批次日桌面与移动端验证，双仓汇总见 GOV-SKILL-1230-01 |
 | [前端文档治理](./document-governance.md) | 文档职责、生命周期、日期与归档 |
 | [前端脚本与 Skill 路由](./script-skill-routing.md) | 脚本角色、Skill 主责、全量盘点与操作边界 |
 | [前端工程成熟度路线图](./engineering-maturity-roadmap.md) | 工程成熟度及目标环境缺口 |

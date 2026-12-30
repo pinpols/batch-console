@@ -6,6 +6,13 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-30
+
+- **前端测试、数据流与 UI 审查技能定点增强（`GOV-SKILL-1230-01` FE-02）**：
+  - [frontend-testing-ci](../.agents/skills/frontend-testing-ci/SKILL.md)：新增「写操作闭环断言与功能映射维护」口径，明确写操作四段式断言（目标上下文→请求载荷/幂等键→服务端持久状态/权威回读→刷新一致）、取消无写入与回读失败禁弹成功提示等反例、页面入口/权限/字段变化触发的功能→用例映射维护规则，以及五层证据边界（单测/受控模拟、无后端桌面、无后端窄屏/移动视口、真实后端、真机缺席明示）。
+  - [frontend-state-data-flow](../.agents/skills/frontend-state-data-flow/SKILL.md)：补充多维上下文读请求归属校验、`watch(..., { immediate: true })` 前置 `ref` 声明防首帧 TDZ 规则，以及写后权威回读失败禁止弹出成功提示的约束。
+  - [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)：补充窄屏抽屉与二次确认弹层的滚动/降列/按钮入屏可达性核对、桌面窄屏 vs 移动路由 vs 真机分层记录，以及视觉基线只读防篡改口径。
+
 ### 2026-12-29
 
 - **规范门禁漏洞修复与三层防线加固**：

@@ -8,6 +8,7 @@ import BatchDayList from './BatchDayList.vue'
 const mocks = vi.hoisted(() => ({
   canAccess: vi.fn<(role: string) => boolean>(() => false),
   queryBatchDays: vi.fn(),
+  calendarMeta: null as unknown as ReturnType<typeof ref<Array<{ value: string; label: string }>>>,
 }))
 
 vi.mock('vue-router', () => ({
@@ -22,7 +23,10 @@ vi.mock('@/composables/usePermission', () => ({
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: 'tenant-a' }) }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
-  useMetaCalendarsQuery: () => ({ data: ref([]) }),
+  useMetaCalendarsQuery: () => {
+    if (!mocks.calendarMeta) mocks.calendarMeta = ref<Array<{ value: string; label: string }>>([])
+    return { data: mocks.calendarMeta }
+  },
 }))
 vi.mock('@/composables/useTenantReload', () => ({
   useTenantReload: (load: () => Promise<void>) => onMounted(() => void load()),
@@ -63,6 +67,7 @@ afterEach(() => {
   i18n.global.locale.value = originalLocale
   mocks.canAccess.mockReset().mockReturnValue(false)
   mocks.queryBatchDays.mockReset().mockResolvedValue(sampleBatchDaysResponse)
+  if (mocks.calendarMeta) mocks.calendarMeta.value = []
 })
 
 async function renderCalendar(locale: 'zh-CN' | 'en-US') {
@@ -142,6 +147,19 @@ describe('批次日日历无障碍标签', () => {
     expect(replay.props('embedded')).toBe(true)
     expect(replay.props('defaultCalendarCode')).toBe('DEFAULT')
     expect(mocks.queryBatchDays).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
+
+  it('已缓存真实业务日历元数据首帧挂载时自动切换且不触发初始化顺序异常', async () => {
+    if (!mocks.calendarMeta) mocks.calendarMeta = ref<Array<{ value: string; label: string }>>([])
+    mocks.calendarMeta.value = [{ value: 'CN_BIZ', label: 'CN_BIZ' }]
+    const wrapper = await renderCalendar('zh-CN')
+    expect(mocks.queryBatchDays).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: 'tenant-a',
+        calendarCode: 'CN_BIZ',
+      }),
+    )
     wrapper.unmount()
   })
 })
