@@ -11,7 +11,7 @@ if (enabled && process.env.E2E_SKIP_GLOBAL_SETUP !== '1')
   throw new Error('Set E2E_SKIP_GLOBAL_SETUP=1; this suite owns identities, Worker and cleanup')
 test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block', trace: 'off' })
 test.setTimeout(360_000)
-test.skip(!enabled, 'Requires isolated WDI services, PostgreSQL, MinIO and IMPORT Worker JAR')
+test.skip(!enabled, 'Requires isolated WDI services, PostgreSQL, OSS and IMPORT Worker JAR')
 
 test('真实对象文件导入阶段推送、网关DAG及Worker中断后续跑无重复行', async ({ page }, testInfo) => {
   const fixture = new ImportWorkerPipelineFixture()
@@ -329,7 +329,7 @@ test('真实对象文件导入阶段推送、网关DAG及Worker中断后续跑�
     await testInfo.attach('import-worker-progress.json', {
       body: JSON.stringify(
         {
-          source: 'real uploaded MinIO object and real IMPORT Worker',
+          source: 'real uploaded OSS object and real IMPORT Worker',
           inputRows: 600,
           sourceObjectBytes: content.length,
           beforeCrashRows: beforeCrash.businessRows,

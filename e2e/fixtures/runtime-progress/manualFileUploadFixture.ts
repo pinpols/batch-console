@@ -75,11 +75,11 @@ export class ManualFileUploadFixture extends ControlProgressFixture {
   removeUploadedObject(bucket: string | null, path: string | null) {
     if (!bucket || !path) return
     const backendRoot = resolve(__dirname, '../../../../batch-platform')
-    const minioClient = resolve(backendRoot, 'scripts/lib/minio-mc.sh')
+    const ossCli = resolve(backendRoot, 'scripts/lib/oss-cli.sh')
     try {
       execFileSync(
         'bash',
-        [minioClient, 'rm', '--force', `local/${bucket}/${this.physicalObjectPath(path)}`],
+        [ossCli, 's3', 'rm', `s3://${bucket}/${this.physicalObjectPath(path)}`],
         {
           cwd: backendRoot,
           encoding: 'utf8',
@@ -88,19 +88,20 @@ export class ManualFileUploadFixture extends ControlProgressFixture {
         },
       )
     } catch (error) {
-      const commandError = error as { message?: string; stderr?: Buffer | string }
-      const details = `${commandError.message ?? ''}\n${commandError.stderr?.toString() ?? ''}`
-      const missingObjectIsAlreadyClean = /Object does not exist/.test(details)
+      const commandError = error as { stdout?: Buffer | string; stderr?: Buffer | string }
+      const details = `${commandError.stdout?.toString() ?? ''}\n${commandError.stderr?.toString() ?? ''}`
+      const missingObjectIsAlreadyClean =
+        /\b404\b|Not Found|NoSuchKey|Object does not exist|does not exist/i.test(details)
       if (!missingObjectIsAlreadyClean) throw error
     }
   }
 
   readUploadedObject(bucket: string, path: string) {
     const backendRoot = resolve(__dirname, '../../../../batch-platform')
-    const minioClient = resolve(backendRoot, 'scripts/lib/minio-mc.sh')
+    const ossCli = resolve(backendRoot, 'scripts/lib/oss-cli.sh')
     return execFileSync(
       'bash',
-      [minioClient, 'cat', `local/${bucket}/${this.physicalObjectPath(path)}`],
+      [ossCli, 's3', 'cp', `s3://${bucket}/${this.physicalObjectPath(path)}`, '-'],
       {
         cwd: backendRoot,
         timeout: 45_000,
@@ -109,7 +110,7 @@ export class ManualFileUploadFixture extends ControlProgressFixture {
     )
   }
 
-  private physicalObjectPath(path: string) {
+  protected physicalObjectPath(path: string) {
     if (!this.objectStorageNamespace) return path
     if (!/^[a-z0-9][a-z0-9_-]{0,47}$/.test(this.objectStorageNamespace)) {
       throw new Error('E2E_OBJECT_STORAGE_NAMESPACE is invalid')

@@ -10,7 +10,7 @@ if (enabled && process.env.E2E_SKIP_GLOBAL_SETUP !== '1')
   throw new Error('Set E2E_SKIP_GLOBAL_SETUP=1; this suite owns identities, Worker and cleanup')
 test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block', trace: 'off' })
 test.setTimeout(420_000)
-test.skip(!enabled, 'Requires isolated authenticated services, PostgreSQL, MinIO and EXPORT Worker')
+test.skip(!enabled, 'Requires isolated authenticated services, PostgreSQL, OSS and EXPORT Worker')
 
 test('映射助手的真实导出按用户字段生成文件，分页游标不泄漏', async ({ page }, testInfo) => {
   const fixture = new ExportWorkflowReplayFixture()
