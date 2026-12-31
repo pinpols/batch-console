@@ -63,6 +63,43 @@ function joinDockerfileContinuations(text) {
 }
 
 /**
+ * 线性解析 Dockerfile LABEL 指令中的 key=value 键值（避免正则回溯）。
+ * @param {string} body
+ * @returns {Array<[string, string]>}
+ */
+function parseLabelPairs(body) {
+  const pairs = []
+  let i = 0
+  const len = body.length
+  while (i < len) {
+    while (i < len && /\s/.test(body[i])) i += 1
+    if (i >= len) break
+    const keyStart = i
+    while (i < len && /[A-Za-z0-9._-]/.test(body[i])) i += 1
+    const key = body.slice(keyStart, i)
+    if (!key || body[i] !== '=') {
+      while (i < len && !/\s/.test(body[i])) i += 1
+      continue
+    }
+    i += 1
+    const valStart = i
+    const quote = body[i]
+    if (quote === '"' || quote === "'") {
+      i += 1
+      while (i < len && body[i] !== quote) {
+        if (body[i] === '\\' && i + 1 < len) i += 2
+        else i += 1
+      }
+      if (i < len && body[i] === quote) i += 1
+    } else {
+      while (i < len && !/\s/.test(body[i])) i += 1
+    }
+    pairs.push([key, stripQuotes(body.slice(valStart, i))])
+  }
+  return pairs
+}
+
+/**
  * 提取 Dockerfile runtime 阶段声明的 ARG 集合与 LABEL 键值对。
  * @param {string} dockerfileText
  */
@@ -89,9 +126,8 @@ export function parseRuntimeStage(dockerfileText) {
 
     if (/^LABEL\s+/i.test(line)) {
       const body = line.replace(/^LABEL\s+/i, '')
-      const pairRegex = /([A-Za-z0-9._-]+)=("(?:\\.|[^"])*"|'(?:\\.|[^'])*'|\S+)/g
-      for (const match of body.matchAll(pairRegex)) {
-        labels.set(match[1], stripQuotes(match[2]))
+      for (const [key, value] of parseLabelPairs(body)) {
+        labels.set(key, value)
       }
     }
   }
@@ -221,7 +257,9 @@ export function validateComposeFile(fileName, yamlText) {
   for (const [serviceName, labels] of services) {
     for (const key of labels.keys()) {
       if (key.startsWith('com.otterflow.')) {
-        errors.push(`${fileName} service "${serviceName}" 禁止使用旧命名空间标签 ${key}，请使用 io.github.pinpols.batch.*`)
+        errors.push(
+          `${fileName} service "${serviceName}" 禁止使用旧命名空间标签 ${key}，请使用 io.github.pinpols.batch.*`,
+        )
       }
     }
     for (const [key, expected] of Object.entries(REQUIRED_COMPOSE_LABELS)) {
@@ -250,11 +288,17 @@ export function validateBuildImageWorkflow(workflowText) {
   if (!/BUILD_VERSION=/.test(workflowText)) {
     errors.push('.github/workflows/build-image.yml 缺少 build-args 中的 BUILD_VERSION 透传')
   }
-  if (!/org\.opencontainers\.image\.source=https:\/\/github\.com\/pinpols\/batch-console/.test(workflowText)) {
+  if (
+    !/org\.opencontainers\.image\.source=https:\/\/github\.com\/pinpols\/batch-console/.test(
+      workflowText,
+    )
+  ) {
     errors.push('.github/workflows/build-image.yml 缺少 org.opencontainers.image.source 元数据标签')
   }
   if (!/org\.opencontainers\.image\.revision=/.test(workflowText)) {
-    errors.push('.github/workflows/build-image.yml 缺少 org.opencontainers.image.revision 元数据标签')
+    errors.push(
+      '.github/workflows/build-image.yml 缺少 org.opencontainers.image.revision 元数据标签',
+    )
   }
   return errors
 }
