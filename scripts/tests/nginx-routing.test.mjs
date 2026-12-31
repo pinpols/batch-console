@@ -57,6 +57,7 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
     await writeFile(join(directory, 'html/assets/present.js'), 'export const ready = true;')
     await writeFile(join(directory, 'html/icons/present.png'), 'PNG-FIXTURE')
     await writeFile(join(directory, 'html/manifest.webmanifest'), '{"name":"WDI_ROUTING_MANIFEST"}')
+    await writeFile(join(directory, 'html/sw.js'), 'self.addEventListener("fetch", () => {});')
     await writeFile(
       join(directory, 'docs/index.html'),
       `<!doctype html><title>${docsMarker}</title>`,
@@ -66,12 +67,13 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
       .replaceAll('${NGINX_PORT}', String(portInContainer))
       .replaceAll('${BACKEND_UPSTREAM_HOST}', `127.0.0.1:${upstreamPort}`)
     await writeFile(join(directory, 'default.conf'), rendered)
-    // 鉴权替身只支撑文档路由检查，不能作为真实登录或权限验收。
+    // 鉴权替身只支撑文档路由与反代头透传检查，不能作为真实登录或权限验收。
     await writeFile(
       join(directory, 'backend.conf'),
       `server {
       listen 127.0.0.1:${upstreamPort};
       location = /api/console/auth/check { return 204; }
+      location = /api/echo-proto { return 200 "$http_x_forwarded_proto"; }
       location / { return 404; }
     }`,
     )
@@ -133,11 +135,18 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
       ['/docs', 301],
       ['/manifest.webmanifest', 200, 'WDI_ROUTING_MANIFEST'],
       ['/manifest.webmanifest', 404],
+      ['/sw.js', 200, 'addEventListener'],
+      ['/sw.js', 404],
+      ['/push-handler.js', 404],
+      ['/app-bootstrap.js', 404],
     ]
     for (const [path, expected, marker] of cases) {
       await t.test(`${path} 返回 ${expected}`, async () => {
         if (path === '/manifest.webmanifest' && expected === 404) {
           await unlink(join(directory, 'html/manifest.webmanifest'))
+        }
+        if (path === '/sw.js' && expected === 404) {
+          await unlink(join(directory, 'html/sw.js'))
         }
         const response = await request(path)
         const body = await response.text()
@@ -151,6 +160,12 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
           )
         }
         if (path === '/docs') assert.equal(response.headers.get('location'), '/docs/')
+        if (path === '/sw.js' && expected === 200) {
+          assert.ok(
+            response.headers.get('cache-control')?.includes('no-store'),
+            '/sw.js 必须禁止缓存（no-store）',
+          )
+        }
         if (
           path === '/icons/present.png' ||
           (path === '/manifest.webmanifest' && expected === 200)
@@ -162,6 +177,20 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
         }
       })
     }
+    await t.test('外层反代 X-Forwarded-Proto 透传与默认值回落', async () => {
+      const httpsRes = await fetch(`${baseUrl}/api/echo-proto`, {
+        headers: { 'X-Forwarded-Proto': 'https' },
+        signal: AbortSignal.timeout(3000),
+      })
+      assert.equal(httpsRes.status, 200)
+      assert.equal(await httpsRes.text(), 'https')
+
+      const defaultRes = await fetch(`${baseUrl}/api/echo-proto`, {
+        signal: AbortSignal.timeout(3000),
+      })
+      assert.equal(defaultRes.status, 200)
+      assert.equal(await defaultRes.text(), 'http')
+    })
   } finally {
     // 清理先核对本例标签；失败时保留临时挂载来源，便于诊断和后续精确清理。
     await removeOwnedContainer(container, owner)

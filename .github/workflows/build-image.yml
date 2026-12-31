@@ -303,6 +303,11 @@ jobs:
             org.opencontainers.image.vendor=pinpols
             org.opencontainers.image.licenses=Apache-2.0
 
+      - name: Resolve deterministic SOURCE_DATE_EPOCH
+        id: build-meta
+        run: |
+          echo "source_date_epoch=$(git log -1 --format=%ct)" >> "$GITHUB_OUTPUT"
+
       - name: Build and push
         id: image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
@@ -311,8 +316,11 @@ jobs:
           file: Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
+          provenance: mode=max
+          sbom: true
           # 与 Dockerfile 默认值一致：镜像构建同时执行 typecheck、i18n 检查和 Vite build。
           build-args: |
+            SOURCE_DATE_EPOCH=${{ steps.build-meta.outputs.source_date_epoch }}
             BUILD_MODE=build
             BUILD_REVISION=${{ inputs.source_ref || github.sha }}
             BUILD_VERSION=sha-${{ inputs.source_ref || github.sha }}

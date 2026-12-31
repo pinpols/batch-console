@@ -12,8 +12,20 @@ services:
   frontend:
     # 部署端只拉取制品；清除基础开发文件中的本地 Docker build 配置。
     build: !reset null
-    image: ghcr.io/pinpols/batch-console:${IMAGE_TAG:?Set IMAGE_TAG to a staging-verified image tag}
+    # 支持直接传不可变 IMAGE_REF（含 @sha256:），否则回退 IMAGE_TAG。
+    image: ${IMAGE_REF:-ghcr.io/pinpols/batch-console:${IMAGE_TAG:?Set IMAGE_REF or IMAGE_TAG to a staging-verified image}}
     pull_policy: always
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /etc/nginx/conf.d
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${FRONTEND_MEM_LIMIT:-256m}
+    pids_limit: ${FRONTEND_PIDS_LIMIT:-128}
     labels:
       io.github.pinpols.batch.project: batch-console
       io.github.pinpols.batch.stack: app
