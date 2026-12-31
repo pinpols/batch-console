@@ -8,7 +8,7 @@ import type { Page, Route } from '@playwright/test'
 
 export const useRealBE = process.env.E2E_REAL_BE === '1'
 
-type Json = Record<string, unknown> | unknown[] | null
+type Json = string | number | boolean | Record<string, unknown> | unknown[] | null
 
 function ok(route: Route, body: Json) {
   return route.fulfill({

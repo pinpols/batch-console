@@ -127,6 +127,16 @@ run('FE_ENCODING', 'hygiene', 'UTF-8 文本编码', process.execPath, [
 ])
 
 const srcChanged = hasAny(files, [(f) => /^src\/.+\.(vue|ts|tsx)$/.test(f)])
+const typecheckChanged = hasAny(files, [
+  (f) => /^src\/.+\.(vue|ts|tsx)$/.test(f),
+  (f) => /^tsconfig(?:\.(?:app|node|e2e))?\.json$/.test(f),
+  (f) => f === 'vite.config.ts',
+  (f) => /^e2e\/support\/.+\.ts$/.test(f),
+  (f) =>
+    /^e2e\/(?:critical-business-mock|ui-invariant-harness|visual-regression|mobile-smoke|mobile-accessibility|performance-.+)\.spec\.ts$/.test(
+      f,
+    ),
+])
 const eslintConfigChanged = hasAny(files, [
   (f) => f === 'eslint.config.js',
   (f) => /^e2e\/.+\.(ts|tsx)$/.test(f),
@@ -169,19 +179,19 @@ const architectureChanged = hasAny(files, [
   (f) => /^scripts\/check-architecture\.mjs$/.test(f),
 ])
 const uiGuardChanged = hasAny(files, [
-  (f) => /^src\/.+\.(vue|css)$/.test(f),
+  (f) => /^src\/.+\.(vue|css|ts|tsx)$/.test(f),
   (f) =>
     /^scripts\/(?:check-(?:css-tokens|ui-antipatterns|table-widths)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(
       f,
     ),
-  (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
+  (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns|table-widths)\.test\.mjs$/.test(f),
 ])
 const uiGuardScriptChanged = hasAny(files, [
   (f) =>
-    /^scripts\/(?:check-(?:css-tokens|ui-antipatterns)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(
+    /^scripts\/(?:check-(?:css-tokens|ui-antipatterns|table-widths)|lib\/(?:css-tokens|ui-antipatterns)-guard)\.mjs$/.test(
       f,
     ),
-  (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns)\.test\.mjs$/.test(f),
+  (f) => /^scripts\/tests\/(?:css-tokens|ui-antipatterns|table-widths)\.test\.mjs$/.test(f),
 ])
 const readabilityScriptChanged = hasAny(files, [
   (f) =>
@@ -196,7 +206,7 @@ const shellChanged = hasAny(files, [
 ])
 const scriptMetaChanged = hasAny(files, [(f) => /^scripts\//.test(f)])
 const testQuarantineChanged = hasAny(files, [
-  (f) => /\.(?:test|spec)\.(?:ts|tsx)$/.test(f),
+  (f) => /\.(?:test|spec)\.(?:ts|tsx|js|mjs)$/.test(f),
   (f) => f === 'scripts/check-test-quarantine.mjs',
 ])
 const baselineChanged = hasAny(files, [
@@ -256,14 +266,19 @@ const containerGovernanceScriptChanged = hasAny(files, [
   (f) => f === 'scripts/check-container-governance.mjs',
   (f) => f === 'scripts/tests/container-governance.test.mjs',
 ])
-const workflowChanged = hasAny(files, [(f) => /^\.github\/workflows\//.test(f)])
+const workflowChanged = hasAny(files, [
+  (f) => /^\.github\/workflows\//.test(f),
+  (f) => f === 'docs/governance/ci-gate-coverage-matrix.json',
+  (f) => f === 'scripts/check-ci-gate-parity.mjs',
+  (f) => f === 'scripts/ci/classify-pr-scope.mjs',
+])
 const complianceChanged = hasAny(files, [
   (f) => f === 'package.json' || f === 'package-lock.json',
   (f) => /^scripts\/(generate-frontend-compliance|check-compliance-drift)\.mjs$/.test(f),
 ])
 const releaseImpact = hasAny(files, [
   (f) =>
-    /^(src\/|public\/|Dockerfile$|docker-compose.*\.ya?ml$|nginx\/|package(?:-lock)?\.json$)/.test(
+    /^(src\/|public\/|index\.html$|vite\.config\.ts$|Dockerfile$|docker-compose.*\.ya?ml$|nginx\/|package(?:-lock)?\.json$)/.test(
       f,
     ),
 ])
@@ -308,8 +323,11 @@ if (eslintConfigChanged || (srcChanged && !lintStagedAlreadyDone)) {
   runNpm('FE_LINT', 'quality', 'ESLint', 'lint:check')
 }
 
-if (srcChanged) {
+if (typecheckChanged) {
   runNpm('FE_TYPECHECK', 'quality', 'TypeScript 类型检查', 'typecheck')
+}
+
+if (srcChanged) {
   runNpm('FE_READABILITY_CALLS', 'quality', '调用现场深层嵌套', 'check:readability-calls')
 }
 
@@ -340,6 +358,10 @@ if (uiGuardChanged) {
 if (uiGuardScriptChanged) {
   runNpm('FE_CSS_TOKENS_TEST', 'testing', 'CSS Token 门禁正反例', 'test:css-tokens')
   runNpm('FE_UI_ANTIPATTERNS_TEST', 'testing', 'UI 反模式门禁正反例', 'test:ui-antipatterns')
+  run('FE_TABLE_WIDTHS_TEST', 'testing', '表格列宽门禁正反例', process.execPath, [
+    '--test',
+    'scripts/tests/table-widths.test.mjs',
+  ])
 }
 
 if (testQuarantineChanged) {
@@ -409,6 +431,7 @@ if (containerGovernanceScriptChanged) {
 
 if (workflowChanged) {
   runNpm('FE_WORKFLOWS', 'governance', 'Workflow 治理', 'check:workflows')
+  runNpm('FE_CI_PARITY', 'governance', 'PR 与 Full Gate 覆盖差异治理', 'check:ci-parity')
 }
 
 if (docsChanged) {

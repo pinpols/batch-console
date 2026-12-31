@@ -53,6 +53,7 @@ function createFixtureRepo() {
     'tsconfig.json',
     'tsconfig.app.json',
     'tsconfig.node.json',
+    'tsconfig.e2e.json',
     'vite.config.ts',
     'index.html',
     'public/app-bootstrap.js',
@@ -282,6 +283,27 @@ test('修改构建、可靠性、gate-result.sh 与运行进度夹具真实输�
     assert.equal(keyOf('build'), snapshotBeforeDoc.build)
     assert.equal(keyOf('reliability-s1'), snapshotBeforeDoc.rel1)
     assert.equal(keyOf('reliability-s2'), snapshotBeforeDoc.rel2)
+    // 7. reliability 分片的 run-reliability / run-critical-e2e 执行开关变化必须使缓存键失效，防止跳过关键 E2E
+    const relOffKey = computeShardFingerprint({
+      ...baseOpts,
+      shard: 'reliability-s1',
+      runReliability: true,
+      runCriticalE2e: false,
+    }).key
+    const relOnKey = computeShardFingerprint({
+      ...baseOpts,
+      shard: 'reliability-s1',
+      runReliability: true,
+      runCriticalE2e: true,
+    }).key
+    const relOnlyCriticalKey = computeShardFingerprint({
+      ...baseOpts,
+      shard: 'reliability-s1',
+      runReliability: false,
+      runCriticalE2e: true,
+    }).key
+    assert.notEqual(relOffKey, relOnKey)
+    assert.notEqual(relOnKey, relOnlyCriticalKey)
   } finally {
     rmSync(repoDir, { recursive: true, force: true })
   }

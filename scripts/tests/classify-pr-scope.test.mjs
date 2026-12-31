@@ -50,13 +50,21 @@ test('public runtime JS (app-bootstrap.js) is treated as app-code, not static as
 })
 
 test('unit-test-only PR skips reliability, openapi drift, and npm audit while keeping typecheck/build and unit', () => {
-  const res = classifyPaths(['src/composables/useFestivalAtmosphere.test.ts'])
-  assert.equal(res['run-fast-lint'], true)
-  assert.equal(res['run-unit'], true)
-  assert.equal(res['run-build'], true)
-  assert.equal(res['run-reliability'], false)
-  assert.equal(res['run-openapi-drift'], false)
-  assert.equal(res['run-npm-audit'], false)
+  for (const unitTestFile of [
+    'src/composables/useFestivalAtmosphere.test.ts',
+    'src/views/job/JobDetailPage.test.ts',
+    'src/stores/tenant.test.ts',
+    'src/components/PageHeader.test.ts',
+  ]) {
+    const res = classifyPaths([unitTestFile])
+    assert.equal(res['run-fast-lint'], true, unitTestFile)
+    assert.equal(res['run-unit'], true, unitTestFile)
+    assert.equal(res['run-build'], true, unitTestFile)
+    assert.equal(res['run-reliability'], false, unitTestFile)
+    assert.equal(res['run-critical-e2e'], false, unitTestFile)
+    assert.equal(res['run-openapi-drift'], false, unitTestFile)
+    assert.equal(res['run-npm-audit'], false, unitTestFile)
+  }
 })
 
 test('i18n-only PR runs fast-lint, unit, and build but skips reliability, openapi drift, and npm audit', () => {
@@ -196,5 +204,32 @@ test('classifies frontend L0/L1/L2/L3 risk tiers and critical business regressio
     const res = classifyPaths([selfCritical])
     assert.equal(res['run-critical-e2e'], true, `${selfCritical} should trigger critical E2E`)
     assert.equal(res['run-reliability'], true, `${selfCritical} should trigger reliability job`)
+  }
+})
+
+test('container/Docker verification scripts and compose files set docker-relevant=true', () => {
+  for (const dockerScript of [
+    'scripts/ci/smoke-docker-image.sh',
+    'scripts/check-security-headers.mjs',
+    'scripts/check-container-governance.mjs',
+    'scripts/tests/nginx-routing.test.mjs',
+    'scripts/tests/dockerfile-healthcheck.test.mjs',
+    'docker-compose.deploy.yml',
+    '.github/workflows/build-image.yml',
+  ]) {
+    const res = classifyPaths([dockerScript])
+    assert.equal(res['docker-relevant'], true, `${dockerScript} must set docker-relevant=true`)
+  }
+})
+
+test('unrelated governance scripts and regular UI views keep docker-relevant=false', () => {
+  for (const nonDockerPath of [
+    'scripts/check-docs.mjs',
+    'scripts/check-changelog-sync.mjs',
+    'src/views/system/MePage.vue',
+    'docs/runbook/ci.md',
+  ]) {
+    const res = classifyPaths([nonDockerPath])
+    assert.equal(res['docker-relevant'], false, `${nonDockerPath} should keep docker-relevant=false`)
   }
 })

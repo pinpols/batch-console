@@ -9,7 +9,7 @@ import { appendFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const CACHE_SCHEMA_VERSION = 'v2'
+const CACHE_SCHEMA_VERSION = 'v3'
 
 const SHARED_CONFIG_PATHS = [
   'package.json',
@@ -18,6 +18,7 @@ const SHARED_CONFIG_PATHS = [
   'tsconfig.json',
   'tsconfig.app.json',
   'tsconfig.node.json',
+  'tsconfig.e2e.json',
   'vite.config.ts',
   'index.html',
   'public',
@@ -111,7 +112,15 @@ export function listTreeEntries(repoRoot, paths, excludeRegex = null) {
     .sort()
 }
 
-export function computeShardFingerprint({ repoRoot, shard, eventName, prNumber, baseSha }) {
+export function computeShardFingerprint({
+  repoRoot,
+  shard,
+  eventName,
+  prNumber,
+  baseSha,
+  runReliability = '',
+  runCriticalE2e = '',
+}) {
   const def = SHARD_DEFINITIONS[shard]
   if (!def) {
     throw new Error(`未知分片名：${shard}`)
@@ -127,6 +136,11 @@ export function computeShardFingerprint({ repoRoot, shard, eventName, prNumber, 
   digest.update(`schema=${CACHE_SCHEMA_VERSION}\n`)
   digest.update(`shard=${shard}\n`)
   digest.update(`base_sha=${cleanBase}\n`)
+  // 可靠性分片同时承载条件触发的 critical-mock 与 ui-harness，必须把执行开关纳入指纹防止跨 commit 错复用跳过。
+  if (shard.startsWith('reliability-')) {
+    digest.update(`run_reliability=${String(runReliability).trim()}\n`)
+    digest.update(`run_critical_e2e=${String(runCriticalE2e).trim()}\n`)
+  }
   for (const entry of entries) {
     digest.update(entry)
     digest.update('\n')
@@ -137,13 +151,23 @@ export function computeShardFingerprint({ repoRoot, shard, eventName, prNumber, 
 }
 
 function parseArgs(argv) {
-  const result = { shard: '', eventName: '', prNumber: '', baseSha: '', githubOutput: '' }
+  const result = {
+    shard: '',
+    eventName: '',
+    prNumber: '',
+    baseSha: '',
+    runReliability: '',
+    runCriticalE2e: '',
+    githubOutput: '',
+  }
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]
     if (arg === '--shard') result.shard = argv[++i] ?? ''
     else if (arg === '--event-name') result.eventName = argv[++i] ?? ''
     else if (arg === '--pr-number') result.prNumber = argv[++i] ?? ''
     else if (arg === '--base-sha') result.baseSha = argv[++i] ?? ''
+    else if (arg === '--run-reliability') result.runReliability = argv[++i] ?? ''
+    else if (arg === '--run-critical-e2e') result.runCriticalE2e = argv[++i] ?? ''
     else if (arg === '--github-output') result.githubOutput = argv[++i] ?? ''
   }
   return result
@@ -159,6 +183,8 @@ if (isMain) {
     eventName: args.eventName,
     prNumber: args.prNumber,
     baseSha: args.baseSha,
+    runReliability: args.runReliability,
+    runCriticalE2e: args.runCriticalE2e,
   })
   const lines = [`eligible=${eligible ? 'true' : 'false'}`, `key=${key}`, `hash=${hash}`]
   if (args.githubOutput) {

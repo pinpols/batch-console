@@ -64,6 +64,7 @@
 
 | 文档                                                                                                   | 用途                                                                                        |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| [前端生产部署门禁与运行时优化方案](./production-deploy-gates-and-optimization-plan.md)                 | FE-REL-1231：仓内核心实现与门禁已随 PR #614 落地（容器冒烟、Nginx 加固、Compose 只读隔离与 Provenance/SBOM），余 Staging 同 Digest 晋级与目标环境验收（联动后端 STG-01–06） |
 | [构建环境升级至 Node 26 LTS](./node26-upgrade-plan.md)                                                 | 2026-12-30 实施：Node 26.15.1 基线、CI/Docker 同步与 FE3 Vite/Vitest 补丁升级，待双仓联验   |
 | [作业与工作流联动、系统 Pipeline 前端实施方案](./workflow-job-pipeline-unification-plan-2026-10-14.md) | ImplementationInProgress：Workflow、作业与系统 Pipeline 联动的当前范围、本地进展与验收边界  |
 | [FE 手写 Wrapper 到 OpenAPI 类型迁移计划](./fe-wrapper-migration-plan-2026-06-02.md)                   | 迁移状态与剩余范围（2026-10-25 复核，未重跑 API 联调）                                      |

@@ -50,3 +50,51 @@ test('detects unregistered full-ci job and missing required check name', () => {
     rmSync(tmp, { recursive: true, force: true })
   }
 })
+
+test('detects missing or unrouted critical_business_journeys paths', () => {
+  const tmp = mkdtempSync(join(tmpdir(), 'fe-ci-parity-journeys-'))
+  try {
+    mkdirSync(join(tmp, '.github/workflows'), { recursive: true })
+    mkdirSync(join(tmp, 'docs/governance'), { recursive: true })
+    mkdirSync(join(tmp, 'src/views/system'), { recursive: true })
+    writeFileSync(join(tmp, 'src/views/system/MePage.vue'), '<template></template>\n', 'utf8')
+    writeFileSync(
+      join(tmp, '.github/workflows/full-ci-gate.yml'),
+      'jobs:\n  full-static:\n    name: Full / 01 Static\n',
+      'utf8',
+    )
+    writeFileSync(
+      join(tmp, '.github/workflows/pr-gate.yml'),
+      'jobs:\n  pr-checks:\n    name: Gate / PR Lint & Build\n',
+      'utf8',
+    )
+    writeFileSync(
+      join(tmp, 'docs/governance/ci-gate-coverage-matrix.json'),
+      JSON.stringify({
+        required_checks: ['Gate / PR Lint & Build'],
+        full_gate_jobs: {
+          'full-static': {
+            pr_coverage: 'required',
+            pr_jobs: ['pr-checks'],
+            rationale: 'PR 与 Full 同口径静态校验。',
+          },
+        },
+        critical_business_journeys: [
+          {
+            id: 'broken-journey',
+            name: '失效与未路由路径',
+            paths: ['src/views/nonexistent/', 'src/views/system/'],
+          },
+        ],
+      }),
+      'utf8',
+    )
+    const errors = validateParity(tmp)
+    assert.ok(errors.some((e) => e.includes('src/views/nonexistent/') && e.includes('不存在')))
+    assert.ok(
+      errors.some((e) => e.includes('src/views/system/') && e.includes('run-critical-e2e')),
+    )
+  } finally {
+    rmSync(tmp, { recursive: true, force: true })
+  }
+})

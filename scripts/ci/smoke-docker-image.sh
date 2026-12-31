@@ -7,9 +7,11 @@ IMAGE_REF="${1:?Usage: smoke-docker-image.sh <image-ref> [expected-git-sha]}"
 EXPECTED_SHA="${2:-}"
 CONTAINER_POS="fe-smoke-pos-$$"
 CONTAINER_NEG="fe-smoke-neg-$$"
+NEG_LOG="$(mktemp)"
 
 cleanup() {
   docker rm -f "$CONTAINER_POS" "$CONTAINER_NEG" >/dev/null 2>&1 || true
+  rm -f "$NEG_LOG" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
@@ -21,7 +23,7 @@ docker run --name "$CONTAINER_NEG" \
   --tmpfs /var/cache/nginx:uid=10001,gid=10001,mode=0755 \
   --tmpfs /etc/nginx/conf.d:uid=10001,gid=10001,mode=0755 \
   --cap-drop ALL --security-opt no-new-privileges:true \
-  "$IMAGE_REF" >/dev/null 2>&1 &
+  "$IMAGE_REF" >"$NEG_LOG" 2>&1 &
 neg_pid=$!
 for _ in $(seq 1 15); do
   if ! kill -0 "$neg_pid" 2>/dev/null; then
@@ -32,12 +34,19 @@ done
 if kill -0 "$neg_pid" 2>/dev/null; then
   docker rm -f "$CONTAINER_NEG" >/dev/null 2>&1 || true
   wait "$neg_pid" 2>/dev/null || true
+  cat "$NEG_LOG" >&2 || true
   echo "[fe-smoke] FAIL: container stayed alive without BACKEND_UPSTREAM_HOST" >&2
   exit 1
 fi
 wait "$neg_pid" || neg_rc=$?
 if [[ "$neg_rc" -eq 0 ]]; then
+  cat "$NEG_LOG" >&2 || true
   echo "[fe-smoke] FAIL: container exited 0 without BACKEND_UPSTREAM_HOST" >&2
+  exit 1
+fi
+if ! grep -q "BACKEND_UPSTREAM_HOST" "$NEG_LOG"; then
+  cat "$NEG_LOG" >&2 || true
+  echo "[fe-smoke] FAIL: container exited non-zero (${neg_rc}) without expected BACKEND_UPSTREAM_HOST error" >&2
   exit 1
 fi
 echo "[fe-smoke] PASS negative test (exit=${neg_rc})"

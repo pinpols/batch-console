@@ -31,8 +31,17 @@ server {
 
     # ────── /api 反代到 BE ──────
     # 路径透传(BE 期望 /api/console/* 完整路径),保留 Host / X-Real-IP / X-Forwarded-* 头
-    # SSE 流式接口单独走 api-proxy-sse.conf（禁缓冲 + 3600s 长超时），与常规 REST 接口 60s 超时隔离
-    location = /api/console/ops/summary/events {
+    # SSE 流式接口单独走 api-proxy-sse.conf（禁缓冲 + 3600s 长超时），与常规 REST 接口 60s 超时隔离。
+    # 显式覆盖所有控制台 SSE 路由，避免误匹配 POST /api/console/telemetry/events 等常规接口。
+    location ~ ^/api/console/stream/[^/]+/events$ {
+        include /etc/nginx/snippets/api-proxy-sse.conf;
+    }
+
+    location ~ ^/api/console/(workflow-definitions|workers|alerts|workflow-runs|pipeline-progress|ops/summary|dashboard/daily-progress)/events$ {
+        include /etc/nginx/snippets/api-proxy-sse.conf;
+    }
+
+    location ~ ^/api/console/(job-instances|workflow-runs)/[^/]+/execution-progress/events$ {
         include /etc/nginx/snippets/api-proxy-sse.conf;
     }
 

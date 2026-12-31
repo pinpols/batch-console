@@ -11,8 +11,26 @@ const exec = promisify(execFile)
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const portInContainer = 8080
 const upstreamPort = 18081
+const sseUpstreamPort = 18082
 const spaMarker = 'WDI_ROUTING_SPA'
 const docsMarker = 'WDI_ROUTING_DOCS'
+
+const REGISTERED_SSE_ROUTES = [
+  '/api/console/ops/summary/events',
+  '/api/console/ai/chat/stream',
+  '/api/console/stream/job-instances/events',
+  '/api/console/stream/outbox-deliveries/events',
+  '/api/console/stream/outbox-retries/events',
+  '/api/console/stream/pipeline-progress/events',
+  '/api/console/workflow-definitions/events',
+  '/api/console/workers/events',
+  '/api/console/alerts/events',
+  '/api/console/workflow-runs/events',
+  '/api/console/pipeline-progress/events',
+  '/api/console/job-instances/42/execution-progress/events',
+  '/api/console/workflow-runs/99/execution-progress/events',
+  '/api/console/dashboard/daily-progress/events',
+]
 
 async function docker(args) {
   const { stdout } = await exec('docker', args, { timeout: 120_000, maxBuffer: 4 * 1024 * 1024 })
@@ -67,13 +85,36 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
       .replaceAll('${NGINX_PORT}', String(portInContainer))
       .replaceAll('${BACKEND_UPSTREAM_HOST}', `127.0.0.1:${upstreamPort}`)
     await writeFile(join(directory, 'default.conf'), rendered)
-    // 鉴权替身只支撑文档路由与反代头透传检查，不能作为真实登录或权限验收。
+    // 鉴权替身与流式替身只支撑文档路由、反代头透传与 SSE 禁缓冲检查，不能作为真实业务验收。
+    await writeFile(
+      join(directory, 'sse-upstream.sh'),
+      [
+        '#!/bin/sh',
+        'IFS= read -r req_line || exit 0',
+        'while IFS= read -r hdr; do',
+        '  [ "$hdr" = "" ] || [ "$hdr" = "$(printf \'\\r\')" ] && break',
+        'done',
+        'req_path=$(printf "%s" "$req_line" | awk \'{print $2}\')',
+        'printf "HTTP/1.1 200 OK\\r\\nContent-Type: text/event-stream\\r\\nCache-Control: no-cache\\r\\nConnection: close\\r\\n\\r\\n"',
+        'sleep 0.2',
+        'printf "event: first\\ndata: %s\\n\\n" "$req_path"',
+        'sleep 1.5',
+        'printf "event: second\\ndata: %s\\n\\n" "$req_path"',
+      ].join('\n') + '\n',
+    )
+    await chmod(join(directory, 'sse-upstream.sh'), 0o755)
     await writeFile(
       join(directory, 'backend.conf'),
       `server {
       listen 127.0.0.1:${upstreamPort};
       location = /api/console/auth/check { return 204; }
       location = /api/echo-proto { return 200 "$http_x_forwarded_proto"; }
+      location ~ ^/api/console/.+/(events|stream)$ {
+        proxy_pass http://127.0.0.1:${sseUpstreamPort};
+        proxy_http_version 1.1;
+        proxy_buffering off;
+        proxy_cache off;
+      }
       location / { return 404; }
     }`,
     )
@@ -92,6 +133,7 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
       [join(root, 'nginx/snippets'), '/etc/nginx/snippets'],
       [join(directory, 'default.conf'), '/etc/nginx/conf.d/default.conf'],
       [join(directory, 'backend.conf'), '/etc/nginx/conf.d/backend.conf'],
+      [join(directory, 'sse-upstream.sh'), '/usr/local/bin/sse-upstream.sh'],
       [join(directory, 'html'), '/usr/share/nginx/html'],
       [join(directory, 'docs'), '/var/www/batch-docs'],
     ]
@@ -190,6 +232,94 @@ test('真实Nginx保留前端路由，并按静态制品存在性返回状态', 
       })
       assert.equal(defaultRes.status, 200)
       assert.equal(await defaultRes.text(), 'http')
+    })
+    await t.test('全部已注册 SSE 路由关闭缓冲并立即送达首事件', async () => {
+      await docker([
+        'exec',
+        '-d',
+        container,
+        'nc',
+        '-lk',
+        '-s',
+        '127.0.0.1',
+        '-p',
+        String(sseUpstreamPort),
+        '-e',
+        '/usr/local/bin/sse-upstream.sh',
+      ])
+      const readSseTimings = async (path) => {
+        const startedAt = Date.now()
+        const response = await fetch(`${baseUrl}${path}`, {
+          headers: { Accept: 'text/event-stream' },
+          signal: AbortSignal.timeout(10_000),
+        })
+        const headersAt = Date.now() - startedAt
+        assert.equal(response.status, 200, `${path} 应返回 200`)
+        assert.ok(
+          response.headers.get('content-type')?.includes('text/event-stream'),
+          `${path} 应保留 text/event-stream Content-Type`,
+        )
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
+        let firstAt = null
+        let secondAt = null
+        while (true) {
+          const { value, done } = await reader.read()
+          if (done) break
+          buffer += decoder.decode(value, { stream: true })
+          if (firstAt === null && buffer.includes(`event: first\ndata: ${path}\n\n`)) {
+            firstAt = Date.now() - startedAt
+          }
+          if (secondAt === null && buffer.includes(`event: second\ndata: ${path}\n\n`)) {
+            secondAt = Date.now() - startedAt
+          }
+        }
+        assert.ok(firstAt !== null, `${path} 应收到首事件`)
+        assert.ok(secondAt !== null, `${path} 应收到第二事件`)
+        return { path, headersAt, firstAt, secondAt }
+      }
+
+      // 校验模板中所有已注册 SSE 路由均命中 api-proxy-sse.conf，且常规 REST 事件接口不误入 SSE 路由
+      const sseSnippet = await readFile(join(root, 'nginx/snippets/api-proxy-sse.conf'), 'utf8')
+      assert.match(sseSnippet, /proxy_buffering\s+off;/, 'api-proxy-sse.conf 必须关闭 proxy_buffering')
+      assert.match(sseSnippet, /gzip\s+off;/, 'api-proxy-sse.conf 必须关闭 gzip')
+      assert.match(sseSnippet, /proxy_read_timeout\s+3600s;/, 'api-proxy-sse.conf 必须配置长连接读超时')
+
+      const sseLocationRegexes = [
+        ...template.matchAll(
+          /location\s+~\s+(\S+)\s*\{[^}]*include\s+\/etc\/nginx\/snippets\/api-proxy-sse\.conf;/g,
+        ),
+      ].map((m) => new RegExp(m[1]))
+      assert.ok(sseLocationRegexes.length >= 4, 'default.conf.template 应声明完整的 SSE location 规则')
+      for (const path of REGISTERED_SSE_ROUTES) {
+        assert.ok(
+          sseLocationRegexes.some((re) => re.test(path)),
+          `${path} 必须命中 api-proxy-sse.conf 对应的 location 规则`,
+        )
+      }
+      for (const nonSsePath of [
+        '/api/console/telemetry/events',
+        '/api/console/ai/chat/stream/req-1/cancel',
+        '/api/console/auth/stream/ticket',
+      ]) {
+        assert.ok(
+          !sseLocationRegexes.some((re) => re.test(nonSsePath)),
+          `${nonSsePath} 不应误入 api-proxy-sse.conf`,
+        )
+      }
+
+      const results = await Promise.all(REGISTERED_SSE_ROUTES.map(readSseTimings))
+      for (const { path, headersAt, firstAt, secondAt } of results) {
+        assert.ok(
+          firstAt - headersAt < 800,
+          `${path} 首事件应在响应头返回后立即到达（headers=${headersAt}ms, first=${firstAt}ms）`,
+        )
+        assert.ok(
+          secondAt - firstAt >= 1000,
+          `${path} 首事件应在流结束前送达而非缓冲至第二事件（first=${firstAt}ms, second=${secondAt}ms）`,
+        )
+      }
     })
   } finally {
     // 清理先核对本例标签；失败时保留临时挂载来源，便于诊断和后续精确清理。

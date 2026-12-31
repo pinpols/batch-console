@@ -3,7 +3,11 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { hasChangelogCoverage, isReleaseImpactFile } from '../check-changelog-sync.mjs'
+import {
+  hasChangelogCoverage,
+  isReleaseImpactFile,
+  resolveChangedFiles,
+} from '../check-changelog-sync.mjs'
 import {
   collectFragments,
   insertIntoChangelog,
@@ -13,12 +17,42 @@ import {
 describe('changelog fragment governance', () => {
   it('accepts either CHANGELOG.md or changelog.d/*.md fragment (excluding README.md)', () => {
     assert.equal(isReleaseImpactFile('src/App.vue'), true)
+    assert.equal(isReleaseImpactFile('index.html'), true)
+    assert.equal(isReleaseImpactFile('vite.config.ts'), true)
     assert.equal(isReleaseImpactFile('docs/runbook/ci.md'), false)
 
     assert.equal(hasChangelogCoverage(['src/App.vue']), false)
     assert.equal(hasChangelogCoverage(['src/App.vue', 'changelog.d/README.md']), false)
     assert.equal(hasChangelogCoverage(['src/App.vue', 'CHANGELOG.md']), true)
     assert.equal(hasChangelogCoverage(['src/App.vue', 'changelog.d/559-export-tip.md']), true)
+  })
+
+  it('isolates local uncommitted changes and supports CHANGELOG_BASE_REF in merge_group', () => {
+    // 本地存在未提交改动时，仅检查当前未提交文件，避免上一提交的 CHANGELOG.md 掩盖本次遗漏
+    const localRes = resolveChangedFiles({
+      env: {},
+      gitFn: (args) => {
+        if (args[0] === 'diff' && args[1] === '--name-only' && args.length === 2) {
+          return 'src/App.vue\n'
+        }
+        if (args.includes('HEAD^...HEAD')) return 'CHANGELOG.md\n'
+        return ''
+      },
+    })
+    assert.equal(localRes.range, 'working-tree')
+    assert.deepEqual(localRes.files, ['src/App.vue'])
+    assert.equal(hasChangelogCoverage(localRes.files), false)
+
+    // merge_group 或显式基线通过 CHANGELOG_BASE_REF 指定
+    const mergeGroupRes = resolveChangedFiles({
+      env: { CI: 'true', CHANGELOG_BASE_REF: 'abc1234' },
+      gitFn: (args) => {
+        assert.deepEqual(args, ['diff', '--name-only', 'abc1234...HEAD'])
+        return 'vite.config.ts\nchangelog.d/fix.md\n'
+      },
+    })
+    assert.equal(mergeGroupRes.range, 'abc1234...HEAD')
+    assert.equal(hasChangelogCoverage(mergeGroupRes.files), true)
   })
 
   it('assembles fragments into CHANGELOG.md and removes consumed files on --apply', () => {

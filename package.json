@@ -56,7 +56,7 @@
     "verify:local": "bash scripts/ci.sh",
     "compliance:sbom": "node scripts/generate-frontend-compliance.mjs",
     "compliance:check": "node scripts/check-compliance-drift.mjs",
-    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.e2e.json",
     "test:typecheck": "node --test scripts/tests/typecheck-scope.test.mjs",
     "test:nginx-routing": "node --test scripts/tests/nginx-routing.test.mjs",
     "check:i18n": "node --experimental-strip-types scripts/check-i18n-messages.mjs",

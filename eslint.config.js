@@ -104,6 +104,24 @@ const PROD_SECURITY_RESTRICTED_SYNTAX = [
     message:
       '禁止在生产代码硬写 localStorage/sessionStorage 字符串键名，请统一从 @/constants/storageKeys（STORAGE_KEYS）引用。',
   },
+  {
+    selector:
+      "CallExpression[callee.object.name=/^(localStorage|sessionStorage)$/][callee.property.name=/^(getItem|setItem|removeItem)$/][arguments.0.type='TemplateLiteral'][arguments.0.expressions.length=0]",
+    message:
+      '禁止在生产代码使用模板字符串硬写 localStorage/sessionStorage 键名，请统一从 @/constants/storageKeys（STORAGE_KEYS）引用。',
+  },
+  {
+    selector:
+      "CallExpression[callee.object.name=/^(localStorage|sessionStorage)$/][callee.property.name=/^(getItem|setItem|removeItem)$/][arguments.0.type='TemplateLiteral'][arguments.0.quasis.0.value.raw!='']",
+    message:
+      '禁止在生产代码硬写 localStorage/sessionStorage 键名前缀，请统一从 @/constants/storageKeys（STORAGE_KEYS）引用。',
+  },
+  {
+    selector:
+      "Property[key.name=/^authorization$/i], Property[key.value=/^authorization$/i], MemberExpression[property.name=/^authorization$/i], MemberExpression[property.value=/^authorization$/i], CallExpression[callee.property.name=/^(set|append|has|get|delete)$/][arguments.0.type='Literal'][arguments.0.value=/^authorization$/i]",
+    message:
+      '认证由后端 HttpOnly Cookie 处理，前端禁止自行构造或读取 Authorization 请求头（AGENTS.md 认证红线）。',
+  },
 ]
 
 export default [
@@ -177,8 +195,8 @@ export default [
     },
   },
   {
-    // AGENTS.md 红线：除 src/api/** 外禁止运行时导入裸 axios（允许 import type）；
-    // 认证由 HttpOnly Cookie 处理，禁止在业务代码中自行构造 Authorization 请求头。
+    // AGENTS.md 红线：除 src/api/** 外禁止运行时导入裸 axios（允许 import type）。
+    // Authorization 请求头红线已上移至 PROD_SECURITY_RESTRICTED_SYNTAX，覆盖包含 src/api/** 在内的全部生产源码。
     files: ['src/**/*.{ts,tsx,vue}'],
     ignores: [
       '**/*.test.ts',
@@ -199,16 +217,6 @@ export default [
                 '除 src/api/* 外禁止运行时导入 axios，请改用领域 API 与统一 client.ts（允许 import type）。',
             },
           ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        ...PROD_SECURITY_RESTRICTED_SYNTAX,
-        {
-          selector:
-            "Property[key.name='Authorization'], Property[key.value='Authorization'], MemberExpression[property.name='Authorization'], MemberExpression[property.value='Authorization']",
-          message:
-            '认证由后端 HttpOnly Cookie 处理，前端禁止自行构造或读取 Authorization 请求头（AGENTS.md 认证红线）。',
         },
       ],
     },

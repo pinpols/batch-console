@@ -39,7 +39,7 @@ interface HarnessViolation {
   surface: 'desktop' | 'mobile'
   route: string
   viewport: string
-  theme: 'light' | 'dark'
+  theme: 'light' | 'dark' | 'mixed'
   invariant: string
   detail: string
 }
