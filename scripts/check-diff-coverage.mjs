@@ -39,7 +39,7 @@ export function isInCoverageScope(file) {
 function extractVueScriptSource(vueText) {
   const lines = vueText.split('\n')
   const output = new Array(lines.length).fill('')
-  const scriptBlockRe = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi
+  const scriptBlockRe = /<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi
   let match
   while ((match = scriptBlockRe.exec(vueText)) !== null) {
     const fullMatch = match[0]
