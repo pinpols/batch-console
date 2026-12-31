@@ -6,6 +6,12 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2026-12-31
+
+- **三层防线 UI 守卫与 CI 不变量巡检加固**：
+  - 在 `scripts/check-ui-antipatterns.mjs` 扩展 `.css` 文件扫描，并在 `scripts/lib/ui-antipatterns-guard.mjs` 新增 3 项全仓零存量规则：`deep-card-body-padding-descendant`（禁止无直接子代 `>` 的后代 `:deep(.el-card__body)` 清零内边距或覆写 `SectionCard`/`MetricCard`）、`hardcoded-viewport-height-calc`（禁止桌面视图/组件硬编码固定 `height: ...calc(100vh|100dvh - ...)` 忽略动态顶栏）与 `vue-query-raw-is-pending`（禁止视图层直接将 TanStack Query 原始 `isPending` 绑定为加载/禁用态而不叠加租户/`enabled` 守卫），同步补齐 `scripts/tests/ui-antipatterns.test.mjs` 正反例。
+  - 在 `e2e/ui-invariant-harness.spec.ts` 与 `e2e/support/ui-harness-mocks.ts` 补齐代表桌面路由（`/jobs/definitions`、`/workers/management?tab=fingerprints`、`/config/management?tab=sync`、`/system/settings?tab=maintenance`、`/governance/windows`）、卡片内边距/容器裁切/原生滚动条槽宽不变量及 `1280×720`/`820×900` 无租户 + `NoTenantBanner` 专项巡检，并将 `FE_UI_HARNESS`（`UI_HARNESS_USE_PREVIEW=1 npm run check:ui-harness`）接入 `.github/workflows/pr-gate.yml` 与 `.github/workflows/full-ci-gate.yml` 的 Reliability 分片 2 及分片输入指纹清单（`scripts/ci/compute-pr-shard-hash.mjs`）；同步更新 [`AGENTS.md`](../AGENTS.md)、`docs/runbook/ci.md`、`docs/engineering/ui-interaction-conventions.md`、`docs/testing/README.md` 与前端技能文档。
+
 ### 2026-12-30
 
 - **前端测试、数据流与 UI 审查技能定点增强（`GOV-SKILL-1230-01` FE-02）**：

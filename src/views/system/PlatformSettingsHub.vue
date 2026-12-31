@@ -184,6 +184,7 @@
     padding: 0;
     min-height: 0;
     max-width: 100%;
+    gap: clamp(6px, 0.9dvh, 10px);
     box-sizing: border-box;
   }
 

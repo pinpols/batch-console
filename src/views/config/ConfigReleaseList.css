@@ -13,6 +13,7 @@
   container-type: inline-size;
   flex: 1 1 0%;
   min-height: 0;
+  /* viewport-calc-ok: 存量左右分栏面板夹紧高度，待后续按 flex 链专题重构 */
   height: clamp(360px, calc(100dvh - 210px), 920px);
   display: flex;
   gap: var(--space-lg, 16px);

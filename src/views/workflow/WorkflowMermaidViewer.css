@@ -13,7 +13,7 @@
   padding: 0;
 }
 
-.dag-card :deep(.el-card__body) {
+.dag-card :deep(> .el-card__body) {
   padding: 0;
 }
 

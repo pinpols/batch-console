@@ -67,6 +67,9 @@
 <style scoped>
   /* 统一流体密度：随视口高度与缩放同比例收缩，不再固定 112px 大空盒 */
   .metric-card {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-content);
     overflow: hidden;
@@ -78,8 +81,14 @@
     --metric-text: var(--color-text-primary);
   }
 
-  .metric-card :deep(.el-card__body) {
+  .metric-card :deep(> .el-card__body) {
+    box-sizing: border-box;
+    min-width: 0;
     padding: var(--metric-card-py, 10px) var(--metric-card-px, 14px);
+  }
+
+  .metric-card:not(.metric-card--neutral) :deep(> .el-card__body) {
+    padding-inline-start: calc(var(--metric-card-px, 14px) + 3px);
   }
 
   .metric-card::before {
@@ -134,20 +143,24 @@
   }
 
   .metric-card__label {
+    min-width: 0;
     margin-bottom: clamp(3px, 0.45dvh, 6px);
     color: var(--color-text-secondary);
     font-size: var(--metric-card-label-size, 12.5px);
     font-weight: 400;
     line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 
   .metric-card__value {
+    min-width: 0;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     font-size: var(--metric-card-value-size, 24px);
     font-weight: 600;
     line-height: var(--line-height-tight);
     letter-spacing: 0;
+    overflow-wrap: anywhere;
   }
 
   /* 复制态:值文本保持大号等宽,复制图标收敛到常规尺寸并弱化 */
@@ -167,10 +180,12 @@
   }
 
   .metric-card__description {
+    min-width: 0;
     margin-top: 8px;
     color: var(--color-text-tertiary);
     font-size: var(--font-size-sm);
     line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
   .metric-card--clickable {

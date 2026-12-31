@@ -491,7 +491,7 @@
     margin-bottom: 0;
   }
 
-  .extra-panel-card :deep(.el-card__body) {
+  .extra-panel-card :deep(> .el-card__body) {
     flex: 1 1 0%;
     min-height: 0;
     display: flex;

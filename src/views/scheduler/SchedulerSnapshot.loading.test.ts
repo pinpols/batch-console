@@ -39,6 +39,11 @@ vi.mock('@/composables/usePermission', () => ({
     hasPermission: () => true,
   }),
 }))
+vi.mock('@/composables/useRouteAccess', () => ({
+  useRouteAccess: () => ({
+    canOpenPath: () => true,
+  }),
+}))
 vi.mock('@/composables/useWriteAvailability', () => ({
   useWriteAvailability: () => ({ writesFrozen: { value: false } }),
 }))
@@ -76,14 +81,18 @@ function mountSnapshot() {
         PageContainer: { template: '<div><slot /></div>' },
         SectionCard: { template: '<div class="section-card-stub"><slot /></div>' },
         EmptyState: {
-          props: ['variant', 'title'],
-          template: '<div class="empty-state-stub" :data-variant="variant">{{ title }}</div>',
+          props: ['variant', 'title', 'description'],
+          template:
+            '<div class="empty-state-stub" :data-variant="variant">{{ title }}{{ description }}</div>',
         },
         ElSkeleton: { template: '<div class="skeleton-stub" />' },
         ElAlert: true,
         ElButton: { template: '<button><slot /></button>' },
-        ElTabs: { template: '<div><slot /></div>' },
-        ElTabPane: { template: '<div><slot /></div>' },
+        ElTabs: { template: '<div class="tabs-stub"><slot /></div>' },
+        ElTabPane: {
+          props: ['name'],
+          template: '<div class="tab-pane-stub" :data-name="name"><slot name="label" /></div>',
+        },
         ElTag: true,
         ElTable: true,
         ElTableColumn: true,
@@ -138,5 +147,31 @@ describe('SchedulerSnapshot 首屏加载状态（防闪烁）', () => {
     expect(wrapper.find('.skeleton-stub').exists()).toBe(false)
     expect(wrapper.find('.empty-state-stub').attributes('data-variant')).toBe('service-down')
     expect(wrapper.find('#snapshot-dependency-waits').exists()).toBe(true)
+  })
+
+  it('无租户时铺满工作区白卡并保留顶部 6 页签导航，零请求、无骨架且居中展示选租户空态', async () => {
+    mocks.tenant.tenantId = ''
+    const wrapper = mountSnapshot()
+    await flushPromises()
+
+    expect(mocks.getSnapshot).not.toHaveBeenCalled()
+    expect(mocks.getHistory).not.toHaveBeenCalled()
+    expect(mocks.getStatus).not.toHaveBeenCalled()
+    expect(wrapper.find('.workspace-card.snapshot-workbench').exists()).toBe(true)
+    expect(wrapper.find('.hub-tabs-shell').exists()).toBe(true)
+    expect(wrapper.findAll('.tab-pane-stub').map((node) => node.attributes('data-name'))).toEqual([
+      'policies',
+      'queues',
+      'workers',
+      'history',
+      'waits',
+      'triggers',
+    ])
+    // 未选租户时不展示误导性的 0 计数徽章
+    expect(wrapper.find('.pill-tab-count').exists()).toBe(false)
+    expect(wrapper.find('.skeleton-stub').exists()).toBe(false)
+    expect(wrapper.find('.snapshot-state-panel .empty-state-stub').text()).toContain(
+      zhCN.apiError.selectTenantFirst,
+    )
   })
 })

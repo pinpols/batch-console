@@ -11,7 +11,7 @@
     <!-- 统一单白卡：Tabs 与子页主操作同行右对齐，下方无缝衔接筛选与列表 -->
     <div class="workspace-card">
       <div class="workspace-card__body">
-        <div class="hub-tabs-shell">
+        <div class="hub-tabs-shell hub-tabs-shell--wide-actions worker-hub-shell">
           <div ref="hubActionsTarget" class="hub-tabs-shell__actions worker-hub-actions">
             <JumpLinkChip
               v-for="link in relatedLinks"

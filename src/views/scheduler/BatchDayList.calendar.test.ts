@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { flushPromises, shallowMount } from '@vue/test-utils'
 import { i18n } from '@/locales'
 import BatchDayList from './BatchDayList.vue'
 
 const mocks = vi.hoisted(() => ({
+  tenant: { tenantId: 'tenant-a', revision: 1 },
   canAccess: vi.fn<(role: string) => boolean>(() => false),
   queryBatchDays: vi.fn(),
   calendarMeta: null as unknown as ReturnType<typeof ref<Array<{ value: string; label: string }>>>,
@@ -21,7 +22,7 @@ vi.mock('@/composables/useRouteAccess', () => ({
 vi.mock('@/composables/usePermission', () => ({
   usePermission: () => ({ canAccess: mocks.canAccess, hasPermission: () => false }),
 }))
-vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: 'tenant-a' }) }))
+vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useMetaCalendarsQuery: () => {
     if (!mocks.calendarMeta) mocks.calendarMeta = ref<Array<{ value: string; label: string }>>([])
@@ -65,6 +66,7 @@ const sampleBatchDaysResponse = {
 
 afterEach(() => {
   i18n.global.locale.value = originalLocale
+  mocks.tenant = reactive({ tenantId: 'tenant-a', revision: 1 })
   mocks.canAccess.mockReset().mockReturnValue(false)
   mocks.queryBatchDays.mockReset().mockResolvedValue(sampleBatchDaysResponse)
   if (mocks.calendarMeta) mocks.calendarMeta.value = []
@@ -159,6 +161,36 @@ describe('批次日日历无障碍标签', () => {
         tenantId: 'tenant-a',
         calendarCode: 'CN_BIZ',
       }),
+    )
+    wrapper.unmount()
+  })
+
+  it('无租户时切换日历/表格视图不发查询、无报错并展示选租户空态', async () => {
+    mocks.tenant = reactive({ tenantId: '', revision: 1 })
+    const wrapper = shallowMount(BatchDayList, {
+      global: {
+        plugins: [i18n],
+        directives: { loading: {} },
+        stubs: {
+          PageContainer: { template: '<main><slot /></main>' },
+          ListPageQueryBar: { name: 'ListPageQueryBar', template: '<div><slot /></div>' },
+          ElTabs: { name: 'ElTabs', props: ['modelValue'], template: '<div><slot /></div>' },
+          ElTabPane: { name: 'ElTabPane', props: ['label', 'name'], template: '<div />' },
+          EmptyState: {
+            props: ['description'],
+            template: '<div class="empty-state-stub">{{ description }}</div>',
+          },
+          RouterLink: true,
+        },
+      },
+    })
+    await flushPromises()
+    wrapper.getComponent({ name: 'ElTabs' }).vm.$emit('update:modelValue', 'table')
+    await flushPromises()
+
+    expect(mocks.queryBatchDays).not.toHaveBeenCalled()
+    expect(wrapper.get('.empty-state-stub').text()).toBe(
+      i18n.global.t('apiError.selectTenantFirst'),
     )
     wrapper.unmount()
   })

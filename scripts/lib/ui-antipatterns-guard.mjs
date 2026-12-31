@@ -19,10 +19,116 @@
  *  15. mobile-view-single-root：移动端路由页（src/views-mobile/M*.vue）模板顶层必须为单一稳定根节点（禁止顶层多节点或 v-if/v-else 切换双根节点，避免 <Transition>+<KeepAlive> 切页叠影）
  *  16. mobile-teleport-to-body：移动端页面模板禁止直接 <Teleport to="body"> 脱离 .mobile-layout 样式作用域（确需自包含独立样式弹层须注明 mobile-teleport-ok）
  *  17. mobile-tabs-position-override：移动端页面禁止覆盖 .m-tabs 的 position: static/relative 破坏全站液态玻璃 Tab 吸顶悬浮
+ *  20. deep-card-body-padding-descendant：禁止无直接子代限定符的后代 :deep(.el-card__body) 清零内边距或覆写共享卡片基元（须改用 :deep(> .el-card__body) 防止击穿嵌套 MetricCard/el-card）
+ *  21. hardcoded-viewport-height-calc：桌面页面/组件样式禁止使用硬编码 height: ...calc(100vh|100dvh - ...)（忽略顶部动态横幅如 NoTenantBanner，应走 flex 链或声明 viewport-calc-ok）
+ *  22. vue-query-raw-is-pending：视图层禁止直接将 TanStack Query 的 isPending 绑定为加载/禁用态而不叠加租户/enabled 守卫（enabled=false 时 v5 isPending 恒为 true，会锁死无限骨架屏）
  */
 
 function stripHtmlCommentsPreserveLines(html) {
   return html.replace(/<!--[\s\S]*?-->/g, (match) => match.replace(/[^\n]/g, ' '))
+}
+
+function stripCssCommentsPreserveLines(css) {
+  return css.replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, ' '))
+}
+
+function stripJsCommentsPreserveLines(code) {
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, (match) => match.replace(/[^\n]/g, ' '))
+    .replace(
+      /(^|[^:\\])\/\/[^\n]*/g,
+      (match, prefix) => `${prefix}${' '.repeat(match.length - prefix.length)}`,
+    )
+}
+
+function extractStyleBlocks(file, text) {
+  if (file.endsWith('.css')) {
+    return [{ content: text, startLine: 1 }]
+  }
+  if (!file.endsWith('.vue')) return []
+  const blocks = []
+  const pattern = /<style\b[^>]*>([\s\S]*?)<\/style>/g
+  for (const match of text.matchAll(pattern)) {
+    const bodyStart = match.index + match[0].indexOf(match[1])
+    const startLine = text.slice(0, bodyStart).split('\n').length
+    blocks.push({ content: match[1], startLine })
+  }
+  return blocks
+}
+
+function extractQueryPendingBindings(scriptText) {
+  const stripped = stripJsCommentsPreserveLines(scriptText)
+  const bindings = new Set()
+  const destructureRe = /\b(?:const|let|var)\s*\{([\s\S]*?)\}\s*=\s*use[A-Za-z0-9_]+\s*\(/g
+  for (const match of stripped.matchAll(destructureRe)) {
+    const body = match[1] ?? ''
+    for (const part of body.split(',')) {
+      const cleaned = part.trim()
+      if (!cleaned) continue
+      const aliasMatch = /^isPending\s*:\s*([A-Za-z_$][A-Za-z0-9_$]*)(?:\s*=.*)?$/.exec(cleaned)
+      if (aliasMatch) {
+        bindings.add(aliasMatch[1])
+        continue
+      }
+      if (/^isPending(?:\s*=.*)?$/.test(cleaned)) {
+        bindings.add('isPending')
+      }
+    }
+  }
+  return [...bindings]
+}
+
+function extractEnclosingExpression(code, index) {
+  // 向上回溯至当前语句边界（分号或未闭合语句起点），向下扫描至分号或闭合括号终点，以覆盖多行 computed(...)
+  let start = index
+  let parenDepth = 0
+  while (start > 0) {
+    const ch = code[start - 1]
+    if (ch === ')') {
+      parenDepth += 1
+    } else if (ch === '(') {
+      if (parenDepth === 0) break
+      parenDepth -= 1
+    } else if (parenDepth === 0 && (ch === ';' || ch === '{' || ch === '}')) {
+      break
+    }
+    start -= 1
+  }
+  let end = index
+  parenDepth = 0
+  while (end < code.length) {
+    const ch = code[end]
+    if (ch === '(') {
+      parenDepth += 1
+    } else if (ch === ')') {
+      if (parenDepth === 0) break
+      parenDepth -= 1
+    } else if (parenDepth === 0 && (ch === ';' || ch === '}' || ch === ',')) {
+      break
+    }
+    end += 1
+  }
+  return code.slice(start, end)
+}
+
+function hasPendingActivationGuard(expr, id, { allowNegatedOr = false } = {}) {
+  // 必须通过 && 或条件三元将 isPending 与租户/启用态守卫结合，仅写 isPending || isFetching 不算受控；
+  // 模板 :disabled 允许 `!tenant.tenantId || isPending` 这类显式无租户禁用写法。
+  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const withoutSelf = expr.replace(new RegExp(`\\b${escaped}(?:\\.value)?\\b`, 'g'), '')
+  const guardKeywordRe =
+    /\b(?:enabled|serverEnabled|queryEnabled|hasTenant|tenantId|tenant|active|ready|canRead|canAccess|loaded|loggedIn|authenticated|selected|scope|open|visible)\b/i
+  if (expr.includes('&&') && guardKeywordRe.test(withoutSelf)) return true
+  if (expr.includes('?') && expr.includes(':') && guardKeywordRe.test(withoutSelf)) return true
+  if (
+    allowNegatedOr &&
+    expr.includes('||') &&
+    /!\s*[\w.]+/.test(withoutSelf) &&
+    guardKeywordRe.test(withoutSelf)
+  ) {
+    return true
+  }
+  return false
 }
 
 function lineNumberAt(text, index, baseLine = 1) {
@@ -605,6 +711,141 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
       line,
       detail: '禁止在源码中使用 emoji 字符，请改用语义图标或纯文本（确需例外请加 emoji-ok: 原因）',
     })
+  }
+
+  // 20 & 21. 桌面业务视图与组件样式守卫（覆盖 .vue <style> 与独立 .css）
+  const isDesktopStyleTarget =
+    (file.startsWith('src/views/') || file.startsWith('src/components/')) &&
+    (file.endsWith('.vue') || file.endsWith('.css'))
+  if (isDesktopStyleTarget) {
+    const styleBlocks = extractStyleBlocks(file, text)
+    const isSharedCardPrimitive =
+      file === 'src/components/common/SectionCard.vue' ||
+      file === 'src/components/common/MetricCard.vue'
+
+    for (const block of styleBlocks) {
+      const stripped = stripCssCommentsPreserveLines(block.content)
+
+      // 20. 全量：禁止无直接子代限定符的 :deep(.el-card__body) 清零内边距或覆写共享卡片基元
+      for (const ruleMatch of stripped.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+        const selector = ruleMatch[1]
+        const body = ruleMatch[2]
+        const deepCardBodyRe = /:deep\(\s*([^)]*\.el-card__body[^)]*)\)/g
+        let hasUnscopedDescendant = false
+        for (const deepMatch of selector.matchAll(deepCardBodyRe)) {
+          const inner = deepMatch[1] ?? ''
+          // 允许 :deep(> .el-card__body) 或 :deep(.foo > .el-card__body)
+          if (
+            !/(?:^|>)\s*\.el-card__body\b/.test(inner.trim()) ||
+            /^\.el-card__body\b/.test(inner.trim())
+          ) {
+            hasUnscopedDescendant = true
+            break
+          }
+        }
+        if (!hasUnscopedDescendant) continue
+
+        const setsZeroPadding = /(?:^|[;\s])padding\s*:\s*0(?:\s*!important)?\s*(?:;|$)/i.test(body)
+        if (!setsZeroPadding && !isSharedCardPrimitive) continue
+
+        const selStartIndex = ruleMatch.index + (selector.length - selector.trimStart().length)
+        const selLine = lineNumberAt(stripped, selStartIndex, block.startLine)
+        const padMatch = body.match(/(?:^|[;\s])padding\s*:\s*0(?:\s*!important)?\s*(?:;|$)/i)
+        const reportLine = padMatch
+          ? lineNumberAt(
+              stripped,
+              ruleMatch.index + selector.length + 1 + padMatch.index,
+              block.startLine,
+            )
+          : selLine
+        if (changedLineRanges && !isLineInRanges(reportLine, changedLineRanges)) continue
+        if (
+          hasExemptionComment(allLines, reportLine - 1, 'card-body-padding-ok:') ||
+          hasExemptionComment(allLines, selLine - 1, 'card-body-padding-ok:')
+        ) {
+          continue
+        }
+        findings.push({
+          rule: 'deep-card-body-padding-descendant',
+          file,
+          line: reportLine,
+          detail:
+            '禁止使用无直接子代限定符的后代 :deep(.el-card__body) 清零内边距或覆写共享卡片基元（会击穿嵌套 MetricCard/el-card）；请改用 :deep(> .el-card__body)（确需例外请加 /* card-body-padding-ok: 原因 */）',
+        })
+      }
+
+      // 21. 全量：禁止桌面视图/组件硬编码固定 height: ...calc(100vh|100dvh - ...)
+      for (const hMatch of stripped.matchAll(/(?<![a-z-])height\s*:([^;{}]+)/gi)) {
+        const value = hMatch[1] ?? ''
+        if (!/\bcalc\s*\([^;{}]*\b100d?vh\b/i.test(value)) continue
+        const line = lineNumberAt(stripped, hMatch.index, block.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'viewport-calc-ok:')) continue
+        findings.push({
+          rule: 'hardcoded-viewport-height-calc',
+          file,
+          line,
+          detail: `禁止硬编码固定视口高度计算（height:${value.trim()}），会忽略顶部动态横幅（如 NoTenantBanner）导致底栏裁切与双滚动条；请改用 flex 高度链（确需画布/分栏例外请加 /* viewport-calc-ok: 原因 */）`,
+        })
+      }
+    }
+  }
+
+  // 22. 全量：视图/组件禁止直接将 TanStack Query 的 isPending 绑定为加载/禁用态而不叠加租户或 enabled 守卫
+  const isQueryViewTarget =
+    (file.startsWith('src/views/') ||
+      file.startsWith('src/components/') ||
+      file.startsWith('src/views-mobile/')) &&
+    file.endsWith('.vue')
+  if (isQueryViewTarget && scriptSection) {
+    const pendingBindings = extractQueryPendingBindings(scriptSection.content)
+    if (pendingBindings.length > 0) {
+      const strippedScript = stripJsCommentsPreserveLines(scriptSection.content)
+      for (const id of pendingBindings) {
+        const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+        // 22a. 模板属性中直接绑定原始 isPending（未叠加租户/enabled 守卫）
+        if (templateSection) {
+          const tpl = stripHtmlCommentsPreserveLines(templateSection.content)
+          const tplAttrRe = new RegExp(
+            `(v-loading|:(?:loading|disabled|busy|fetching|pending))\\s*=\\s*(?:"([^"]*\\b${escaped}\\b[^"]*)"|'([^']*\\b${escaped}\\b[^']*)')`,
+            'g',
+          )
+          for (const match of tpl.matchAll(tplAttrRe)) {
+            const attrName = match[1] ?? ''
+            const expr = match[2] ?? match[3] ?? ''
+            if (hasPendingActivationGuard(expr, id, { allowNegatedOr: attrName === ':disabled' })) {
+              continue
+            }
+            const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+            if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+            if (hasExemptionComment(allLines, line - 1, 'query-pending-ok:')) continue
+            findings.push({
+              rule: 'vue-query-raw-is-pending',
+              file,
+              line,
+              detail: `模板中禁止直接绑定 TanStack Query 的 ${id}（enabled=false 时仍为 true，会导致无租户态无限骨架屏/按钮永久禁用）；请叠加租户或 enabled 守卫（确需例外请加 <!-- query-pending-ok: 原因 -->）`,
+            })
+          }
+        }
+
+        // 22b. 脚本中直接使用 <id>.value 而未叠加租户/enabled 守卫
+        const scriptUseRe = new RegExp(`\\b${escaped}\\.value\\b`, 'g')
+        for (const match of strippedScript.matchAll(scriptUseRe)) {
+          const expr = extractEnclosingExpression(strippedScript, match.index)
+          if (hasPendingActivationGuard(expr, id)) continue
+          const line = lineNumberAt(strippedScript, match.index, scriptSection.startLine)
+          if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+          if (hasExemptionComment(allLines, line - 1, 'query-pending-ok:')) continue
+          findings.push({
+            rule: 'vue-query-raw-is-pending',
+            file,
+            line,
+            detail: `脚本中禁止直接使用 TanStack Query 的 ${id}.value 而不叠加租户/enabled 守卫（enabled=false 时仍为 true，会引发无租户态无限骨架屏）；请使用 hasTenant && ${id}.value 或 useConsoleQuery（确需例外请加 /* query-pending-ok: 原因 */）`,
+          })
+        }
+      }
+    }
   }
 
   return findings

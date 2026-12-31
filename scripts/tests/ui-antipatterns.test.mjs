@@ -342,3 +342,106 @@ test('拦截 src/api 与 src/views 下 .ts 文件中的原生 JSON.parse 与源�
     true,
   )
 })
+
+test('拦截后代 :deep(.el-card__body) 清零内边距或覆写共享卡片基元，放行直接子代与显式豁免', () => {
+  const blockedZeroPadding = inspectUiAntipatternsInFile({
+    file: 'src/components/ops/DemoBoard.vue',
+    text: `<template><div /></template>\n<style scoped>\n  .demo-card :deep(.el-card__body) {\n    padding: 0;\n  }\n</style>`,
+  })
+  assert.equal(
+    blockedZeroPadding.some((f) => f.rule === 'deep-card-body-padding-descendant'),
+    true,
+  )
+
+  const blockedSharedCard = inspectUiAntipatternsInFile({
+    file: 'src/components/common/SectionCard.vue',
+    text: `<template><el-card /></template>\n<style scoped>\n  .section-card :deep(.el-card__body) {\n    display: flex;\n  }\n</style>`,
+  })
+  assert.equal(
+    blockedSharedCard.some((f) => f.rule === 'deep-card-body-padding-descendant'),
+    true,
+  )
+
+  const blockedCssFile = inspectUiAntipatternsInFile({
+    file: 'src/views/ops/DemoCard.css',
+    text: `.demo-card :deep(.el-card__body) {\n  padding: 0 !important;\n}\n`,
+  })
+  assert.equal(
+    blockedCssFile.some((f) => f.rule === 'deep-card-body-padding-descendant'),
+    true,
+  )
+
+  const allowedDirectChildAndExempt = inspectUiAntipatternsInFile({
+    file: 'src/components/ops/DemoBoard.vue',
+    text: `<template><div /></template>\n<style scoped>\n  .demo-card :deep(> .el-card__body) {\n    padding: 0;\n  }\n  /* card-body-padding-ok: 非直接容器且无嵌套卡片 */\n  .legacy-wrap :deep(.el-card__body) {\n    padding: 0;\n  }\n</style>`,
+  })
+  assert.equal(allowedDirectChildAndExempt.length, 0)
+})
+
+test('拦截桌面视图/组件硬编码固定 height: calc(100vh|100dvh - ...)，放行 flex、min/max-height 与显式豁免', () => {
+  const blockedCss = inspectUiAntipatternsInFile({
+    file: 'src/views/system/components/DemoSync.css',
+    text: `.sync {\n  height: max(420px, calc(100dvh - 160px));\n}\n`,
+  })
+  assert.equal(
+    blockedCss.some((f) => f.rule === 'hardcoded-viewport-height-calc'),
+    true,
+  )
+
+  const blockedVue = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoRole.vue',
+    text: `<template><div /></template>\n<style scoped>\n  .panel {\n    height: calc(100vh - 200px);\n  }\n</style>`,
+  })
+  assert.equal(
+    blockedVue.some((f) => f.rule === 'hardcoded-viewport-height-calc'),
+    true,
+  )
+
+  const allowedFlexAndExempt = inspectUiAntipatternsInFile({
+    file: 'src/views/system/components/DemoSync.css',
+    text: `.sync {\n  height: 100%;\n  min-height: calc(100vh - 120px);\n  max-height: calc(100dvh - 140px);\n  --cell-h: calc((100dvh - 20rem) / 6);\n}\n.canvas {\n  /* viewport-calc-ok: 虚拟画布需要显式像素高度 */\n  height: clamp(320px, calc(100dvh - 200px), 760px);\n}\n`,
+  })
+  assert.equal(allowedFlexAndExempt.length, 0)
+})
+
+test('拦截视图层裸用 TanStack Query isPending，放行叠加租户/enabled 守卫与非查询本地同名函数', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/job/DemoList.vue',
+    text: `<template>
+  <ListPageQueryBar :disabled="isPending" />
+  <div v-loading="isPending" />
+</template>
+<script setup lang="ts">
+  const { isPending, isFetching } = useJobDefinitionsPaged()
+  const blocking = computed(() => isPending.value || isFetching.value)
+</script>`,
+  })
+  assert.equal(blocked.filter((f) => f.rule === 'vue-query-raw-is-pending').length, 3)
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/job/DemoList.vue',
+    text: `<template>
+  <ListPageQueryBar :disabled="!tenant.tenantId || workerIsPending" />
+  <ProTable :loading="isInitialLoading" />
+</template>
+<script setup lang="ts">
+  const { isPending: workerIsPending, isFetching } = useWorkers()
+  const isInitialLoading = computed(
+    () => hasTenant.value && !tenant.tenantSwitching && workerIsPending.value,
+  )
+  const blocking = computed(() => isInitialLoading.value || isFetching.value)
+</script>`,
+  })
+  assert.equal(allowed.length, 0)
+
+  const allowedLocalHelper = inspectUiAntipatternsInFile({
+    file: 'src/views/approvals/DemoApprovals.vue',
+    text: `<template><div :disabled="isPending(row)" /></template>
+<script setup lang="ts">
+  function isPending(row: { status: string }) {
+    return row.status === 'PENDING'
+  }
+</script>`,
+  })
+  assert.equal(allowedLocalHelper.length, 0)
+})

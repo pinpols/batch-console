@@ -48,15 +48,39 @@ const REPRESENTATIVE_DESKTOP_ROUTES = [
   '/ops/summary?tab=daily',
   '/monitor/job-instances',
   '/monitor/workflow-runs',
+  '/jobs/definitions',
+  '/workers/management?tab=fingerprints',
   '/files/list',
   '/files/templates',
   '/observability/queries',
   '/observability/audit',
   '/scheduler/snapshot',
   '/governance/queues',
+  '/governance/windows',
+  '/config/management?tab=sync',
   '/system/api-keys',
   '/system/parameters',
-  '/system/settings',
+  '/system/settings?tab=maintenance',
+]
+
+const NARROW_DESKTOP_KEY_ROUTES = [
+  '/ops/summary?tab=daily',
+  '/monitor/job-instances',
+  '/jobs/definitions',
+  '/workers/management?tab=fingerprints',
+  '/scheduler/snapshot',
+  '/governance/queues',
+  '/config/management?tab=sync',
+  '/system/settings?tab=maintenance',
+]
+
+const NO_TENANT_DESKTOP_ROUTES = [
+  '/governance/queues',
+  '/governance/windows',
+  '/jobs/definitions',
+  '/scheduler/snapshot',
+  '/config/management?tab=sync',
+  '/system/settings?tab=maintenance',
 ]
 
 const REPRESENTATIVE_MOBILE_ROUTES = ['/m', '/m/alerts', '/m/approvals', '/m/jobs']
@@ -497,6 +521,92 @@ async function collectDesktopDomInvariants(
         }
       }
 
+      // 16. 可见 MetricCard 卡片体必须保留有效内边距（防后代 :deep(.el-card__body) 误清零内边距）
+      const collapsedMetricBodies = Array.from(
+        document.querySelectorAll<HTMLElement>('.metric-card .el-card__body'),
+      ).filter((el) => {
+        const rect = el.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return false
+        const style = getComputedStyle(el)
+        if (style.display === 'none' || style.visibility === 'hidden') return false
+        const padTop = Number.parseFloat(style.paddingTop || '0')
+        const padLeft = Number.parseFloat(style.paddingLeft || '0')
+        return padTop < 8 || padLeft < 8
+      })
+      if (collapsedMetricBodies.length > 0) {
+        const firstStyle = getComputedStyle(collapsedMetricBodies[0])
+        issues.push({
+          invariant: 'metric-card-padding-collapsed',
+          detail: `${collapsedMetricBodies.length} 个可见 .metric-card .el-card__body 内边距塌陷（paddingTop=${firstStyle.paddingTop}, paddingLeft=${firstStyle.paddingLeft}）`,
+        })
+      }
+
+      // 17. Worker 指纹 KPI 卡片条（.wfb__metrics）卡片不得越出容器或视口边界
+      const wfbMetrics = document.querySelector<HTMLElement>('.wfb__metrics')
+      if (wfbMetrics) {
+        const containerRect = wfbMetrics.getBoundingClientRect()
+        if (containerRect.width > 0 && containerRect.height > 0) {
+          const clippedCards = Array.from(wfbMetrics.children)
+            .filter((el): el is HTMLElement => el instanceof HTMLElement)
+            .filter((el) => {
+              const rect = el.getBoundingClientRect()
+              if (rect.width <= 0 || rect.height <= 0) return false
+              return (
+                rect.right > containerRect.right + 2 ||
+                rect.right > vw + 2 ||
+                rect.left < containerRect.left - 2
+              )
+            })
+          if (clippedCards.length > 0) {
+            const firstRect = clippedCards[0].getBoundingClientRect()
+            issues.push({
+              invariant: 'wfb-metric-card-clipped',
+              detail: `${clippedCards.length} 张 .wfb__metrics 卡片越界裁切（cardRight=${Math.round(firstRect.right)}, containerRight=${Math.round(containerRect.right)}, vw=${vw}）`,
+            })
+          }
+        }
+      }
+
+      // 18. .hub-tabs-shell 右侧操作按钮不得越出容器或视口右缘
+      const hubActionButtons = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '.hub-tabs-shell__actions button, .hub-tabs-shell__actions a',
+        ),
+      )
+      for (const btn of hubActionButtons) {
+        const rect = btn.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) continue
+        const style = getComputedStyle(btn)
+        if (style.display === 'none' || style.visibility === 'hidden') continue
+        const shell =
+          btn.closest<HTMLElement>('.workspace-card') ?? btn.closest<HTMLElement>('.hub-tabs-shell')
+        const containerRight = shell ? shell.getBoundingClientRect().right : vw
+        if (rect.right > containerRight + 2 || rect.right > vw + 2) {
+          issues.push({
+            invariant: 'hub-tabs-action-clipped',
+            detail: `.hub-tabs-shell 操作控件「${(btn.textContent || '').trim()}」右缘越界（right=${Math.round(rect.right)}, containerRight=${Math.round(containerRight)}, vw=${vw}）`,
+          })
+          break
+        }
+      }
+
+      // 19. 覆层滚动条容器（.app-overlay-scrollbar）不得泄漏原生滚动条槽宽
+      const overlayWraps = Array.from(
+        document.querySelectorAll<HTMLElement>('.app-overlay-scrollbar > .el-scrollbar__wrap'),
+      )
+      for (const wrap of overlayWraps) {
+        const rect = wrap.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) continue
+        const gutter = wrap.offsetWidth - wrap.clientWidth
+        if (gutter > 1) {
+          issues.push({
+            invariant: 'overlay-scrollbar-native-gutter',
+            detail: `.app-overlay-scrollbar > .el-scrollbar__wrap 泄漏原生滚动条槽宽 ${gutter}px`,
+          })
+          break
+        }
+      }
+
       return issues
     },
     { currentTheme: theme, vw: viewportWidth },
@@ -687,6 +797,15 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       totalChecks += 1
       await page.goto(route, { waitUntil: 'domcontentloaded' })
       await waitPageSettled(page, false)
+      if (route === '/config/management?tab=sync') {
+        const syncTab = page.locator('#tab-sync, [role="tab"][id$="sync"]').first()
+        if (await syncTab.isVisible().catch(() => false)) {
+          if ((await syncTab.getAttribute('aria-selected')) !== 'true') {
+            await syncTab.click()
+            await page.waitForTimeout(250)
+          }
+        }
+      }
       const issues = await collectDesktopDomInvariants(page, 'dark', 1280)
       for (const issue of issues) {
         allViolations.push({
@@ -699,10 +818,13 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
       }
     }
 
-    // 2. 半屏桌面 820×900 + 浅色模式：抽检前 4 条核心路由，重点守顶栏不隐藏与徽标不碰撞
+    // 2. 半屏桌面 820×900 + 浅色模式：抽检核心路由（含 Worker 指纹、配置同步、维护设置与调度概览），守住窄屏不裁切与顶栏可读
     await page.setViewportSize({ width: 820, height: 900 })
     await installUiHarnessMocks(page, 'light')
-    for (const route of routes.slice(0, 4)) {
+    const narrowRoutes = process.env.UI_HARNESS_ROUTES?.trim()
+      ? routes
+      : NARROW_DESKTOP_KEY_ROUTES.filter((r) => routes.includes(r))
+    for (const route of narrowRoutes) {
       activeRoute = route
       totalChecks += 1
       await page.goto(route, { waitUntil: 'domcontentloaded' })
@@ -734,6 +856,238 @@ test.describe('UI 几何、主题与无障碍不变量巡检 Harness（无后端
     expect(
       desktopViolations,
       desktopViolations
+        .map((v) => `${v.route} [${v.viewport}/${v.theme}] ${v.invariant}: ${v.detail}`)
+        .join('\n'),
+    ).toHaveLength(0)
+  })
+
+  test('无租户态与 NoTenantBanner 桌面不变量巡检（1280×720 + 820×900 浅色）', async ({ page }) => {
+    const explicit = process.env.UI_HARNESS_ROUTES?.trim()
+    const targetRoutes = explicit
+      ? explicit
+          .split(',')
+          .map((s) => s.trim())
+          .filter((r) => NO_TENANT_DESKTOP_ROUTES.includes(r))
+      : NO_TENANT_DESKTOP_ROUTES
+    if (targetRoutes.length === 0) return
+
+    const violations: HarnessViolation[] = []
+    const pageErrors: string[] = []
+    let activeRoute = targetRoutes[0]
+    let activeViewport = '1280x720'
+    let tenantScopedHits: string[] = []
+    page.on('pageerror', (err) =>
+      pageErrors.push(`[${activeRoute} @ ${activeViewport}] pageerror: ${err.message}`),
+    )
+
+    for (const vp of [
+      { width: 1280, height: 720, label: '1280x720' },
+      { width: 820, height: 900, label: '820x900' },
+    ]) {
+      activeViewport = vp.label
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      await page.unrouteAll({ behavior: 'ignoreErrors' })
+      await installUiHarnessMocks(page, 'light', {
+        tenantId: '',
+        onTenantScopedRequest: (pathname) => {
+          tenantScopedHits.push(pathname)
+        },
+      })
+
+      for (const route of targetRoutes) {
+        activeRoute = route
+        totalChecks += 1
+        tenantScopedHits = []
+        await page.goto(route, { waitUntil: 'domcontentloaded' })
+        await waitPageSettled(page, false)
+        await page
+          .locator('.no-tenant-banner')
+          .first()
+          .waitFor({ state: 'visible', timeout: 5000 })
+          .catch(() => undefined)
+        await page.waitForTimeout(250)
+
+        // 治理配置页额外切换一次子页签，覆盖 KeepAlive / watch(activeTab) 切页签时漏判 tenantId 的回归（Screenshot 3/6）
+        if (route === '/governance/queues') {
+          const windowsTab = page.locator('#tab-windows, [role="tab"][id$="windows"]').first()
+          if (await windowsTab.isVisible().catch(() => false)) {
+            await windowsTab.click()
+            await page.waitForTimeout(250)
+          }
+        }
+
+        // 配置同步页冷启动时 auth 尚未就绪可能先落回 logs，确认切到 sync 页签以真实检验 .sync__foot
+        if (route === '/config/management?tab=sync') {
+          const syncTab = page.locator('#tab-sync, [role="tab"][id$="sync"]').first()
+          if (await syncTab.isVisible().catch(() => false)) {
+            const isSelected = await syncTab.getAttribute('aria-selected')
+            if (isSelected !== 'true') {
+              await syncTab.click()
+              await page.waitForTimeout(250)
+            }
+          }
+        }
+
+        if (tenantScopedHits.length > 0) {
+          violations.push({
+            surface: 'desktop',
+            route,
+            viewport: vp.label,
+            theme: 'light',
+            invariant: 'no-tenant-scoped-api-call',
+            detail: `无租户态意外触发租户作用域请求: ${[...new Set(tenantScopedHits)].join(', ')}`,
+          })
+        }
+
+        const domIssues = await collectDesktopDomInvariants(page, 'light', vp.width)
+        for (const issue of domIssues) {
+          violations.push({
+            surface: 'desktop',
+            route,
+            viewport: vp.label,
+            theme: 'light',
+            ...issue,
+          })
+        }
+
+        const noTenantChecks = await page.evaluate(
+          ({ checkSyncFooter, vh }) => {
+            const found: Array<{ invariant: string; detail: string }> = []
+
+            // 0. 确认 NoTenantBanner 确实已渲染并计入视口高度，避免无横幅假绿
+            const banner = document.querySelector<HTMLElement>('.no-tenant-banner')
+            const bannerRect = banner?.getBoundingClientRect()
+            if (!banner || !bannerRect || bannerRect.width <= 0 || bannerRect.height <= 0) {
+              found.push({
+                invariant: 'no-tenant-banner-missing',
+                detail: '无租户态未渲染可见的 .no-tenant-banner，无法校验带顶部横幅时的高度与布局',
+              })
+            }
+
+            // 1. 禁止出现红色错误告警（如治理配置加载失败）
+            const errorAlerts = Array.from(
+              document.querySelectorAll<HTMLElement>('.el-alert--error'),
+            ).filter((el) => {
+              const rect = el.getBoundingClientRect()
+              return rect.width > 0 && rect.height > 0 && getComputedStyle(el).display !== 'none'
+            })
+            if (errorAlerts.length > 0) {
+              const text = (errorAlerts[0].innerText || '').trim().slice(0, 80)
+              found.push({
+                invariant: 'no-tenant-error-alert',
+                detail: `无租户态出现 ${errorAlerts.length} 个红色错误横幅: ${text}`,
+              })
+            }
+
+            // 2. 禁止残留卡死的骨架屏占位（如 TanStack Query isPending 锁死）
+            const stuckSkeletons = Array.from(
+              document.querySelectorAll<HTMLElement>('.el-skeleton, .table-skeleton'),
+            ).filter((el) => {
+              const rect = el.getBoundingClientRect()
+              return rect.width > 0 && rect.height > 0 && getComputedStyle(el).display !== 'none'
+            })
+            if (stuckSkeletons.length > 0) {
+              found.push({
+                invariant: 'no-tenant-stuck-skeleton',
+                detail: `无租户态稳定后仍存在 ${stuckSkeletons.length} 处未消散骨架屏`,
+              })
+            }
+
+            // 3. 工作区主卡片应自然填满视口，避免半屏以上大片灰白留空（含误用独立 SectionCard 脱离 workspace-card 的回归）
+            const primaryCards = Array.from(
+              document.querySelectorAll<HTMLElement>(
+                '.workspace-card, .page-container > .el-card, .page-container > .section-card',
+              ),
+            ).filter((el) => {
+              const rect = el.getBoundingClientRect()
+              return rect.width > 0 && rect.height > 0 && getComputedStyle(el).display !== 'none'
+            })
+            const minFillHeight = Math.min(360, Math.round(vh * 0.55))
+            if (primaryCards.length > 0) {
+              const tallest = Math.max(
+                ...primaryCards.map((el) => el.getBoundingClientRect().height),
+              )
+              if (tallest < minFillHeight) {
+                found.push({
+                  invariant: 'no-tenant-workspace-void',
+                  detail: `无租户态主内容卡高度仅 ${Math.round(tallest)}px（低于 ${minFillHeight}px，底部存在大块灰白空洞）`,
+                })
+              }
+            }
+
+            // 4. ConfigSync 在 1280×720 且顶部显示 NoTenantBanner 时，底栏操作按钮不得裁出视口
+            if (checkSyncFooter) {
+              const footerBtns = Array.from(
+                document.querySelectorAll<HTMLElement>('.sync__foot button'),
+              ).filter((el) => {
+                const rect = el.getBoundingClientRect()
+                return rect.width > 0 && rect.height > 0 && getComputedStyle(el).display !== 'none'
+              })
+              if (footerBtns.length === 0) {
+                found.push({
+                  invariant: 'sync-footer-missing',
+                  detail: '配置同步页未渲染可见的 .sync__foot 操作按钮',
+                })
+              } else {
+                const clippedFooter = footerBtns.find(
+                  (el) => el.getBoundingClientRect().bottom > vh + 1,
+                )
+                if (clippedFooter) {
+                  found.push({
+                    invariant: 'sync-footer-clipped-with-banner',
+                    detail: `带 NoTenantBanner 时 .sync__foot 按钮「${(clippedFooter.textContent || '').trim()}」底边 ${Math.round(clippedFooter.getBoundingClientRect().bottom)}px 超出视口 ${vh}px`,
+                  })
+                }
+              }
+              const outerWrap = document.querySelector<HTMLElement>(
+                '.app-overlay-scrollbar > .el-scrollbar__wrap',
+              )
+              if (outerWrap) {
+                const overflowY = outerWrap.scrollHeight - outerWrap.clientHeight
+                if (overflowY > 2) {
+                  found.push({
+                    invariant: 'sync-outer-overflow-with-banner',
+                    detail: `带 NoTenantBanner 时 ConfigSync 触发外层纵向溢出 ${overflowY}px（底栏与滚动条双挤出）`,
+                  })
+                }
+              }
+            }
+
+            return found
+          },
+          {
+            checkSyncFooter: route === '/config/management?tab=sync' && vp.width >= 1280,
+            vh: vp.height,
+          },
+        )
+
+        for (const issue of noTenantChecks) {
+          violations.push({
+            surface: 'desktop',
+            route,
+            viewport: vp.label,
+            theme: 'light',
+            ...issue,
+          })
+        }
+      }
+    }
+
+    for (const msg of pageErrors) {
+      violations.push({
+        surface: 'desktop',
+        route: activeRoute,
+        viewport: activeViewport,
+        theme: 'light',
+        invariant: 'pageerror',
+        detail: msg,
+      })
+    }
+
+    allViolations.push(...violations)
+    expect(
+      violations,
+      violations
         .map((v) => `${v.route} [${v.viewport}/${v.theme}] ${v.invariant}: ${v.detail}`)
         .join('\n'),
     ).toHaveLength(0)

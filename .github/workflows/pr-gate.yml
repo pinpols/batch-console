@@ -434,7 +434,7 @@ jobs:
     needs: [changes, pr-fast-lint]
     if: needs.changes.outputs.run-reliability == 'true' || needs.changes.outputs.run-critical-e2e == 'true'
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -505,6 +505,17 @@ jobs:
         env:
           CRITICAL_MOCK_E2E_REPORT: build/ci-test-reports/critical-business-mock-results.json
         run: bash scripts/ci/run-gate.sh --group testing FE_CRITICAL_MOCK_E2E "关键业务路径 Mock E2E 回归" -- npm run test:e2e:critical:mock
+
+      - name: Build dist for UI Invariant Harness
+        if: steps.shard-reuse.outputs.cache-hit != 'true' && matrix.shard == 2 && needs.changes.outputs.run-reliability == 'true'
+        run: npm run build:fast
+
+      - name: UI Invariant Harness regression (representative desktop, mobile & no-tenant)
+        if: steps.shard-reuse.outputs.cache-hit != 'true' && matrix.shard == 2 && needs.changes.outputs.run-reliability == 'true'
+        env:
+          UI_HARNESS_USE_PREVIEW: '1'
+          UI_HARNESS_REPORT: build/ci-test-reports/ui-harness-results.json
+        run: bash scripts/ci/run-gate.sh --group testing FE_UI_HARNESS "UI 几何、主题与无租户不变量巡检" -- npm run check:ui-harness
 
       - name: Report all reliability failures
         if: always() && steps.shard-reuse.outputs.cache-hit != 'true'

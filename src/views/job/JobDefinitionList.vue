@@ -41,6 +41,7 @@
                 split-button
                 type="primary"
                 trigger="click"
+                :disabled="!hasTenant"
                 @click="openCreate"
                 @command="onCreateMenuCommand"
               >
@@ -70,7 +71,7 @@
                 v-else
                 type="primary"
                 :icon="Plus"
-                :disabled="!canMutateConfig"
+                :disabled="!canMutateConfig || !hasTenant"
                 @click="openCreate"
               >
                 {{ t('jobDefinitionList.headerNew') }}
@@ -81,7 +82,11 @@
       </div>
 
       <div class="workspace-card__body">
+        <div v-if="!hasTenant" class="job-definition-empty">
+          <EmptyState :description="t('apiError.selectTenantFirst')" />
+        </div>
         <ProTable
+          v-else
           class="job-definition-table"
           :data="filtered"
           :loading="tableBlocking"
@@ -106,7 +111,7 @@
               :model="filters"
               :filter-busy="queryActionBusy"
               :refresh-busy="isFetching"
-              :disabled="isPending"
+              :disabled="isInitialLoading"
               :show-refresh="false"
               @search="onSearch"
               @reset="reset"
@@ -607,6 +612,7 @@
   import { useJobDefinitionEditDrawer } from './useJobDefinitionEditDrawer'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import SectionCard from '@/components/common/SectionCard.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import ListEmptyState from '@/components/common/ListEmptyState.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'
@@ -622,6 +628,7 @@
   const router = useRouter()
 
   const tenant = useTenantStore()
+  const hasTenant = computed(() => Boolean(tenant.tenantId?.trim()))
   const auth = getActivePinia() ? useAuthStore() : null
   const { canMutateConfig, canManageSystem, canWriteSystem } = usePermission()
   const { canOpenPath } = useRouteAccess()
@@ -717,7 +724,12 @@
     enabled: serverEnabled,
   })
 
-  const remoteBlocking = computed(() => isPending.value || isFetching.value)
+  // TanStack Query v5 在 enabled=false（无租户/切租户中）时 isPending 仍为 true，必须叠加查询激活态避免无限骨架屏。
+  const isInitialLoading = computed(
+    () =>
+      hasTenant.value && !tenant.tenantSwitching && !tenant.tenantSwitchError && isPending.value,
+  )
+  const remoteBlocking = computed(() => isInitialLoading.value || isFetching.value)
   const {
     filterBusy: queryActionBusy,
     tableBlocking,

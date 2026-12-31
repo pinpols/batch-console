@@ -167,6 +167,7 @@
     margin-bottom: var(--page-block-gap);
   }
   .virtual-pro-table__table {
+    /* viewport-calc-ok: 虚拟滚动表格组件需要显式确定容器高度以计算可视窗口行 */
     height: clamp(340px, calc(100dvh - 260px), 720px);
     min-height: 240px;
   }

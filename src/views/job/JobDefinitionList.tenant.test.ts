@@ -185,4 +185,43 @@ describe('JobDefinitionList 租户切换', () => {
       .map((opt) => opt.props('value'))
     expect(optionValues).toEqual(['wg-meta-page2', 'wg-shared', 'wg-page1'])
   })
+
+  it('无租户时禁用查询不陷入无限骨架屏，不发起列表请求并展示选租户空态', async () => {
+    mocks.tenant.tenantId = ''
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    })
+    const wrapper = shallowMount(JobDefinitionList, {
+      global: {
+        plugins: [[VueQueryPlugin, { queryClient }]],
+        stubs: {
+          PageContainer: { template: '<div><slot /></div>' },
+          SectionCard: { template: '<div><slot /></div>' },
+          EmptyState: {
+            props: ['description'],
+            template: '<div class="empty-state-stub">{{ description }}</div>',
+          },
+          ProTable: ProTableStub,
+        },
+      },
+    })
+    await flushPromises()
+
+    expect(mocks.list).not.toHaveBeenCalled()
+    expect(wrapper.findComponent(ProTableStub).exists()).toBe(false)
+    expect(wrapper.get('.empty-state-stub').text()).toBe('apiError.selectTenantFirst')
+
+    // 选中租户后立即触发查询并切回正常表格态
+    mocks.list.mockResolvedValueOnce({ records: [jobRow('tenant-a')], total: 1 })
+    mocks.tenant.tenantId = 'tenant-a'
+    await flushPromises()
+    expect(mocks.list).toHaveBeenCalledWith(
+      expect.objectContaining({ tenantId: 'tenant-a', pageNo: 1, pageSize: 15 }),
+    )
+    expect(wrapper.find('.empty-state-stub').exists()).toBe(false)
+    expect(wrapper.findComponent(ProTableStub).props('loading')).toBe(false)
+    expect(wrapper.findComponent(ProTableStub).props('data')).toEqual([
+      expect.objectContaining({ tenantId: 'tenant-a' }),
+    ])
+  })
 })

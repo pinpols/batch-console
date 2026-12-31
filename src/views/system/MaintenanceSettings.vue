@@ -385,8 +385,8 @@
     align-items: center;
     box-sizing: border-box;
     width: 100%;
-    margin: 0 0 10px;
-    padding: 12px 16px;
+    margin: 0;
+    padding: clamp(9px, 1.15dvh, 12px) 16px;
     border: 1px solid color-mix(in srgb, var(--mt-tone) 24%, var(--color-border-light));
     border-radius: var(--radius-content);
     background: linear-gradient(
@@ -537,15 +537,15 @@
     border: 1px solid var(--color-border-light);
   }
 
-  .mt-card :deep(.el-card__body) {
+  .mt-card :deep(> .el-card__body) {
     padding: 0;
   }
 
   .mt-section {
     display: grid;
     grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
-    gap: 10px 28px;
-    padding: clamp(10px, 1.3dvh, 16px) clamp(14px, 1.6vw, 22px);
+    gap: 8px 28px;
+    padding: clamp(8px, 1.05dvh, 14px) clamp(14px, 1.6vw, 22px);
   }
 
   .mt-section + .mt-section {
@@ -674,19 +674,50 @@
     line-height: 1.5;
   }
 
-  @media (max-height: 780px) and (min-width: 961px) {
+  @media (max-height: 860px) and (min-width: 961px) {
     .mt-status {
-      margin-bottom: 8px;
-      padding: 10px 14px;
+      padding: 8px 14px;
+    }
+
+    .mt-status__headline {
+      font-size: 15.5px;
+    }
+
+    .mt-status__effect,
+    .mt-status__updated {
+      margin-top: 2px;
     }
 
     .mt-section {
-      gap: 8px 24px;
-      padding: 9px 16px;
+      gap: 6px 24px;
+      padding: 7px 16px;
+    }
+
+    .mt-section__body :deep(.el-form-item) {
+      margin-bottom: 5px;
+    }
+
+    .mt-section__body :deep(.el-form-item__label) {
+      margin-bottom: 3px;
+      line-height: 1.3;
+    }
+
+    .mt-section__body .field-hint {
+      margin-top: 2px;
+      line-height: 1.35;
     }
 
     .mt-modes :deep(.mt-mode.el-radio) {
-      padding: 7px 10px;
+      padding: 6px 10px;
+    }
+
+    .mt-mode__desc {
+      line-height: 1.35;
+    }
+
+    :deep(.festive-admin-card) {
+      padding: 9px 16px;
+      gap: 4px;
     }
   }
 

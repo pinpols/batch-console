@@ -11,6 +11,12 @@
   flex: 1 0 auto;
   min-width: 0;
 }
+.governance-empty-state {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .holiday-batch-hint {
   margin-top: var(--space-xs);
   color: var(--color-text-secondary);

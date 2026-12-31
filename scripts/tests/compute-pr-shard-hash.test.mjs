@@ -17,7 +17,19 @@ import {
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 function git(cwd, args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8' })
+  const env = { ...process.env }
+  // 在 pre-commit / worktree 钩子环境下剥离外层 GIT_* 变量，避免污染临时测试仓库
+  for (const key of [
+    'GIT_DIR',
+    'GIT_WORK_TREE',
+    'GIT_INDEX_FILE',
+    'GIT_OBJECT_DIRECTORY',
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    'GIT_COMMON_DIR',
+  ]) {
+    delete env[key]
+  }
+  return execFileSync('git', args, { cwd, env, encoding: 'utf8' })
 }
 
 function writeAndCommit(repoDir, relPath, content, message) {
@@ -59,6 +71,7 @@ function createFixtureRepo() {
     'playwright.config.cjs',
     'playwright.reliability.config.cjs',
     'playwright.critical-mock.config.cjs',
+    'playwright.ui-harness.config.cjs',
     'scripts/ci/classify-pr-scope.mjs',
     'src/App.vue',
     'src/App.test.ts',
@@ -168,7 +181,11 @@ test('修改构建、可靠性、gate-result.sh 与运行进度夹具真实输�
     )
     writeAndCommit(repoDir, 'scripts/lib/gate-result.sh', '# gate lib v2\n', 'gate lib')
     for (const shard of Object.keys(SHARD_DEFINITIONS)) {
-      assert.notEqual(keyOf(shard), beforeGateLib[shard], `${shard} should invalidate on gate-result.sh`)
+      assert.notEqual(
+        keyOf(shard),
+        beforeGateLib[shard],
+        `${shard} should invalidate on gate-result.sh`,
+      )
     }
 
     // 1. 修改 scripts/check-release-compatibility.mjs → build 键必须变化
@@ -184,7 +201,12 @@ test('修改构建、可靠性、gate-result.sh 与运行进度夹具真实输�
     // 3. 修改 playwright.reliability.config.cjs 与 scripts/run-playwright.mjs → reliability-s1/s2 键变化
     const rel1Before = keyOf('reliability-s1')
     const rel2Before = keyOf('reliability-s2')
-    writeAndCommit(repoDir, 'playwright.reliability.config.cjs', 'module.exports = { a: 1 }\n', 'pw')
+    writeAndCommit(
+      repoDir,
+      'playwright.reliability.config.cjs',
+      'module.exports = { a: 1 }\n',
+      'pw',
+    )
     assert.notEqual(keyOf('reliability-s1'), rel1Before)
     assert.notEqual(keyOf('reliability-s2'), rel2Before)
 
@@ -192,7 +214,7 @@ test('修改构建、可靠性、gate-result.sh 与运行进度夹具真实输�
     writeAndCommit(repoDir, 'scripts/run-playwright.mjs', 'export const v = 2\n', 'runner')
     assert.notEqual(keyOf('reliability-s1'), rel1BeforeRunner)
 
-    // 3b. 修改 playwright.critical-mock.config.cjs → reliability-s1/s2 变化，unit-s1/build 不变
+    // 3b. 修改 playwright.critical-mock.config.cjs 与 playwright.ui-harness.config.cjs → reliability-s1/s2 变化，unit-s1/build 不变
     const rel1BeforeCritical = keyOf('reliability-s1')
     const rel2BeforeCritical = keyOf('reliability-s2')
     const unitBeforeCritical = keyOf('unit-s1')
@@ -207,6 +229,17 @@ test('修改构建、可靠性、gate-result.sh 与运行进度夹具真实输�
     assert.notEqual(keyOf('reliability-s2'), rel2BeforeCritical)
     assert.equal(keyOf('unit-s1'), unitBeforeCritical)
     assert.equal(keyOf('build'), buildBeforeCritical)
+
+    const rel2BeforeHarness = keyOf('reliability-s2')
+    const unitBeforeHarness = keyOf('unit-s1')
+    writeAndCommit(
+      repoDir,
+      'playwright.ui-harness.config.cjs',
+      'module.exports = { workers: 1 }\n',
+      'ui harness config',
+    )
+    assert.notEqual(keyOf('reliability-s2'), rel2BeforeHarness)
+    assert.equal(keyOf('unit-s1'), unitBeforeHarness)
 
     // 4. 修改运行进度单测文件 → unit-s1 变化，reliability-s1 不变
     const unitBeforeTest = keyOf('unit-s1')

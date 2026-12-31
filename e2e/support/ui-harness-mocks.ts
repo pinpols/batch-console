@@ -29,6 +29,25 @@ export interface UiHarnessMockOptions {
   density?: 'comfortable' | 'compact'
   /** 仅移动端巡检启用全入口列表/详情 Mock，避免改变桌面代表页既有夹具数据 */
   mobileFixtures?: boolean
+  /** 覆盖租户上下文（传 '' 可复现无租户 + NoTenantBanner 场景） */
+  tenantId?: string
+  /** 记录无租户态意外发出的租户作用域 API 请求路径 */
+  onTenantScopedRequest?: (pathname: string) => void
+}
+
+const TENANT_SCOPED_API_PREFIXES = [
+  '/api/console/queues',
+  '/api/console/batch-windows',
+  '/api/console/calendars',
+  '/api/console/quota-policies',
+  '/api/console/queries/job-definitions',
+  '/api/console/scheduler/snapshot',
+]
+
+function isTenantScopedPath(pathname: string): boolean {
+  return TENANT_SCOPED_API_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  )
 }
 
 export async function installUiHarnessMocks(
@@ -36,10 +55,13 @@ export async function installUiHarnessMocks(
   theme: 'light' | 'dark' = 'light',
   options: UiHarnessMockOptions = {},
 ): Promise<void> {
+  const effectiveTenantId = options.tenantId ?? TENANT_ID
+  const isNoTenantMode = effectiveTenantId === ''
+
   await installE2eLocale(page, options.locale)
   const storage: Parameters<typeof seedBrowserStorage>[1] = {
     session: '1',
-    tenantId: TENANT_ID,
+    tenantId: effectiveTenantId,
     onboardingDone: '1',
     theme,
   }
@@ -48,6 +70,19 @@ export async function installUiHarnessMocks(
 
   // 1. 兜底拦截：所有未命中的 Console API 返回合法空分页结构，避免页面报错或挂起
   await page.route('**/api/console/**', (route) => {
+    const reqUrl = new URL(route.request().url())
+    if (isNoTenantMode && isTenantScopedPath(reqUrl.pathname)) {
+      options.onTenantScopedRequest?.(reqUrl.pathname)
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'TENANT_REQUIRED',
+          message: 'tenantId is required',
+          data: null,
+        }),
+      })
+    }
     const url = route.request().url()
     if (url.includes('/events') || url.includes('/stream')) {
       return route.fulfill({
@@ -191,7 +226,7 @@ export async function installUiHarnessMocks(
     ok(route, {
       username: 'ui-harness-admin',
       displayName: 'UI Harness Admin',
-      tenantId: TENANT_ID,
+      tenantId: effectiveTenantId,
       authorities: ['ROLE_ADMIN'],
       capabilities: ['AI_ASSISTANT_USE', 'FORENSIC_EXPORT'],
       menus: adminMenus,
@@ -223,12 +258,208 @@ export async function installUiHarnessMocks(
   await page.route('**/api/console/system/maintenance**', (route) =>
     ok(route, {
       enabled: false,
+      active: false,
       writesFrozen: false,
+      readOnly: true,
       mode: 'NORMAL',
+      message: null,
       announcement: '',
+      etaAt: null,
+      startsAt: null,
       affectedServices: [],
+      version: 1,
+      updatedAt: '2026-12-10T03:00:00Z',
     }),
   )
+
+  await page.route('**/api/console/admin/system/maintenance**', (route) =>
+    ok(route, {
+      enabled: false,
+      active: false,
+      readOnly: true,
+      message: null,
+      etaAt: null,
+      startsAt: null,
+      affectedServices: [],
+      version: 1,
+      updatedAt: '2026-12-10T03:00:00Z',
+    }),
+  )
+
+  // 3.1 桌面代表页补充夹具：作业定义、治理队列/窗口/日历、Worker 列表与指纹摘要
+  await page.route('**/api/console/queries/job-definitions*', (route) => {
+    const reqUrl = new URL(route.request().url())
+    if (isNoTenantMode) {
+      options.onTenantScopedRequest?.(reqUrl.pathname)
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'TENANT_REQUIRED',
+          message: 'tenantId is required',
+          data: null,
+        }),
+      })
+    }
+    if (reqUrl.pathname.endsWith('/codes')) {
+      return ok(
+        route,
+        buildRows(6, (idx) => ({
+          code: `SETTLE_BATCH_JOB_${idx + 1}`,
+          name: `日终结算作业 ${idx + 1}`,
+        })),
+      )
+    }
+    return ok(route, {
+      items: buildRows(10, (idx) => ({
+        id: 40000 + idx,
+        tenantId: effectiveTenantId,
+        jobCode: `SETTLE_BATCH_JOB_${idx + 1}`,
+        jobName: `日终清结算核心作业 ${idx + 1}`,
+        jobType: idx % 2 === 0 ? 'PARTITIONED' : 'SIMPLE',
+        workerGroup: idx % 2 === 0 ? 'default-pool' : 'settle-pool',
+        queueCode: 'default',
+        triggerMode: 'CRON',
+        cronExpr: '0 0 2 * * ?',
+        enabled: idx !== 3,
+        version: idx + 1,
+        updatedAt: '2026-12-10T03:00:00Z',
+      })),
+      total: 10,
+      page: 1,
+      pageSize: 15,
+    })
+  })
+
+  await page.route('**/api/console/workers/fingerprints*', (route) => {
+    const reqUrl = new URL(route.request().url())
+    if (reqUrl.pathname.endsWith('/summary')) {
+      return ok(route, [
+        { buildId: '2026.12.30-a1b2c3d', sdkVersion: '1.4.2', count: 3 },
+        { buildId: '2026.12.28-f9e8d7c', sdkVersion: '1.4.1', count: 1 },
+      ])
+    }
+    return ok(route, [
+      {
+        workerCode: 'worker-settle-01',
+        status: 'ONLINE',
+        buildId: '2026.12.30-a1b2c3d',
+        sdkVersion: '1.4.2',
+        processId: '10421',
+        heartbeatAt: '2026-12-10T04:00:00Z',
+      },
+      {
+        workerCode: 'worker-settle-02',
+        status: 'ONLINE',
+        buildId: '2026.12.30-a1b2c3d',
+        sdkVersion: '1.4.2',
+        processId: '10422',
+        heartbeatAt: '2026-12-10T04:00:00Z',
+      },
+      {
+        workerCode: 'worker-settle-03',
+        status: 'DRAINING',
+        buildId: '2026.12.28-f9e8d7c',
+        sdkVersion: '1.4.1',
+        processId: '9821',
+        heartbeatAt: '2026-12-10T03:59:30Z',
+      },
+    ])
+  })
+
+  await page.route('**/api/console/queries/workers*', (route) =>
+    ok(route, {
+      items: [
+        {
+          id: 1,
+          tenantId: effectiveTenantId || TENANT_ID,
+          workerCode: 'worker-node-001-with-long-identifier',
+          workerGroup: 'default-pool',
+          capabilityTags: 'sql,file',
+          status: 'ONLINE',
+          heartbeatAt: '2026-12-10T04:00:00Z',
+          currentLoad: 2,
+        },
+        {
+          id: 2,
+          tenantId: effectiveTenantId || TENANT_ID,
+          workerCode: 'worker-node-002',
+          workerGroup: 'default-pool',
+          capabilityTags: 'sql',
+          status: 'OFFLINE',
+          heartbeatAt: '2026-12-10T03:40:00Z',
+          currentLoad: 0,
+        },
+      ],
+      total: 2,
+      page: 1,
+      pageSize: 200,
+    }),
+  )
+
+  for (const govPath of [
+    '/api/console/queues',
+    '/api/console/batch-windows',
+    '/api/console/calendars',
+  ]) {
+    await page.route(`**${govPath}*`, (route) => {
+      const reqUrl = new URL(route.request().url())
+      if (isNoTenantMode) {
+        options.onTenantScopedRequest?.(reqUrl.pathname)
+        return route.fulfill({
+          status: 400,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            code: 'TENANT_REQUIRED',
+            message: 'tenantId is required',
+            data: null,
+          }),
+        })
+      }
+      if (govPath.endsWith('/queues')) {
+        return ok(route, [
+          {
+            id: 1,
+            tenantId: effectiveTenantId,
+            queueCode: 'default',
+            queueName: '默认核心队列',
+            fairShareGroup: 'core',
+            fairShareWeight: 10,
+            maxRunningJobs: 10,
+            maxRunningPartitions: 20,
+            burstLimit: 2,
+            enabled: true,
+          },
+        ])
+      }
+      if (govPath.endsWith('/batch-windows')) {
+        return ok(route, [
+          {
+            id: 1,
+            tenantId: effectiveTenantId,
+            windowCode: 'EOD_WINDOW',
+            windowName: '日终批处理窗口',
+            timezone: 'Asia/Shanghai',
+            startTime: '22:00:00',
+            endTime: '06:00:00',
+            allowCrossDay: true,
+            enabled: true,
+          },
+        ])
+      }
+      return ok(route, [
+        {
+          id: 1,
+          tenantId: effectiveTenantId,
+          calendarCode: 'CN_WORKDAY',
+          calendarName: '中国银行间工作日历',
+          timezone: 'Asia/Shanghai',
+          weekendDays: '6,7',
+          enabled: true,
+        },
+      ])
+    })
+  }
 
   await page.route('**/api/console/notifications/unread-count**', (route) =>
     ok(route, { count: 128, unreadCount: 128 }),
@@ -347,10 +578,38 @@ export async function installUiHarnessMocks(
     ok(route, { status: 'RUNNING', message: 'RUNNING' }),
   )
 
-  await page.route('**/api/console/scheduler/snapshot/history**', (route) => ok(route, []))
+  await page.route('**/api/console/scheduler/snapshot/history**', (route) => {
+    const reqUrl = new URL(route.request().url())
+    if (isNoTenantMode) {
+      options.onTenantScopedRequest?.(reqUrl.pathname)
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'TENANT_REQUIRED',
+          message: 'tenantId is required',
+          data: null,
+        }),
+      })
+    }
+    return ok(route, [])
+  })
 
-  await page.route('**/api/console/scheduler/snapshot?*', (route) =>
-    ok(route, {
+  await page.route('**/api/console/scheduler/snapshot?*', (route) => {
+    const reqUrl = new URL(route.request().url())
+    if (isNoTenantMode) {
+      options.onTenantScopedRequest?.(reqUrl.pathname)
+      return route.fulfill({
+        status: 400,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          code: 'TENANT_REQUIRED',
+          message: 'tenantId is required',
+          data: null,
+        }),
+      })
+    }
+    return ok(route, {
       tenantId: TENANT_ID,
       generatedAt: '2026-12-10T04:00:00Z',
       policies: [],
@@ -384,8 +643,8 @@ export async function installUiHarnessMocks(
         },
       ],
       workers: [],
-    }),
-  )
+    })
+  })
 
   await page.route('**/api/console/dashboard/**', (route) =>
     ok(route, {

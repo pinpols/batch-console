@@ -1,15 +1,19 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, shallowMount } from '@vue/test-utils'
-import { ref } from 'vue'
+import { reactive, ref } from 'vue'
 import QuotaPanel from './QuotaPanel.vue'
 
-const mocks = vi.hoisted(() => ({ list: vi.fn(), refreshSuccess: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  tenant: { tenantId: 'tenant-a', revision: 1 },
+  list: vi.fn(),
+  refreshSuccess: vi.fn(),
+}))
 vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key }),
 }))
-vi.mock('@/stores/tenant', () => ({ useTenantStore: () => ({ tenantId: 'tenant-a' }) }))
+vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.tenant }))
 vi.mock('@/composables/useTenantReload', () => ({
   useTenantReload: (load: () => Promise<void>) => {
     void load()
@@ -45,6 +49,7 @@ const stubs = {
 
 describe('QuotaPanel', () => {
   beforeEach(() => {
+    mocks.tenant = reactive({ tenantId: 'tenant-a', revision: 1 })
     mocks.list.mockReset()
     mocks.refreshSuccess.mockReset()
   })
@@ -116,6 +121,17 @@ describe('QuotaPanel', () => {
     expect(wrapper.text()).toContain('120')
     expect(wrapper.text()).toContain('64')
     expect(wrapper.text()).toContain('2026-12-09T18:37:00+08:00')
+    wrapper.unmount()
+  })
+
+  it('无租户时不发配额查询、不展示骨架屏或红错横幅，展示选租户空态', async () => {
+    mocks.tenant.tenantId = ''
+    const wrapper = shallowMount(QuotaPanel, { global: { stubs } })
+    await flushPromises()
+    expect(mocks.list).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-skeleton="true"]').exists()).toBe(false)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('apiError.selectTenantFirst')
     wrapper.unmount()
   })
 })

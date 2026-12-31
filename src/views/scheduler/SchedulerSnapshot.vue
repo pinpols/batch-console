@@ -1,27 +1,33 @@
 <template>
   <PageContainer>
-    <SectionCard v-if="blockedTabNotice" id="snapshot-blocked-guard" class="mt">
-      <EmptyState
-        variant="no-permission"
-        :title="
-          blockedTabNotice === 'triggers'
-            ? t('schedulerSnapshot.blockedTriggersTitle')
-            : t('schedulerSnapshot.blockedWaitsTitle')
-        "
-        :description="
-          blockedTabNotice === 'triggers'
-            ? t('schedulerSnapshot.blockedTriggersDesc')
-            : t('schedulerSnapshot.blockedWaitsDesc')
-        "
-      >
-        <template #action>
-          <div class="snapshot-empty-actions">
-            <el-button type="primary" @click="enterSchedulingOverview">
-              {{ t('schedulerSnapshot.enterOverview') }}
-            </el-button>
-          </div>
-        </template>
-      </EmptyState>
+    <SectionCard
+      v-if="blockedTabNotice"
+      id="snapshot-blocked-guard"
+      class="workspace-card snapshot-state-card"
+    >
+      <div class="snapshot-state-panel">
+        <EmptyState
+          variant="no-permission"
+          :title="
+            blockedTabNotice === 'triggers'
+              ? t('schedulerSnapshot.blockedTriggersTitle')
+              : t('schedulerSnapshot.blockedWaitsTitle')
+          "
+          :description="
+            blockedTabNotice === 'triggers'
+              ? t('schedulerSnapshot.blockedTriggersDesc')
+              : t('schedulerSnapshot.blockedWaitsDesc')
+          "
+        >
+          <template #action>
+            <div class="snapshot-empty-actions">
+              <el-button type="primary" @click="enterSchedulingOverview">
+                {{ t('schedulerSnapshot.enterOverview') }}
+              </el-button>
+            </div>
+          </template>
+        </EmptyState>
+      </div>
     </SectionCard>
 
     <el-alert
@@ -48,109 +54,81 @@
       </template>
     </el-alert>
 
-    <SectionCard v-if="!blockedTabNotice && !snap && loading" class="mt">
-      <el-skeleton :rows="6" animated />
-    </SectionCard>
-
-    <SectionCard v-else-if="!blockedTabNotice && !snap && loadError" class="mt">
-      <EmptyState
-        variant="service-down"
-        :title="t('schedulerSnapshot.loadErrorTitle')"
-        :description="t('schedulerSnapshot.loadErrorDescription')"
-      >
-        <template #action>
-          <div class="snapshot-empty-actions">
-            <el-button type="primary" :icon="Refresh" @click="loadAll()">
-              {{ t('common.retry') }}
-            </el-button>
-            <el-button @click="router.push('/ops/diagnostic')">
-              {{ t('schedulerSnapshot.openDiagnostic') }}
-            </el-button>
-          </div>
-          <CopyableText v-if="loadErrorTrace" :text="loadErrorTrace">
-            <span>{{ t('schedulerSnapshot.errorTrace', { trace: loadErrorTrace }) }}</span>
-          </CopyableText>
-        </template>
-      </EmptyState>
-    </SectionCard>
-
-    <SectionCard v-else-if="!blockedTabNotice && !snap && !tenant.tenantId" class="mt">
-      <EmptyState :description="t('apiError.selectTenantFirst')" />
-    </SectionCard>
-
     <div
-      v-if="snap && !blockedTabNotice"
+      v-if="!blockedTabNotice"
       class="workspace-card workspace-card--flat-body snapshot-workbench"
     >
       <div class="workspace-card__body">
         <div class="hub-tabs-shell hub-tabs-shell--wide-actions">
           <div class="hub-tabs-shell__actions">
-            <span class="sr-only">{{
-              t('schedulerSnapshot.tenantLabel', { id: snap.tenantId })
-            }}</span>
-            <FreshnessBadge v-if="snap.generatedAt" :timestamp="snap.generatedAt" />
-            <el-tag
-              v-if="schedulerState !== 'unknown'"
-              size="small"
-              effect="plain"
-              :type="schedulerStateTagType"
-            >
-              {{ schedulerStateLabel }}
-            </el-tag>
-            <template v-if="Array.isArray(snap.workers)">
-              <button
-                type="button"
-                class="snapshot-health-chip"
-                :class="{ 'is-danger': workerStates.offline > 0 }"
-                @click="openSnapshotPanel('workers')"
+            <template v-if="snap">
+              <span class="sr-only">{{
+                t('schedulerSnapshot.tenantLabel', { id: snap.tenantId })
+              }}</span>
+              <FreshnessBadge v-if="snap.generatedAt" :timestamp="snap.generatedAt" />
+              <el-tag
+                v-if="schedulerState !== 'unknown'"
+                size="small"
+                effect="plain"
+                :type="schedulerStateTagType"
               >
-                {{ t('schedulerSnapshot.offlineWorkers', { count: workerStates.offline }) }}
-              </button>
-              <button
-                type="button"
-                class="snapshot-health-chip"
-                :class="{ 'is-warning': workerStates.draining > 0 }"
-                @click="openSnapshotPanel('workers')"
+                {{ schedulerStateLabel }}
+              </el-tag>
+              <template v-if="Array.isArray(snap.workers)">
+                <button
+                  type="button"
+                  class="snapshot-health-chip"
+                  :class="{ 'is-danger': workerStates.offline > 0 }"
+                  @click="openSnapshotPanel('workers')"
+                >
+                  {{ t('schedulerSnapshot.offlineWorkers', { count: workerStates.offline }) }}
+                </button>
+                <button
+                  type="button"
+                  class="snapshot-health-chip"
+                  :class="{ 'is-warning': workerStates.draining > 0 }"
+                  @click="openSnapshotPanel('workers')"
+                >
+                  {{ t('schedulerSnapshot.drainingWorkers', { count: workerStates.draining }) }}
+                </button>
+                <button
+                  v-if="workerStates.unknown"
+                  type="button"
+                  class="snapshot-health-chip"
+                  @click="openSnapshotPanel('workers')"
+                >
+                  {{ t('schedulerSnapshot.unknownWorkers', { count: workerStates.unknown }) }}
+                </button>
+                <span class="snapshot-meta-bar__sep" aria-hidden="true" />
+              </template>
+              <el-button
+                v-if="canManageSystem && schedulerState === 'running'"
+                size="small"
+                type="warning"
+                plain
+                :icon="Pause"
+                :loading="pauseLoading"
+                :disabled="writesFrozen"
+                @click="confirmPauseAll"
               >
-                {{ t('schedulerSnapshot.drainingWorkers', { count: workerStates.draining }) }}
-              </button>
-              <button
-                v-if="workerStates.unknown"
-                type="button"
-                class="snapshot-health-chip"
-                @click="openSnapshotPanel('workers')"
+                {{ t('schedulerSnapshot.headerPauseAll') }}
+              </el-button>
+              <el-button
+                v-else-if="canManageSystem && schedulerState === 'paused'"
+                size="small"
+                type="success"
+                plain
+                :icon="Play"
+                :loading="resumeLoading"
+                :disabled="writesFrozen"
+                @click="confirmResumeAll"
               >
-                {{ t('schedulerSnapshot.unknownWorkers', { count: workerStates.unknown }) }}
-              </button>
-              <span class="snapshot-meta-bar__sep" aria-hidden="true" />
+                {{ t('schedulerSnapshot.headerResumeAll') }}
+              </el-button>
+              <ExportCenterLink
+                :report="activePanel === 'history' ? 'scheduler-history' : 'scheduler-snapshot'"
+              />
             </template>
-            <el-button
-              v-if="canManageSystem && schedulerState === 'running'"
-              size="small"
-              type="warning"
-              plain
-              :icon="Pause"
-              :loading="pauseLoading"
-              :disabled="writesFrozen"
-              @click="confirmPauseAll"
-            >
-              {{ t('schedulerSnapshot.headerPauseAll') }}
-            </el-button>
-            <el-button
-              v-else-if="canManageSystem && schedulerState === 'paused'"
-              size="small"
-              type="success"
-              plain
-              :icon="Play"
-              :loading="resumeLoading"
-              :disabled="writesFrozen"
-              @click="confirmResumeAll"
-            >
-              {{ t('schedulerSnapshot.headerResumeAll') }}
-            </el-button>
-            <ExportCenterLink
-              :report="activePanel === 'history' ? 'scheduler-history' : 'scheduler-snapshot'"
-            />
             <JumpLinkChip v-if="canOpenPath('/governance/queues')" to="/governance/queues">
               {{ t('queueConfig.sectionQueues') }}
             </JumpLinkChip>
@@ -159,6 +137,7 @@
               type="primary"
               :icon="Refresh"
               :loading="loading"
+              :disabled="!hasTenant"
               @click="loadAll()"
             >
               {{ t('schedulerSnapshot.headerRefresh') }}
@@ -170,7 +149,7 @@
               <template #label>
                 <span class="pill-tab-label">
                   <span>{{ tab.label }}</span>
-                  <span class="pill-tab-count">{{ tab.value }}</span>
+                  <span v-if="snap" class="pill-tab-count">{{ tab.value }}</span>
                 </span>
               </template>
             </el-tab-pane>
@@ -192,438 +171,470 @@
         </div>
 
         <div class="workspace-card__panel">
-          <div
-            v-show="activePanel === 'policies'"
-            id="snapshot-panel-policies"
-            class="detail-pane"
-            role="tabpanel"
-            aria-labelledby="snapshot-tab-policies"
-          >
-            <el-table
-              v-loading="loading"
-              :data="pagedPolicies.records"
-              stripe
-              border
-              size="small"
-              class="console-table"
+          <div v-if="!snap && loading" class="snapshot-state-panel snapshot-state-panel--skeleton">
+            <el-skeleton :rows="6" animated />
+          </div>
+          <div v-else-if="!snap && loadError" class="snapshot-state-panel">
+            <EmptyState
+              variant="service-down"
+              :title="t('schedulerSnapshot.loadErrorTitle')"
+              :description="t('schedulerSnapshot.loadErrorDescription')"
             >
-              <template #empty>
-                <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
+              <template #action>
+                <div class="snapshot-empty-actions">
+                  <el-button type="primary" :icon="Refresh" @click="loadAll()">
+                    {{ t('common.retry') }}
+                  </el-button>
+                  <el-button @click="router.push('/ops/diagnostic')">
+                    {{ t('schedulerSnapshot.openDiagnostic') }}
+                  </el-button>
+                </div>
+                <CopyableText v-if="loadErrorTrace" :text="loadErrorTrace">
+                  <span>{{ t('schedulerSnapshot.errorTrace', { trace: loadErrorTrace }) }}</span>
+                </CopyableText>
               </template>
-              <el-table-column
-                :label="t('schedulerSnapshot.colPolicy')"
-                :min-width="isMobile ? 160 : 240"
+            </EmptyState>
+          </div>
+          <div v-else-if="!snap && !hasTenant" class="snapshot-state-panel">
+            <EmptyState :description="t('apiError.selectTenantFirst')" />
+          </div>
+          <template v-else-if="snap">
+            <div
+              v-show="activePanel === 'policies'"
+              id="snapshot-panel-policies"
+              class="detail-pane"
+              role="tabpanel"
+              aria-labelledby="snapshot-tab-policies"
+            >
+              <el-table
+                v-loading="loading"
+                :data="pagedPolicies.records"
+                stripe
+                border
+                size="small"
+                class="console-table"
               >
-                <template #default="{ row }">
-                  <div class="cell-inline-pair">
-                    <CopyableText :text="String(row.policyCode ?? '')" :copyable="false">
-                      <el-tag size="small" effect="plain" type="primary">{{
-                        row.policyCode
-                      }}</el-tag>
-                    </CopyableText>
-                    <span
-                      v-if="row.fairShareGroup"
-                      class="snap-group-chip"
-                      :title="String(row.fairShareGroup)"
-                    >
-                      {{ row.fairShareGroup }}
-                    </span>
-                    <span
-                      v-if="row.quotaResetPolicy && row.quotaResetPolicy !== 'NONE'"
-                      class="cell-inline-pair__sub"
-                      :title="`${t('schedulerSnapshot.quotaResetPolicyLabel')}: ${row.quotaResetPolicy}`"
-                    >
-                      · {{ row.quotaResetPolicy }}
-                    </span>
-                  </div>
+                <template #empty>
+                  <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
                 </template>
-              </el-table-column>
-              <el-table-column
-                v-if="isDesktop"
-                prop="fairShareWeight"
-                :label="t('schedulerSnapshot.colWeight')"
-                width="72"
-                align="right"
+                <el-table-column
+                  :label="t('schedulerSnapshot.colPolicy')"
+                  :min-width="isMobile ? 160 : 240"
+                >
+                  <template #default="{ row }">
+                    <div class="cell-inline-pair">
+                      <CopyableText :text="String(row.policyCode ?? '')" :copyable="false">
+                        <el-tag size="small" effect="plain" type="primary">{{
+                          row.policyCode
+                        }}</el-tag>
+                      </CopyableText>
+                      <span
+                        v-if="row.fairShareGroup"
+                        class="snap-group-chip"
+                        :title="String(row.fairShareGroup)"
+                      >
+                        {{ row.fairShareGroup }}
+                      </span>
+                      <span
+                        v-if="row.quotaResetPolicy && row.quotaResetPolicy !== 'NONE'"
+                        class="cell-inline-pair__sub"
+                        :title="`${t('schedulerSnapshot.quotaResetPolicyLabel')}: ${row.quotaResetPolicy}`"
+                      >
+                        · {{ row.quotaResetPolicy }}
+                      </span>
+                    </div>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  v-if="isDesktop"
+                  prop="fairShareWeight"
+                  :label="t('schedulerSnapshot.colWeight')"
+                  width="72"
+                  align="right"
+                />
+                <el-table-column
+                  :label="t('schedulerSnapshot.colActiveSummary')"
+                  width="124"
+                  align="right"
+                >
+                  <template #default="{ row }">
+                    <span class="cell-metric-pair">
+                      <span
+                        :class="
+                          (row.activeJobs ?? 0) > 0 ? 'cell-metric-pair__primary' : 'cell-num-zero'
+                        "
+                        >{{ row.activeJobs ?? 0 }}</span
+                      >
+                      <span class="cell-metric-pair__sep">/</span>
+                      <span
+                        :class="
+                          (row.activePartitions ?? 0) > 0
+                            ? 'cell-metric-pair__secondary'
+                            : 'cell-num-zero'
+                        "
+                        >{{ row.activePartitions ?? 0 }}</span
+                      >
+                    </span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('schedulerSnapshot.colCapSummary')"
+                  width="168"
+                  align="right"
+                >
+                  <template #default="{ row }">
+                    <span class="cell-inline-pair">
+                      <span class="cell-metric-pair">
+                        <span class="cell-metric-pair__primary">{{
+                          row.effectiveTenantJobCap ?? '—'
+                        }}</span>
+                        <span class="cell-metric-pair__sep">/</span>
+                        <span class="cell-metric-pair__secondary">{{
+                          row.maxRunningJobsPerTenant ?? '—'
+                        }}</span>
+                      </span>
+                      <span class="cell-inline-pair__sub">
+                        ·
+                        {{
+                          t('schedulerSnapshot.partitionCapSub', {
+                            cap: row.effectiveTenantPartitionCap ?? '—',
+                          })
+                        }}
+                      </span>
+                    </span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('schedulerSnapshot.colBurstSummary')"
+                  width="172"
+                  align="right"
+                >
+                  <template #default="{ row }">
+                    <span class="cell-inline-pair">
+                      <span class="cell-metric-pair">
+                        <span class="cell-metric-pair__primary">{{ row.burstLimit ?? 0 }}</span>
+                        <span class="cell-metric-pair__sep">/</span>
+                        <span class="cell-metric-pair__secondary">{{
+                          row.partitionBurstLimit ?? 0
+                        }}</span>
+                      </span>
+                      <span class="cell-inline-pair__sub">
+                        ·
+                        {{
+                          t('schedulerSnapshot.burstSubDetail', {
+                            remaining: row.quotaBurstRemaining ?? 0,
+                            peak: row.quotaBurstPeakBorrowed ?? 0,
+                          })
+                        }}
+                      </span>
+                    </span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  v-if="isDesktop"
+                  prop="groupSharedMaxRunningJobs"
+                  :label="t('schedulerSnapshot.colGroupSharedMax')"
+                  width="100"
+                  align="right"
+                />
+                <DatetimeColumn
+                  prop="quotaResetWindowExpiresAt"
+                  :label="t('schedulerSnapshot.colQuotaWindow')"
+                  width="168"
+                />
+                <el-table-column
+                  :label="t('schedulerSnapshot.colActions')"
+                  width="104"
+                  :fixed="isMobile ? false : 'right'"
+                >
+                  <template #default="{ row }">
+                    <CopyButton :text="String(row.policyCode ?? '')" />
+                  </template>
+                </el-table-column>
+              </el-table>
+              <TablePagerBar
+                :page="pagePolicies"
+                :page-size="pageSize"
+                :total="pagedPolicies.total"
+                @update:page="setPagePolicies"
+                @update:page-size="onDetailPageSizeChange"
               />
-              <el-table-column
-                :label="t('schedulerSnapshot.colActiveSummary')"
-                width="124"
-                align="right"
+            </div>
+
+            <div
+              v-show="activePanel === 'queues'"
+              id="snapshot-panel-queues"
+              class="detail-pane"
+              role="tabpanel"
+              aria-labelledby="snapshot-tab-queues"
+            >
+              <SchedulerQueueTable
+                :records="pagedQueues.records"
+                :loading="loading"
+                :page="pageQueues"
+                :page-size="pageSize"
+                :total="pagedQueues.total"
+                @update:page="setPageQueues"
+                @update:page-size="onDetailPageSizeChange"
+              />
+            </div>
+
+            <div
+              v-show="activePanel === 'workers'"
+              id="snapshot-panel-workers"
+              class="detail-pane"
+              role="tabpanel"
+              aria-labelledby="snapshot-tab-workers"
+            >
+              <el-table
+                v-loading="loading"
+                :data="pagedWorkers.records"
+                stripe
+                border
+                size="small"
+                class="console-table"
               >
-                <template #default="{ row }">
-                  <span class="cell-metric-pair">
-                    <span
-                      :class="
-                        (row.activeJobs ?? 0) > 0 ? 'cell-metric-pair__primary' : 'cell-num-zero'
-                      "
-                      >{{ row.activeJobs ?? 0 }}</span
-                    >
-                    <span class="cell-metric-pair__sep">/</span>
-                    <span
-                      :class="
-                        (row.activePartitions ?? 0) > 0
-                          ? 'cell-metric-pair__secondary'
-                          : 'cell-num-zero'
-                      "
-                      >{{ row.activePartitions ?? 0 }}</span
-                    >
-                  </span>
+                <template #empty>
+                  <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
                 </template>
-              </el-table-column>
-              <el-table-column
-                :label="t('schedulerSnapshot.colCapSummary')"
-                width="168"
-                align="right"
+                <el-table-column
+                  :label="t('schedulerSnapshot.colWorker')"
+                  :min-width="isMobile ? 160 : 220"
+                >
+                  <template #default="{ row }">
+                    <CopyableText
+                      v-if="row.workerCode"
+                      :text="String(row.workerCode)"
+                      :copyable="false"
+                    >
+                      <el-tag size="small" effect="plain" type="info">{{ row.workerCode }}</el-tag>
+                    </CopyableText>
+                    <span v-else class="cell-empty">—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('schedulerSnapshot.colWorkerGroup')" min-width="150">
+                  <template #default="{ row }">
+                    <CopyableText
+                      v-if="row.workerGroup"
+                      :text="String(row.workerGroup)"
+                      :copyable="false"
+                    >
+                      <el-tag size="small" effect="plain" :type="tagTypeForKey(row.workerGroup)">
+                        {{ row.workerGroup }}
+                      </el-tag>
+                    </CopyableText>
+                    <span v-else class="cell-empty">—</span>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('myWorkers.colStatus')" width="118">
+                  <template #default="{ row }">
+                    <StatusTag :value="row.status" category="worker" />
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('schedulerSnapshot.colCurrentLoad')"
+                  width="108"
+                  align="right"
+                >
+                  <template #default="{ row }">
+                    <span class="snap-num-pair">{{ row.currentLoad ?? '—' }}</span>
+                  </template>
+                </el-table-column>
+                <DatetimeColumn
+                  prop="heartbeatAt"
+                  :label="t('schedulerSnapshot.heartbeatLabel')"
+                  width="168"
+                />
+                <el-table-column
+                  :label="t('schedulerSnapshot.colActions')"
+                  width="112"
+                  :fixed="isMobile ? false : 'right'"
+                >
+                  <template #default="{ row }">
+                    <CopyButton
+                      :text="String(row.workerCode ?? '')"
+                      :label="t('schedulerSnapshot.actionCopyCode')"
+                    />
+                  </template>
+                </el-table-column>
+              </el-table>
+              <TablePagerBar
+                :page="pageWorkers"
+                :page-size="pageSize"
+                :total="pagedWorkers.total"
+                @update:page="setPageWorkers"
+                @update:page-size="onDetailPageSizeChange"
+              />
+            </div>
+
+            <div
+              v-show="activePanel === 'history'"
+              id="snapshot-panel-history"
+              class="detail-pane"
+              role="tabpanel"
+              aria-labelledby="snapshot-tab-history"
+            >
+              <el-table
+                v-loading="histLoading"
+                :data="pagedHistory.records"
+                stripe
+                border
+                size="small"
+                class="console-table snapshot-history-table"
               >
-                <template #default="{ row }">
-                  <span class="cell-inline-pair">
+                <template #empty>
+                  <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
+                </template>
+                <DatetimeColumn
+                  v-if="!isMobile"
+                  prop="snapshotAt"
+                  :label="t('schedulerSnapshot.colTime')"
+                  width="168"
+                />
+                <el-table-column
+                  :label="t('schedulerSnapshot.colPolicyGroup')"
+                  :min-width="isMobile ? 160 : 260"
+                >
+                  <template #default="{ row }">
+                    <div class="cell-inline-pair">
+                      <CopyableText :text="String(row.policyCode ?? '')" :copyable="false">
+                        <el-tag size="small" effect="plain" type="primary">{{
+                          row.policyCode
+                        }}</el-tag>
+                      </CopyableText>
+                      <span
+                        v-if="row.fairShareGroup"
+                        class="snap-group-chip"
+                        :title="String(row.fairShareGroup)"
+                      >
+                        {{ row.fairShareGroup }}
+                      </span>
+                      <span
+                        v-if="row.quotaResetPolicy && row.quotaResetPolicy !== 'NONE'"
+                        class="cell-inline-pair__sub"
+                        :title="`${t('schedulerSnapshot.quotaResetPolicyLabel')}: ${row.quotaResetPolicy}`"
+                      >
+                        · {{ row.quotaResetPolicy }}
+                      </span>
+                    </div>
+                  </template>
+                </el-table-column>
+                <DatetimeColumn
+                  v-if="isMobile"
+                  prop="snapshotAt"
+                  :label="t('schedulerSnapshot.colTime')"
+                  width="168"
+                />
+                <el-table-column
+                  :label="t('schedulerSnapshot.colActiveSummary')"
+                  width="124"
+                  align="right"
+                >
+                  <template #default="{ row }">
+                    <span class="cell-metric-pair">
+                      <span
+                        :class="
+                          (row.activeJobs ?? 0) > 0 ? 'cell-metric-pair__primary' : 'cell-num-zero'
+                        "
+                        >{{ row.activeJobs ?? 0 }}</span
+                      >
+                      <span class="cell-metric-pair__sep">/</span>
+                      <span
+                        :class="
+                          (row.activePartitions ?? 0) > 0
+                            ? 'cell-metric-pair__secondary'
+                            : 'cell-num-zero'
+                        "
+                        >{{ row.activePartitions ?? 0 }}</span
+                      >
+                    </span>
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('schedulerSnapshot.colEffectiveBaseCap')"
+                  width="124"
+                  align="right"
+                >
+                  <template #default="{ row }">
                     <span class="cell-metric-pair">
                       <span class="cell-metric-pair__primary">{{
-                        row.effectiveTenantJobCap ?? '—'
+                        row.effectiveJobCap ?? '—'
                       }}</span>
                       <span class="cell-metric-pair__sep">/</span>
-                      <span class="cell-metric-pair__secondary">{{
-                        row.maxRunningJobsPerTenant ?? '—'
-                      }}</span>
+                      <span class="cell-metric-pair__secondary">{{ row.maxJobsBase ?? '—' }}</span>
                     </span>
-                    <span class="cell-inline-pair__sub">
-                      ·
-                      {{
-                        t('schedulerSnapshot.partitionCapSub', {
-                          cap: row.effectiveTenantPartitionCap ?? '—',
-                        })
-                      }}
-                    </span>
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="t('schedulerSnapshot.colBurstSummary')"
-                width="172"
-                align="right"
-              >
-                <template #default="{ row }">
-                  <span class="cell-inline-pair">
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="burstLimit"
+                  :label="t('schedulerSnapshot.colBurstLimit')"
+                  width="88"
+                  align="right"
+                >
+                  <template #default="{ row }">
+                    <span
+                      :class="(row.burstLimit ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'"
+                      >{{ row.burstLimit ?? 0 }}</span
+                    >
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  :label="t('schedulerSnapshot.colGroupActiveCap')"
+                  width="112"
+                  align="right"
+                >
+                  <template #default="{ row }">
                     <span class="cell-metric-pair">
-                      <span class="cell-metric-pair__primary">{{ row.burstLimit ?? 0 }}</span>
+                      <span
+                        :class="
+                          (row.groupActiveJobs ?? 0) > 0
+                            ? 'cell-metric-pair__primary'
+                            : 'cell-num-zero'
+                        "
+                        >{{ row.groupActiveJobs ?? 0 }}</span
+                      >
                       <span class="cell-metric-pair__sep">/</span>
-                      <span class="cell-metric-pair__secondary">{{
-                        row.partitionBurstLimit ?? 0
-                      }}</span>
+                      <span class="cell-metric-pair__secondary">{{ row.groupMaxJobs ?? '—' }}</span>
                     </span>
-                    <span class="cell-inline-pair__sub">
-                      ·
-                      {{
-                        t('schedulerSnapshot.burstSubDetail', {
-                          remaining: row.quotaBurstRemaining ?? 0,
-                          peak: row.quotaBurstPeakBorrowed ?? 0,
-                        })
-                      }}
-                    </span>
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                v-if="isDesktop"
-                prop="groupSharedMaxRunningJobs"
-                :label="t('schedulerSnapshot.colGroupSharedMax')"
-                width="100"
-                align="right"
+                  </template>
+                </el-table-column>
+                <el-table-column
+                  prop="onlineWorkers"
+                  :label="t('schedulerSnapshot.colOnlineWorkers')"
+                  width="96"
+                  align="right"
+                >
+                  <template #default="{ row }">
+                    <span
+                      :class="(row.onlineWorkers ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'"
+                      >{{ row.onlineWorkers ?? 0 }}</span
+                    >
+                  </template>
+                </el-table-column>
+              </el-table>
+              <TablePagerBar
+                :page="pageHistory"
+                :page-size="pageSize"
+                :total="pagedHistory.total"
+                @update:page="setPageHistory"
+                @update:page-size="onDetailPageSizeChange"
               />
-              <DatetimeColumn
-                prop="quotaResetWindowExpiresAt"
-                :label="t('schedulerSnapshot.colQuotaWindow')"
-                width="168"
-              />
-              <el-table-column
-                :label="t('schedulerSnapshot.colActions')"
-                width="104"
-                :fixed="isMobile ? false : 'right'"
-              >
-                <template #default="{ row }">
-                  <CopyButton :text="String(row.policyCode ?? '')" />
-                </template>
-              </el-table-column>
-            </el-table>
-            <TablePagerBar
-              :page="pagePolicies"
-              :page-size="pageSize"
-              :total="pagedPolicies.total"
-              @update:page="setPagePolicies"
-              @update:page-size="onDetailPageSizeChange"
-            />
-          </div>
-
-          <div
-            v-show="activePanel === 'queues'"
-            id="snapshot-panel-queues"
-            class="detail-pane"
-            role="tabpanel"
-            aria-labelledby="snapshot-tab-queues"
-          >
-            <SchedulerQueueTable
-              :records="pagedQueues.records"
-              :loading="loading"
-              :page="pageQueues"
-              :page-size="pageSize"
-              :total="pagedQueues.total"
-              @update:page="setPageQueues"
-              @update:page-size="onDetailPageSizeChange"
-            />
-          </div>
-
-          <div
-            v-show="activePanel === 'workers'"
-            id="snapshot-panel-workers"
-            class="detail-pane"
-            role="tabpanel"
-            aria-labelledby="snapshot-tab-workers"
-          >
-            <el-table
-              v-loading="loading"
-              :data="pagedWorkers.records"
-              stripe
-              border
-              size="small"
-              class="console-table"
+            </div>
+            <div
+              v-if="canReadWaits && activePanel === 'waits'"
+              id="snapshot-dependency-waits"
+              class="detail-pane"
             >
-              <template #empty>
-                <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
-              </template>
-              <el-table-column
-                :label="t('schedulerSnapshot.colWorker')"
-                :min-width="isMobile ? 160 : 220"
-              >
-                <template #default="{ row }">
-                  <CopyableText
-                    v-if="row.workerCode"
-                    :text="String(row.workerCode)"
-                    :copyable="false"
-                  >
-                    <el-tag size="small" effect="plain" type="info">{{ row.workerCode }}</el-tag>
-                  </CopyableText>
-                  <span v-else class="cell-empty">—</span>
-                </template>
-              </el-table-column>
-              <el-table-column :label="t('schedulerSnapshot.colWorkerGroup')" min-width="150">
-                <template #default="{ row }">
-                  <CopyableText
-                    v-if="row.workerGroup"
-                    :text="String(row.workerGroup)"
-                    :copyable="false"
-                  >
-                    <el-tag size="small" effect="plain" :type="tagTypeForKey(row.workerGroup)">
-                      {{ row.workerGroup }}
-                    </el-tag>
-                  </CopyableText>
-                  <span v-else class="cell-empty">—</span>
-                </template>
-              </el-table-column>
-              <el-table-column :label="t('myWorkers.colStatus')" width="118">
-                <template #default="{ row }">
-                  <StatusTag :value="row.status" category="worker" />
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="t('schedulerSnapshot.colCurrentLoad')"
-                width="108"
-                align="right"
-              >
-                <template #default="{ row }">
-                  <span class="snap-num-pair">{{ row.currentLoad ?? '—' }}</span>
-                </template>
-              </el-table-column>
-              <DatetimeColumn
-                prop="heartbeatAt"
-                :label="t('schedulerSnapshot.heartbeatLabel')"
-                width="168"
-              />
-              <el-table-column
-                :label="t('schedulerSnapshot.colActions')"
-                width="112"
-                :fixed="isMobile ? false : 'right'"
-              >
-                <template #default="{ row }">
-                  <CopyButton
-                    :text="String(row.workerCode ?? '')"
-                    :label="t('schedulerSnapshot.actionCopyCode')"
-                  />
-                </template>
-              </el-table-column>
-            </el-table>
-            <TablePagerBar
-              :page="pageWorkers"
-              :page-size="pageSize"
-              :total="pagedWorkers.total"
-              @update:page="setPageWorkers"
-              @update:page-size="onDetailPageSizeChange"
-            />
-          </div>
-
-          <div
-            v-show="activePanel === 'history'"
-            id="snapshot-panel-history"
-            class="detail-pane"
-            role="tabpanel"
-            aria-labelledby="snapshot-tab-history"
-          >
-            <el-table
-              v-loading="histLoading"
-              :data="pagedHistory.records"
-              stripe
-              border
-              size="small"
-              class="console-table snapshot-history-table"
+              <DependencyWaitPanel embedded />
+            </div>
+            <div
+              v-if="canManageTriggers && activePanel === 'triggers'"
+              id="snapshot-triggers"
+              class="detail-pane"
             >
-              <template #empty>
-                <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
-              </template>
-              <DatetimeColumn
-                v-if="!isMobile"
-                prop="snapshotAt"
-                :label="t('schedulerSnapshot.colTime')"
-                width="168"
-              />
-              <el-table-column
-                :label="t('schedulerSnapshot.colPolicyGroup')"
-                :min-width="isMobile ? 160 : 260"
-              >
-                <template #default="{ row }">
-                  <div class="cell-inline-pair">
-                    <CopyableText :text="String(row.policyCode ?? '')" :copyable="false">
-                      <el-tag size="small" effect="plain" type="primary">{{
-                        row.policyCode
-                      }}</el-tag>
-                    </CopyableText>
-                    <span
-                      v-if="row.fairShareGroup"
-                      class="snap-group-chip"
-                      :title="String(row.fairShareGroup)"
-                    >
-                      {{ row.fairShareGroup }}
-                    </span>
-                    <span
-                      v-if="row.quotaResetPolicy && row.quotaResetPolicy !== 'NONE'"
-                      class="cell-inline-pair__sub"
-                      :title="`${t('schedulerSnapshot.quotaResetPolicyLabel')}: ${row.quotaResetPolicy}`"
-                    >
-                      · {{ row.quotaResetPolicy }}
-                    </span>
-                  </div>
-                </template>
-              </el-table-column>
-              <DatetimeColumn
-                v-if="isMobile"
-                prop="snapshotAt"
-                :label="t('schedulerSnapshot.colTime')"
-                width="168"
-              />
-              <el-table-column
-                :label="t('schedulerSnapshot.colActiveSummary')"
-                width="124"
-                align="right"
-              >
-                <template #default="{ row }">
-                  <span class="cell-metric-pair">
-                    <span
-                      :class="
-                        (row.activeJobs ?? 0) > 0 ? 'cell-metric-pair__primary' : 'cell-num-zero'
-                      "
-                      >{{ row.activeJobs ?? 0 }}</span
-                    >
-                    <span class="cell-metric-pair__sep">/</span>
-                    <span
-                      :class="
-                        (row.activePartitions ?? 0) > 0
-                          ? 'cell-metric-pair__secondary'
-                          : 'cell-num-zero'
-                      "
-                      >{{ row.activePartitions ?? 0 }}</span
-                    >
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="t('schedulerSnapshot.colEffectiveBaseCap')"
-                width="124"
-                align="right"
-              >
-                <template #default="{ row }">
-                  <span class="cell-metric-pair">
-                    <span class="cell-metric-pair__primary">{{ row.effectiveJobCap ?? '—' }}</span>
-                    <span class="cell-metric-pair__sep">/</span>
-                    <span class="cell-metric-pair__secondary">{{ row.maxJobsBase ?? '—' }}</span>
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                prop="burstLimit"
-                :label="t('schedulerSnapshot.colBurstLimit')"
-                width="88"
-                align="right"
-              >
-                <template #default="{ row }">
-                  <span :class="(row.burstLimit ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'">{{
-                    row.burstLimit ?? 0
-                  }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                :label="t('schedulerSnapshot.colGroupActiveCap')"
-                width="112"
-                align="right"
-              >
-                <template #default="{ row }">
-                  <span class="cell-metric-pair">
-                    <span
-                      :class="
-                        (row.groupActiveJobs ?? 0) > 0
-                          ? 'cell-metric-pair__primary'
-                          : 'cell-num-zero'
-                      "
-                      >{{ row.groupActiveJobs ?? 0 }}</span
-                    >
-                    <span class="cell-metric-pair__sep">/</span>
-                    <span class="cell-metric-pair__secondary">{{ row.groupMaxJobs ?? '—' }}</span>
-                  </span>
-                </template>
-              </el-table-column>
-              <el-table-column
-                prop="onlineWorkers"
-                :label="t('schedulerSnapshot.colOnlineWorkers')"
-                width="96"
-                align="right"
-              >
-                <template #default="{ row }">
-                  <span
-                    :class="(row.onlineWorkers ?? 0) > 0 ? 'cell-num-active' : 'cell-num-zero'"
-                    >{{ row.onlineWorkers ?? 0 }}</span
-                  >
-                </template>
-              </el-table-column>
-            </el-table>
-            <TablePagerBar
-              :page="pageHistory"
-              :page-size="pageSize"
-              :total="pagedHistory.total"
-              @update:page="setPageHistory"
-              @update:page-size="onDetailPageSizeChange"
-            />
-          </div>
-          <div
-            v-if="canReadWaits && activePanel === 'waits'"
-            id="snapshot-dependency-waits"
-            class="detail-pane"
-          >
-            <DependencyWaitPanel embedded />
-          </div>
-          <div
-            v-if="canManageTriggers && activePanel === 'triggers'"
-            id="snapshot-triggers"
-            class="detail-pane"
-          >
-            <TriggerList />
-          </div>
+              <TriggerList />
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -695,14 +706,15 @@
   type KpiVariant = 'primary' | 'success' | 'warning' | 'info'
 
   const tenant = useTenantStore()
+  const hasTenant = computed(() => Boolean(tenant.tenantId?.trim()))
   const auth = getActivePinia() ? useAuthStore() : null
   const isAuthProfileReady = computed(() => (auth ? auth.profileLoaded : true))
   const { isMobile, isDesktop } = useResponsive()
   const snapshotScope = useTenantRequestScope()
   const { canManageSystem, hasPermission } = usePermission()
   const { writesFrozen } = useWriteAvailability()
-  const loading = ref(Boolean(tenant.tenantId))
-  const histLoading = ref(Boolean(tenant.tenantId))
+  const loading = ref(Boolean(tenant.tenantId?.trim()))
+  const histLoading = ref(Boolean(tenant.tenantId?.trim()))
   const pauseLoading = ref(false)
   const resumeLoading = ref(false)
   const snap = ref<ConsoleSchedulerSnapshotResponse | null>(null)
