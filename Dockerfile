@@ -41,7 +41,9 @@ ENV VITE_TELEMETRY_ENABLED=$VITE_TELEMETRY_ENABLED
 ENV VITE_TELEMETRY_ENDPOINT=$VITE_TELEMETRY_ENDPOINT
 ENV VITE_GRAFANA_URL=$VITE_GRAFANA_URL
 ENV VITE_TEMPO_URL=$VITE_TEMPO_URL
-RUN npm run ${BUILD_MODE}
+RUN npm run ${BUILD_MODE} && \
+    find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.json' -o -name '*.html' -o -name '*.webmanifest' \) \
+      -size +1023c -exec gzip -9 -k -f {} +
 
 # 后端文档通过 BuildKit named context 只读注入；与本仓 docs/ 构建为一个站点。
 # backend-docs 是 BuildKit named context，不是构建阶段；hadolint 无法识别。
@@ -66,9 +68,20 @@ RUN rm -rf /etc/nginx/conf.d/default.conf /usr/share/nginx/html/*
 
 # 官方 entrypoint 需要写 conf.d，Nginx 还需要可写的临时目录。
 # 静态文件和配置模板保留 root 所有权，只给运行用户读取权限。
+# 单引号有意延迟 ${BACKEND_UPSTREAM_HOST} 展开至容器启动期做 fail-closed 校验。
+# hadolint ignore=SC2016
 RUN addgroup -S -g 10001 batch \
     && adduser -S -D -H -u 10001 -G batch batch \
-    && chown batch:batch /etc/nginx/conf.d /var/cache/nginx
+    && chown batch:batch /etc/nginx/conf.d /var/cache/nginx \
+    && printf '%s\n' \
+        '#!/bin/sh' \
+        'set -eu' \
+        'if [ -z "${BACKEND_UPSTREAM_HOST:-}" ]; then' \
+        '  echo "ERROR: BACKEND_UPSTREAM_HOST is required" >&2' \
+        '  exit 1' \
+        'fi' \
+        > /docker-entrypoint.d/05-require-upstream.sh \
+    && chmod 0755 /docker-entrypoint.d/05-require-upstream.sh
 
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/snippets /etc/nginx/snippets

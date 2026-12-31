@@ -60,6 +60,7 @@
 | `scripts/test-e2e.sh`            | 运行 Playwright E2E。         |
 | `scripts/test-unit.sh`           | 运行 Vitest 单测。            |
 | `scripts/report-task-performance.mjs` | 汇总任务性能分布与基线对照。 |
+| `scripts/ci/smoke-docker-image.sh` | 前端 Docker 镜像真实运行态冒烟门禁（只读根文件系统、`uid=10001`、响应头、缓存红线、`404` 语义与缺参 fail-closed）。 |
 
 ## 公共库
 

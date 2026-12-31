@@ -1,0 +1,5 @@
+- **前端生产部署门禁与运行时优化（`FE-REL-1231`）**：
+  - 新增 `scripts/ci/smoke-docker-image.sh` 并接入 `full-ci-gate.yml` `docker-and-scan`，校验只读根文件系统、`uid=10001`、安全响应头、`/version.json` 与 `/index.html` 缓存红线、缺失静态 `404` 及缺 `BACKEND_UPSTREAM_HOST` 退出非零；
+  - `nginx/default.conf.template` 增加 `X-Forwarded-Proto` 外层反代透传、拆分 SSE 独立反代片段 `nginx/snippets/api-proxy-sse.conf`（与常规 `/api/` 60s 超时隔离），并为 `/sw.js`、`/push-handler.js`、`/app-bootstrap.js` 补齐 `=404` 与 `no-store` 保护；
+  - `docker-compose.deploy.yml` 加固 `read_only: true`、`tmpfs`、`cap_drop: [ALL]`、`no-new-privileges:true`、资源上限与不可变 `IMAGE_REF` 支持；
+  - `Dockerfile` 与 `nginx/nginx.conf` 启用静态预压缩 `gzip_static on`；`build-image.yml` 固定 `SOURCE_DATE_EPOCH` 并开启 `provenance: mode=max` 与 `sbom: true`；`scripts/check-security-headers.mjs` 扩展探测 `/version.json` 与 `/sw.js` 缓存红线。

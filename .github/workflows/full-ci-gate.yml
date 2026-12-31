@@ -399,9 +399,21 @@ jobs:
         run: >-
           docker build
           --build-context backend-docs=./backend-docs-source/docs
+          --build-arg VITE_GIT_SHA=${{ github.sha }}
           --build-arg BUILD_REVISION=${{ github.sha }}
           --build-arg BUILD_VERSION=ci-${{ github.sha }}
           -t batch-console:ci-${{ github.sha }} .
+
+      - name: Setup Node for container smoke & Nginx routing
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.node-version'
+
+      - name: Smoke test built Docker image (FE-REL-1231)
+        run: bash scripts/ci/run-gate.sh --group testing FE_DOCKER_SMOKE "前端容器运行态冒烟" -- bash scripts/ci/smoke-docker-image.sh "batch-console:ci-${{ github.sha }}" "${{ github.sha }}"
+
+      - name: Test Nginx routing and cache headers
+        run: bash scripts/ci/run-gate.sh --group testing FE_NGINX_ROUTING "Nginx 路由与缓存头回归" -- npm run test:nginx-routing
 
       # Trivy 镜像漏洞扫:只挡 CRITICAL(HIGH 警告但不挡,zero-day 噪音降级)
       - name: Trivy scan (CRITICAL only)
