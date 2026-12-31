@@ -295,8 +295,13 @@ jobs:
             type=raw,value=sha-${{ inputs.source_ref || github.sha }}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' && github.event_name == 'push' }}
           labels: |
+            org.opencontainers.image.title=batch-console
+            org.opencontainers.image.description=OtterFlow Batch Platform Web Console (Vue 3 SPA + Nginx)
             org.opencontainers.image.source=https://github.com/pinpols/batch-console
             org.opencontainers.image.revision=${{ inputs.source_ref || github.sha }}
+            org.opencontainers.image.version=sha-${{ inputs.source_ref || github.sha }}
+            org.opencontainers.image.vendor=pinpols
+            org.opencontainers.image.licenses=Apache-2.0
 
       - name: Build and push
         id: image
@@ -309,6 +314,8 @@ jobs:
           # 与 Dockerfile 默认值一致：镜像构建同时执行 typecheck、i18n 检查和 Vite build。
           build-args: |
             BUILD_MODE=build
+            BUILD_REVISION=${{ inputs.source_ref || github.sha }}
+            BUILD_VERSION=sha-${{ inputs.source_ref || github.sha }}
             VITE_GIT_SHA=${{ inputs.source_ref || github.sha }}
             VITE_SENTRY_DSN=${{ secrets.VITE_SENTRY_DSN }}
             VITE_TELEMETRY_ENABLED=${{ vars.VITE_TELEMETRY_ENABLED || 'false' }}

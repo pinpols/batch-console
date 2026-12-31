@@ -14,6 +14,7 @@
 | `scripts/check-test-quarantine.mjs`               | 阻止静默跳过并要求隔离声明。                       |
 | `scripts/check-flaky-results.mjs`                 | 校验 flaky 用例的责任人与到期日。                  |
 | `scripts/check-version-alignment.sh`              | 校验前后端运行时版本对齐。                         |
+| `scripts/check-container-governance.mjs`          | 校验 Dockerfile OCI 标签、镜像构建透传与 Compose 容器标签规范。 |
 | `scripts/check-release-compatibility.mjs`         | 校验构建制品、Service Worker、缓存策略与回滚目标。 |
 | `scripts/check-docs-freshness.mjs`                | 检查文档索引覆盖与索引状态描述是否过时。           |
 | `scripts/ci.sh`                                   | 本地无后端静态门禁总入口。                         |

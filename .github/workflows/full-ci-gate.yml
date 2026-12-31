@@ -396,7 +396,12 @@ jobs:
           failure-threshold: warning
 
       - name: Build Docker image
-        run: docker build --build-context backend-docs=./backend-docs-source/docs -t batch-console:ci-${{ github.sha }} .
+        run: >-
+          docker build
+          --build-context backend-docs=./backend-docs-source/docs
+          --build-arg BUILD_REVISION=${{ github.sha }}
+          --build-arg BUILD_VERSION=ci-${{ github.sha }}
+          -t batch-console:ci-${{ github.sha }} .
 
       # Trivy 镜像漏洞扫:只挡 CRITICAL(HIGH 警告但不挡,zero-day 噪音降级)
       - name: Trivy scan (CRITICAL only)
