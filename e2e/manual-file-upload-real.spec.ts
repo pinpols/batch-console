@@ -12,7 +12,7 @@ test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block', 
 test.setTimeout(180_000)
 test.skip(
   !enabled,
-  'Requires integrated WDI Console, PostgreSQL, MinIO and an exclusive acceptance slot',
+  'Requires integrated WDI Console, PostgreSQL, OSS and an exclusive acceptance slot',
 )
 
 type ApiEnvelope<T> = { data?: T }
