@@ -89,6 +89,20 @@ describe('computeAutoFitPlan 全局智能列宽算法', () => {
 
     expect(plan.items.find((i) => i.key === 'id')?.width).toBe(150)
   })
+
+  it('单列超长文本（如 1400px 错误详情）按比例封顶，不挤占同表其他弹性主体列', () => {
+    const plan = computeAutoFitPlan(1400, [
+      makeCol({ key: 'id', origWidth: 80, headerWidth: 64, contentWidth: 72 }),
+      makeCol({ key: 'name', origMinWidth: 160, headerWidth: 72, contentWidth: 320 }),
+      makeCol({ key: 'errorMessage', origMinWidth: 180, headerWidth: 72, contentWidth: 1400 }),
+      makeCol({ key: 'actions', origWidth: 140, isActionColumn: true, fixed: 'right' }),
+    ])
+
+    const nameCol = plan.items.find((i) => i.key === 'name')
+    const errCol = plan.items.find((i) => i.key === 'errorMessage')
+    expect(nameCol?.width).toBeGreaterThanOrEqual(320)
+    expect(errCol?.width).toBeLessThanOrEqual(900)
+  })
 })
 
 describe('ProTable showAbove 宽屏渐进补列', () => {

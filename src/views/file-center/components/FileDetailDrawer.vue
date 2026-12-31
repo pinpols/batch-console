@@ -88,13 +88,19 @@
       <el-descriptions-item :label="t('fileList.detailPath')" :span="isMobile ? 1 : 2">
         <span class="cell-mono">{{ detail.storagePath ?? '—' }}</span>
       </el-descriptions-item>
-      <el-descriptions-item :label="t('fileList.detailMetadata')" :span="isMobile ? 1 : 2">
-        <JsonPreview :data="detail.metadataJson ?? null" />
-      </el-descriptions-item>
-      <el-descriptions-item :label="t('fileList.detailRawResponse')" :span="isMobile ? 1 : 2">
-        <JsonPreview :data="detail" />
-      </el-descriptions-item>
     </el-descriptions>
+    <RawJsonDisclosure
+      v-if="detail && detail.metadataJson"
+      :data="detail.metadataJson"
+      :title="t('fileList.detailMetadata')"
+      compact
+    />
+    <RawJsonDisclosure
+      v-if="detail"
+      :data="detail"
+      :title="t('fileList.detailRawResponse')"
+      compact
+    />
     <JobInstanceDiagnosisPanel
       v-if="visible && detail?.id"
       class="file-detail__diagnosis"
@@ -115,7 +121,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
 
   /** 文件详情抽屉：只负责展示，数据与开关由列表页持有。 */

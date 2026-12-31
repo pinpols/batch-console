@@ -43,18 +43,19 @@ describe('distribution chart options', () => {
     expect(series[0].data.map(({ value }) => value)).toEqual([2, 0])
   })
 
-  it('keeps chart axes visible for an empty Cartesian state', () => {
+  it('hides empty axes by default so empty chart cards stay clean', () => {
     const option = emptyOption('No data')
+
+    expect(option.xAxis).toMatchObject({ show: false })
+    expect(option.yAxis).toMatchObject({ show: false })
+    expect(option.series).toEqual([])
+  })
+
+  it('can opt in to visible axes when explicitly requested', () => {
+    const option = emptyOption('No data', { axes: true })
 
     expect(option.xAxis).toMatchObject({ type: 'category', data: [] })
     expect(option.yAxis).toMatchObject({ type: 'value', min: 0, axisLine: { show: true } })
     expect(option.series).toEqual([])
-  })
-
-  it('can omit axes for empty charts that do not use Cartesian coordinates', () => {
-    const option = emptyOption('No data', { axes: false })
-
-    expect(option.xAxis).toMatchObject({ show: false })
-    expect(option.yAxis).toMatchObject({ show: false })
   })
 })

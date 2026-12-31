@@ -136,7 +136,10 @@
         </div>
       </div>
     </section>
-    <div v-else-if="!loading && !error" class="route-sim__idle">
+    <div
+      v-else-if="!loading && !error"
+      class="workspace-stage workspace-stage--center route-sim__idle"
+    >
       <EmptyState
         variant="empty"
         :description="t('notificationRoutePreview.idle')"
@@ -379,12 +382,7 @@
   }
 
   .route-sim__idle {
-    flex: 1 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     min-height: 240px;
-    padding: 24px 20px;
   }
 
   @media (max-width: 960px) {

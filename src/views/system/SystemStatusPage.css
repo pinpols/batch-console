@@ -148,8 +148,9 @@
   background: color-mix(in srgb, var(--color-info) 86%, transparent);
 }
 
-/* ── 双栏内容区：左右等高拉齐，消除右下方大块空白，小屏侧栏平滑收缩 ── */
+/* ── 双栏内容区：左右等高拉齐并撑满剩余工作卡高度，消除底部与右下方大块空白 ── */
 .status-grid {
+  flex: 1 0 auto;
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
   gap: var(--space-md);
@@ -181,6 +182,7 @@
 
 /* ── 分组服务矩阵 ── */
 .status-groups {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -191,6 +193,12 @@
   border-radius: var(--radius-content);
   background: var(--color-bg-card);
   overflow: hidden;
+}
+
+.status-group:last-child {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .status-group__head {

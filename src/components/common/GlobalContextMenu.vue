@@ -63,11 +63,9 @@
     RefreshCw,
     Scissors,
     Search,
-    Sparkles,
     Sun,
   } from '@lucide/vue'
   import { useAppStore } from '@/stores/app'
-  import { useAiAssistantStore } from '@/stores/aiAssistant'
   import { useShellKeyboardActions } from '@/composables/useShellKeyboardActions'
   import { triggerPrimaryRefresh } from '@/composables/useKeyboardShortcuts'
   import {
@@ -89,7 +87,6 @@
   const { t } = useI18n({ useScope: 'global' })
   const route = useRoute()
   const app = useAppStore()
-  const aiAssistant = useAiAssistantStore()
   const shellActions = useShellKeyboardActions()
 
   const visible = ref(false)
@@ -107,27 +104,6 @@
     editableEl: null,
     editableReadonly: false,
   })
-
-  function resolveCurrentPageTitle(): string {
-    const metaKey = typeof route.meta?.titleKey === 'string' ? route.meta.titleKey : ''
-    if (metaKey) return t(metaKey)
-    const metaTitle = typeof route.meta?.title === 'string' ? route.meta.title : ''
-    return metaTitle || route.path
-  }
-
-  function askOttoWithContext() {
-    const info = targetInfo.value
-    const pageTitle = resolveCurrentPageTitle()
-    const scopeLabel =
-      info.areaLabel && info.areaLabel !== pageTitle
-        ? `${pageTitle} · ${info.areaLabel}`
-        : pageTitle
-    aiAssistant.openWithReference({
-      label: scopeLabel,
-      quote: info.contextSnippet || undefined,
-      sourcePath: route.fullPath,
-    })
-  }
 
   function dispatchInputUpdate(el: HTMLInputElement | HTMLTextAreaElement) {
     el.dispatchEvent(new Event('input', { bubbles: true }))
@@ -294,14 +270,6 @@
       dividerBefore: true,
       action: () => emit('openPalette'),
     })
-    if (aiAssistant.available) {
-      list.push({
-        id: 'ai-assistant',
-        label: t('contextMenu.aiAssistant'),
-        icon: Sparkles,
-        action: askOttoWithContext,
-      })
-    }
 
     // 4. 外观与视图控制
     list.push(

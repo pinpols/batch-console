@@ -6,6 +6,7 @@
   <ElConfigProvider :locale="elementLocale" :message="messageConfig">
     <RouteProgressBar />
     <FestiveOverlay v-if="activeFestival" :festival-id="activeFestival.id" :burst="burstEvent" />
+    <GlobalTableTextPopover />
     <RouterView />
   </ElConfigProvider>
 </template>
@@ -16,6 +17,7 @@
   import { useI18n } from 'vue-i18n'
   import { ElConfigProvider, ElMessage } from 'element-plus'
   import RouteProgressBar from '@/components/common/RouteProgressBar.vue'
+  import GlobalTableTextPopover from '@/components/table/GlobalTableTextPopover.vue'
   import { usePersonalizationSync } from '@/composables/usePersonalizationSync'
   import { applyTypographyToDocument } from '@/composables/useTypographyPreference'
   import { useResponsive } from '@/composables/useResponsive'

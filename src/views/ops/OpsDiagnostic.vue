@@ -129,6 +129,7 @@
                 </div>
                 <div v-if="selectedDiagCard.lastRunAt" class="diag-detail__actions">
                   <span class="diag-card__time">
+                    <!-- raw-datetime-ok: lastRunAt 已由 fmtNow() 格式化为展示时区钟表时间 -->
                     {{ t('opsDiagnostic.lastRunAt', { time: selectedDiagCard.lastRunAt }) }}
                   </span>
                 </div>
@@ -181,6 +182,7 @@
               </header>
               <footer class="diag-overview-card__foot">
                 <span v-if="card.lastRunAt" class="diag-card__time">
+                  <!-- raw-datetime-ok: lastRunAt 已由 fmtNow() 格式化为展示时区钟表时间 -->
                   {{ t('opsDiagnostic.lastRunAt', { time: card.lastRunAt }) }}
                 </span>
                 <span class="diag-overview-card__cta">
@@ -206,6 +208,7 @@
         <div class="diag-dialog-lead">
           <p class="diag-dialog-desc">{{ selectedDiagCard.desc }}</p>
           <span v-if="selectedDiagCard.lastRunAt" class="diag-card__time">
+            <!-- raw-datetime-ok: lastRunAt 已由 fmtNow() 格式化为展示时区钟表时间 -->
             {{ t('opsDiagnostic.lastRunAt', { time: selectedDiagCard.lastRunAt }) }}
           </span>
         </div>

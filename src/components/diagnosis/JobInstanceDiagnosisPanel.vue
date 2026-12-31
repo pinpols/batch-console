@@ -238,14 +238,15 @@
           <div class="diag-harness__section-header">
             <div class="diag-harness__section-title-group">
               <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.checksTitle') }}</h4>
-              <span
-                class="diag-harness__source-note"
-                :class="isAiRanked ? 'is-ai' : ''"
-                data-testid="diag-harness-ranking-source"
-              >
-                {{ rankingSourceLabel }}
-              </span>
+              <span class="diag-harness__section-count">{{ sortedChecks.length }}</span>
             </div>
+            <span
+              class="diag-harness__source-note"
+              :class="isAiRanked ? 'is-ai' : ''"
+              data-testid="diag-harness-ranking-source"
+            >
+              {{ rankingSourceLabel }}
+            </span>
           </div>
           <p
             v-if="rankingLoading"
@@ -336,7 +337,10 @@
           data-testid="diag-harness-findings"
         >
           <div class="diag-harness__section-header">
-            <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.findingsTitle') }}</h4>
+            <div class="diag-harness__section-title-group">
+              <h4 class="diag-harness__section-title">{{ t('aiDiag.harness.findingsTitle') }}</h4>
+              <span class="diag-harness__section-count">{{ result.findings.length }}</span>
+            </div>
           </div>
           <div v-if="result.findings.length === 0" class="diag-harness__empty">
             {{ t('aiDiag.harness.findingsEmpty') }}

@@ -43,9 +43,6 @@
               <span class="jr-live__minidot" />
               {{ t('jobInstanceList.liveRunning', { n: statusCounts.RUNNING }) }}
             </span>
-            <el-button link size="small" @click="livePaused = !livePaused">
-              {{ livePaused ? t('jobInstanceList.liveResume') : t('jobInstanceList.livePause') }}
-            </el-button>
             <SavedFiltersMenu
               class="jr-presets__menu"
               :sets="savedFilters.sets.value"
@@ -459,8 +456,6 @@
   import { instanceApi } from '@/api/instance'
   import { jobApi } from '@/api/job'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
-  import { STORAGE_KEYS } from '@/constants/storageKeys'
-  import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRouteOwnership } from '@/composables/useRouteOwnership'
@@ -1098,19 +1093,9 @@
     return fmtDuration(ms)
   }
 
-  // 设计实时条右侧「暂停」:暂停期间自动刷新直接跳过(手动搜索/刷新不受影响)，并持久化个人偏好
-  const autoRefresh = useLocalBooleanPreference(STORAGE_KEYS.jobInstanceAutoRefresh, true)
-  const livePaused = computed({
-    get: () => !autoRefresh.value,
-    set: (paused: boolean) => {
-      autoRefresh.value = !paused
-    },
-  })
   const live = useSseAutoReload({
     domain: 'job-instances',
-    enabled: autoRefresh,
     reload: async () => {
-      if (livePaused.value) return
       await loadData(true)
     },
     scope: () => tenant.tenantId,

@@ -1,6 +1,8 @@
 import dayjs from 'dayjs'
+import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { displayTimezone } from '@/constants/timezone'
 import { parseDateTimeInTimezone } from '@/utils/datetime'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/utils/safeStorage'
 import utc from 'dayjs/plugin/utc'
 import timezonePlugin from 'dayjs/plugin/timezone'
 import { apiInstantToWallTime, wallTimeToApiInstant } from './datetime'
@@ -32,35 +34,64 @@ export function listSupportedTimezones(fallback: readonly string[]): string[] {
   }
 }
 
-export function convertWallTime(
-  wallTime: string,
+export function parseInstantInput(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  // 纯数字按 Unix 时间戳解析：10 位以下/10 位按秒，11~13 位按毫秒
+  if (/^-?\d{9,13}$/.test(trimmed)) {
+    const numeric = Number(trimmed)
+    if (!Number.isFinite(numeric)) return null
+    const ms = trimmed.replace('-', '').length <= 10 ? numeric * 1000 : numeric
+    const parsed = dayjs(ms)
+    return parsed.isValid() ? parsed.toISOString() : null
+  }
+  const hasIsoTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)
+  if (!hasIsoTimezone) return null
+  const parsed = dayjs(trimmed)
+  return parsed.isValid() ? parsed.toISOString() : null
+}
+
+export function convertInstantToTimezones(
+  instant: string,
   sourceTimezone: string,
   targetTimezones: string[],
-): { instant: string; rows: TimezoneConversionRow[] } | null {
-  const instant = wallTimeToApiInstant(wallTime, sourceTimezone)
-  if (!instant) return null
-  const sourceDateTime = dayjs(instant).tz(sourceTimezone)
+): { instant: string; unixSeconds: number; rows: TimezoneConversionRow[] } | null {
+  const parsed = dayjs(instant)
+  if (!parsed.isValid() || targetTimezones.length === 0) return null
+  const normalizedInstant = parsed.toISOString()
+  const sourceDateTime = parsed.tz(sourceTimezone)
   const year = sourceDateTime.year()
   return {
-    instant,
+    instant: normalizedInstant,
+    unixSeconds: Math.floor(parsed.valueOf() / 1000),
     rows: targetTimezones.map((timezone) => {
-      const targetDateTime = dayjs(instant).tz(timezone)
+      const targetDateTime = parsed.tz(timezone)
       const januaryOffset = dayjs.tz(`${year}-01-15 12:00:00`, timezone).utcOffset()
       const julyOffset = dayjs.tz(`${year}-07-15 12:00:00`, timezone).utcOffset()
-      const wallTime = apiInstantToWallTime(instant, timezone)
+      const wall = apiInstantToWallTime(normalizedInstant, timezone)
       const offset = targetDateTime.format('Z')
       const offsetVariesThisYear = januaryOffset !== julyOffset
       const currentOffset = targetDateTime.utcOffset()
       const higherSeasonalOffset = Math.max(januaryOffset, julyOffset)
       return {
         timezone,
-        wallTime,
+        wallTime: wall,
         offset,
         offsetVariesThisYear,
         higherSeasonalOffset: currentOffset === higherSeasonalOffset,
       }
     }),
   }
+}
+
+export function convertWallTime(
+  wallTime: string,
+  sourceTimezone: string,
+  targetTimezones: string[],
+): { instant: string; unixSeconds: number; rows: TimezoneConversionRow[] } | null {
+  const instant = wallTimeToApiInstant(wallTime, sourceTimezone)
+  if (!instant) return null
+  return convertInstantToTimezones(instant, sourceTimezone, targetTimezones)
 }
 
 export type FileSampleInspection = {
@@ -139,7 +170,14 @@ export function inspectFileSample(bytes: Uint8Array): FileSampleInspection {
   }
 }
 
+export function isWebCryptoSha256Supported(): boolean {
+  return typeof crypto !== 'undefined' && typeof crypto.subtle?.digest === 'function'
+}
+
 export async function sha256Hex(file: File): Promise<string> {
+  if (!isWebCryptoSha256Supported()) {
+    throw new Error('WEB_CRYPTO_UNAVAILABLE')
+  }
   const fileBytes = await file.arrayBuffer()
   const digest = await crypto.subtle.digest('SHA-256', fileBytes)
   const digestByteView = new Uint8Array(digest)
@@ -229,4 +267,46 @@ export function buildRetryTimeline(input: {
     })
   }
   return rows
+}
+
+export type OperationsToolkitTabKey = 'timezone' | 'cron' | 'file'
+
+export interface OperationsToolkitTimezoneCache {
+  sourceTimezone?: string
+  targetTimezones?: string[]
+  wallTime?: string
+  quickPasteInput?: string
+}
+
+export interface OperationsToolkitCronCache {
+  expression?: string
+}
+
+export interface OperationsToolkitCache {
+  activeTab?: OperationsToolkitTabKey
+  timezone?: OperationsToolkitTimezoneCache
+  cron?: OperationsToolkitCronCache
+}
+
+function isToolkitCache(value: unknown): value is OperationsToolkitCache {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function readOperationsToolkitState(): OperationsToolkitCache {
+  const cached = readLocalStorageJson<OperationsToolkitCache>(
+    STORAGE_KEYS.operationsToolkitState,
+    isToolkitCache,
+  )
+  return cached ?? {}
+}
+
+export function patchOperationsToolkitState(patch: Partial<OperationsToolkitCache>): void {
+  const current = readOperationsToolkitState()
+  const next: OperationsToolkitCache = {
+    ...current,
+    ...patch,
+    timezone: patch.timezone ? { ...current.timezone, ...patch.timezone } : current.timezone,
+    cron: patch.cron ? { ...current.cron, ...patch.cron } : current.cron,
+  }
+  writeLocalStorageJson(STORAGE_KEYS.operationsToolkitState, next)
 }

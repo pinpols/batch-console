@@ -41,7 +41,10 @@
               <div v-if="!evidence && loadingEvidence" class="lineage-placeholder">
                 <el-skeleton :rows="5" animated />
               </div>
-              <div v-else-if="!evidence" class="lineage-placeholder lineage-placeholder--empty">
+              <div
+                v-else-if="!evidence"
+                class="workspace-stage workspace-stage--center lineage-placeholder--empty"
+              >
                 <EmptyState
                   variant="empty"
                   :description="t('lineageEvidence.emptyHint')"
@@ -296,7 +299,10 @@
               <div v-if="!readiness && loadingReadiness" class="lineage-placeholder">
                 <el-skeleton :rows="4" animated />
               </div>
-              <div v-else-if="!readiness" class="lineage-placeholder lineage-placeholder--empty">
+              <div
+                v-else-if="!readiness"
+                class="workspace-stage workspace-stage--center lineage-placeholder--empty"
+              >
                 <EmptyState
                   variant="empty"
                   :description="t('lineageEvidence.readinessEmptyHint')"
@@ -779,14 +785,8 @@
   }
 
   .lineage-placeholder--empty {
-    flex: 1 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     min-height: 240px;
-    margin-top: 0;
-    border: none;
-    background: transparent;
+    margin-top: var(--page-block-gap);
   }
 
   @media (max-width: 1080px) {

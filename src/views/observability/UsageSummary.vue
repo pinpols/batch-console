@@ -177,12 +177,7 @@
             </ListPageQueryBar>
           </template>
 
-          <el-table-column
-            prop="statDate"
-            :label="t('usageSummary.date')"
-            width="104"
-            align="center"
-          />
+          <el-table-column prop="statDate" :label="t('usageSummary.date')" width="104" />
           <el-table-column prop="source" :label="t('usageSummary.source')" width="136" />
           <el-table-column :label="t('usageSummary.metric')" min-width="180">
             <template #default="{ row }">
@@ -195,22 +190,12 @@
               </div>
             </template>
           </el-table-column>
-          <el-table-column
-            prop="pageCode"
-            :label="t('usageSummary.page')"
-            min-width="116"
-            align="center"
-          >
+          <el-table-column prop="pageCode" :label="t('usageSummary.page')" min-width="116">
             <template #default="{ row }"
               ><CopyableText v-if="row.pageCode" :text="row.pageCode"
             /></template>
           </el-table-column>
-          <el-table-column
-            prop="appVersion"
-            :label="t('usageSummary.version')"
-            width="88"
-            align="center"
-          >
+          <el-table-column prop="appVersion" :label="t('usageSummary.version')" width="88">
             <template #default="{ row }"
               ><CopyableText v-if="row.appVersion" :text="row.appVersion"
             /></template>

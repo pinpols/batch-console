@@ -22,7 +22,11 @@ export default {
   tryFormHintTitle: 'Generate parameters JSON',
   tryFormHintBody:
     'This form only previews parameters JSON. Saving below creates a reusable config; it does not execute or publish a workflow. Do not enter sensitive credentials.',
-  btnCopyJson: 'Copy as JSON',
+  btnPreviewJson: 'Preview JSON',
+  btnCopyJson: 'Copy JSON',
+  boolDefault: 'Default',
+  boolTrue: 'True',
+  boolFalse: 'False',
   copySuccess: 'Parameters JSON copied',
   copyFailed: 'Copy failed, please select manually',
   sectionSavedConfigs: 'Saved tenant configs',

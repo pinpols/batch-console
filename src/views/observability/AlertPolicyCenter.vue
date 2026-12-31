@@ -79,9 +79,6 @@
 
   .alert-policy-tabs :deep(.el-tabs__content) {
     overflow: visible;
-    padding: 16px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-card);
+    min-width: 0;
   }
 </style>

@@ -37,6 +37,7 @@
 | [字符编码治理](./encoding-governance.md)                                          | UTF-8、外部文件与编码门禁                                                                                   |
 | [页面命名与导航归属约定](./page-naming-convention.md)                             | 业务域、路由、页面与导航映射                                                                                |
 | [控制台交互约定](./ui-interaction-conventions.md)                                 | 页面和交互约定                                                                                              |
+| [动效体验、零跳变与无阻塞刷新治理规范](./motion-and-layout-stability.md)          | macOS/iOS 动效曲线、切页零白闪、CLS 治理与极速刷新零阻塞反馈规范（已实施）                                  |
 | [桌面端键盘快捷键规范](./keyboard-shortcuts.md)                                   | 全局 Toggle 快捷键、列表/详情/设计器/AI 键位矩阵、输入态守卫与速查弹窗约定                                  |
 | [个性化定制评审与实施](./personalization.md)                                      | ⑩ 已实施本机偏好底座、租户隔离筛选与重置；租户策略/跨端同步待决策                                           |
 | [全年 13 个节日氛围与轻特效前后端设计方案](./chinese-festival-atmosphere.md)      | 全年 13 个传统/法定/国际节日自动识别、六项 UI/交互/动效打磨规格、双端零入侵挂载与前后端全站总开关（已实施） |

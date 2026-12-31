@@ -1,5 +1,9 @@
 <template>
-  <PageContainer class="settings-hub">
+  <PageContainer
+    class="settings-hub"
+    :fit="activeTab === 'atomic-task-types'"
+    :class="{ 'settings-hub--fit-pane': activeTab === 'atomic-task-types' }"
+  >
     <div v-if="visibleTabs.length > 0" class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
@@ -88,6 +92,7 @@
       path: '/system/maintenance',
       titleKey: 'page.systemMaintenance.title',
       component: defineAsyncComponent(() => import('@/views/system/MaintenanceSettings.vue')),
+      props: { embedded: true },
     },
   ]
 
@@ -176,6 +181,9 @@
   }
 
   .settings-hub-pane {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     max-width: 100%;
   }
@@ -201,5 +209,37 @@
       > .page-container > .el-card.section-card:not(:has(> .el-card__header)) > .el-card__body
     ) {
     padding: 0;
+  }
+
+  /* 内置任务双栏工作台在桌面视口内锁高，左右栏各自独立滚动，避免小屏顶出外层整页滚动条 */
+  @media (min-width: 1081px) {
+    .page-container.settings-hub--fit-pane > .workspace-card,
+    .page-container.settings-hub--fit-pane > .workspace-card > .workspace-card__body,
+    .page-container.settings-hub--fit-pane > .workspace-card .hub-tabs-shell,
+    .page-container.settings-hub--fit-pane > .workspace-card .hub-tabs-shell > .el-tabs.pill-tabs,
+    .page-container.settings-hub--fit-pane
+      > .workspace-card
+      .hub-tabs-shell
+      > .el-tabs.pill-tabs
+      :deep(> .el-tabs__content),
+    .page-container.settings-hub--fit-pane
+      > .workspace-card
+      .hub-tabs-shell
+      > .el-tabs.pill-tabs
+      :deep(> .el-tabs__content > .el-tab-pane),
+    .page-container.settings-hub--fit-pane .settings-hub-pane {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-container.settings-hub--fit-pane .pill-tabs :deep(> .el-tabs__header) {
+      flex: 0 0 auto;
+    }
+
+    .page-container.settings-hub--fit-pane .pill-tabs :deep(> .el-tabs__content) {
+      overflow: hidden;
+    }
   }
 </style>

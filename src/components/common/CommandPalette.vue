@@ -574,6 +574,19 @@
       },
     },
     {
+      key: 'action:operations-toolkit',
+      title: t('palette.actionOperationsToolkit'),
+      subtitle: t('palette.actionOperationsToolkitHint'),
+      searchText:
+        '运维工具 工具箱 时区 换算 时间戳 cron 表达式 文件检查 编码 sha256 toolkit timezone file inspect',
+      meta: t('palette.metaAction'),
+      path: '__action:operations-toolkit',
+      source: 'action',
+      action: () => {
+        shellActions.openOperationsToolkit()
+      },
+    },
+    {
       key: 'action:single-char-shortcuts',
       title: t(
         shellActions.singleCharShortcutsEnabled.value

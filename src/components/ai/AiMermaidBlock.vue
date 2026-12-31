@@ -108,7 +108,11 @@
   } from '@lucide/vue'
   import { loadMermaid } from '@/utils/mermaid'
   import { useAppStore } from '@/stores/app'
-  import { normalizeMermaidSource, quoteMermaidNodeLabels } from '@/utils/aiMarkdown'
+  import {
+    normalizeMermaidSource,
+    quoteMermaidNodeLabels,
+    softenMermaidFlowchartDiamonds,
+  } from '@/utils/aiMarkdown'
   import {
     detectMermaidDirection,
     downloadTextFile,
@@ -167,6 +171,29 @@
     return svg
   }
 
+  /** 为 SVG 连线单字/短文本标签（如「是」「否」「有」「无」）补足胶囊留白与圆角。 */
+  function polishRenderedSvg(host: HTMLElement | null) {
+    if (!host) return
+    const edgeLabels = host.querySelectorAll('.edgeLabel')
+    for (const label of edgeLabels) {
+      const rect = label.querySelector('rect, .labelBkg')
+      if (!rect || rect.tagName.toLowerCase() !== 'rect') continue
+      const w = Number.parseFloat(rect.getAttribute('width') ?? '')
+      const h = Number.parseFloat(rect.getAttribute('height') ?? '')
+      const x = Number.parseFloat(rect.getAttribute('x') ?? '0')
+      const y = Number.parseFloat(rect.getAttribute('y') ?? '0')
+      if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) continue
+      const padX = Math.max(6, Math.ceil((28 - w) / 2))
+      const padY = 2.5
+      rect.setAttribute('x', String(x - padX))
+      rect.setAttribute('y', String(y - padY))
+      rect.setAttribute('width', String(w + padX * 2))
+      rect.setAttribute('height', String(h + padY * 2))
+      rect.setAttribute('rx', String((h + padY * 2) / 2))
+      rect.setAttribute('ry', String((h + padY * 2) / 2))
+    }
+  }
+
   async function renderDiagram() {
     if (!expanded.value || showSource.value) return
     const trimmed = normalizedCode.value
@@ -174,6 +201,7 @@
       clearTrustedSvg(svgHost.value)
       return
     }
+    const renderSource = softenMermaidFlowchartDiamonds(trimmed)
     const seq = ++renderSeq
     rendering.value = true
     renderFailed.value = false
@@ -181,17 +209,18 @@
       const mermaid = await loadMermaid(mermaidTheme.value)
       let svg: string
       try {
-        svg = await tryRenderMermaid(mermaid, trimmed)
+        svg = await tryRenderMermaid(mermaid, renderSource)
       } catch (initialError) {
         // 模型常在未加引号的节点文案中混入 `/ : ( ) ?`，首次解析失败时自动补双引号重试一次
-        const quoted = quoteMermaidNodeLabels(trimmed)
-        if (quoted === trimmed) throw initialError
+        const quoted = quoteMermaidNodeLabels(renderSource)
+        if (quoted === renderSource) throw initialError
         svg = await tryRenderMermaid(mermaid, quoted)
       }
       if (seq !== renderSeq) return
       await nextTick()
       if (seq !== renderSeq) return
       setTrustedMermaidSvg(svgHost.value, svg)
+      polishRenderedSvg(svgHost.value)
     } catch {
       if (seq !== renderSeq) return
       renderFailed.value = true
@@ -266,6 +295,8 @@
 <style scoped>
   .ai-mermaid {
     margin: 8px 0;
+    min-width: 0;
+    max-width: 100%;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -363,9 +394,16 @@
 
   .ai-mermaid__canvas-wrap {
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 16px;
-    background: var(--color-bg-card);
+    padding: 20px 18px;
+    background-color: color-mix(in srgb, var(--surface-recessed) 48%, var(--color-bg-card));
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--color-border-strong) 42%, transparent) 1px,
+      transparent 1px
+    );
+    background-size: 16px 16px;
   }
 
   .ai-mermaid__canvas :deep(svg) {
@@ -391,20 +429,76 @@
   .ai-mermaid__canvas :deep(.node path),
   .ai-mermaid__canvas :deep(.actor),
   .ai-mermaid__canvas :deep(.labelBox) {
-    fill: color-mix(in srgb, var(--color-primary) 7%, var(--color-bg-card));
-    stroke: color-mix(in srgb, var(--color-primary) 34%, var(--color-border));
-    stroke-width: 1.4px;
+    fill: var(--color-bg-card);
+    stroke: color-mix(in srgb, var(--color-primary) 32%, var(--color-border));
+    stroke-width: 1.35px;
+    filter: drop-shadow(0 2px 6px rgb(15 23 42 / 6%));
   }
 
   .ai-mermaid__canvas :deep(.node rect) {
-    rx: 8px;
-    ry: 8px;
+    rx: 10px;
+    ry: 10px;
   }
 
+  /* 决策/判断节点（六边形/菱形）采用柔和琥珀语义区分，一眼识别分支起点 */
   .ai-mermaid__canvas :deep(.node polygon) {
-    fill: color-mix(in srgb, var(--color-primary) 11%, var(--color-bg-card));
-    stroke: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
-    stroke-width: 1.4px;
+    fill: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg-card));
+    stroke: color-mix(in srgb, var(--color-warning) 56%, var(--color-border));
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 6px rgb(15 23 42 / 5%));
+  }
+
+  /* 对齐系统架构图同款角色色板（净化移除 Mermaid 内嵌 <style> 后依然保留角色配色） */
+  .ai-mermaid__canvas :deep(.node.entry rect),
+  .ai-mermaid__canvas :deep(.node.entry polygon) {
+    fill: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card));
+    stroke: var(--color-primary);
+    stroke-width: 1.5px;
+  }
+
+  .ai-mermaid__canvas :deep(.node.control rect),
+  .ai-mermaid__canvas :deep(.node.control polygon) {
+    fill: color-mix(in srgb, var(--color-info) 12%, var(--color-bg-card));
+    stroke: var(--color-info);
+    stroke-width: 1.5px;
+  }
+
+  .ai-mermaid__canvas :deep(.node.mq rect),
+  .ai-mermaid__canvas :deep(.node.mq polygon) {
+    fill: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg-card));
+    stroke: var(--color-warning);
+    stroke-width: 1.5px;
+  }
+
+  .ai-mermaid__canvas :deep(.node.worker rect),
+  .ai-mermaid__canvas :deep(.node.worker polygon) {
+    fill: color-mix(in srgb, var(--color-success) 12%, var(--color-bg-card));
+    stroke: var(--color-success);
+    stroke-width: 1.5px;
+  }
+
+  .ai-mermaid__canvas :deep(.node.store rect),
+  .ai-mermaid__canvas :deep(.node.store polygon),
+  .ai-mermaid__canvas :deep(.node.store path) {
+    fill: color-mix(
+      in srgb,
+      var(--color-accent-purple, var(--color-primary)) 12%,
+      var(--color-bg-card)
+    );
+    stroke: var(--color-accent-purple, var(--color-primary));
+    stroke-width: 1.5px;
+  }
+
+  .ai-mermaid__canvas :deep(.node.ext rect),
+  .ai-mermaid__canvas :deep(.node.lib rect) {
+    fill: color-mix(in srgb, var(--color-text-tertiary) 10%, var(--color-bg-card));
+    stroke: var(--color-text-tertiary);
+    stroke-width: 1.2px;
+  }
+
+  .ai-mermaid__canvas :deep(.node.ext rect) {
+    stroke-dasharray: 4 3;
   }
 
   .ai-mermaid__canvas :deep(.cluster rect) {
@@ -447,8 +541,8 @@
   .ai-mermaid__canvas :deep(.messageLine1),
   .ai-mermaid__canvas :deep(.actor-line) {
     fill: none;
-    stroke: var(--color-text-secondary);
-    stroke-width: 1.5px;
+    stroke: color-mix(in srgb, var(--color-text-tertiary) 72%, var(--color-border));
+    stroke-width: 1.45px;
   }
 
   .ai-mermaid__canvas :deep(path.flowchart-link.edge-pattern-dotted),
@@ -459,8 +553,8 @@
   .ai-mermaid__canvas :deep(marker path),
   .ai-mermaid__canvas :deep(marker polygon),
   .ai-mermaid__canvas :deep(marker circle) {
-    fill: var(--color-text-secondary);
-    stroke: var(--color-text-secondary);
+    fill: color-mix(in srgb, var(--color-text-tertiary) 82%, var(--color-border));
+    stroke: color-mix(in srgb, var(--color-text-tertiary) 82%, var(--color-border));
     stroke-width: 1px;
   }
 
@@ -468,17 +562,16 @@
   .ai-mermaid__canvas :deep(.edgeLabel polygon),
   .ai-mermaid__canvas :deep(.labelBkg) {
     fill: var(--color-bg-card);
-    stroke: var(--color-border-light);
+    stroke: var(--color-border);
     stroke-width: 1px;
-    rx: 6px;
-    ry: 6px;
+    filter: drop-shadow(0 1px 2px rgb(15 23 42 / 5%));
   }
 
   .ai-mermaid__canvas :deep(.edgeLabel text) {
-    fill: var(--color-text-secondary);
+    fill: var(--color-text-primary);
     font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 500;
+    font-size: 11.5px;
+    font-weight: 600;
     text-anchor: middle;
   }
 

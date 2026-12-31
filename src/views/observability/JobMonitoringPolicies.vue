@@ -97,7 +97,6 @@
               v-if="!isCompact"
               :label="t('jobMonitoringPolicy.scheduleType')"
               width="86"
-              align="center"
             >
               <template #default="{ row }">
                 <el-tag
@@ -109,11 +108,7 @@
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column
-              :label="t('jobMonitoringPolicy.monitoringCategory')"
-              width="108"
-              align="center"
-            >
+            <el-table-column :label="t('jobMonitoringPolicy.monitoringCategory')" width="108">
               <template #default="{ row }">
                 <el-tag
                   size="small"
@@ -137,7 +132,7 @@
                 <ScheduledPolicySummary :job="row as ConsoleJobDefinitionResponse" />
               </template>
             </el-table-column>
-            <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84" align="center">
+            <el-table-column :label="t('jobMonitoringPolicy.jobStatus')" width="84">
               <template #default="{ row }">
                 <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
                   {{
@@ -151,7 +146,6 @@
             <el-table-column
               :label="t('common.actions')"
               width="100"
-              align="center"
               :fixed="isMobile ? false : 'right'"
             >
               <template #default="{ row }">

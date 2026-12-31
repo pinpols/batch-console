@@ -8,6 +8,20 @@
 
 ### 2026-12-31
 
+- **桌面端三层纵向间距分组与移动端三层 AI 入口三层防线对齐**：
+  - 在 [`docs/engineering/ui-interaction-conventions.md`](engineering/ui-interaction-conventions.md) 集中登记「桌面端三层纵向间距分组（外层画布级 `8px` / 工作区顶栏边界 / 卡片内区块级 `var(--page-block-gap)`）」唯一事实源，与 [`docs/engineering/mobile-ui-paradigm.md`](engineering/mobile-ui-paradigm.md) §2.4 移动端三层 AI 入口分级呼应；不散落重复文档。
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增两项全仓零存量守卫：`custom-query-bar-margin-bottom`（拦截桌面视图/组件对 `.query-form` / `.ops-filter-toolbar` / `.*-query` 覆写非零且非 `var(--page-block-gap)` 的下边距，例外 `query-gap-ok:`）与 `mobile-card-inline-ai-btn`（拦截移动端页面平铺非 `mobile-pill` 形态的 `<AiTroubleshootButton>`，例外 `mobile-ai-btn-ok:`），同步补齐 `scripts/tests/ui-antipatterns.test.mjs`、[`AGENTS.md`](../AGENTS.md) 与 [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
+- **轻量防回归门禁补充（零误报/不硬拦）**：
+  - 在 `scripts/lib/css-tokens-guard.mjs` 新增 `hover-scrollbar-color-jitter` 拦截 `:hover/:focus` 块内声明 `scrollbar-color`（防 Chromium 121+ 禁用 `::-webkit-scrollbar` 引发整页宽度跳动，自动放行 Firefox `@supports not selector(::-webkit-scrollbar)` 回退与 `scrollbar-color-ok:` 豁免），同步补齐 `scripts/tests/css-tokens.test.mjs`。
+  - 在 `scripts/check-table-widths.mjs` 新增表头/内容对齐错位（`header-align !== align`）阻断检查，并对非选择/展开/序号/开关列的 `align="center"` 输出非阻断提醒（不硬拦构建），同步补齐 `scripts/tests/table-widths.test.mjs`。
+- **UI 与交互细节规范条款补充**：
+  - 在 [`docs/engineering/ui-interaction-conventions.md`](engineering/ui-interaction-conventions.md) 与 [`docs/engineering/datetime-contract.md`](engineering/datetime-contract.md) 同步沉淀本轮交互打磨基线：图表空态默认隐藏空坐标轴消除残轴、指标对比胶囊三态分层（微图标/持平退后/无数据去胶囊）、一次性密钥弹窗默认遮罩与单行一体式控件、全局危险确认弹窗左置标题微图标与危险红按钮保护、轻元数据列表去冗余详情抽屉与行内轻改名、桌面顶栏三档渐进收缩（`<=1240px`/`<=1060px`/`<=880px`）与窄屏用户菜单兜底入口，以及桌面表格列对齐规范（Header follows cell：文本/状态/时间/操作左对齐、数值右对齐、仅选择/展开/序号/纯开关列居中）。
+- **时间展示统一格式化三层防线加固**：
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增全仓零存量规则 `raw-datetime-in-template`，拦截模板插值、`:title` 悬停提示与无 `formatter`/slot 的裸 `<el-table-column prop="...At" />` 直接输出原始后端时间戳字段（例外须注明 `raw-datetime-ok:`），同步补齐 `scripts/tests/ui-antipatterns.test.mjs` 正反例、[`AGENTS.md`](../AGENTS.md) 与 [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
+- **统一内容舞台原语与切页视觉连续性三层防线加固**：
+  - 在 `src/styles/app.css` 沉淀 `.workspace-stage`（含 `--center` / `__body` / `__pager`）非表格内容舞台公共原语，确立桌面端「外层 `.workspace-card` 恒定满屏高 + 内层封闭圆角 `1px` 内容舞台 + 左/右/底三边等距 `12px` 留白」黄金视觉基线。
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增两项全仓零存量守卫：`tabs-content-extra-chrome`（禁止页面样式为 `.el-tabs__content` 添加 `border` 或非零 `padding`）与 `workspace-card-auto-height-shrink`（禁止将 `.workspace-card` 覆写为 `flex: 0 0 auto` 收缩高度导致切页跳动），同步补齐 `scripts/tests/ui-antipatterns.test.mjs`。
+  - 在 `e2e/ui-invariant-harness.spec.ts` 扩展 29 条代表桌面路由，新增 `tabs-content-extra-border`、`tabs-content-edge-misaligned`、`workspace-unframed-empty-state` 与 `workspace-card-height-drop` 四项运行时连续性不变量；同步更新 [`AGENTS.md`](../AGENTS.md) 与 [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
 - **三层防线 UI 守卫与 CI 不变量巡检加固**：
   - 在 `scripts/check-ui-antipatterns.mjs` 扩展 `.css` 文件扫描，并在 `scripts/lib/ui-antipatterns-guard.mjs` 新增 3 项全仓零存量规则：`deep-card-body-padding-descendant`（禁止无直接子代 `>` 的后代 `:deep(.el-card__body)` 清零内边距或覆写 `SectionCard`/`MetricCard`）、`hardcoded-viewport-height-calc`（禁止桌面视图/组件硬编码固定 `height: ...calc(100vh|100dvh - ...)` 忽略动态顶栏）与 `vue-query-raw-is-pending`（禁止视图层直接将 TanStack Query 原始 `isPending` 绑定为加载/禁用态而不叠加租户/`enabled` 守卫），同步补齐 `scripts/tests/ui-antipatterns.test.mjs` 正反例。
   - 在 `e2e/ui-invariant-harness.spec.ts` 与 `e2e/support/ui-harness-mocks.ts` 补齐代表桌面路由（`/jobs/definitions`、`/workers/management?tab=fingerprints`、`/config/management?tab=sync`、`/system/settings?tab=maintenance`、`/governance/windows`）、卡片内边距/容器裁切/原生滚动条槽宽不变量及 `1280×720`/`820×900` 无租户 + `NoTenantBanner` 专项巡检，并将 `FE_UI_HARNESS`（`UI_HARNESS_USE_PREVIEW=1 npm run check:ui-harness`）接入 `.github/workflows/pr-gate.yml` 与 `.github/workflows/full-ci-gate.yml` 的 Reliability 分片 2 及分片输入指纹清单（`scripts/ci/compute-pr-shard-hash.mjs`）；同步更新 [`AGENTS.md`](../AGENTS.md)、`docs/runbook/ci.md`、`docs/engineering/ui-interaction-conventions.md`、`docs/testing/README.md` 与前端技能文档。

@@ -14,14 +14,43 @@ const mocks = vi.hoisted(() => ({
   close: vi.fn(),
   confirm: vi.fn(),
   menu: vi.fn(),
+  openWithReference: vi.fn(),
+  canMutateConfig: true,
+  writesFrozen: false,
+  canUseAi: true,
   state: null as unknown as { tenantId: string },
+}))
+vi.mock('pinia', async (original) => ({
+  ...(await original<typeof import('pinia')>()),
+  getActivePinia: () => ({}),
+}))
+vi.mock('@/stores/auth', () => ({
+  useAuthStore: () => ({
+    isLoggedIn: true,
+    hasCapability: (cap: string) => cap === 'AI_ASSISTANT_USE' && mocks.canUseAi,
+  }),
+}))
+vi.mock('@/stores/aiAssistant', () => ({
+  useAiAssistantStore: () => ({
+    available: true,
+    openWithReference: mocks.openWithReference,
+  }),
 }))
 vi.mock('@/stores/tenant', () => ({ useTenantStore: () => mocks.state }))
 vi.mock('@/composables/useAutoRefresh', () => ({ useAutoRefresh: vi.fn() }))
 vi.mock('@/composables/useCopy', () => ({ useCopy: () => ({ copy: vi.fn() }) }))
 vi.mock('@/composables/usePermission', async () => {
-  const { ref } = await import('vue')
-  return { usePermission: () => ({ canMutateConfig: ref(true) }) }
+  const { computed } = await import('vue')
+  return { usePermission: () => ({ canMutateConfig: computed(() => mocks.canMutateConfig) }) }
+})
+vi.mock('@/composables/useWriteAvailability', async () => {
+  const { computed } = await import('vue')
+  return {
+    useWriteAvailability: () => ({
+      writesFrozen: computed(() => mocks.writesFrozen),
+      ensureWriteAvailable: () => !mocks.writesFrozen,
+    }),
+  }
 })
 vi.mock('@/composables/queries/useConsoleMeta', () => ({
   useConsoleMetaEnumsQuery: () => ({ data: { value: {} } }),
@@ -86,12 +115,16 @@ function render() {
 }
 beforeEach(() => {
   mocks.state = reactive({ tenantId: 'tenant-a' })
+  mocks.canMutateConfig = true
+  mocks.writesFrozen = false
+  mocks.canUseAi = true
   mocks.query.mockReset()
   mocks.ack.mockReset().mockResolvedValue({})
   mocks.silence.mockReset().mockResolvedValue({})
   mocks.close.mockReset().mockResolvedValue({})
   mocks.confirm.mockReset().mockResolvedValue(undefined)
   mocks.menu.mockReset().mockResolvedValue(null)
+  mocks.openWithReference.mockReset()
 })
 
 describe('移动告警筛选切换与批量确认作用域', () => {
@@ -219,5 +252,60 @@ describe('移动告警筛选切换与批量确认作用域', () => {
     expect(mocks.menu).toHaveBeenCalledTimes(1)
     expect(mocks.confirm).toHaveBeenCalledTimes(1)
     expect(mocks.close).toHaveBeenCalledWith(21, { tenantId: 'tenant-a' })
+  })
+
+  it('只读角色、维护冻结态与 ACKED 告警均保留「更多」AI 排障入口且不暴露静默/关闭写项', async () => {
+    mocks.canMutateConfig = false
+    mocks.writesFrozen = true
+    mocks.canUseAi = true
+    mocks.menu.mockResolvedValue('ai')
+    mocks.query.mockImplementation(
+      (_tenantId: string, _page: number, pageSize: number, filters?: Record<string, string>) => {
+        if (pageSize === 1) return Promise.resolve({ items: [], total: 1 })
+        if (filters?.status === 'ACKED') {
+          return Promise.resolve({
+            items: [{ ...alert(31, 'WARN', 'ACKED-ALERT'), status: 'ACKED' }],
+            total: 1,
+          })
+        }
+        return Promise.resolve({
+          items: [alert(30, 'WARN', 'OPEN-READONLY-ALERT')],
+          total: 1,
+        })
+      },
+    )
+    const wrapper = render()
+    await flushPromises()
+
+    // 只读角色 + 维护冻结期下，OPEN 告警仍保留可用「更多」AI 入口且仅含 ai 项
+    const openMoreBtn = wrapper.get('[data-track="alerts.more"]')
+    expect(openMoreBtn.attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-track="alerts.ack"]').exists()).toBe(false)
+    await openMoreBtn.trigger('click')
+    await flushPromises()
+
+    const openMenuArg = mocks.menu.mock.calls[0]?.[0] as { items: Array<{ id: string }> }
+    expect(openMenuArg.items.map((item) => item.id)).toEqual(['ai'])
+    expect(mocks.openWithReference).toHaveBeenCalledTimes(1)
+
+    // 切到已确认（ACKED）页签，即使具备写权限且未冻结，也保留「更多」AI 入口且过滤掉写操作
+    mocks.canMutateConfig = true
+    mocks.writesFrozen = false
+    const ackedTab = wrapper
+      .findAll('button')
+      .find((btn) => btn.text().includes('mobile.alerts.filterAcked'))
+    expect(ackedTab).toBeDefined()
+    await ackedTab!.trigger('click')
+    await flushPromises()
+
+    const ackedMoreBtn = wrapper.get('[data-track="alerts.more"]')
+    expect(ackedMoreBtn.attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('[data-track="alerts.ack"]').exists()).toBe(false)
+    await ackedMoreBtn.trigger('click')
+    await flushPromises()
+
+    const ackedMenuArg = mocks.menu.mock.calls[1]?.[0] as { items: Array<{ id: string }> }
+    expect(ackedMenuArg.items.map((item) => item.id)).toEqual(['ai'])
+    expect(mocks.openWithReference).toHaveBeenCalledTimes(2)
   })
 })

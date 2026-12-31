@@ -1,5 +1,8 @@
 <template>
-  <PageContainer>
+  <PageContainer
+    :fit="activeTab === 'eventCatalog'"
+    :class="{ 'notif-mgmt--fit-pane': activeTab === 'eventCatalog' }"
+  >
     <div class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
@@ -176,9 +179,37 @@
 <style scoped>
   .notification-tabs > :deep(.el-tabs__content) {
     overflow: visible;
-    padding: clamp(6px, 0.9dvh, 12px);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-card);
+    min-width: 0;
+  }
+
+  /* 事件目录双栏在桌面视口内锁高，右侧长主题列表独立内部滚动，避免小屏顶出外层整页滚动条 */
+  @media (min-width: 1081px) {
+    .page-container.notif-mgmt--fit-pane > .workspace-card,
+    .page-container.notif-mgmt--fit-pane > .workspace-card > .workspace-card__body,
+    .page-container.notif-mgmt--fit-pane > .workspace-card .hub-tabs-shell,
+    .page-container.notif-mgmt--fit-pane > .workspace-card .hub-tabs-shell > .el-tabs.pill-tabs,
+    .page-container.notif-mgmt--fit-pane
+      > .workspace-card
+      .hub-tabs-shell
+      > .el-tabs.pill-tabs
+      :deep(> .el-tabs__content),
+    .page-container.notif-mgmt--fit-pane
+      > .workspace-card
+      .hub-tabs-shell
+      > .el-tabs.pill-tabs
+      :deep(> .el-tabs__content > .el-tab-pane) {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-container.notif-mgmt--fit-pane .pill-tabs :deep(> .el-tabs__header) {
+      flex: 0 0 auto;
+    }
+
+    .page-container.notif-mgmt--fit-pane .pill-tabs :deep(> .el-tabs__content) {
+      overflow: hidden;
+    }
   }
 </style>

@@ -30,7 +30,7 @@
                 {{
                   t('aiChat.sharedMeta', {
                     owner: detail.sharedBy,
-                    expires: fmtDatetime(detail.expiresAt) || detail.expiresAt,
+                    expires: fmtDatetime(detail.expiresAt),
                     count: detail.turns.length,
                   })
                 }}

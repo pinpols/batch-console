@@ -658,6 +658,19 @@ html.dark .lang-toggle__seg.is-active {
   }
 }
 
+/* 第一档收缩（<= 1240px）：收起全屏、前进、上级面包屑与调度器文字，消除左侧残字挤压 */
+@media (max-width: 1240px) {
+  .header-icon--fullscreen,
+  .nav-arrow--forward,
+  .header-status-chip--scheduler .header-status-chip__text {
+    display: none;
+  }
+
+  .page-meta__crumb :deep(.el-breadcrumb__item:not(:last-child)) {
+    display: none;
+  }
+}
+
 @media (max-width: 1180px) {
   .header-status-chip--scheduler .layout-header__divider {
     width: 1px;
@@ -690,8 +703,21 @@ html.dark .lang-toggle__seg.is-active {
   }
 }
 
-@media (max-width: 960px) {
+/* 第二档收缩（<= 1060px）：收起低频偏好（中/EN、主题）与业务日期，偏好入口自动转移至用户菜单 */
+@media (max-width: 1060px) {
+  .lang-toggle,
+  .header-icon--theme,
   .header-status-chip--biz {
+    display: none;
+  }
+}
+
+/* 第三档收缩（<= 880px）：极窄桌面仅保留核心上下文与高频入口（标题、租户、搜索、AI、通知、头像） */
+@media (max-width: 880px) {
+  .header-status-chip--scheduler,
+  .toolbox-trigger-wrap,
+  .layout-header__divider,
+  .page-meta__info {
     display: none;
   }
 }
@@ -1014,8 +1040,8 @@ html.dark .lang-toggle__seg.is-active {
   .header-status-chip:hover:not(:disabled) .header-status-chip__icon,
   .tenant-chip--switch:hover .tenant-chip__prefix-icon,
   .tenant-chip--switch:focus-within .tenant-chip__prefix-icon,
-  .nav-arrow:active,
-  .icon-button:active,
+  .nav-arrow:not(:disabled):active,
+  .icon-button:not(:disabled):active,
   .page-meta__info:active,
   .page-meta__copy-crumb:active,
   .header-search:active,

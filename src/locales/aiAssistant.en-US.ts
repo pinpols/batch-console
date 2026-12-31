@@ -17,7 +17,7 @@ export default {
     systemUsageStarterTitle: 'How do I create a job & workflow?',
     systemUsageStarterPrompt:
       'How do I create a file-driven job in the console and configure its workflow DAG, business calendar, and schedule trigger?',
-    fullPage: 'Open in AI Assistant',
+    fullPage: 'Open full page',
     expandDrawer: 'Expand width',
     restoreDrawer: 'Restore width',
     referencedObject: 'Context: {label}',
@@ -100,6 +100,8 @@ export default {
       'Using trace ID {traceId}, explain which stage is stuck, key error nodes, and next checks.',
     promptAlert:
       'Analyze alert “{type}” (trace {trace}): explain likely root cause, impacted jobs, and recommended steps.',
+    promptAlertNoTrace:
+      'Analyze alert “{type}”: explain likely root cause, impacted jobs, and recommended steps.',
     promptImportErrors:
       'Import preflight flagged errors/risks in sheets ({sheets}). Explain the highest-priority fields to fix first and how to verify.',
     promptPageError:
@@ -296,6 +298,12 @@ export default {
       '{online} workers online and {offline} offline; check heartbeats, leases, and task claiming.',
     liveWorkersPrompt:
       'This tenant has {online} online workers and {offline} offline workers. How should I check worker heartbeat and lease impact on job instances?',
+    liveBadgeWorkersDraining: '0 online · {draining} draining',
+    liveWorkersDrainingTitle: 'All workers draining & capacity check',
+    liveWorkersDrainingDesc:
+      '0 workers online and {draining} draining; new jobs and partitions cannot be claimed.',
+    liveWorkersDrainingPrompt:
+      'The tenant currently has 0 online workers and {draining} draining workers. Please diagnose the draining reason, in-flight jobs, and recovery steps.',
     liveBadgeOutbox: '{failures} failed · {backlog} backlog',
     liveOutboxTitle: 'Outbox delivery & retry backlog',
     liveOutboxDesc:

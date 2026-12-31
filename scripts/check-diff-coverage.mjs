@@ -96,6 +96,43 @@ export function collectExecutableLines(file, rawSource) {
     executableLines.add(line + 1)
   }
 
+  const isRuntimeExpressionNode = (node) =>
+    ts.isCallExpression(node) ||
+    ts.isNewExpression(node) ||
+    ts.isBinaryExpression(node) ||
+    ts.isConditionalExpression(node) ||
+    ts.isPropertyAccessExpression(node) ||
+    ts.isElementAccessExpression(node) ||
+    ts.isPropertyAssignment(node) ||
+    ts.isShorthandPropertyAssignment(node) ||
+    ts.isSpreadAssignment(node) ||
+    ts.isSpreadElement(node) ||
+    ts.isObjectLiteralExpression(node) ||
+    ts.isArrayLiteralExpression(node) ||
+    ts.isTemplateExpression(node) ||
+    ts.isTaggedTemplateExpression(node) ||
+    ts.isAwaitExpression(node) ||
+    ts.isYieldExpression(node) ||
+    ts.isPrefixUnaryExpression(node) ||
+    ts.isPostfixUnaryExpression(node) ||
+    ts.isParenthesizedExpression(node) ||
+    ts.isAsExpression(node) ||
+    ts.isSatisfiesExpression(node) ||
+    ts.isNonNullExpression(node) ||
+    ts.isStringLiteral(node) ||
+    ts.isNumericLiteral(node) ||
+    ts.isBigIntLiteral(node) ||
+    ts.isNoSubstitutionTemplateLiteral(node) ||
+    ts.isRegularExpressionLiteral(node) ||
+    ts.isIdentifier(node) ||
+    node.kind === ts.SyntaxKind.TrueKeyword ||
+    node.kind === ts.SyntaxKind.FalseKeyword ||
+    node.kind === ts.SyntaxKind.NullKeyword ||
+    node.kind === ts.SyntaxKind.ThisKeyword ||
+    ts.isCaseClause(node) ||
+    ts.isDefaultClause(node) ||
+    ts.isCatchClause(node)
+
   const visit = (node) => {
     if (
       ts.isInterfaceDeclaration(node) ||
@@ -103,12 +140,23 @@ export function collectExecutableLines(file, rawSource) {
       ts.isImportDeclaration(node) ||
       ts.isExportDeclaration(node) ||
       ts.isEmptyStatement(node) ||
+      ts.isTypeNode(node) ||
+      ts.isTypeParameterDeclaration(node) ||
       hasDeclareModifier(ts, node)
     ) {
       return
     }
     if (ts.isImportEqualsDeclaration(node)) {
       if (!node.isTypeOnly) markStartLine(node)
+      return
+    }
+    if (ts.isVariableDeclaration(node)) {
+      // 跳过变量类型标注，仅对声明起点、解构默认值和初始化表达式统计可执行续行
+      markStartLine(node)
+      if (ts.isObjectBindingPattern(node.name) || ts.isArrayBindingPattern(node.name)) {
+        visit(node.name)
+      }
+      if (node.initializer) visit(node.initializer)
       return
     }
     if (
@@ -149,7 +197,7 @@ export function collectExecutableLines(file, rawSource) {
         visit(node.body)
       } else {
         markStartLine(node.body)
-        ts.forEachChild(node.body, visit)
+        visit(node.body)
       }
       return
     }
@@ -171,7 +219,8 @@ export function collectExecutableLines(file, rawSource) {
       ts.isDebuggerStatement(node) ||
       ts.isWithStatement(node) ||
       ts.isLabeledStatement(node) ||
-      ts.isExportAssignment(node)
+      ts.isExportAssignment(node) ||
+      isRuntimeExpressionNode(node)
     ) {
       markStartLine(node)
     }

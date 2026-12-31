@@ -129,7 +129,7 @@
         :style="autoFillHeight && fillMaxHeight ? { maxHeight: `${fillMaxHeight}px` } : undefined"
         :aria-busy="loading"
       >
-        <div v-if="loading" class="pro-table__progress" aria-hidden="true" />
+        <div v-if="showProgressSweep" class="pro-table__progress" aria-hidden="true" />
         <el-table
           ref="tableRef"
           :data="data as Record<PropertyKey, unknown>[]"
@@ -212,7 +212,7 @@
   import { RefreshCw as Refresh, SlidersHorizontal as Operation } from '@lucide/vue'
   import type { PaginationMode } from '@/api/pagination'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
-  import { resolveProTableFillHeight } from './proTableLayout'
+  import { resolveProTableBottomGap, resolveProTableFillHeight } from './proTableLayout'
   import {
     collectTableColumnMeasurements,
     computeAutoFitPlan,
@@ -220,6 +220,7 @@
     type ElTableColumnLike,
   } from './proTableAutoFit'
   import { useResponsive } from '@/composables/useResponsive'
+  import { useRefreshSpin } from '@/composables/useRefreshSpin'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
 
   /**
@@ -676,6 +677,8 @@
   // ── 自适应视口高度:表体内滚、表头/分页钉住、页面不滚(笔记本首屏零滚) ──────────
   const rootRef = ref<HTMLElement>()
   const fillMaxHeight = ref<number | undefined>(undefined)
+  // 极速刷新（<50ms）时保证表顶 2px 轻光条平滑扫过至少 360ms，不拦截点击，提供明确“已更新”视觉确认
+  const { spinning: showProgressSweep } = useRefreshSpin(() => Boolean(props.loading), 360)
 
   function recomputeFillHeight() {
     if (!props.autoFillHeight) {
@@ -706,7 +709,11 @@
     const pagerMounted = Boolean(pagerEl)
     const pagerVisible = pagerMounted && (pagerEl?.getClientRects().length ?? 0) > 0
     const pagerH = pagerVisible ? (pagerEl?.getBoundingClientRect().height ?? 0) : 0
-    const bottomGap = rootRef.value?.closest('.el-tabs__content, .workspace-card') ? 24 : 16
+    const bottomGap = resolveProTableBottomGap(
+      rootRef.value,
+      scrollWrap,
+      pagerVisible ? pagerEl : null,
+    )
     const next = resolveProTableFillHeight({
       top,
       viewportBottom,
@@ -784,6 +791,10 @@
       } else if (rootRef.value.parentElement) {
         ro.observe(rootRef.value.parentElement)
       }
+      const queryEl = rootRef.value.querySelector('.pro-table__query')
+      if (queryEl) ro.observe(queryEl)
+      const toolbarEl = rootRef.value.querySelector('.pro-table__toolbar')
+      if (toolbarEl) ro.observe(toolbarEl)
       const pagerEl = rootRef.value.querySelector('.pro-table__pager')
       if (pagerEl) ro.observe(pagerEl)
       const scrollWrap = rootRef.value.querySelector('.el-table__body-wrapper .el-scrollbar__wrap')
@@ -941,6 +952,16 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
+    animation: pro-table-enter var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  @keyframes pro-table-enter {
+    from {
+      opacity: 0.86;
+    }
+    to {
+      opacity: 1;
+    }
   }
 
   .pro-table__body > :deep(.console-table) {
@@ -982,6 +1003,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .pro-table__body {
+      animation: none;
+    }
+
     .pro-table__body.is-refreshing :deep(.el-table__body-wrapper) {
       transition: none;
     }

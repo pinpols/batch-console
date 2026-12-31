@@ -5,33 +5,48 @@
     </div>
 
     <!-- 桌面宽屏无遮罩主从检查器：连续点击列表行即可切换详情，按 Esc 或点关闭收起 -->
-    <aside v-if="splitOpen" class="split-inspector__panel" role="complementary" :aria-label="title">
-      <header class="split-inspector__head">
-        <h3 class="split-inspector__title">{{ title }}</h3>
-        <el-button
-          text
-          size="small"
-          class="split-inspector__close"
-          :aria-label="t('common.close')"
-          @click="close"
-        >
-          <X :size="16" aria-hidden="true" />
-        </el-button>
-      </header>
-      <div class="split-inspector__body">
-        <slot v-if="$slots.detail" name="detail" />
-        <template v-else-if="metaRows && metaRows.length">
-          <div class="split-inspector__meta">
-            <div v-for="item in metaRows" :key="item.label" class="split-inspector__row">
-              <span class="split-inspector__label">{{ item.label }}</span>
-              <CopyableText :text="item.value" />
+    <Transition name="split-panel-slide">
+      <aside
+        v-if="splitOpen"
+        class="split-inspector__panel"
+        role="complementary"
+        :aria-label="title"
+      >
+        <header class="split-inspector__head">
+          <h3 class="split-inspector__title">{{ title }}</h3>
+          <el-button
+            text
+            size="small"
+            class="split-inspector__close"
+            :aria-label="t('common.close')"
+            @click="close"
+          >
+            <X :size="16" aria-hidden="true" />
+          </el-button>
+        </header>
+        <div class="split-inspector__body">
+          <slot v-if="$slots.detail" name="detail" />
+          <template v-else-if="metaRows && metaRows.length">
+            <div class="split-inspector__meta">
+              <div v-for="item in metaRows" :key="item.label" class="split-inspector__row">
+                <span class="split-inspector__label">{{ item.label }}</span>
+                <CopyableText :text="item.value" />
+              </div>
             </div>
-          </div>
-        </template>
-        <slot name="detail-extra" />
-        <JsonPreview v-if="raw !== undefined" class="split-inspector__raw" :data="raw" />
-      </div>
-    </aside>
+          </template>
+          <template v-else-if="raw !== undefined">
+            <StructuredSummaryList :data="raw" layout="list" />
+          </template>
+          <slot name="detail-extra" />
+          <RawJsonDisclosure
+            v-if="raw !== undefined"
+            class="split-inspector__raw"
+            :data="raw"
+            compact
+          />
+        </div>
+      </aside>
+    </Transition>
 
     <!-- 窄屏自动回落为抽屉，避免分栏挤压表格列宽 -->
     <DetailDrawer
@@ -53,7 +68,8 @@
   import { X } from '@lucide/vue'
   import CopyableText from './CopyableText.vue'
   import DetailDrawer from './DetailDrawer.vue'
-  import JsonPreview from './JsonPreview.vue'
+  import RawJsonDisclosure from './RawJsonDisclosure.vue'
+  import StructuredSummaryList from './StructuredSummaryList.vue'
 
   /**
    * 高频只读列表的响应式主从分栏壳：
@@ -199,5 +215,35 @@
 
   .split-inspector__raw {
     margin-top: 12px;
+  }
+
+  .split-panel-slide-enter-active {
+    transition:
+      transform 220ms var(--motion-ease-standard),
+      opacity var(--motion-duration-sm) var(--motion-ease-standard);
+  }
+
+  .split-panel-slide-leave-active {
+    transition:
+      transform 160ms cubic-bezier(0.4, 0, 1, 1),
+      opacity var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1);
+  }
+
+  .split-panel-slide-enter-from,
+  .split-panel-slide-leave-to {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .split-panel-slide-enter-active,
+    .split-panel-slide-leave-active {
+      transition: none;
+    }
+
+    .split-panel-slide-enter-from,
+    .split-panel-slide-leave-to {
+      transform: none;
+    }
   }
 </style>

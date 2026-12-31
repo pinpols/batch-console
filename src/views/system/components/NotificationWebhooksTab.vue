@@ -99,7 +99,7 @@
           : t('notificationWebhooksTab.dialogTitleCreate')
       "
       :description="t('notificationWebhooksTab.formDescription')"
-      size="lg"
+      size="md"
       :saving="savingWebhook"
       @submit="saveWebhook"
     >
@@ -110,8 +110,12 @@
         label-position="top"
         @submit.prevent
       >
-        <FormSection :title="t('notificationWebhooksTab.sectionEndpoint')" :columns="3">
-          <el-form-item :label="t('notificationWebhooksTab.fieldName')" prop="name">
+        <FormSection :title="t('notificationWebhooksTab.sectionEndpoint')" :columns="2">
+          <el-form-item
+            class="form-block__full"
+            :label="t('notificationWebhooksTab.fieldName')"
+            prop="name"
+          >
             <el-input
               v-model="webhookForm.name"
               :placeholder="t('notificationWebhooksTab.namePlaceholder')"
@@ -120,7 +124,7 @@
             />
           </el-form-item>
           <el-form-item
-            class="form-block__span-2"
+            class="form-block__full"
             :label="t('notificationWebhooksTab.fieldUrl')"
             prop="callbackUrl"
           >

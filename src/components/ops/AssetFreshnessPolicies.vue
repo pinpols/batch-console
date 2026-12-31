@@ -98,14 +98,8 @@
               prop="expectedByLocalTime"
               :label="t('assetFreshness.expectedBy')"
               width="108"
-              align="center"
             />
-            <el-table-column
-              prop="timezone"
-              :label="t('assetFreshness.timezone')"
-              width="144"
-              align="center"
-            >
+            <el-table-column prop="timezone" :label="t('assetFreshness.timezone')" width="144">
               <template #default="{ row }">
                 <CopyableText v-if="row.timezone" :text="row.timezone" />
                 <span v-else class="cell-empty">—</span>
@@ -120,12 +114,7 @@
               width="96"
               align="right"
             />
-            <el-table-column
-              prop="severity"
-              :label="t('assetFreshness.severity')"
-              width="96"
-              align="center"
-            >
+            <el-table-column prop="severity" :label="t('assetFreshness.severity')" width="96">
               <template #default="{ row }">
                 <el-tag size="small" :type="severityTag(row.severity)" effect="plain">{{
                   te(`enum.severity.${row.severity}`)
@@ -150,7 +139,7 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column :label="t('common.actions')" width="112" align="center" fixed="right">
+            <el-table-column :label="t('common.actions')" width="112" fixed="right">
               <template #default="{ row }">
                 <el-tooltip :content="t('common.edit')" placement="top" :trigger-keys="[]">
                   <el-button

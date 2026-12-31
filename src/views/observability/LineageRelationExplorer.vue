@@ -38,7 +38,8 @@
           {{ t(`lineageEvidence.relationIssues.${item.reason}`) }}
         </li>
       </ul>
-      <JsonPreview :data="selected.data" />
+      <StructuredSummaryList :data="selected.data" layout="list" />
+      <RawJsonDisclosure :data="selected.data" compact />
     </template>
   </section>
 </template>
@@ -46,7 +47,8 @@
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import type { LineageEvidence } from '@/api/lineage'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
+  import StructuredSummaryList from '@/components/common/StructuredSummaryList.vue'
   import { buildLineageRelations, type LineageNode } from './lineageRelations'
 
   const props = defineProps<{ evidence: LineageEvidence }>()

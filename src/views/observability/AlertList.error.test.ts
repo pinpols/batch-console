@@ -64,4 +64,26 @@ describe('AlertList 加载失败', () => {
     expect(wrapper.find('el-alert-stub').exists()).toBe(false)
     expect(wrapper.find('empty-state-stub').exists()).toBe(true)
   })
+
+  it('翻页仅触发一次列表查询，不因 pager 事件与 watch 叠加双发', async () => {
+    mocks.query.mockReset().mockResolvedValue({ items: [], total: 40 })
+    const wrapper = shallowMount(AlertList, {
+      global: {
+        stubs: {
+          PageContainer: { template: '<main><slot /></main>' },
+          PageHeader: true,
+          TablePagerBar: {
+            template:
+              '<button data-test="next-page" @click="$emit(\'update:page\', 2)">p2</button>',
+          },
+        },
+      },
+    })
+    await flushPromises()
+    mocks.query.mockClear()
+
+    await wrapper.get('[data-test="next-page"]').trigger('click')
+    await flushPromises()
+    expect(mocks.query).toHaveBeenCalledTimes(1)
+  })
 })

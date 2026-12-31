@@ -6,6 +6,7 @@ import {
   normalizeMermaidSource,
   quoteMermaidNodeLabels,
   renderAiMarkdown,
+  softenMermaidFlowchartDiamonds,
   splitAiMarkdownSegments,
   splitMarkdownBlocks,
 } from './aiMarkdown'
@@ -95,6 +96,15 @@ describe('splitAiMarkdownSegments', () => {
     expect(
       quoteMermaidNodeLabels('flowchart TD\n  C[查工作日历/业务日窗口: 是否开窗] --> D{上游依赖?}'),
     ).toBe('flowchart TD\n  C["查工作日历/业务日窗口: 是否开窗"] --> D{"上游依赖?"}')
+  })
+
+  it('软化流程图菱形时跳过双引号内部花括号，并兼容 quoteMermaidNodeLabels 对六边形容错补引号', () => {
+    const raw = 'flowchart TD\n  A["foo{bar}"] --> B{耗时 > 30s (超时)?}'
+    const softened = softenMermaidFlowchartDiamonds(raw)
+    expect(softened).toBe('flowchart TD\n  A["foo{bar}"] --> B{{耗时 > 30s (超时)?}}')
+    expect(quoteMermaidNodeLabels(softened)).toBe(
+      'flowchart TD\n  A["foo{bar}"] --> B{{"耗时 > 30s (超时)?"}}',
+    )
   })
 
   it('流式输出未闭合 mermaid 围栏时拆分前置正文并转为 mermaid-pending 占位段', () => {

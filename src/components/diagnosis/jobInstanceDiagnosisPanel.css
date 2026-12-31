@@ -65,13 +65,21 @@
 }
 
 .diag-harness-panel--flat .diag-harness__list-item {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  padding: 12px 14px;
+  gap: 6px;
+}
+
+.diag-harness-panel--flat .diag-harness__fact-card {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  padding: 7px 10px;
-  gap: 4px 8px;
+  gap: 12px;
+  padding: 9px 14px;
+  border-left: 3px solid color-mix(in srgb, var(--color-primary) 55%, var(--color-border));
 }
 
 .diag-harness-panel--flat .diag-harness__item-head {
@@ -918,17 +926,17 @@
 }
 
 .diag-harness__list-item {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: 3px;
-  padding: 7px 11px;
+  padding: 9px 12px;
   border-bottom: 1px solid var(--color-border-light);
   background: transparent;
 }
 
-.diag-harness__list-item:last-child {
+.diag-harness__list-item:last-child:not(:only-child) {
   border-bottom: 0;
 }
 
@@ -1110,24 +1118,69 @@
   letter-spacing: 0.01em;
 }
 
-/* 主（左栏处置建议）与次（右栏事实发现）拉开视觉层级 */
-.diag-harness__section--primary .diag-harness__list {
-  border-color: var(--color-border);
-  box-shadow: var(--shadow-card);
+.diag-harness__section-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-card);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 主（左栏处置建议）与次（右栏规则发现）统一收敛为带一体标题栏的纯白卡片，消除外置标题与右侧整块灰底空洞 */
+.diag-harness__section--primary,
+.diag-harness__section--secondary {
+  gap: 0;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-content);
+  background: var(--color-bg-card);
+  overflow: hidden;
+}
+
+.diag-harness__section--primary > .diag-harness__section-header,
+.diag-harness__section--secondary > .diag-harness__section-header {
+  min-height: 38px;
+  padding: 8px 14px;
+  background: var(--surface-recessed);
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.diag-harness__section--primary .diag-harness__list,
+.diag-harness__section--secondary .diag-harness__list {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--color-bg-card);
+}
+
+.diag-harness__section--primary .diag-harness__empty,
+.diag-harness__section--secondary .diag-harness__empty {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .diag-harness__section--secondary .diag-harness__section-title {
-  color: var(--color-text-secondary);
-  font-weight: 500;
-}
-
-.diag-harness__section--secondary .diag-harness__list {
-  background: var(--surface-recessed);
+  color: var(--color-text-primary);
+  font-weight: 600;
 }
 
 .diag-harness__section--secondary .diag-harness__label {
   font-weight: 500;
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
 }
 
 .diag-harness__footer {

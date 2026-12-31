@@ -1,9 +1,8 @@
 .sync {
-  flex: 1 1 0%;
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--page-block-gap, 8px);
-  height: 100%;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
@@ -178,11 +177,13 @@
 
 /* ── 主体双栏：左配置单向面板（380~420px）+ 右全高差异画布（彻底消灭底部大白板） ── */
 .sync__workbench {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   display: grid;
   grid-template-columns: clamp(280px, 31vw, 440px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: var(--page-block-gap, 8px);
   min-height: 0;
+  overflow: hidden;
 }
 
 .sync__pane {
@@ -760,7 +761,10 @@
   }
 
   .sync__workbench {
+    flex: 1 0 auto;
     grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    overflow: visible;
   }
 
   .sync__pane {

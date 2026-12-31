@@ -19,7 +19,11 @@ export default {
   tryFormHintTitle: '参数 JSON 预览',
   tryFormHintBody:
     '此处仅预览参数 JSON 并支持保存可复用配置，不会执行或发布工作流；请勿填写敏感凭据。',
-  btnCopyJson: '复制为 JSON',
+  btnPreviewJson: '预览 JSON',
+  btnCopyJson: '复制 JSON',
+  boolDefault: '默认',
+  boolTrue: '开启 (true)',
+  boolFalse: '关闭 (false)',
   copySuccess: '已复制参数 JSON',
   copyFailed: '复制失败，请手动选取',
   sectionSavedConfigs: '租户已保存配置',

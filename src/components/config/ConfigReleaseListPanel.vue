@@ -1,6 +1,6 @@
 <template>
-  <PageContainer>
-    <section class="workspace-card">
+  <component :is="embedded ? 'div' : PageContainer" :class="{ 'cr-embedded': embedded }">
+    <section :class="embedded ? 'cr-embedded__card' : 'workspace-card'">
       <div class="workspace-card__bar">
         <div class="workspace-card__bar-left">
           <StatusSegment
@@ -404,7 +404,10 @@
           v-if="!depsLoading && !depsData"
           :description="t('configReleaseList.depsEmpty')"
         />
-        <JsonPreview v-else class="release-json" :data="depsData" />
+        <template v-else>
+          <StructuredSummaryList :data="depsData" layout="list" />
+          <RawJsonDisclosure :data="depsData" compact />
+        </template>
       </div>
     </DetailDrawer>
 
@@ -545,10 +548,11 @@
         </el-collapse-item>
       </el-collapse>
     </DetailDrawer>
-  </PageContainer>
+  </component>
 </template>
 
 <script setup lang="ts">
+  withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
   import { ref, watch, computed, reactive } from 'vue'
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import JobInstanceDiagnosisPanel from '@/components/diagnosis/JobInstanceDiagnosisPanel.vue'
@@ -610,6 +614,8 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
+  import StructuredSummaryList from '@/components/common/StructuredSummaryList.vue'
   import type { FormInstance } from 'element-plus'
   import type {
     ConfigGovernanceItemResponse,

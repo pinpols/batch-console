@@ -963,9 +963,30 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
   color: var(--button-bg-hover, var(--button-primary-bg-hover));
 }
 
+/* 中性文字/链接按钮（无语义色后缀）的 --button-bg-hover 是浅灰背景色，悬停/聚焦必须取文字色防止图标隐形 */
+.el-button.is-link:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):hover,
+.el-button.is-link:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):focus-visible,
+.el-button.is-text:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):hover,
+.el-button.is-text:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):focus-visible {
+  color: var(--button-text-hover, var(--color-text-primary));
+}
+
 .el-button.is-link:not(.is-disabled):active,
 .el-button.is-text:not(.is-disabled):active {
   transform: scale(0.97);
+}
+
+/* 轻阻尼微按触感（macOS/iOS 按钮按压反馈，跳过禁用/加载中/纯文字链） */
+.el-button:not(.is-disabled):not(.is-loading):not(.is-link):active {
+  transform: scale(0.975);
 }
 
 .el-button.is-disabled,
@@ -992,7 +1013,10 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
 @media (prefers-reduced-motion: reduce) {
   .el-button,
   .el-button:hover,
-  .el-button:active {
+  .el-button:active,
+  .el-button.is-link:not(.is-disabled):active,
+  .el-button.is-text:not(.is-disabled):active,
+  .el-button:not(.is-disabled):not(.is-loading):not(.is-link):active {
     transition: none;
     transform: none;
   }
@@ -1827,6 +1851,61 @@ html.dark .el-drawer {
   overflow: hidden;
 }
 
+/* 全站下拉/Popover/日期选择器动效：以 macOS 轻缩放+微位移替代 Element Plus 默认 scaleY(0) 压扁拉伸 */
+.el-zoom-in-top-enter-active,
+.el-zoom-in-bottom-enter-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 160ms var(--motion-ease-standard),
+    opacity var(--motion-duration-fast) var(--motion-ease-standard) !important;
+  transform-origin: center top;
+}
+
+.el-zoom-in-bottom-enter-active {
+  transform-origin: center bottom;
+}
+
+.el-zoom-in-top-leave-active,
+.el-zoom-in-bottom-leave-active {
+  transition:
+    transform 110ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 110ms cubic-bezier(0.4, 0, 1, 1) !important;
+  transform-origin: center top;
+}
+
+.el-zoom-in-bottom-leave-active {
+  transform-origin: center bottom;
+}
+
+.el-zoom-in-top-enter-from,
+.el-zoom-in-top-leave-to {
+  opacity: 0 !important;
+  transform: translate3d(0, -4px, 0) scale(0.965) !important;
+}
+
+.el-zoom-in-bottom-enter-from,
+.el-zoom-in-bottom-leave-to {
+  opacity: 0 !important;
+  transform: translate3d(0, 4px, 0) scale(0.965) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-zoom-in-top-enter-active,
+  .el-zoom-in-top-leave-active,
+  .el-zoom-in-bottom-enter-active,
+  .el-zoom-in-bottom-leave-active {
+    transition: none !important;
+  }
+
+  .el-zoom-in-top-enter-from,
+  .el-zoom-in-top-leave-to,
+  .el-zoom-in-bottom-enter-from,
+  .el-zoom-in-bottom-leave-to {
+    transform: none !important;
+  }
+}
+
 /* 全站悬浮气泡 / 浮层统一跟随当前明暗主题：浅色模式柔和浅底，暗色模式浮层深底，消除黑/白割裂 */
 .el-popper.is-dark,
 .el-popper.is-light {
@@ -2223,7 +2302,8 @@ a:focus-visible,
 }
 
 .el-message-box {
-  max-width: min(432px, calc(100vw - 2 * var(--overlay-pad-x)));
+  position: relative;
+  max-width: min(440px, calc(100vw - 2 * var(--overlay-pad-x)));
   width: 92vw;
   border-radius: var(--radius-content);
   background: var(--color-bg-card);
@@ -2236,16 +2316,16 @@ a:focus-visible,
 .el-message-box.confirm-dialog--danger {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--color-danger) 6%, var(--color-bg-card)) 0%,
-    var(--color-bg-card) 72px
+    color-mix(in srgb, var(--color-danger) 5%, var(--color-bg-card)) 0%,
+    var(--color-bg-card) 64px
   );
 }
 
 .el-message-box.confirm-dialog--warning {
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--color-warning) 6%, var(--color-bg-card)) 0%,
-    var(--color-bg-card) 72px
+    color-mix(in srgb, var(--color-warning) 5%, var(--color-bg-card)) 0%,
+    var(--color-bg-card) 64px
   );
 }
 
@@ -2253,10 +2333,26 @@ a:focus-visible,
   padding: 18px 46px 0 22px;
 }
 
+/* 带状态图标的确认框：将图标收进标题行左侧，正文通栏铺开消除左侧空洞 */
+.el-message-box:has(.el-message-box__status) .el-message-box__header {
+  padding-left: 52px;
+}
+
+/* 无标题确认框（省略或空 title）时 header 高度塌陷，为正文留出左侧图标位与顶部间距防止压字 */
+.el-message-box:has(.el-message-box__status):not(:has(.el-message-box__header))
+  .el-message-box__content,
+.el-message-box:has(.el-message-box__status):has(.el-message-box__title:empty)
+  .el-message-box__content,
+.el-message-box:has(.el-message-box__status):has(.el-message-box__title > span:only-child:empty)
+  .el-message-box__content {
+  padding-top: 18px;
+  padding-left: 52px;
+}
+
 .el-message-box__title {
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.4;
+  line-height: 1.45;
   letter-spacing: -0.01em;
   color: var(--color-text-primary);
 }
@@ -2283,30 +2379,30 @@ a:focus-visible,
 
 .el-message-box__content {
   margin-top: 0;
-  padding: 14px 22px 22px;
+  padding: 12px 22px 20px;
   font-size: 13.5px;
   color: var(--color-text-secondary);
   line-height: 1.6;
 }
 
 .el-message-box__container {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
+  display: block;
+  position: static;
 }
 
 .el-message-box__status {
-  position: static !important;
+  position: absolute !important;
+  top: 18px !important;
+  left: 22px !important;
   transform: none !important;
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 0;
-  --msgbox-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
+  margin: 0;
+  --msgbox-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4M12 8h.01'/%3E%3C/svg%3E");
 }
 
 .el-message-box__status > svg {
@@ -2316,8 +2412,8 @@ a:focus-visible,
 .el-message-box__status::before {
   content: '';
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   background-color: currentColor;
   mask: var(--msgbox-icon) center / contain no-repeat;
 }
@@ -2351,12 +2447,7 @@ a:focus-visible,
 
 .el-message-box__status + .el-message-box__message {
   padding-left: 0 !important;
-  flex: 1;
   min-width: 0;
-  min-height: 36px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
 }
 
 .el-message-box__message p {
@@ -2651,6 +2742,39 @@ html.dark .el-loading-mask:has(.circular) {
   border: 1px solid var(--color-border) !important;
   box-shadow: var(--shadow-pop);
   gap: 10px;
+}
+
+/* macOS 通知横幅式轻滑入与利落上滑收起（保持水平 translateX(-50%) 居中） */
+.el-message-fade-enter-active {
+  transition:
+    opacity var(--motion-duration-sm) var(--motion-ease-standard),
+    transform 200ms var(--motion-ease-standard),
+    top 200ms var(--motion-ease-standard) !important;
+}
+
+.el-message-fade-leave-active {
+  transition:
+    opacity var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1),
+    transform var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1),
+    top var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1) !important;
+}
+
+.el-message-fade-enter-from,
+.el-message-fade-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -10px) scale(0.97) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-message-fade-enter-active,
+  .el-message-fade-leave-active {
+    transition: none !important;
+  }
+
+  .el-message-fade-enter-from,
+  .el-message-fade-leave-to {
+    transform: translate(-50%, 0) !important;
+  }
 }
 
 .el-message--success {
@@ -2960,7 +3084,9 @@ html.dark {
   height: 2px;
   border-radius: 999px;
   background-color: var(--color-primary);
-  transition: transform var(--motion-duration-sm) var(--motion-ease-emphasized);
+  transition:
+    transform var(--motion-duration-sm) var(--motion-ease-emphasized),
+    width var(--motion-duration-sm) var(--motion-ease-emphasized);
 }
 
 .el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__item {

@@ -204,7 +204,7 @@
                       {{ t('workerManagement.sharedFallbackBadge', { tenant: row.tenantId }) }}
                     </el-tag>
                     <span class="wk-card__spacer" />
-                    <span class="wk-card__hb" :title="String(row.heartbeatAt ?? '')">
+                    <span class="wk-card__hb" :title="fmtDatetime(row.heartbeatAt)">
                       ♥ {{ relTime(row.heartbeatAt) }}
                     </span>
                   </div>

@@ -66,12 +66,7 @@
             {{ resolveEnumLabel('operationType', row.operationType) }}
           </template>
         </el-table-column>
-        <el-table-column
-          prop="operationResult"
-          :label="t('executionLog.colOpResult')"
-          width="120"
-          align="center"
-        >
+        <el-table-column prop="operationResult" :label="t('executionLog.colOpResult')" width="120">
           <template #default="{ row }">
             <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
           </template>

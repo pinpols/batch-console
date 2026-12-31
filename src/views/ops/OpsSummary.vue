@@ -754,7 +754,7 @@
   }
 
   .ops-daily-panel :deep(.diag-harness__fact-grid) {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   }
 
   .ops-daily-panel :deep(.ops-insights) {

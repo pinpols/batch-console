@@ -67,3 +67,45 @@
     gap: 2px;
   }
 }
+
+/* 顶部提示横幅平滑展开与收起，避免显隐瞬间整页顶栏与主区 44px 跳动 */
+.banner-glide-enter-active {
+  overflow: hidden;
+  transition:
+    max-height 220ms var(--motion-ease-standard),
+    opacity var(--motion-duration-sm) var(--motion-ease-standard),
+    padding-top 220ms var(--motion-ease-standard),
+    padding-bottom 220ms var(--motion-ease-standard),
+    margin-bottom 220ms var(--motion-ease-standard);
+  max-height: 96px;
+}
+
+.banner-glide-leave-active {
+  overflow: hidden;
+  transition:
+    max-height 180ms cubic-bezier(0.4, 0, 1, 1),
+    opacity var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1),
+    padding-top 180ms cubic-bezier(0.4, 0, 1, 1),
+    padding-bottom 180ms cubic-bezier(0.4, 0, 1, 1),
+    margin-bottom 180ms cubic-bezier(0.4, 0, 1, 1),
+    border-width 180ms cubic-bezier(0.4, 0, 1, 1);
+  max-height: 96px;
+}
+
+.banner-glide-enter-from,
+.banner-glide-leave-to {
+  max-height: 0;
+  min-height: 0;
+  opacity: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-bottom: -8px;
+  border-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .banner-glide-enter-active,
+  .banner-glide-leave-active {
+    transition: none;
+  }
+}

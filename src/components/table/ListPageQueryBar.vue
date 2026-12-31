@@ -62,12 +62,13 @@
         v-if="showRefresh"
         native-type="button"
         class="query-icon-btn"
+        :class="{ 'is-refresh-spinning': refreshSpinning }"
         :icon="Refresh"
         :title="t('common.refresh')"
         :aria-label="t('common.refresh')"
-        :loading="refreshLoading"
+        :aria-busy="refreshSpinning"
         :disabled="disabled"
-        @click="emit('refresh')"
+        @click="onRefreshClick"
       >
         <span class="sr-only">{{ t('common.refresh') }}</span>
       </el-button>
@@ -144,6 +145,7 @@
   } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Search, SlidersHorizontal, X } from '@lucide/vue'
+  import { useRefreshSpin } from '@/composables/useRefreshSpin'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
   import { computeQueryBarKeepCount, countActiveOverflowFilters } from './queryBarOverflow'
   const { t } = useI18n({ useScope: 'global' })
@@ -197,6 +199,13 @@
   const refreshLoading = computed(() =>
     props.refreshBusy === undefined ? props.filterBusy : props.refreshBusy,
   )
+  const { spinning: refreshSpinning, triggerSpin: triggerRefreshSpin } = useRefreshSpin(
+    () => refreshLoading.value,
+  )
+  function onRefreshClick() {
+    triggerRefreshSpin()
+    emit('refresh')
+  }
 
   const tailRef = ref<HTMLElement | null>(null)
   const formRef = ref<{ $el?: HTMLElement } | HTMLElement | null>(null)

@@ -1,44 +1,46 @@
 <template>
-  <div v-if="visible && !autoSelecting && !dismissed" class="no-tenant-banner" role="status">
-    <span class="no-tenant-banner__badge" aria-hidden="true">
-      <Building2 :size="14" />
-    </span>
-    <div class="no-tenant-banner__copy">
-      <strong>{{ title }}</strong>
-      <span>{{ description }}</span>
+  <Transition name="banner-glide">
+    <div v-if="visible && !autoSelecting && !dismissed" class="no-tenant-banner" role="status">
+      <span class="no-tenant-banner__badge" aria-hidden="true">
+        <Building2 :size="14" />
+      </span>
+      <div class="no-tenant-banner__copy">
+        <strong>{{ title }}</strong>
+        <span>{{ description }}</span>
+      </div>
+      <AutoDismissBannerActions
+        class="no-tenant-banner__actions"
+        countdown-text=""
+        :close-label="t('common.close')"
+        @dismiss="dismissed = true"
+      >
+        <!-- 只保留顶栏一个租户搜索框：仅在存在可选业务租户时显示「选择租户」按钮 -->
+        <el-button
+          v-if="canSwitch && hasUsableTenants"
+          type="warning"
+          plain
+          size="small"
+          :disabled="tenant.tenantSwitchPending"
+          class="no-tenant-banner__select"
+          @mousedown="captureHeaderTenantPickerState"
+          @click="toggleHeaderTenantPicker"
+        >
+          {{ t('noTenantBanner.actionSelect') }}
+        </el-button>
+        <el-button
+          v-if="canCreate"
+          :type="hasUsableTenants ? 'default' : 'warning'"
+          size="small"
+          plain
+          :icon="Plus"
+          class="no-tenant-banner__action"
+          @click="goCreate"
+        >
+          {{ t('noTenantBanner.actionCreate') }}
+        </el-button>
+      </AutoDismissBannerActions>
     </div>
-    <AutoDismissBannerActions
-      class="no-tenant-banner__actions"
-      countdown-text=""
-      :close-label="t('common.close')"
-      @dismiss="dismissed = true"
-    >
-      <!-- 只保留顶栏一个租户搜索框：仅在存在可选业务租户时显示「选择租户」按钮 -->
-      <el-button
-        v-if="canSwitch && hasUsableTenants"
-        type="warning"
-        plain
-        size="small"
-        :disabled="tenant.tenantSwitchPending"
-        class="no-tenant-banner__select"
-        @mousedown="captureHeaderTenantPickerState"
-        @click="toggleHeaderTenantPicker"
-      >
-        {{ t('noTenantBanner.actionSelect') }}
-      </el-button>
-      <el-button
-        v-if="canCreate"
-        :type="hasUsableTenants ? 'default' : 'warning'"
-        size="small"
-        plain
-        :icon="Plus"
-        class="no-tenant-banner__action"
-        @click="goCreate"
-      >
-        {{ t('noTenantBanner.actionCreate') }}
-      </el-button>
-    </AutoDismissBannerActions>
-  </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">

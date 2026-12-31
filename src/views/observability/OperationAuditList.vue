@@ -181,12 +181,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="result"
-          :label="t('operationAuditList.colResult')"
-          width="74"
-          align="center"
-        >
+        <el-table-column prop="result" :label="t('operationAuditList.colResult')" width="74">
           <template #default="{ row }">
             <el-tag :type="row.result === 'SUCCESS' ? 'success' : 'danger'" size="small">
               {{

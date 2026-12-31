@@ -26,7 +26,7 @@
 | [运行与审批](./user-guide/runs-and-approvals.md)    | 运维值班、管理员、审计员       | 运行查询、重试、取消、审批与批次日重放     |
 | [文件与配置导入](./user-guide/files-and-imports.md) | 租户管理员、平台管理员         | 渠道、模板、租户配置包与 JSON 同步         |
 | [可观测性与排障](./user-guide/observability.md)     | 运维值班、审计员、管理员       | 告警、Outbox、Trace、审计与诊断            |
-| [运维工具](./user-guide/operations-tools.md)        | 全部角色                       | 时区、Cron、文件、命名与重试辅助检查       |
+| [运维工具](./user-guide/operations-tools.md)        | 全部角色                       | 时区、Cron 与本地文件样本辅助检查          |
 | [AI 助手使用指南](./user-guide/ai-assistant.md)     | 全部角色可读                   | 提问、诊断失败作业、上下文、分享与使用限制 |
 | [平台治理](./user-guide/platform-governance.md)     | 平台管理员、租户管理员、审计员 | 账号、Worker、日历、队列、配额、密钥和分片 |
 | [常见问题](./user-guide/troubleshooting.md)         | 全部角色                       | 空数据、权限、HTTP 错误、语言和主题问题    |
@@ -47,6 +47,7 @@
 | [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（R0–R5 已落地，真实后端与剩余矩阵待验证） |
 | [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期及后续批次已落地（见实施记录） |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
+| [动效体验、零跳变与无阻塞刷新治理规范](./engineering/motion-and-layout-stability.md)       | macOS/iOS 全局浮层/弹层动效、切页零白闪、CLS 治理与极速刷新零阻塞视觉确认（已实施） |
 | [个性化定制评审与实施](./engineering/personalization.md) | ⑩ 已实施本机偏好底座、租户隔离筛选与重置；租户策略/跨端同步待决策 |
 | [全年 13 个节日氛围与轻特效前后端设计方案](./engineering/chinese-festival-atmosphere.md) | 全年 13 个传统/法定/国际节日自动识别、六项 UI/交互/动效打磨规格、双端零入侵挂载与前后端全站总开关（已实施） |
 | [桌面端键盘快捷键规范](./engineering/keyboard-shortcuts.md)                               | 全局 Toggle 快捷键、列表/详情/设计器/AI 键位矩阵、输入态守卫与速查弹窗约定 |

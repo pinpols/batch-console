@@ -155,7 +155,6 @@
               prop="bizDate"
               :label="t('fileList.bizDate')"
               :width="COL_WIDTH.DATE"
-              align="center"
             >
               <template #default="{ row }">
                 <span class="cell-mono">{{ row.bizDate }}</span>
@@ -165,7 +164,6 @@
               prop="fileStatus"
               :label="t('fileList.statusLabel')"
               :width="COL_WIDTH.STATUS_LG"
-              align="center"
             >
               <template #default="{ row }">
                 <StatusTag :value="String(row.fileStatus ?? '')" category="file" />

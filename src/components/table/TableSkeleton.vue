@@ -37,10 +37,16 @@
 
 <style scoped>
   .table-skeleton {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
     border: 1px solid var(--color-border-light);
-    min-height: clamp(240px, calc(100dvh - 320px), 460px);
-    /* 120ms 防闪烁延迟：局域网/缓存接口直接出真实表格，慢接口再平滑显出骨架 */
-    animation: table-skel-delay-in 0.16s ease 0.12s both;
+    min-height: clamp(240px, calc(100dvh - 320px), 520px);
+  }
+
+  /* 外框首帧即刻就位避免整块白闪塌陷；仅延迟 70ms 柔显内部骨架条，局域网极速返回不闪骨架 */
+  .table-skeleton :deep(.el-skeleton) {
+    animation: table-skel-delay-in 120ms var(--motion-ease-standard) 70ms both;
   }
 
   @keyframes table-skel-delay-in {
@@ -79,7 +85,7 @@
     width: 60%;
   }
   @media (prefers-reduced-motion: reduce) {
-    .table-skeleton {
+    .table-skeleton :deep(.el-skeleton) {
       animation: none;
     }
     .table-skeleton :deep(.el-skeleton__item) {

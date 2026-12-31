@@ -51,7 +51,7 @@
         <template #empty>
           <EmptyState variant="empty" :description="t('common.noData')" :image-size="80" />
         </template>
-        <el-table-column prop="id" :label="t('configSyncLogsTab.colId')" width="84" align="center">
+        <el-table-column prop="id" :label="t('configSyncLogsTab.colId')" width="84">
           <template #default="{ row }">
             <span class="mono-id">#{{ row.id }}</span>
           </template>
@@ -130,7 +130,6 @@
           v-if="auth.hasPermission(AUTHORITY_ROLES.ADMIN)"
           :label="t('configSyncLogsTab.colActions')"
           width="120"
-          align="center"
         >
           <template #default="{ row }">
             <el-button

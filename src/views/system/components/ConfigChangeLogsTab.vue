@@ -71,7 +71,6 @@
           prop="changeResult"
           :label="t('configChangeLogsTab.colResult')"
           width="116"
-          align="center"
         >
           <template #default="{ row }">
             <StatusTag :value="String(row.changeResult ?? '')" category="operationResult" />

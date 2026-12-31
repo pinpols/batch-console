@@ -47,7 +47,7 @@
             </template>
             <button
               type="button"
-              class="nav-arrow"
+              class="nav-arrow nav-arrow--forward"
               :disabled="!canGoForward"
               :aria-label="forwardTooltip"
               @click="goForward"
@@ -206,7 +206,54 @@
 
         <AiAssistantLauncher />
 
-        <OttokLauncherButton />
+        <el-tooltip
+          :content="t('nav.toolbox')"
+          :disabled="toolboxMenuOpen"
+          :trigger-keys="[]"
+          placement="bottom"
+        >
+          <span class="toolbox-trigger-wrap">
+            <el-dropdown
+              trigger="click"
+              placement="bottom-end"
+              popper-class="toolbox-menu-popper"
+              @visible-change="toolboxMenuOpen = $event"
+              @command="onToolboxCommand"
+            >
+              <button
+                type="button"
+                class="icon-button header-icon header-icon--toolbox"
+                :aria-label="t('nav.toolbox')"
+              >
+                <el-icon><Wrench /></el-icon>
+              </button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item
+                    command="operations-toolkit"
+                    :icon="Wrench"
+                    :aria-label="t('nav.operationsToolkit')"
+                  >
+                    <div class="toolbox-menu__item">
+                      <span class="toolbox-menu__title">{{ t('nav.operationsToolkit') }}</span>
+                      <span class="toolbox-menu__desc">{{ t('nav.operationsToolkitDesc') }}</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item
+                    command="ottok-client"
+                    :icon="HardDriveDownload"
+                    :aria-label="t('nav.ottokClient')"
+                  >
+                    <div class="toolbox-menu__item">
+                      <span class="toolbox-menu__title">{{ t('nav.ottokClient') }}</span>
+                      <span class="toolbox-menu__desc">{{ t('nav.ottokClientDesc') }}</span>
+                    </div>
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </span>
+        </el-tooltip>
 
         <NotificationCenter
           class="layout-header__bell"
@@ -263,7 +310,7 @@
         >
           <button
             type="button"
-            class="icon-button header-icon"
+            class="icon-button header-icon header-icon--fullscreen"
             :aria-label="t('nav.fullscreen')"
             @click="app.setFocusMode(true)"
           >
@@ -371,14 +418,23 @@
                       </div>
                     </li>
                     <el-dropdown-item
-                      divided
-                      command="operations-toolkit"
-                      :icon="Wrench"
-                      :aria-label="t('nav.operationsToolkit')"
+                      v-if="isCompactHeader"
+                      command="toggle-theme"
+                      :icon="themeToolIcon"
+                      :aria-label="themeToggleLabel"
                     >
-                      {{ t('nav.operationsToolkit') }}
+                      {{ themeToggleLabel }}
                     </el-dropdown-item>
                     <el-dropdown-item
+                      v-if="isCompactHeader"
+                      command="toggle-locale"
+                      :icon="Languages"
+                      :aria-label="localeToggleTooltip"
+                    >
+                      {{ localeToggleTooltip }}
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      divided
                       command="keyboard-shortcuts"
                       :icon="Keyboard"
                       :aria-label="t('nav.keyboardShortcuts')"
@@ -427,7 +483,12 @@
       </div>
     </div>
   </el-header>
-  <OperationsToolkitDrawer v-if="toolkitMounted" v-model="toolkitVisible" />
+  <OperationsToolkitDrawer
+    v-if="toolkitMounted"
+    v-model="toolkitVisible"
+    :initial-tab="toolkitInitialTab"
+  />
+  <OttokLauncherButton ref="ottokLauncherRef" hide-trigger />
 </template>
 
 <script setup lang="ts">
@@ -444,6 +505,7 @@
     Building2,
     CalendarCheck,
     Check,
+    HardDriveDownload,
     Megaphone,
     Info,
     Keyboard,
@@ -492,6 +554,8 @@
   import { currentAuthSession } from '@/api/authSession'
   import {
     formatShortcutLabel,
+    operationsToolkitInitialTab,
+    operationsToolkitOpenSeq,
     shortcutModalOpen,
     tenantSwitcherToggleSeq,
   } from '@/composables/useKeyboardShortcuts'
@@ -536,8 +600,15 @@
     }, 1500)
   }
 
+  const isCompactHeader = ref(false)
+  let compactHeaderMedia: MediaQueryList | null = null
+  function syncCompactHeader() {
+    isCompactHeader.value = Boolean(compactHeaderMedia?.matches)
+  }
+
   onBeforeUnmount(() => {
     if (pageLinkCopiedTimer !== null) clearTimeout(pageLinkCopiedTimer)
+    compactHeaderMedia?.removeEventListener?.('change', syncCompactHeader)
   })
 
   watch(tenantSwitcherToggleSeq, () => {
@@ -549,7 +620,30 @@
   )
   const toolkitMounted = ref(false)
   const toolkitVisible = ref(false)
+  const toolkitInitialTab = ref<'timezone' | 'cron' | 'file' | undefined>(undefined)
+  const toolboxMenuOpen = ref(false)
+  const ottokLauncherRef = ref<{ show?: () => void } | null>(null)
   const userMenuOpen = ref(false)
+
+  function openOperationsToolkit(tab?: 'timezone' | 'cron' | 'file') {
+    toolkitInitialTab.value = tab
+    toolkitMounted.value = true
+    toolkitVisible.value = true
+  }
+
+  watch(operationsToolkitOpenSeq, () => {
+    openOperationsToolkit(operationsToolkitInitialTab.value)
+  })
+
+  function onToolboxCommand(command: string) {
+    if (command === 'operations-toolkit') {
+      openOperationsToolkit()
+      return
+    }
+    if (command === 'ottok-client') {
+      ottokLauncherRef.value?.show?.()
+    }
+  }
 
   // 只有两种语言,直接切而不是下拉:tooltip 显示"切到对端"提示
   const localeToggleTooltip = computed(() =>
@@ -816,6 +910,11 @@
   }
 
   onMounted(() => {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      compactHeaderMedia = window.matchMedia('(max-width: 1060px)')
+      syncCompactHeader()
+      compactHeaderMedia.addEventListener?.('change', syncCompactHeader)
+    }
     void badges.refresh()
     void refreshSchedulerStatus()
     void refreshHeaderBizDate()
@@ -835,9 +934,12 @@
   }, 30_000)
 
   async function onUserCommand(command: string) {
-    if (command === 'operations-toolkit') {
-      toolkitMounted.value = true
-      toolkitVisible.value = true
+    if (command === 'toggle-theme') {
+      toggleTheme()
+      return
+    }
+    if (command === 'toggle-locale') {
+      toggleLocale()
       return
     }
     if (command === 'keyboard-shortcuts') {
@@ -1061,5 +1163,33 @@
   .user-menu-popper .el-dropdown-menu__item:hover .user-menu__ext-icon {
     color: currentColor;
     opacity: 1;
+  }
+
+  .toolbox-menu-popper .el-dropdown-menu__item {
+    align-items: flex-start;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .toolbox-menu-popper .el-dropdown-menu__item > .el-icon {
+    margin-top: 2px;
+  }
+
+  .toolbox-menu-popper .toolbox-menu__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.35;
+  }
+
+  .toolbox-menu-popper .toolbox-menu__title {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+  }
+
+  .toolbox-menu-popper .toolbox-menu__desc {
+    color: var(--color-text-tertiary);
+    font-size: var(--font-size-xs);
   }
 </style>

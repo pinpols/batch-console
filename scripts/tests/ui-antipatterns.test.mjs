@@ -445,3 +445,147 @@ test('拦截视图层裸用 TanStack Query isPending，放行叠加租户/enable
   })
   assert.equal(allowedLocalHelper.length, 0)
 })
+
+test('拦截桌面视图给 .el-tabs__content 额外套框/内边距与收缩 .workspace-card 高度', () => {
+  const blockedTabs = inspectUiAntipatternsInFile({
+    file: 'src/views/observability/DemoHub.vue',
+    text: `<template><el-tabs class="pill-tabs" /></template>
+<style scoped>
+  .demo-tabs :deep(.el-tabs__content) {
+    padding: 16px;
+    border: 1px solid var(--color-border-light);
+  }
+</style>`,
+  })
+  assert.equal(
+    blockedTabs.some((f) => f.rule === 'tabs-content-extra-chrome'),
+    true,
+  )
+
+  const allowedTabs = inspectUiAntipatternsInFile({
+    file: 'src/views/observability/DemoHub.vue',
+    text: `<template><el-tabs class="pill-tabs" /></template>
+<style scoped>
+  .demo-tabs :deep(.el-tabs__content) {
+    overflow: visible;
+    padding: 0;
+    border: none;
+  }
+</style>`,
+  })
+  assert.equal(allowedTabs.length, 0)
+
+  const blockedShrink = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoSettings.vue',
+    text: `<template><div class="workspace-card" /></template>
+<style scoped>
+  .workspace-card.demo-short {
+    flex: 0 0 auto;
+  }
+</style>`,
+  })
+  assert.equal(
+    blockedShrink.some((f) => f.rule === 'workspace-card-auto-height-shrink'),
+    true,
+  )
+})
+
+test('拦截模板直接裸渲染原始后端时间戳字段并放行格式化展示', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoDetail.vue',
+    text: `<template>
+  <div>{{ detail.updatedAt || '—' }}</div>
+  <span :title="String(row.heartbeatAt ?? '')">{{ relTime(row.heartbeatAt) }}</span>
+  <el-table-column prop="createdAt" label="Created" />
+</template>`,
+  })
+  const rawDtFindings = blocked.filter((f) => f.rule === 'raw-datetime-in-template')
+  assert.equal(rawDtFindings.length, 3)
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoDetail.vue',
+    text: `<template>
+  <DatetimeText :value="detail.updatedAt" />
+  <div>{{ row.finishedAt ? fmtDatetime(row.finishedAt) : '—' }}</div>
+  <span :title="fmtDatetime(row.heartbeatAt)">{{ relTime(row.heartbeatAt) }}</span>
+  <DatetimeColumn prop="createdAt" :label="t('common.createdAt')" />
+  <div>{{ t('demo.updatedAt', { time: fmtDatetime(detail.updatedAt) }) }}</div>
+  <!-- raw-datetime-ok: 调试日志明确展示原始字段 -->
+  <div>{{ rawLog.createdAt }}</div>
+</template>`,
+  })
+  assert.equal(
+    allowed.filter((f) => f.rule === 'raw-datetime-in-template').length,
+    0,
+  )
+})
+
+test('拦截查询栏覆盖非标准下边距，放行 var(--page-block-gap)、归零与显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/governance/components/DemoFilterBar.vue',
+    text: `<template><ListPageQueryBar class="demo-query" /></template>
+<style scoped>
+  .demo-query {
+    margin-bottom: 12px;
+  }
+  .wrap :deep(.query-form) {
+    margin: 0 0 14px;
+  }
+</style>`,
+  })
+  assert.equal(
+    blocked.filter((f) => f.rule === 'custom-query-bar-margin-bottom').length,
+    2,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/governance/components/DemoFilterBar.vue',
+    text: `<template><ListPageQueryBar class="demo-query" /></template>
+<style scoped>
+  .demo-query {
+    margin-bottom: var(--page-block-gap);
+  }
+  .wrap :deep(.query-form) {
+    margin-bottom: 0;
+  }
+  /* query-gap-ok: 特殊两栏工作台需要额外留白 */
+  .special-query {
+    margin-bottom: 16px;
+  }
+</style>`,
+  })
+  assert.equal(
+    allowed.filter((f) => f.rule === 'custom-query-bar-margin-bottom').length,
+    0,
+  )
+})
+
+test('拦截移动端页面平铺非 mobile-pill 的 AiTroubleshootButton，放行详情页 mobile-pill 与显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MAlerts.vue',
+    text: `<template>
+  <div class="m-page">
+    <AiTroubleshootButton variant="mobile-btn" object-type="ALERT" object-id="1" />
+  </div>
+</template>`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'mobile-card-inline-ai-btn'),
+    true,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MJobInstanceDetail.vue',
+    text: `<template>
+  <div class="m-page">
+    <AiTroubleshootButton variant="mobile-pill" object-type="JOB_INSTANCE" object-id="1" />
+    <!-- mobile-ai-btn-ok: 独立全屏诊断工具页 -->
+    <AiTroubleshootButton variant="mobile-btn" object-type="JOB_INSTANCE" object-id="2" />
+  </div>
+</template>`,
+  })
+  assert.equal(
+    allowed.filter((f) => f.rule === 'mobile-card-inline-ai-btn').length,
+    0,
+  )
+})

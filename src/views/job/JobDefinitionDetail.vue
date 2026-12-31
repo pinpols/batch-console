@@ -270,19 +270,24 @@
                 <header class="jd-section__head">
                   <h3>{{ t('jobConfigBasic.groupParams') }}</h3>
                 </header>
-                <div class="jd-params-grid">
-                  <div class="jd-param-box">
-                    <div class="jd-param-box__label">
-                      {{ t('jobConfigBasic.fieldDefaultParams') }}
-                    </div>
-                    <JsonPreview :data="job.defaultParams" />
+                <p v-if="!hasDefaultParams && !hasParamSchema" class="jd-params-empty">
+                  {{ t('common.notConfigured') }}
+                </p>
+                <div v-else class="jd-params-stack">
+                  <div v-if="hasDefaultParams" class="jd-param-box">
+                    <StructuredSummaryList :data="job.defaultParams" layout="list" />
+                    <RawJsonDisclosure
+                      :data="job.defaultParams"
+                      :title="t('jobConfigBasic.fieldDefaultParams')"
+                      compact
+                    />
                   </div>
-                  <div class="jd-param-box">
-                    <div class="jd-param-box__label">
-                      {{ t('jobConfigBasic.fieldParamSchema') }}
-                    </div>
-                    <JsonPreview :data="job.paramSchema" />
-                  </div>
+                  <RawJsonDisclosure
+                    v-if="hasParamSchema"
+                    :data="job.paramSchema"
+                    :title="t('jobConfigBasic.fieldParamSchema')"
+                    compact
+                  />
                 </div>
               </section>
             </div>
@@ -633,7 +638,8 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
+  import StructuredSummaryList from '@/components/common/StructuredSummaryList.vue'
   import JsonPreviewPopover from '@/components/common/JsonPreviewPopover.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
@@ -702,6 +708,15 @@
   const dryRunVisible = ref(false)
   const editDrawerVisible = ref(false)
   const job = ref<JobDefinitionDetailModel | null>(null)
+
+  function hasNonEmptyJson(raw?: string | null): boolean {
+    if (!raw) return false
+    const trimmed = raw.trim()
+    return trimmed.length > 0 && trimmed !== '{}' && trimmed !== '[]' && trimmed !== 'null'
+  }
+
+  const hasDefaultParams = computed(() => hasNonEmptyJson(job.value?.defaultParams))
+  const hasParamSchema = computed(() => hasNonEmptyJson(job.value?.paramSchema))
 
   /** 监控规则只读摘要：0 或未设置表示已关闭 */
   const monitoringSummary = computed(() => {

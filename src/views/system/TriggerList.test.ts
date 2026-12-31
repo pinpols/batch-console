@@ -62,11 +62,13 @@ const rows = [
 const stubs = {
   PageContainer: { template: '<main><slot /></main>' },
   PageHeader: true,
-  ListPageQueryBar: true,
+  ListPageQueryBar: {
+    template: '<div><slot name="leading" /><slot /><slot name="prepend" /></div>',
+  },
   ProTable: {
     props: ['data'],
     template:
-      '<div><slot name="toolbar" /><table><tr v-for="row in data" :key="row.workflowCode" class="row"><slot :row="row" /></tr></table></div>',
+      '<div><slot name="query" /><slot name="toolbar" /><table><tr v-for="row in data" :key="row.workflowCode" class="row"><slot :row="row" /></tr></table></div>',
   },
   ElTableColumn: { template: '<td><slot :row="$parent.$props.data?.[0]" /></td>' },
   TriggerNextFirePreview: true,

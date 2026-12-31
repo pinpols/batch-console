@@ -1,17 +1,19 @@
 <template>
-  <PageContainer>
+  <PageContainer fit>
     <PageHeader />
 
     <div class="workspace-card workspace-card--flat-body ai-workspace">
       <div class="workspace-card__body ai-workspace__shell">
         <div class="ai-workspace__stage">
           <div class="chat-layout" :class="{ 'is-sidebar-open': sidebarOpen }">
-            <Transition name="ai-sidebar-slide">
-              <aside
-                v-show="sidebarOpen"
-                class="conversation-list"
-                :aria-label="t('aiChat.historyTitle')"
-              >
+            <aside
+              class="conversation-list"
+              :class="{ 'is-open': sidebarOpen }"
+              :inert="!sidebarOpen"
+              :aria-hidden="!sidebarOpen"
+              :aria-label="t('aiChat.historyTitle')"
+            >
+              <div class="conversation-list__inner">
                 <div class="conversation-list__top">
                   <div class="conversation-list__head">
                     <div class="conversation-list__head-left">
@@ -339,8 +341,8 @@
                     />
                   </div>
                 </div>
-              </aside>
-            </Transition>
+              </div>
+            </aside>
 
             <div class="chat-panel">
               <header class="chat-card__head">

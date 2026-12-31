@@ -1,41 +1,53 @@
 <template>
-  <div class="tool-panel">
-    <div class="tool-panel__intro">
-      <h3>{{ t('operationsToolkit.file.title') }}</h3>
-      <p>{{ t('operationsToolkit.file.description') }}</p>
-    </div>
-    <div class="file-picker">
-      <span class="file-picker__mark" aria-hidden="true">
-        <el-icon><FileText /></el-icon>
-      </span>
-      <div class="file-picker__meta">
-        <span class="file-picker__name" :class="{ 'is-placeholder': !fileInfo }">
-          {{ fileInfo?.name ?? t('operationsToolkit.file.emptyTitle') }}
+  <div class="tool-panel" :class="{ 'tool-panel--fill': !fileInfo }">
+    <el-upload
+      v-if="!fileInfo"
+      class="file-dropzone"
+      drag
+      :auto-upload="false"
+      :show-file-list="false"
+      :limit="1"
+      :on-change="inspect"
+      :on-exceed="replaceFile"
+    >
+      <div class="file-dropzone__inner">
+        <span class="file-dropzone__mark" aria-hidden="true">
+          <el-icon><FileText /></el-icon>
         </span>
-        <span class="file-picker__hint">
-          <template v-if="fileInfo">{{ formatBytes(fileInfo.size) }} · </template>
-          {{
-            fileInfo
-              ? t('operationsToolkit.file.localOnly')
-              : t('operationsToolkit.file.emptyDescription')
-          }}
-        </span>
-      </div>
-      <el-upload
-        class="file-picker__upload"
-        :auto-upload="false"
-        :show-file-list="false"
-        :limit="1"
-        :on-change="inspect"
-        :on-exceed="replaceFile"
-      >
-        <el-button type="primary" plain :icon="Upload">
-          {{ fileInfo ? t('operationsToolkit.file.replace') : t('operationsToolkit.file.choose') }}
+        <div class="file-dropzone__title">{{ t('operationsToolkit.file.emptyTitle') }}</div>
+        <div class="file-dropzone__desc">{{ t('operationsToolkit.file.emptyDescription') }}</div>
+        <el-button type="primary" plain :icon="Upload" class="file-dropzone__btn">
+          {{ t('operationsToolkit.file.choose') }}
         </el-button>
-      </el-upload>
-    </div>
+        <div class="file-dropzone__note">{{ t('operationsToolkit.file.localOnly') }}</div>
+      </div>
+    </el-upload>
 
-    <template v-if="fileInfo">
+    <template v-else>
+      <div class="file-picker">
+        <span class="file-picker__mark" aria-hidden="true">
+          <el-icon><FileText /></el-icon>
+        </span>
+        <div class="file-picker__meta">
+          <span class="file-picker__name">{{ fileInfo.name }}</span>
+          <span class="file-picker__hint">
+            {{ formatBytes(fileInfo.size) }} · {{ t('operationsToolkit.file.localOnly') }}
+          </span>
+        </div>
+        <el-upload
+          class="file-picker__upload"
+          :auto-upload="false"
+          :show-file-list="false"
+          :limit="1"
+          :on-change="inspect"
+          :on-exceed="replaceFile"
+        >
+          <el-button type="primary" plain :icon="Upload">
+            {{ t('operationsToolkit.file.replace') }}
+          </el-button>
+        </el-upload>
+      </div>
+
       <el-descriptions :column="2" border size="small">
         <el-descriptions-item :label="t('operationsToolkit.file.name')">{{
           fileInfo.name
@@ -89,6 +101,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import {
     inspectFileSample,
+    isWebCryptoSha256Supported,
     sha256Hex,
     type FileSampleInspection,
   } from '@/utils/operationsToolkit'
@@ -102,14 +115,18 @@
   )
   const checksum = ref('')
   const hashing = ref(false)
+  let fileSeq = 0
 
   async function inspect(uploadFile: UploadFile) {
     const raw = uploadFile.raw
     if (!raw) return
+    const seq = ++fileSeq
     selectedFile.value = raw
     checksum.value = ''
+    hashing.value = false
     const sample = raw.slice(0, SAMPLE_BYTES)
     const sampleBuffer = await sample.arrayBuffer()
+    if (seq !== fileSeq || selectedFile.value !== raw) return
     const bytes = new Uint8Array(sampleBuffer)
     fileInfo.value = { name: raw.name, size: raw.size, inspection: inspectFileSample(bytes) }
   }
@@ -126,11 +143,22 @@
       ElMessage.warning(t('operationsToolkit.file.hashTooLarge'))
       return
     }
+    if (!isWebCryptoSha256Supported()) {
+      ElMessage.warning(t('operationsToolkit.file.hashUnavailable'))
+      return
+    }
+    const seq = fileSeq
     hashing.value = true
     try {
-      checksum.value = await sha256Hex(file)
+      const digest = await sha256Hex(file)
+      // 计算期间若用户已更换文件，丢弃过期的哈希结果
+      if (seq !== fileSeq || selectedFile.value !== file) return
+      checksum.value = digest
+    } catch {
+      if (seq !== fileSeq || selectedFile.value !== file) return
+      ElMessage.error(t('operationsToolkit.file.hashFailed'))
     } finally {
-      hashing.value = false
+      if (seq === fileSeq) hashing.value = false
     }
   }
 

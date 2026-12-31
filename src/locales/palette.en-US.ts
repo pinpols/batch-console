@@ -32,6 +32,8 @@ export default {
   actionToggleLocaleHint: 'Toggle Chinese and English interface',
   actionToggleSidebar: 'Toggle sidebar',
   actionToggleAi: 'Toggle AI Assistant',
+  actionOperationsToolkit: 'Open operations tools',
+  actionOperationsToolkitHint: 'Time zone converter, Cron preview & local file check',
   actionShortcuts: 'View keyboard shortcuts',
   actionDisableSingleChar: 'Disable single-key shortcuts',
   actionEnableSingleChar: 'Enable single-key shortcuts',

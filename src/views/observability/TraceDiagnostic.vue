@@ -1,5 +1,5 @@
 <template>
-  <PageContainer>
+  <PageContainer :fit="hasSearched">
     <div class="workspace-card">
       <div class="workspace-card__body">
         <!-- 已发起查询时，顶部固定紧凑查询条 -->
@@ -369,18 +369,6 @@
                           :prop="col.prop"
                           :label="col.label"
                           :width="col.width"
-                          :show-overflow-tooltip="
-                            !col.inspect &&
-                            !col.status &&
-                            ![
-                              'id',
-                              'bizDate',
-                              'retryCount',
-                              'sourceId',
-                              'workflowDefinitionId',
-                              'jobInstanceId',
-                            ].includes(col.prop)
-                          "
                         >
                           <template #default="{ row }">
                             <span
@@ -412,7 +400,12 @@
                             >
                               {{ formatCell(row[col.prop], col.prop) }}
                             </router-link>
-                            <span v-else>{{ formatCell(row[col.prop], col.prop) }}</span>
+                            <TableTextCell
+                              v-else-if="hasCellValue(row[col.prop])"
+                              :text="formatCell(row[col.prop], col.prop)"
+                              :title="col.label"
+                            />
+                            <span v-else class="cell-empty">—</span>
                           </template>
                         </el-table-column>
                       </el-table>
@@ -461,6 +454,7 @@
   import PageContainer from '@/components/common/PageContainer.vue'
   import HelpLabel from '@/components/common/HelpLabel.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import TableTextCell from '@/components/common/TableTextCell.vue'
   import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'

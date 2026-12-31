@@ -83,15 +83,15 @@
       <el-descriptions-item
         :label="t('workerManagement.channelColUpdated')"
         :span="isMobile ? 1 : 2"
-        >{{ channelDetailRow.updatedAt || '—' }}</el-descriptions-item
+        >{{ fmtDatetime(channelDetailRow.updatedAt) }}</el-descriptions-item
       >
-      <el-descriptions-item
-        :label="t('workerManagement.channelDetailRawResponse')"
-        :span="isMobile ? 1 : 2"
-      >
-        <JsonPreview :data="channelDetailRow" />
-      </el-descriptions-item>
     </el-descriptions>
+    <RawJsonDisclosure
+      v-if="channelDetailRow"
+      :data="channelDetailRow"
+      :title="t('workerManagement.channelDetailRawResponse')"
+      compact
+    />
   </DetailDrawer>
 </template>
 
@@ -100,7 +100,7 @@
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
   import { fmtDatetime } from '@/utils/datetime'
   import type {
     ConsoleFileChannelResponse,

@@ -28,11 +28,6 @@
                   :status="live.status.value"
                   :last-refreshed-at="live.lastRefreshedAt.value"
                 />
-                <el-button link size="small" @click="autoRefresh = !autoRefresh">
-                  {{
-                    autoRefresh ? t('jobInstanceList.livePause') : t('jobInstanceList.liveResume')
-                  }}
-                </el-button>
                 <SavedFiltersMenu
                   :sets="savedFilters.sets.value"
                   :on-save="savedFilters.save"
@@ -165,12 +160,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column
-              prop="runStatus"
-              :label="t('monitor.runColStatus')"
-              width="120"
-              align="center"
-            >
+            <el-table-column prop="runStatus" :label="t('monitor.runColStatus')" width="120">
               <template #default="{ row }">
                 <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
               </template>
@@ -190,7 +180,6 @@
               prop="bizDate"
               :label="t('monitor.runColBizDate')"
               :width="COL_WIDTH.DATE"
-              align="center"
             />
             <el-table-column
               v-if="isColVisible('traceId')"
@@ -237,7 +226,6 @@
               prop="relatedJobInstanceId"
               :label="t('monitor.runColRelated')"
               width="128"
-              align="center"
             >
               <template #default="{ row }">
                 <router-link
@@ -261,12 +249,7 @@
                 <span v-else class="muted">—</span>
               </template>
             </el-table-column>
-            <el-table-column
-              :label="t('monitor.runColActions')"
-              width="104"
-              align="center"
-              fixed="right"
-            >
+            <el-table-column :label="t('monitor.runColActions')" width="104" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
                   <el-button
@@ -300,8 +283,6 @@
   import { queryWorkflowDefinitions } from '@/api/workflowQueries'
   import { useConsoleMetaEnumsQuery } from '@/composables/queries/useConsoleMeta'
   import { useSseAutoReload } from '@/composables/useSseAutoReload'
-  import { STORAGE_KEYS } from '@/constants/storageKeys'
-  import { useLocalBooleanPreference } from '@/composables/useLocalPreference'
   import { pickMetaEnumGroup } from '@/utils/metaEnumPick'
   import { useTenantStore } from '@/stores/tenant'
   import { fmtDuration } from '@/utils/datetime'
@@ -534,10 +515,8 @@
     router.push(`/monitor/workflow-runs/${row.id}`)
   }
 
-  const autoRefresh = useLocalBooleanPreference(STORAGE_KEYS.workflowRunAutoRefresh, true)
   const live = useSseAutoReload({
     domain: 'workflow-runs',
-    enabled: autoRefresh,
     reload: load,
     scope: () => tenant.tenantId,
   })

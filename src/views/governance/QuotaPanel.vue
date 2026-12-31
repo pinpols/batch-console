@@ -15,7 +15,7 @@
             v-if="canMutateConfig"
             type="primary"
             :icon="Plus"
-            :disabled="!hasTenant"
+            :disabled="!hasTenant || writesFrozen"
             @click="openCreate"
           >
             {{ t('quotaPanel.actionCreate') }}
@@ -57,113 +57,129 @@
               <el-button link type="primary" @click="reload">{{ t('common.retry') }}</el-button>
             </template>
           </el-alert>
-          <div v-else-if="loading && policies.length === 0" class="quota-loading">
-            <el-skeleton :rows="5" animated />
-          </div>
-          <ListEmptyState
-            v-else-if="
-              !loading &&
-              filtered.length === 0 &&
-              (kwApplied.trim() || enabledApplied !== undefined)
-            "
-            filtered
-            @reset="onQuotaReset"
-          />
-          <EmptyState
-            v-else-if="!loading && filtered.length === 0"
-            :description="t('quotaPanel.empty')"
-          >
-            <template v-if="canMutateConfig" #action>
-              <el-button type="primary" :icon="Plus" @click="openCreate">
-                {{ t('quotaPanel.actionCreate') }}
-              </el-button>
-            </template>
-          </EmptyState>
-
-          <div v-else class="grid">
-            <el-card
-              v-for="p in filtered"
-              :key="p.id || p.policyCode"
-              shadow="never"
-              class="quota-card"
-              :class="{ 'quota-card--disabled': !p.enabled }"
-            >
-              <div class="quota-card__head">
-                <div class="quota-card__heading">
-                  <CopyableText class="quota-card__code" :text="p.policyCode" />
-                  <el-tag
-                    :type="p.enabled ? 'success' : 'info'"
-                    size="small"
-                    effect="light"
-                    round
-                    class="quota-card__status"
-                  >
-                    {{ p.enabled ? t('quotaPanel.switchOn') : t('quotaPanel.switchOff') }}
-                  </el-tag>
-                </div>
-                <div class="quota-card__actions">
-                  <el-switch
-                    :model-value="p.enabled"
-                    size="small"
-                    :loading="togglingId === p.id"
-                    @change="togglePolicy(p)"
-                  />
-                  <el-tooltip
-                    :content="t('quotaPanel.actionEdit')"
-                    placement="top"
-                    :show-after="150"
-                    :trigger-keys="[]"
-                  >
-                    <el-button
-                      size="small"
-                      class="quota-card__icon-btn"
-                      :icon="Edit"
-                      :aria-label="t('quotaPanel.actionEdit')"
-                      :disabled="!p?.policyCode"
-                      @click="openEdit(p)"
-                    >
-                      <span class="sr-only">{{ t('quotaPanel.actionEdit') }}</span>
-                    </el-button>
-                  </el-tooltip>
-                </div>
+          <div v-else class="workspace-stage quota-stage">
+            <div class="workspace-stage__body quota-stage__body">
+              <div v-if="loading && policies.length === 0" class="quota-loading">
+                <el-skeleton :rows="5" animated />
               </div>
+              <ListEmptyState
+                v-else-if="
+                  !loading &&
+                  filtered.length === 0 &&
+                  (kwApplied.trim() || enabledApplied !== undefined)
+                "
+                filtered
+                @reset="onQuotaReset"
+              />
+              <EmptyState
+                v-else-if="!loading && filtered.length === 0"
+                :description="t('quotaPanel.empty')"
+              >
+                <template v-if="canMutateConfig" #action>
+                  <el-button
+                    type="primary"
+                    :icon="Plus"
+                    :disabled="writesFrozen"
+                    @click="openCreate"
+                  >
+                    {{ t('quotaPanel.actionCreate') }}
+                  </el-button>
+                </template>
+              </EmptyState>
 
-              <p class="quota-card__desc" :title="p.description || undefined">
-                {{ p.description || '—' }}
-              </p>
+              <div v-else class="grid">
+                <el-card
+                  v-for="p in pagedPolicies"
+                  :key="p.id || p.policyCode"
+                  shadow="never"
+                  class="quota-card"
+                  :class="{ 'quota-card--disabled': !p.enabled }"
+                >
+                  <div class="quota-card__head">
+                    <div class="quota-card__heading">
+                      <CopyableText class="quota-card__code" :text="p.policyCode" />
+                      <el-tag
+                        :type="p.enabled ? 'success' : 'info'"
+                        size="small"
+                        effect="light"
+                        round
+                        class="quota-card__status"
+                      >
+                        {{ p.enabled ? t('quotaPanel.switchOn') : t('quotaPanel.switchOff') }}
+                      </el-tag>
+                    </div>
+                    <div class="quota-card__actions">
+                      <el-switch
+                        :model-value="p.enabled"
+                        size="small"
+                        :loading="togglingId === p.id"
+                        :disabled="!canMutateConfig || writesFrozen"
+                        @change="togglePolicy(p)"
+                      />
+                      <el-tooltip
+                        :content="t('quotaPanel.actionEdit')"
+                        placement="top"
+                        :show-after="150"
+                        :trigger-keys="[]"
+                      >
+                        <el-button
+                          size="small"
+                          class="quota-card__icon-btn"
+                          :icon="Edit"
+                          :aria-label="t('quotaPanel.actionEdit')"
+                          :disabled="!canMutateConfig || writesFrozen || !p?.policyCode"
+                          @click="openEdit(p)"
+                        >
+                          <span class="sr-only">{{ t('quotaPanel.actionEdit') }}</span>
+                        </el-button>
+                      </el-tooltip>
+                    </div>
+                  </div>
 
-              <div class="kpi-row">
-                <div class="kpi kpi--primary">
-                  <span class="kpi__label">{{ t('quotaPanel.kpiConcurrent') }}</span>
-                  <strong class="kpi__value">{{ num(p.maxRunningJobsPerTenant) }}</strong>
-                </div>
-                <div class="kpi">
-                  <span class="kpi__label">{{ t('quotaPanel.kpiQps') }}</span>
-                  <strong class="kpi__value">{{ num(p.maxQpsPerTenant) }}</strong>
-                </div>
-                <div class="kpi">
-                  <span class="kpi__label">{{ t('quotaPanel.kpiPartitions') }}</span>
-                  <strong class="kpi__value">{{ num(p.maxPartitionsPerTenant) }}</strong>
-                </div>
+                  <p class="quota-card__desc" :title="p.description || undefined">
+                    {{ p.description || '—' }}
+                  </p>
+
+                  <div class="kpi-row">
+                    <div class="kpi kpi--primary">
+                      <span class="kpi__label">{{ t('quotaPanel.kpiConcurrent') }}</span>
+                      <strong class="kpi__value">{{ num(p.maxRunningJobsPerTenant) }}</strong>
+                    </div>
+                    <div class="kpi">
+                      <span class="kpi__label">{{ t('quotaPanel.kpiQps') }}</span>
+                      <strong class="kpi__value">{{ num(p.maxQpsPerTenant) }}</strong>
+                    </div>
+                    <div class="kpi">
+                      <span class="kpi__label">{{ t('quotaPanel.kpiPartitions') }}</span>
+                      <strong class="kpi__value">{{ num(p.maxPartitionsPerTenant) }}</strong>
+                    </div>
+                  </div>
+
+                  <footer class="quota-card__foot">
+                    <div class="quota-card__meta">
+                      <span class="quota-card__chip">
+                        <span class="quota-card__chip-label">{{ t('quotaPanel.chipWeight') }}</span>
+                        <span class="quota-card__chip-value">{{ num(p.fairShareWeight) }}</span>
+                      </span>
+                      <span v-if="p.tenantId" class="quota-card__chip">
+                        <span class="quota-card__chip-label">{{ t('quotaPanel.chipTenant') }}</span>
+                        <span class="quota-card__chip-value">{{ p.tenantId }}</span>
+                      </span>
+                    </div>
+                    <span class="quota-card__updated" :title="t('quotaPanel.descUpdatedAt')">
+                      <Clock3 :size="12" aria-hidden="true" />
+                      <DatetimeText :value="p.updatedAt" />
+                    </span>
+                  </footer>
+                </el-card>
               </div>
-
-              <footer class="quota-card__foot">
-                <div class="quota-card__meta">
-                  <span class="quota-card__chip">
-                    <span class="quota-card__chip-label">{{ t('quotaPanel.chipWeight') }}</span>
-                    <span class="quota-card__chip-value">{{ num(p.fairShareWeight) }}</span>
-                  </span>
-                  <span v-if="p.tenantId" class="quota-card__chip">
-                    <span class="quota-card__chip-label">{{ t('quotaPanel.chipTenant') }}</span>
-                    <span class="quota-card__chip-value">{{ p.tenantId }}</span>
-                  </span>
-                </div>
-                <span class="quota-card__updated" :title="t('quotaPanel.descUpdatedAt')">
-                  <Clock3 :size="12" aria-hidden="true" />
-                  <DatetimeText :value="p.updatedAt" />
-                </span>
-              </footer>
-            </el-card>
+            </div>
+            <TablePagerBar
+              v-model:page="page"
+              v-model:page-size="pageSize"
+              class="workspace-stage__pager quota-stage__pager"
+              :total="filtered.length"
+            />
           </div>
         </template>
       </div>
@@ -174,9 +190,10 @@
       :title="
         editingId == null ? t('quotaPanel.drawerCreateTitle') : t('quotaPanel.drawerEditTitle')
       "
-      size="lg"
+      size="md"
       destroy-on-close
       :saving="submitAction.loading.value"
+      :submit-disabled="!canMutateConfig || writesFrozen"
       @submit="submitForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
@@ -275,6 +292,8 @@
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
+  import TablePagerBar from '@/components/table/TablePagerBar.vue'
+  import { DEFAULT_PAGE_SIZE } from '@/constants/pagination'
 
   const tenant = useTenantStore()
   const hasTenant = computed(() => Boolean(tenant.tenantId?.trim()))
@@ -282,8 +301,10 @@
   const listRemote = ref(false)
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(listRemote)
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
 
   const { canMutateConfig } = usePermission()
+  const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const INT32_MAX = 2147483647
   const loading = ref(Boolean(tenant.tenantId?.trim()))
   const loadError = ref(false)
@@ -293,6 +314,8 @@
   const enabledDraft = ref<boolean | undefined>(undefined)
   const kwApplied = ref('')
   const enabledApplied = ref<boolean | undefined>(undefined)
+  const page = ref(1)
+  const pageSize = ref(DEFAULT_PAGE_SIZE)
 
   const enabledSegmentValue = computed(() =>
     enabledApplied.value === undefined ? 'ALL' : enabledApplied.value ? 'ENABLED' : 'DISABLED',
@@ -457,12 +480,13 @@
   }
 
   function openCreate() {
-    if (!hasTenant.value) return
+    if (!hasTenant.value || !canMutateConfig.value || !ensureWriteAvailable()) return
     resetForm()
     dialogVisible.value = true
   }
 
   function openEdit(row: GovernanceQuotaPolicyRow) {
+    if (!canMutateConfig.value || !ensureWriteAvailable()) return
     resetForm(row)
     dialogVisible.value = true
   }
@@ -484,6 +508,7 @@
   )
 
   async function submitForm() {
+    if (!canMutateConfig.value || !ensureWriteAvailable()) return
     const valid = await formRef.value
       ?.validate()
       .catch((errors: Record<string, Array<{ message?: string }>> | unknown) => {
@@ -497,7 +522,7 @@
   }
 
   async function togglePolicy(row: GovernanceQuotaPolicyRow) {
-    if (!row.id) return
+    if (!row.id || !canMutateConfig.value || !ensureWriteAvailable()) return
     const target = !row.enabled
     try {
       const action = target ? t('quotaPanel.switchOn') : t('quotaPanel.switchOff')
@@ -524,6 +549,26 @@
       togglingId.value = null
     }
   }
+
+  watch(
+    () => [kwApplied.value, enabledApplied.value, pageSize.value, tenant.tenantId],
+    () => {
+      page.value = 1
+    },
+  )
+
+  watch(
+    () => filtered.value.length,
+    (total) => {
+      const maxPage = Math.max(1, Math.ceil(total / pageSize.value))
+      if (page.value > maxPage) page.value = maxPage
+    },
+  )
+
+  const pagedPolicies = computed(() => {
+    const start = (page.value - 1) * pageSize.value
+    return filtered.value.slice(start, start + pageSize.value)
+  })
 
   useTenantReload(reload)
 </script>

@@ -56,7 +56,7 @@ function baseGridOption(overrides?: {
 }
 
 export function emptyOption(title: string, options: { axes?: boolean } = {}) {
-  const showAxes = options.axes !== false
+  const showAxes = options.axes === true
   return {
     ...(showAxes ? baseGridOption({ top: 24, bottom: 16 }) : {}),
     backgroundColor: 'transparent',

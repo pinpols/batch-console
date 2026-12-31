@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { ElMessage } from 'element-plus'
 import OttokLauncherButton from './OttokLauncherButton.vue'
 import * as ottokLink from '@/utils/ottokLink'
+import * as clipboard from '@/utils/clipboard'
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -38,6 +39,7 @@ describe('OttokLauncherButton', () => {
     vi.spyOn(ElMessage, 'warning').mockImplementation(() => ({ close: vi.fn() }))
     vi.spyOn(ElMessage, 'success').mockImplementation(() => ({ close: vi.fn() }))
     vi.spyOn(ElMessage, 'info').mockImplementation(() => ({ close: vi.fn() }))
+    vi.spyOn(ElMessage, 'error').mockImplementation(() => ({ close: vi.fn() }))
     vi.spyOn(window, 'open').mockImplementation(() => null)
   })
 
@@ -107,6 +109,31 @@ describe('OttokLauncherButton', () => {
       'noopener,noreferrer',
     )
     expect(ElMessage.info).toHaveBeenCalledWith('ottok.downloadFallbackReleases')
+
+    wrapper.unmount()
+  })
+
+  it('复制 macOS 终端命令走 copyText 并在失败时不误报成功', async () => {
+    vi.spyOn(ottokLink, 'detectClientOs').mockReturnValue('macos')
+    const copySpy = vi.spyOn(clipboard, 'copyText').mockResolvedValueOnce(false)
+    const wrapper = mountLauncher()
+
+    await wrapper.find('.ottok-launcher__btn').trigger('click')
+    const copyBtn = wrapper
+      .findAll('.ottok-dialog__secondary-btn')
+      .find((btn) => btn.text().includes('ottok.copyMacCmd'))
+    expect(copyBtn).toBeDefined()
+
+    await copyBtn!.trigger('click')
+    await flushPromises()
+    expect(copySpy).toHaveBeenCalledWith('xattr -cr /Applications/OttoK.app')
+    expect(ElMessage.error).toHaveBeenCalledWith('common.copyFailed')
+    expect(copyBtn!.text()).toContain('ottok.copyMacCmd')
+
+    copySpy.mockResolvedValueOnce(true)
+    await copyBtn!.trigger('click')
+    await flushPromises()
+    expect(copyBtn!.text()).toContain('ottok.copied')
 
     wrapper.unmount()
   })

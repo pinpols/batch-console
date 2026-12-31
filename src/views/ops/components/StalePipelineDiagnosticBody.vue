@@ -2,6 +2,7 @@
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { CircleCheck } from '@lucide/vue'
+  import DatetimeText from '@/components/common/DatetimeText.vue'
   import type { StalePipelinesResponse } from '@/api/clusterDiagnostic'
 
   const props = defineProps<{ data: StalePipelinesResponse }>()
@@ -60,7 +61,7 @@
               <td class="mono">{{ item.id }}</td>
               <td class="mono">{{ item.jobCode }}</td>
               <td>{{ item.pipelineType }}</td>
-              <td class="mono">{{ item.startedAt }}</td>
+              <td class="mono"><DatetimeText :value="item.startedAt" /></td>
               <td class="mono is-danger-text">{{ formatDuration(item.ageSeconds) }}</td>
             </tr>
           </tbody>

@@ -123,11 +123,12 @@
         />
       </div>
 
-      <EmptyState
+      <div
         v-if="!summaryError && !loading && summary.length === 0"
-        :description="t('workerFingerprintBoard.summaryEmpty')"
-        :image-size="60"
-      />
+        class="workspace-stage workspace-stage--center wfb__empty-stage"
+      >
+        <EmptyState :description="t('workerFingerprintBoard.summaryEmpty')" :image-size="60" />
+      </div>
 
       <div v-else-if="!summaryError && summary.length > 0" class="wfb__cards">
         <button
@@ -508,9 +509,8 @@
     min-width: 0;
   }
 
-  .wfb-summary-card--fill :deep(.empty-state) {
-    flex: 1 1 auto;
-    justify-content: center;
+  .wfb__empty-stage {
+    min-height: 260px;
   }
 
   .wfb__header {

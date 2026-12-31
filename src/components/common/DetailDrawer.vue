@@ -20,7 +20,10 @@
         </div>
       </div>
     </template>
-    <JsonPreview v-if="raw !== undefined" class="detail-drawer__raw" :data="raw" />
+    <template v-else-if="raw !== undefined">
+      <StructuredSummaryList :data="raw" layout="list" />
+    </template>
+    <RawJsonDisclosure v-if="raw !== undefined" class="detail-drawer__raw" :data="raw" compact />
     <template v-if="$slots.footer" #footer>
       <slot name="footer" />
     </template>
@@ -33,7 +36,8 @@
   import { completeTaskPhaseForCurrentPath, currentTaskPath } from '@/utils/taskPerformance'
   import { restoreActiveTableRowFocus } from '@/composables/useKeyboardShortcuts'
   import CopyableText from './CopyableText.vue'
-  import JsonPreview from './JsonPreview.vue'
+  import RawJsonDisclosure from './RawJsonDisclosure.vue'
+  import StructuredSummaryList from './StructuredSummaryList.vue'
 
   defineOptions({ inheritAttrs: false })
 
@@ -63,12 +67,12 @@
     (open) => {
       if (!open) return
       const detailPath = currentTaskPath()
-      void nextTick(() => completeTaskPhaseForCurrentPath('detail-actionable', 'success', detailPath))
+      void nextTick(() =>
+        completeTaskPhaseForCurrentPath('detail-actionable', 'success', detailPath),
+      )
       const active = typeof document !== 'undefined' ? document.activeElement : null
       previouslyFocusedEl =
-        active instanceof HTMLElement &&
-        active !== document.body &&
-        !active.closest('.el-overlay')
+        active instanceof HTMLElement && active !== document.body && !active.closest('.el-overlay')
           ? active
           : null
     },

@@ -1,4 +1,4 @@
-import { get, post, del } from '@/api/client'
+import { get, post, patch, del } from '@/api/client'
 
 /** 后端 create 后回写一次性 plaintext key,前端 dialog 提示用户复制(只此一次) */
 export interface CreateApiKeyResponse {
@@ -27,6 +27,15 @@ export function createApiKey(
 /** GET /api/console/api-keys/{id} */
 export function getApiKey(id: number, tenantId: string) {
   return get<unknown>(`/api/console/api-keys/${id}`, { tenantId })
+}
+
+/** PATCH /api/console/api-keys/{id} — 重命名 API Key */
+export function renameApiKey(id: number, tenantId: string, keyName: string) {
+  return patch<Record<string, unknown>>(
+    `/api/console/api-keys/${id}`,
+    { keyName },
+    { params: { tenantId } },
+  )
 }
 
 /** DELETE /api/console/api-keys/{id} — 吊销密钥 */

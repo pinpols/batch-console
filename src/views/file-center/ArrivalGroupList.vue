@@ -1,8 +1,5 @@
 <template>
   <component :is="embedded ? 'div' : PageContainer" :class="{ 'arrival-group-embedded': embedded }">
-    <div v-if="!embedded" class="arrival-related-bar">
-      <RelatedPageLinks :paths="['/files/list', '/files/pipeline-obs']" />
-    </div>
     <div class="arrival-summary">
       <MetricCard
         :label="t('arrivalGroupList.metricRecords')"
@@ -62,6 +59,9 @@
               @reset="onReset"
               @refresh="() => runRefresh(load)"
             >
+              <template v-if="!embedded" #prepend>
+                <RelatedPageLinks :paths="['/files/list', '/files/pipeline-obs']" />
+              </template>
               <el-form-item :label="t('arrivalGroupList.groupCodeLabel')">
                 <el-input
                   class="query-w-260"
@@ -102,7 +102,6 @@
               prop="arrivalState"
               :label="t('arrivalGroupList.colState')"
               width="116"
-              align="center"
             >
               <template #default="{ row }">
                 <StatusTag :value="String(row.arrivalState ?? '')" category="arrival" />
@@ -113,7 +112,6 @@
               prop="waitFileGroupMode"
               :label="t('arrivalGroupList.colWaitMode')"
               width="124"
-              align="center"
             />
             <el-table-column
               v-if="isColVisible('requiredFileSet')"
@@ -130,7 +128,6 @@
               prop="arrivalTimeoutAction"
               :label="t('arrivalGroupList.colTimeoutAction')"
               width="118"
-              align="center"
             />
             <el-table-column
               v-if="isColVisible('arrivedCount')"
@@ -179,7 +176,6 @@
               v-if="canMutateConfig"
               :label="t('arrivalGroupList.colActions')"
               width="120"
-              align="center"
               fixed="right"
             >
               <template #default="{ row }">
@@ -386,12 +382,6 @@
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
-  }
-
-  .arrival-related-bar {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: var(--space-sm);
   }
 
   .arrival-summary {

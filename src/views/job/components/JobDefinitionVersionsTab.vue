@@ -120,11 +120,9 @@
         prop="changeReason"
         :label="t('jobDefinitionVersions.colReason')"
         min-width="200"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
-          <span v-if="row.changeReason">{{ row.changeReason }}</span>
-          <span v-else class="cell-empty">—</span>
+          <TableTextCell :text="row.changeReason" :title="t('jobDefinitionVersions.colReason')" />
         </template>
       </el-table-column>
 
@@ -140,7 +138,6 @@
       <el-table-column
         :label="t('jobDefinitionVersions.colActions')"
         :width="actionColumnWidth"
-        align="center"
         fixed="right"
       >
         <template #default="{ row }">
@@ -477,11 +474,7 @@
                 <span class="diff-field-label">{{ fieldLabel(row.field) }}</span>
               </template>
             </el-table-column>
-            <el-table-column
-              :label="t('jobDefinitionVersions.diffColKind')"
-              width="84"
-              align="center"
-            >
+            <el-table-column :label="t('jobDefinitionVersions.diffColKind')" width="84">
               <template #default="{ row }">
                 <el-tag size="small" :type="diffKindTagType(row.kind)" effect="light">
                   {{ diffKindLabel(row.kind) }}
@@ -540,6 +533,7 @@
   import { fmtDatetime } from '@/utils/datetime'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import TableTextCell from '@/components/common/TableTextCell.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'

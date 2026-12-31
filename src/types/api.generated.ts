@@ -2323,7 +2323,11 @@ export interface paths {
     delete: operations['revokeApiKey']
     options?: never
     head?: never
-    patch?: never
+    /**
+     * Rename API key
+     * @description 修改 API Key 备注名称，不影响密钥本身与权限范围。
+     */
+    patch: operations['renameApiKey']
     trace?: never
   }
   '/api/console/queries/instances/batch-status': {
@@ -19630,6 +19634,36 @@ export interface operations {
         }
         content: {
           'application/json': components['schemas']['CommonResponseVoid']
+        }
+      }
+    }
+  }
+  renameApiKey: {
+    parameters: {
+      query?: {
+        tenantId?: components['parameters']['TenantIdQuery']
+      }
+      header?: never
+      path: {
+        id: number
+      }
+      cookie?: never
+    }
+    requestBody: {
+      content: {
+        'application/json': {
+          keyName: string
+        }
+      }
+    }
+    responses: {
+      /** @description Renamed API key */
+      200: {
+        headers: {
+          [name: string]: unknown
+        }
+        content: {
+          'application/json': components['schemas']['CommonResponseObject']
         }
       }
     }

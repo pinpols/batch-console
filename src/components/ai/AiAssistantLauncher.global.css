@@ -656,11 +656,12 @@ html.dark .ai-mobile-deck__card.is-layer-0 {
 
 .ai-mobile-composer {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   gap: 6px;
   min-height: 48px;
   padding: 7px 8px;
-  border-radius: var(--radius-pill);
+  /* 固定 24px 圆角（非 9999px 胶囊）：单行 48px 时自然成完美胶囊，多行展开时保持稳定 iOS 圆角卡片不挤压左右按钮 */
+  border-radius: 24px;
   border: 1px solid rgb(255 255 255 / 56%);
   background: color-mix(in srgb, white 14%, transparent);
   backdrop-filter: saturate(145%) blur(3px);
@@ -677,6 +678,17 @@ html.dark .ai-mobile-deck__card.is-layer-0 {
     box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
+.ai-mobile-composer--multiline {
+  flex-wrap: wrap;
+  row-gap: 8px;
+  padding: 12px 10px 8px;
+  border-radius: 22px;
+}
+
+.ai-mobile-composer--text-only.ai-mobile-composer--multiline {
+  justify-content: flex-end;
+}
+
 html.dark .ai-mobile-composer {
   border-color: rgb(255 255 255 / 18%);
   background: color-mix(in srgb, var(--color-bg-card) 16%, transparent);
@@ -687,19 +699,20 @@ html.dark .ai-mobile-composer {
 }
 
 .ai-mobile-composer:focus-within {
-  border-color: color-mix(in srgb, var(--color-primary) 62%, rgb(255 255 255 / 56%));
-  background: color-mix(in srgb, white 30%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 54%, var(--color-border));
+  background: var(--color-bg-card);
   box-shadow:
     0 6px 24px rgb(15 23 42 / 10%),
-    0 0 0 3px color-mix(in srgb, var(--color-primary) 16%, transparent),
+    0 0 0 2.5px color-mix(in srgb, var(--color-primary) 16%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 88%);
 }
 
 html.dark .ai-mobile-composer:focus-within {
-  background: color-mix(in srgb, var(--color-bg-elevated) 34%, transparent);
+  border-color: color-mix(in srgb, var(--color-primary) 58%, rgb(255 255 255 / 22%));
+  background: var(--color-bg-elevated);
   box-shadow:
     0 10px 30px rgb(0 0 0 / 44%),
-    0 0 0 3px color-mix(in srgb, var(--color-primary) 22%, transparent),
+    0 0 0 2.5px color-mix(in srgb, var(--color-primary) 22%, transparent),
     inset 0 1px 0 rgb(255 255 255 / 22%);
 }
 
@@ -710,21 +723,24 @@ html.dark .ai-mobile-composer:focus-within {
 .ai-mobile-composer__plus {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  margin-bottom: 1px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--color-text-primary);
-  opacity: 0.82;
+  color: var(--color-text-secondary);
   cursor: pointer;
   transition:
-    opacity var(--motion-duration-fast) var(--motion-ease-standard),
     background-color var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ai-mobile-composer--multiline .ai-mobile-composer__plus {
+  order: 1;
+  margin-right: auto;
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
 }
 
 .ai-mobile-composer__plus.is-open {
@@ -743,30 +759,32 @@ html.dark .ai-mobile-composer:focus-within {
   cursor: not-allowed;
 }
 
-.ai-mobile-composer:focus-within {
-  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
-  background: var(--color-bg-card);
-}
-
 .ai-mobile-composer__input {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 24px;
-  max-height: 104px;
-  padding: 5px 2px;
+  max-height: 132px;
+  padding: 4px 2px;
   border: 0;
   background: transparent;
   color: var(--color-text-primary);
   font: inherit;
-  /* iOS Safari 必须保持 16px 防止点击聚焦自动放大，用紧凑字距与行高收紧观感 */
+  /* iOS Safari 必须保持 16px 防止点击聚焦自动放大，用适中行高保持清爽阅读节奏 */
   font-size: 16px;
-  line-height: 1.38;
-  letter-spacing: -0.015em;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
   resize: none;
   overflow-y: auto;
   scrollbar-width: none;
+  box-sizing: border-box;
   /* focus-ring-override: 焦点态由外层 .ai-mobile-composer:focus-within 描边承载 */
   outline: none;
+}
+
+.ai-mobile-composer--multiline .ai-mobile-composer__input {
+  order: -1;
+  flex: 0 0 100%;
+  padding: 0 6px;
 }
 
 .ai-mobile-composer__input::-webkit-scrollbar {
@@ -775,21 +793,28 @@ html.dark .ai-mobile-composer:focus-within {
 
 .ai-mobile-composer__input::placeholder {
   color: var(--color-text-tertiary);
-  font-size: 13.5px;
+  font-size: 14.5px;
   letter-spacing: 0;
-  line-height: 22px;
+  line-height: 24px;
 }
 
 .ai-mobile-composer--text-only {
-  padding-left: 12px;
+  padding-left: 14px;
+}
+
+.ai-mobile-composer--text-only.ai-mobile-composer--multiline {
+  padding-left: 10px;
 }
 
 .ai-mobile-composer__counter {
   flex: none;
-  margin-bottom: 7px;
   font-size: var(--font-size-xs);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-tertiary);
+}
+
+.ai-mobile-composer--multiline .ai-mobile-composer__counter {
+  order: 2;
 }
 
 .ai-mobile-composer__counter.is-warn {
@@ -804,29 +829,39 @@ html.dark .ai-mobile-composer:focus-within {
 .ai-mobile-composer__clear {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   flex: none;
-  margin-bottom: 5px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
   color: var(--color-text-tertiary);
   cursor: pointer;
+  transition:
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ai-mobile-composer--multiline .ai-mobile-composer__clear {
+  order: 3;
+}
+
+.ai-mobile-composer__clear:active {
+  background: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+  color: var(--color-text-primary);
 }
 
 .ai-mobile-composer__send {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  margin-bottom: 1px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  /* solid-accent-ok: 移动端 30px 圆形发送图标按钮 */
+  /* solid-accent-ok: 移动端 32px 圆形发送图标按钮 */
   background: var(--color-primary);
   color: white;
   cursor: pointer;
@@ -834,6 +869,10 @@ html.dark .ai-mobile-composer:focus-within {
     transform var(--motion-duration-fast) var(--motion-ease-standard),
     background-color var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.ai-mobile-composer--multiline .ai-mobile-composer__send {
+  order: 4;
 }
 
 .ai-mobile-composer__send:active:not(:disabled) {
@@ -870,6 +909,32 @@ html.dark .ai-mobile-composer:focus-within {
 .ai-mobile-sheet-enter-from .ai-mobile-sheet,
 .ai-mobile-sheet-leave-to .ai-mobile-sheet {
   transform: translateY(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-mobile-sheet,
+  .ai-mobile-sheet__ai-pill,
+  .ai-mobile-sheet__icon-btn,
+  .ai-mobile-deck__card,
+  .ai-mobile-deck__card > *,
+  .ai-mobile-deck__dot,
+  .ai-mobile-msg__action-btn,
+  .ai-mobile-composer,
+  .ai-mobile-composer__plus,
+  .ai-mobile-composer__clear,
+  .ai-mobile-composer__send,
+  .ai-mobile-sheet-enter-active,
+  .ai-mobile-sheet-leave-active,
+  .ai-mobile-sheet-enter-active .ai-mobile-sheet,
+  .ai-mobile-sheet-leave-active .ai-mobile-sheet {
+    transition: none;
+  }
+
+  .ai-mobile-sheet__ai-pill:active,
+  .ai-mobile-sheet__icon-btn:active,
+  .ai-mobile-composer__send:active:not(:disabled) {
+    transform: none;
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {

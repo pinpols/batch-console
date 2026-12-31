@@ -22,6 +22,9 @@ vi.mock('@/composables/useTenantReload', () => ({
 vi.mock('@/composables/usePermission', () => ({
   usePermission: () => ({ canMutateConfig: ref(false) }),
 }))
+vi.mock('@/composables/useWriteAvailability', () => ({
+  useWriteAvailability: () => ({ writesFrozen: ref(false), ensureWriteAvailable: () => true }),
+}))
 vi.mock('@/api/governance', () => ({ governanceApi: { listQuotaPolicies: mocks.list } }))
 vi.mock('@/composables/useListFilterFeedback', () => ({
   useListFilterFeedback: () => ({
@@ -109,6 +112,7 @@ describe('QuotaPanel', () => {
         stubs: {
           ...stubs,
           ElCard: slot,
+          ElTooltip: slot,
           CopyableText: { props: ['text'], template: '<span>{{ text }}</span>' },
           DatetimeText: { props: ['value'], template: '<time>{{ value }}</time>' },
         },
@@ -121,6 +125,9 @@ describe('QuotaPanel', () => {
     expect(wrapper.text()).toContain('120')
     expect(wrapper.text()).toContain('64')
     expect(wrapper.text()).toContain('2026-12-09T18:37:00+08:00')
+    expect(wrapper.find('el-switch-stub').attributes('disabled')).toBe('true')
+    const editBtn = wrapper.find('button[aria-label="quotaPanel.actionEdit"]')
+    expect(editBtn.attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 

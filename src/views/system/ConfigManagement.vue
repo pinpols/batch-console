@@ -1,5 +1,11 @@
 <template>
-  <PageContainer :fit="activeTab === 'sync'" :class="{ 'config-mgmt--sync': activeTab === 'sync' }">
+  <PageContainer
+    :fit="activeTab === 'sync' || activeTab === 'releases'"
+    :class="{
+      'config-mgmt--sync': activeTab === 'sync',
+      'config-mgmt--releases': activeTab === 'releases',
+    }"
+  >
     <div v-if="auth.isLoggedIn" class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
@@ -18,7 +24,7 @@
             >
               <!-- 仅在该 tab 激活时才挂载子组件,避免一进页面拉多套接口 -->
               <template v-if="activeTab === item.key">
-                <ConfigReleaseList v-if="item.key === 'releases'" />
+                <ConfigReleaseList v-if="item.key === 'releases'" embedded />
                 <ConfigChangeLogsTab v-else-if="item.key === 'logs'" />
                 <ConfigSecretsTab v-else-if="item.key === 'secrets'" />
                 <ConfigSyncTab v-else-if="item.key === 'sync'" />
@@ -123,18 +129,25 @@
     font-size: 15px;
   }
 
-  /* 配置同步页使用视口 flex 高度链自适应顶部横幅（无租户/维护/密码提示），消除硬编码 100dvh 溢出与底栏按钮裁切 */
+  /* 配置同步与配置发布使用视口 flex 高度链自适应顶部横幅（无租户/维护/密码提示），消除硬编码 100dvh 溢出与底栏留白/裁切 */
   @media (min-width: 1081px) {
-    .page-container.config-mgmt--sync > .workspace-card,
-    .page-container.config-mgmt--sync > .workspace-card > .workspace-card__body,
-    .page-container.config-mgmt--sync > .workspace-card .hub-tabs-shell,
-    .page-container.config-mgmt--sync > .workspace-card .hub-tabs-shell > .el-tabs.pill-tabs,
-    .page-container.config-mgmt--sync
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases) > .workspace-card,
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases)
+      > .workspace-card
+      > .workspace-card__body,
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases)
+      > .workspace-card
+      .hub-tabs-shell,
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases)
+      > .workspace-card
+      .hub-tabs-shell
+      > .el-tabs.pill-tabs,
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases)
       > .workspace-card
       .hub-tabs-shell
       > .el-tabs.pill-tabs
       :deep(> .el-tabs__content),
-    .page-container.config-mgmt--sync
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases)
       > .workspace-card
       .hub-tabs-shell
       > .el-tabs.pill-tabs
@@ -145,11 +158,15 @@
       flex-direction: column;
     }
 
-    .page-container.config-mgmt--sync .pill-tabs :deep(> .el-tabs__header) {
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases)
+      .pill-tabs
+      :deep(> .el-tabs__header) {
       flex: 0 0 auto;
     }
 
-    .page-container.config-mgmt--sync .pill-tabs :deep(> .el-tabs__content) {
+    .page-container:is(.config-mgmt--sync, .config-mgmt--releases)
+      .pill-tabs
+      :deep(> .el-tabs__content) {
       overflow: hidden;
     }
   }

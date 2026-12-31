@@ -105,7 +105,6 @@
             prop="operationResult"
             :label="t('observability.execColResult')"
             width="120"
-            align="center"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
@@ -125,20 +124,18 @@
               <span v-else>{{ row.operatorId }}</span>
             </template>
           </el-table-column>
-          <el-table-column
-            :label="t('observability.execColSummary')"
-            min-width="210"
-            show-overflow-tooltip
-          >
+          <el-table-column :label="t('observability.execColSummary')" min-width="210">
             <template #default="{ row }">
-              {{ structuredSummary(row.detailSummary) }}
+              <TableTextCell
+                :text="structuredSummary(row.detailSummary)"
+                :title="t('observability.execColSummary')"
+              />
             </template>
           </el-table-column>
           <DatetimeColumn prop="createdAt" :label="t('observability.execColTime')" />
           <el-table-column
             :label="t('observability.execColActions')"
             :width="executionLogActionColumnWidth"
-            align="center"
             fixed="right"
           >
             <template #default="{ row }">
@@ -174,6 +171,7 @@
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import SplitDetailInspector from '@/components/common/SplitDetailInspector.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import TableTextCell from '@/components/common/TableTextCell.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { usePagedList } from '@/composables/usePagedList'
   import DataState from '@/components/common/DataState.vue'

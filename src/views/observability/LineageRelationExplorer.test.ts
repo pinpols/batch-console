@@ -44,14 +44,21 @@ describe('LineageRelationExplorer', () => {
           ElSelect: { template: '<div><slot /></div>' },
           ElOption: true,
           ElButton: { template: '<button><slot /></button>' },
+          ElTooltip: { template: '<span><slot /></span>' },
+          CopyableText: { props: ['text'], template: '<span>{{ text }}</span>' },
           JsonPreview: { props: ['data'], template: '<pre>{{ JSON.stringify(data) }}</pre>' },
         },
       },
     })
     expect(wrapper.text()).toContain('jobInstanceId')
+    expect(wrapper.text()).toContain('7')
+    // 原始 JSON 默认折叠，展开后可见完整对象
+    expect(wrapper.find('pre').exists()).toBe(false)
+    await wrapper.get('.raw-json-disclosure__trigger').trigger('click')
     expect(wrapper.get('pre').text()).toContain('"id":7')
     const job = wrapper.findAll('button').find((item) => item.text().includes('作业实例'))!
     await job.trigger('click')
+    expect(wrapper.text()).toContain('daily')
     expect(wrapper.get('pre').text()).toContain('daily')
     expect(wrapper.text()).toContain('关联字段未提供')
   })

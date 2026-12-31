@@ -89,8 +89,10 @@ app.use(ElementPlus, { locale: elementPlusLocale })
 // Toast 去重:相同 message+type 不重复堆叠,显示 ×N 计数
 import { installMessagePatch } from '@/utils/messagePatch'
 import { installGlobalTableAutoFit } from '@/components/table/installGlobalTableAutoFit'
+import { installGlobalTableOverflow } from '@/components/table/installGlobalTableOverflow'
 installMessagePatch()
 installGlobalTableAutoFit(app)
+installGlobalTableOverflow(app)
 app.use(VueQueryPlugin, {
   queryClientConfig: {
     defaultOptions: {

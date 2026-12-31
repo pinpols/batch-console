@@ -192,6 +192,28 @@ function escapeMermaidLabel(value: string): string {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
 }
 
+/**
+ * Mermaid 默认 `{...}` 菱形按外接矩形 45° 放大，中文标签稍长就会膨胀成巨型呆板菱形；
+ * 渲染前自动升级为扁平六边形 `{{...}}`（保留“条件判断”语义，尺寸紧凑且比例协调），
+ * 同时跳过双引号字符串内部内容，避免篡改 `A["foo{bar}"]` 等节点文案。
+ */
+export function softenMermaidFlowchartDiamonds(source: string): string {
+  if (!/^\s*(?:flowchart|graph)\b/i.test(source)) return source
+  return source
+    .split('\n')
+    .map((line) => {
+      if (/^\s*(?:%%|classDef\b|style\b|linkStyle\b|subgraph\b)/i.test(line)) return line
+      return line.replace(
+        /"(?:\\.|[^"\\])*"|(\b[A-Za-z_][\w-]*)\{(?!\{)([^{}\n]+?)\}(?!\})/g,
+        (match, id: string | undefined, label: string | undefined) => {
+          if (!id || label === undefined) return match
+          return `${id}{{${label}}}`
+        },
+      )
+    })
+    .join('\n')
+}
+
 export function quoteMermaidNodeLabels(source: string): string {
   return source
     .replace(/(\b[A-Za-z0-9_]+)\[([^[\]\n"]+)\]/g, (full, id: string, label: string) => {
@@ -201,7 +223,14 @@ export function quoteMermaidNodeLabels(source: string): string {
       }
       return `${id}["${escapeMermaidLabel(trimmed)}"]`
     })
-    .replace(/(\b[A-Za-z0-9_]+)\{([^{}\n"]+)\}/g, (full, id: string, label: string) => {
+    .replace(/(\b[A-Za-z0-9_]+)\{\{([^{}\n"]+)\}\}/g, (full, id: string, label: string) => {
+      const trimmed = label.trim()
+      if (!trimmed || !MERMAID_SENSITIVE_LABEL_RE.test(trimmed)) {
+        return full
+      }
+      return `${id}{{"${escapeMermaidLabel(trimmed)}"}}`
+    })
+    .replace(/(\b[A-Za-z0-9_]+)\{(?!\{)([^{}\n"]+)\}(?!\})/g, (full, id: string, label: string) => {
       const trimmed = label.trim()
       if (!trimmed || !MERMAID_SENSITIVE_LABEL_RE.test(trimmed)) {
         return full

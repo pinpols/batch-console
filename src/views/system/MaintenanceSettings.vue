@@ -1,6 +1,6 @@
 <template>
-  <PageContainer>
-    <PageHeader />
+  <component :is="embedded ? 'div' : PageContainer" :class="{ 'mt-embedded': embedded }">
+    <PageHeader v-if="!embedded" />
 
     <!-- 状态与操作顶栏：与服务状态页统一控制栏形态，状态、版本与保存操作一屏收口，消除底部空条 -->
     <section class="mt-status" :class="`is-${statusTone}`" aria-live="polite">
@@ -157,10 +157,11 @@
     </SectionCard>
 
     <FestiveAdminCard />
-  </PageContainer>
+  </component>
 </template>
 
 <script setup lang="ts">
+  withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -375,6 +376,13 @@
 </script>
 
 <style scoped>
+  .mt-embedded {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--page-section-gap);
+  }
+
   /* 状态头：语义色左缘 + 指示灯，正常态保持安静 */
   .mt-status {
     --mt-tone: var(--color-success);
@@ -531,19 +539,33 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* 表单按主题分节：与状态卡同宽对齐，消除嵌套在设置大卡片内左右大片空洞 */
+  /* 表单按主题分节：与状态卡同宽对齐并按 flex 均匀撑满剩余高度，保持切页外框恒定不跳动 */
   .mt-card {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     width: 100%;
     border: 1px solid var(--color-border-light);
   }
 
   .mt-card :deep(> .el-card__body) {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     padding: 0;
   }
 
+  .mt-form {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+
   .mt-section {
+    flex: 1 0 auto;
     display: grid;
     grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+    align-content: center;
     gap: 8px 28px;
     padding: clamp(8px, 1.05dvh, 14px) clamp(14px, 1.6vw, 22px);
   }

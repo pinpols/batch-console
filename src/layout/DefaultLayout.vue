@@ -33,7 +33,7 @@
             <div class="layout-main__content">
               <RouterView v-slot="{ Component, route: r }">
                 <ErrorBoundary :route-key="r.fullPath">
-                  <Transition name="page-fade" mode="out-in">
+                  <Transition name="page-fade">
                     <!-- 设计器与实时健康页离页时必须销毁，避免残留画布锁或离线轮询节点。 -->
                     <KeepAlive
                       :max="20"
@@ -501,7 +501,10 @@
   }
 
   @media (max-width: 1080px) {
-    .layout-main__body :deep(.layout-main__body-view:has(.config-mgmt--sync)) {
+    .layout-main__body :deep(.layout-main__body-view:has(.config-mgmt--sync)),
+    .layout-main__body :deep(.layout-main__body-view:has(.config-mgmt--releases)),
+    .layout-main__body :deep(.layout-main__body-view:has(.notif-mgmt--fit-pane)),
+    .layout-main__body :deep(.layout-main__body-view:has(.settings-hub--fit-pane)) {
       height: auto;
     }
   }
