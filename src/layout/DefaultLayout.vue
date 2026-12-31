@@ -501,7 +501,10 @@
   }
 
   @media (max-width: 1080px) {
-    .layout-main__body :deep(.layout-main__body-view:has(.config-mgmt--sync)) {
+    .layout-main__body :deep(.layout-main__body-view:has(.config-mgmt--sync)),
+    .layout-main__body :deep(.layout-main__body-view:has(.config-mgmt--releases)),
+    .layout-main__body :deep(.layout-main__body-view:has(.notif-mgmt--fit-pane)),
+    .layout-main__body :deep(.layout-main__body-view:has(.settings-hub--fit-pane)) {
       height: auto;
     }
   }

@@ -369,16 +369,85 @@ html.dark .workspace-card__bar {
   min-height: 220px;
 }
 
-/* 有第 1 段顶栏时，第 2 段（筛选栏）+ 第 3 段（表格本体）统一放入柔和圆角内框（兼容 div 与 SectionCard） */
+/* 嵌套防套娃：子视图嵌入父级 .workspace-card（如配置管理中心内的配置发布页签）时，自动剥离内层 PageContainer 留白与重复外框 */
+.workspace-card .page-container {
+  padding: 0;
+  min-height: 0;
+}
+
+.workspace-card .workspace-card,
+html.dark .workspace-card .workspace-card {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* 有第 1 段顶栏时，不再为第 2+3 段额外套一层内框线，保持「外层工作卡 + 内部筛选条/表格一体框」两层克制边界 */
 .workspace-card:not(.workspace-card--flat-body) > .workspace-card__bar + .workspace-card__body,
 .workspace-card:not(.workspace-card--flat-body)
   > .el-card__body
   > .workspace-card__bar
   + .workspace-card__body {
-  margin: 0 var(--workspace-body-px, 12px) var(--workspace-body-px, 12px);
-  padding: var(--workspace-body-py, 6px) clamp(8px, 0.8vw, 10px) clamp(6px, 0.8dvh, 10px);
+  margin: 0;
+  padding: 0 var(--workspace-body-px, 12px) var(--workspace-body-px, 12px);
+}
+
+.workspace-card .workspace-card > .workspace-card__bar {
+  margin: 0 0 var(--workspace-bar-my-bottom, 5px);
+}
+
+.workspace-card .workspace-card > .workspace-card__body,
+.workspace-card .workspace-card > .el-card__body > .workspace-card__body,
+.workspace-card .workspace-card > .workspace-card__bar + .workspace-card__body {
+  padding: 0;
+}
+
+/* 统一非表格内容舞台原语（卡片流、时间线、空态搜索页等）：
+ * 与表格+分页一体框保持完全一致的 1px 封闭圆角边框、flex 满高与吸底分页接缝，
+ * 对齐「事件投递」黄金视觉基线，消除各页面重复手写内框与 app.css 类名白名单膨胀。 */
+.workspace-stage {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 220px;
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-content);
+  background: var(--color-bg-card);
+  overflow: hidden;
+}
+
+.workspace-stage--center {
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+}
+
+.workspace-stage__body {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  min-width: 0;
+}
+
+.workspace-stage__body > .empty-state {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 220px;
+}
+
+.workspace-card .workspace-stage > .workspace-stage__pager,
+.workspace-stage > .workspace-stage__pager {
+  position: static;
+  margin-top: 0;
+  border: none;
+  border-top: 1px solid var(--color-border-light);
+  border-radius: 0;
+  padding: var(--space-sm, 8px) var(--space-md, 12px);
   background: var(--color-bg-card);
 }
 
@@ -392,7 +461,7 @@ html.dark .workspace-card__bar {
   padding: 0 12px 12px;
 }
 
-/* 多 Tab 中心页（hub-tabs-shell + pill-tabs 或卡片内顶层 pill-tabs）：第 1 段为 Tab+右操作，第 2+3 段为统一圆角内框 */
+/* 多 Tab 中心页（hub-tabs-shell + pill-tabs 或卡片内顶层 pill-tabs）：保持透明承载容器，避免与外卡和内部表格形成三层套框 */
 .workspace-card:not(.workspace-card--flat-tabs)
   .hub-tabs-shell
   > .el-tabs.pill-tabs:not(.pill-tabs--nav-only)
@@ -408,10 +477,7 @@ html.dark .workspace-card__bar {
   min-width: 0;
   max-width: 100%;
   overflow: visible;
-  padding: var(--workspace-body-py, 6px) clamp(8px, 0.8vw, 10px) clamp(6px, 0.8dvh, 10px);
-  border: 1px solid var(--color-border-light);
-  border-radius: var(--radius-content);
-  background: var(--color-bg-card);
+  padding: 2px 0 0;
 }
 
 /* 撑高链：覆盖 ProTable、原生 el-table+TablePagerBar 与卡片分页页，纵向铺满剩余视口且分页条统一贴底；
@@ -433,6 +499,10 @@ html.dark .workspace-card__bar {
 .workspace-card__panel
   > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
   > .el-tabs__content,
+.workspace-card__panel
+  > :is(div, section):not(.el-card):not(.split-inspector):not(.pipeline-workspace):not(
+    .settings-general
+  ):has(.pro-table, .el-table:not(.detail-table), .table-pager-bar, .pro-pagination),
 .workspace-card
   .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
   > .el-tabs__content
@@ -442,7 +512,15 @@ html.dark .workspace-card__bar {
     .table-pager-bar,
     .wk-grid,
     .catalog-surface,
-    .empty-state
+    .empty-state,
+    .embedded-tab-pane,
+    .workspace-stage,
+    .sync,
+    .cr-embedded,
+    .mt-embedded,
+    .me-content,
+    .role-page,
+    .route-sim
   ),
 .workspace-card
   .el-tabs.pill-tabs
@@ -482,8 +560,10 @@ html.dark .workspace-card__bar {
 .workspace-card
   .detail-pane
   > :is(div, section):has(.pro-table, .el-table:not(.detail-table), .table-pager-bar),
-.workspace-card .settings-general__content:has(.pro-table, .el-table),
-.workspace-card .settings-hub-pane > :is(div, section):has(.pro-table, .el-table),
+.workspace-card .settings-general__content:has(.pro-table, .el-table:not(.detail-table)),
+.workspace-card
+  .settings-hub-pane
+  > :is(div, section):has(.pro-table, .el-table:not(.detail-table)),
 .workspace-card .settings-hub-pane .tag-pane,
 .workspace-card .settings-hub-pane .tag-pane > div,
 .workspace-card .settings-hub-pane .tag-pane .tm-main > div,
@@ -521,6 +601,81 @@ html.dark .workspace-card__bar {
   flex-direction: column;
   min-width: 0;
   max-width: 100%;
+}
+
+/* 桌面一屏锁定页（PageContainer :fit="true"）：覆盖上方通用的 flex: 1 0 auto 撑开链，
+   使多 Tab Hub（配置同步/配置发布、通知事件目录、平台设置内置任务等）在任意视口高度下严格锁高，
+   由内部双栏或表体独立滚动，彻底杜绝小屏顶出外层整页滚动条与底边框裁切。 */
+@media (min-width: 1081px) {
+  .page-container.page-container--fit > .workspace-card,
+  .page-container.page-container--fit > .workspace-card > .workspace-card__body,
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only)),
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right),
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
+    > .el-tabs__content,
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
+    > .el-tabs__content
+    > .el-tab-pane,
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
+    > .el-tabs__content
+    > .el-tab-pane
+    > :is(div, section),
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only):not(.el-tabs--left):not(.el-tabs--right)
+    > .el-tabs__content
+    > .el-tab-pane
+    > .settings-hub-pane
+    > :is(div, section) {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only)
+    > .el-tabs__content,
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only)
+    > .el-tabs__content
+    > .el-tab-pane,
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only)
+    > .el-tabs__content
+    > .el-tab-pane
+    > :is(div, section),
+  .page-container.page-container--fit
+    > .workspace-card
+    .hub-tabs-shell:not(:has(> .pill-tabs--nav-only))
+    > .el-tabs.pill-tabs:not(.pill-tabs--nav-only)
+    > .el-tabs__content
+    > .el-tab-pane
+    > .settings-hub-pane
+    > :is(div, section) {
+    overflow: hidden;
+  }
 }
 
 /* SplitDetailInspector 主区位于横向 flex 行内：必须允许收缩（flex-shrink: 1; flex-basis: 0%），
@@ -585,6 +740,8 @@ html.dark .workspace-card__bar {
 .workspace-card .pro-table__body > .el-table,
 .workspace-card__body > .el-table,
 .workspace-card__panel > .el-table,
+.workspace-card__panel > :is(div, section):not(.el-card) > .el-table:not(.detail-table),
+.workspace-card .el-table:not(.detail-table):has(+ .table-pager-bar, + .pro-pagination),
 .workspace-card .detail-pane > .el-table,
 .workspace-card .detail-pane > :is(div, section) > .el-table:not(.detail-table),
 .workspace-card .el-tab-pane > .el-table:not(.detail-table),
@@ -689,6 +846,13 @@ html.dark .workspace-card__bar {
 .workspace-card .pro-table__body > .el-table > .el-table__inner-wrapper,
 .workspace-card__body > .el-table > .el-table__inner-wrapper,
 .workspace-card__panel > .el-table > .el-table__inner-wrapper,
+.workspace-card__panel
+  > :is(div, section):not(.el-card)
+  > .el-table:not(.detail-table)
+  > .el-table__inner-wrapper,
+.workspace-card
+  .el-table:not(.detail-table):has(+ .table-pager-bar, + .pro-pagination)
+  > .el-table__inner-wrapper,
 .workspace-card .detail-pane > .el-table > .el-table__inner-wrapper,
 .workspace-card
   .detail-pane
@@ -759,7 +923,13 @@ html.dark .workspace-card__bar {
     + .table-pager-bar:not([style*='display: none']),
     + .pro-pagination:not([style*='display: none'])
   )
-  > .el-table {
+  > .el-table,
+.split-inspector:not(.split-inspector--open):has(.el-table:not(.detail-table)):has(
+    + .table-pager-bar:not([style*='display: none']),
+    + .pro-pagination:not([style*='display: none'])
+  )
+  .split-inspector__main
+  .el-table:not(.detail-table) {
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
 }
@@ -784,7 +954,15 @@ html.dark .workspace-card__bar {
 .section-card :is(div, section):has(> .el-table) + .table-pager-bar,
 .section-card :is(div, section):has(> .el-table) + .pro-pagination,
 :is(div, section):has(> .el-table) + .table-pager-bar,
-:is(div, section):has(> .el-table) + .pro-pagination {
+:is(div, section):has(> .el-table) + .pro-pagination,
+.workspace-card
+  .split-inspector:not(.split-inspector--open):has(.el-table:not(.detail-table))
+  + .table-pager-bar,
+.workspace-card
+  .split-inspector:not(.split-inspector--open):has(.el-table:not(.detail-table))
+  + .pro-pagination,
+.split-inspector:not(.split-inspector--open):has(.el-table:not(.detail-table)) + .table-pager-bar,
+.split-inspector:not(.split-inspector--open):has(.el-table:not(.detail-table)) + .pro-pagination {
   box-sizing: border-box;
   margin-top: -1px;
   padding: var(--space-sm, 8px) var(--space-md, 12px);
@@ -2863,10 +3041,19 @@ html.dark
   border-color: color-mix(in srgb, var(--color-primary) 62%, var(--color-border));
 }
 
-/* 抽屉、弹窗底部确认主按钮及登录主按钮略微加重字重与底色，与次操作明确拉开主次 */
-.el-drawer__footer .el-button.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled),
-.el-dialog__footer .el-button.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled),
-.el-message-box__btns .el-button.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled),
+/* 抽屉、弹窗底部确认主按钮及登录主按钮略微加重字重与底色，与次操作明确拉开主次（排除危险红按钮） */
+.el-drawer__footer
+  .el-button.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(
+    .el-button--danger
+  ),
+.el-dialog__footer
+  .el-button.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(
+    .el-button--danger
+  ),
+.el-message-box__btns
+  .el-button.el-button--primary:not(.is-link):not(.is-text):not(.is-disabled):not(
+    .el-button--danger
+  ),
 .el-button.login-submit.el-button--primary:not(.is-disabled) {
   background-color: color-mix(in srgb, var(--color-primary) 17%, var(--color-bg-card));
   border-color: color-mix(in srgb, var(--color-primary) 48%, var(--color-border-light));
@@ -3255,5 +3442,58 @@ html.dark .el-scrollbar__thumb {
     box-shadow:
       0 0 0 5px color-mix(in srgb, var(--color-primary) 26%, transparent),
       var(--shadow-sm);
+  }
+}
+
+/* ── 全局表格长文本省略与有界结构化详情浮层 ──────────────────────────────── */
+.table-text-inspect-popper.el-popover.el-popper {
+  max-width: min(540px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-card);
+  background: var(--color-bg-elevated);
+  box-shadow: var(--shadow-pop);
+}
+
+/* 兜底限制所有 Element Plus 深色 Tooltip 宽度，杜绝长文本撑满整屏 */
+.el-popper.is-dark {
+  max-width: min(420px, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.el-table .el-table__body td.el-table__cell > .cell[data-table-text-cell='plain'] {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.el-table .el-table__body td.el-table__cell > .cell[data-table-text-truncated='true'] {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: color var(--motion-duration-sm) var(--motion-ease-standard);
+}
+
+.el-table .el-table__body td.el-table__cell > .cell[data-table-text-truncated='true']:hover,
+.el-table
+  .el-table__body
+  td.el-table__cell
+  > .cell[data-table-text-truncated='true']:focus-visible {
+  color: var(--color-primary-text);
+  text-decoration: underline dotted color-mix(in srgb, var(--color-primary-text) 55%, transparent);
+  text-underline-offset: 3px;
+}
+
+.el-table
+  .el-table__body
+  td.el-table__cell
+  > .cell[data-table-text-truncated='true']:focus-visible {
+  outline: 2px solid var(--el-color-primary);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-table .el-table__body td.el-table__cell > .cell[data-table-text-truncated='true'] {
+    transition: none;
   }
 }

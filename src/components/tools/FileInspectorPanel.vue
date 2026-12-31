@@ -1,41 +1,53 @@
 <template>
-  <div class="tool-panel">
-    <div class="tool-panel__intro">
-      <h3>{{ t('operationsToolkit.file.title') }}</h3>
-      <p>{{ t('operationsToolkit.file.description') }}</p>
-    </div>
-    <div class="file-picker">
-      <span class="file-picker__mark" aria-hidden="true">
-        <el-icon><FileText /></el-icon>
-      </span>
-      <div class="file-picker__meta">
-        <span class="file-picker__name" :class="{ 'is-placeholder': !fileInfo }">
-          {{ fileInfo?.name ?? t('operationsToolkit.file.emptyTitle') }}
+  <div class="tool-panel" :class="{ 'tool-panel--fill': !fileInfo }">
+    <el-upload
+      v-if="!fileInfo"
+      class="file-dropzone"
+      drag
+      :auto-upload="false"
+      :show-file-list="false"
+      :limit="1"
+      :on-change="inspect"
+      :on-exceed="replaceFile"
+    >
+      <div class="file-dropzone__inner">
+        <span class="file-dropzone__mark" aria-hidden="true">
+          <el-icon><FileText /></el-icon>
         </span>
-        <span class="file-picker__hint">
-          <template v-if="fileInfo">{{ formatBytes(fileInfo.size) }} · </template>
-          {{
-            fileInfo
-              ? t('operationsToolkit.file.localOnly')
-              : t('operationsToolkit.file.emptyDescription')
-          }}
-        </span>
-      </div>
-      <el-upload
-        class="file-picker__upload"
-        :auto-upload="false"
-        :show-file-list="false"
-        :limit="1"
-        :on-change="inspect"
-        :on-exceed="replaceFile"
-      >
-        <el-button type="primary" plain :icon="Upload">
-          {{ fileInfo ? t('operationsToolkit.file.replace') : t('operationsToolkit.file.choose') }}
+        <div class="file-dropzone__title">{{ t('operationsToolkit.file.emptyTitle') }}</div>
+        <div class="file-dropzone__desc">{{ t('operationsToolkit.file.emptyDescription') }}</div>
+        <el-button type="primary" plain :icon="Upload" class="file-dropzone__btn">
+          {{ t('operationsToolkit.file.choose') }}
         </el-button>
-      </el-upload>
-    </div>
+        <div class="file-dropzone__note">{{ t('operationsToolkit.file.localOnly') }}</div>
+      </div>
+    </el-upload>
 
-    <template v-if="fileInfo">
+    <template v-else>
+      <div class="file-picker">
+        <span class="file-picker__mark" aria-hidden="true">
+          <el-icon><FileText /></el-icon>
+        </span>
+        <div class="file-picker__meta">
+          <span class="file-picker__name">{{ fileInfo.name }}</span>
+          <span class="file-picker__hint">
+            {{ formatBytes(fileInfo.size) }} · {{ t('operationsToolkit.file.localOnly') }}
+          </span>
+        </div>
+        <el-upload
+          class="file-picker__upload"
+          :auto-upload="false"
+          :show-file-list="false"
+          :limit="1"
+          :on-change="inspect"
+          :on-exceed="replaceFile"
+        >
+          <el-button type="primary" plain :icon="Upload">
+            {{ t('operationsToolkit.file.replace') }}
+          </el-button>
+        </el-upload>
+      </div>
+
       <el-descriptions :column="2" border size="small">
         <el-descriptions-item :label="t('operationsToolkit.file.name')">{{
           fileInfo.name

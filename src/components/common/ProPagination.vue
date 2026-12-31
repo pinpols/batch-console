@@ -31,13 +31,27 @@
           :value="size"
         />
       </el-select>
-      <div class="pro-pagination__nav button-row--gap">
-        <el-button :disabled="!hasPrev" size="small" @click="$emit('prev')">
-          {{ t('proPagination.prev') }}
-        </el-button>
-        <el-button :disabled="!hasMore" size="small" @click="$emit('next')">
-          {{ t('proPagination.next') }}
-        </el-button>
+      <div class="pro-pagination__nav">
+        <button
+          type="button"
+          class="pro-pagination__arrow-btn"
+          :disabled="!hasPrev"
+          :aria-label="t('proPagination.prev')"
+          :title="t('proPagination.prev')"
+          @click="$emit('prev')"
+        >
+          <ChevronLeft :size="14" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="pro-pagination__arrow-btn"
+          :disabled="!hasMore"
+          :aria-label="t('proPagination.next')"
+          :title="t('proPagination.next')"
+          @click="$emit('next')"
+        >
+          <ChevronRight :size="14" aria-hidden="true" />
+        </button>
       </div>
     </div>
   </div>
@@ -50,6 +64,7 @@
    * - mode='cursor':渲染「上一页 / 下一页 + size」,不支持跳页 / 总数
    */
   import { useI18n } from 'vue-i18n'
+  import { ChevronLeft, ChevronRight } from '@lucide/vue'
   import type { PaginationMode } from '@/api/pagination'
   import { DEFAULT_PAGE_SIZES } from '@/constants/pagination'
 
@@ -113,12 +128,42 @@
   .pro-pagination__nav {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
 
+  .pro-pagination__arrow-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-height-sm);
+    height: var(--control-height-sm);
+    min-width: var(--control-height-sm);
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: var(--el-border-radius-small, 4px);
+    background: var(--el-fill-color-light, var(--color-bg-subtle));
+    color: var(--color-text-primary);
+    cursor: pointer;
+    transition:
+      color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      border-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .pro-pagination__arrow-btn:hover:not(:disabled) {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-bg-card));
+    border-color: color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
+  }
+
+  .pro-pagination__arrow-btn:disabled {
+    color: var(--color-text-secondary);
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 
   .pro-pagination__size {
-    width: clamp(88px, 7.6vw, 110px);
+    width: clamp(82px, 7.2vw, 108px);
     flex: 0 0 auto;
   }
 

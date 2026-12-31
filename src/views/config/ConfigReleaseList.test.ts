@@ -93,6 +93,7 @@ const stubs = {
   ElButton: { template: '<button><slot /></button>' },
   ElDrawer: overlay,
   DetailDrawer: false,
+  StructuredSummaryList: false,
   FormDialog: false,
   FormDrawer: false,
   FormSection: false,

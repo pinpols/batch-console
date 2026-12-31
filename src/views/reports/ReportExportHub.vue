@@ -153,90 +153,94 @@
                 clearable
                 class="search"
               />
+              <HelpLabel :tip="t('reportExportHub.hintText')" />
             </div>
           </div>
 
-          <div class="grid">
-            <article
-              v-for="r in filteredReports"
-              :key="r.key"
-              :data-report-key="r.key"
-              class="report-card"
-              :class="{ 'report-card--focused': focusedReportKey === r.key }"
-            >
-              <span class="report-card__icon" aria-hidden="true">
-                <FileSpreadsheet :size="16" />
-              </span>
-              <div class="report-card__main">
-                <div class="report-card__title">
-                  <span>{{ r.label }}</span>
-                  <el-tag v-if="r.badge" size="small" effect="plain" :type="r.badgeType ?? 'info'">
-                    {{ r.badge }}
-                  </el-tag>
-                  <span v-if="r.dateRangeMode && exportDateRange" class="report-card__date-pill">
-                    {{ t('reportExportHub.dateRangeAppliedTag') }}
-                  </span>
-                </div>
-                <div class="report-card__meta">{{ r.desc }}</div>
-                <div class="report-card__footer">
-                  <router-link
-                    v-if="r.sourcePath && canOpenPath(r.sourcePath)"
-                    :to="r.sourceTo ?? r.sourcePath"
-                    class="report-card__link"
-                  >
-                    <span>{{ t('reportExportHub.viewListLink') }}</span>
-                    <ArrowUpRight :size="12" aria-hidden="true" />
-                  </router-link>
-                  <el-select
-                    v-if="r.key === 'scheduler-history'"
-                    v-model="historyLimit"
-                    size="small"
-                    class="report-card__limit"
-                    :aria-label="t('reportExportHub.historyLimitLabel')"
-                  >
-                    <el-option
-                      v-for="n in HISTORY_LIMIT_OPTIONS"
-                      :key="n"
-                      :label="t('reportExportHub.historyLimitOption', { count: n })"
-                      :value="n"
-                    />
-                  </el-select>
-                  <span class="report-card__file" :title="r.file">{{ r.file }}</span>
-                </div>
-              </div>
-              <div class="report-card__aside">
-                <el-tooltip
-                  :content="`${t('reportExportHub.btnDownload')} ${r.file}`"
-                  placement="top"
-                  :show-after="150"
-                  :trigger-keys="[]"
+          <div class="workspace-stage">
+            <div class="workspace-stage__body">
+              <div v-if="filteredReports.length > 0" class="grid">
+                <article
+                  v-for="r in filteredReports"
+                  :key="r.key"
+                  :data-report-key="r.key"
+                  class="report-card"
+                  :class="{ 'report-card--focused': focusedReportKey === r.key }"
                 >
-                  <el-button
-                    type="primary"
-                    plain
-                    size="small"
-                    class="report-card__dl-btn"
-                    :icon="Download"
-                    :aria-label="`${t('reportExportHub.btnDownload')} ${r.label}`"
-                    :loading="loadingKey === r.key"
-                    :disabled="loadingKey !== ''"
-                    @click="downloadOne(r)"
-                  />
-                </el-tooltip>
+                  <span class="report-card__icon" aria-hidden="true">
+                    <FileSpreadsheet :size="16" />
+                  </span>
+                  <div class="report-card__main">
+                    <div class="report-card__title">
+                      <span>{{ r.label }}</span>
+                      <el-tag
+                        v-if="r.badge"
+                        size="small"
+                        effect="plain"
+                        :type="r.badgeType ?? 'info'"
+                      >
+                        {{ r.badge }}
+                      </el-tag>
+                      <span
+                        v-if="r.dateRangeMode && exportDateRange"
+                        class="report-card__date-pill"
+                      >
+                        {{ t('reportExportHub.dateRangeAppliedTag') }}
+                      </span>
+                    </div>
+                    <div class="report-card__meta">{{ r.desc }}</div>
+                    <div class="report-card__footer">
+                      <router-link
+                        v-if="r.sourcePath && canOpenPath(r.sourcePath)"
+                        :to="r.sourceTo ?? r.sourcePath"
+                        class="report-card__link"
+                      >
+                        <span>{{ t('reportExportHub.viewListLink') }}</span>
+                        <ArrowUpRight :size="12" aria-hidden="true" />
+                      </router-link>
+                      <el-select
+                        v-if="r.key === 'scheduler-history'"
+                        v-model="historyLimit"
+                        size="small"
+                        class="report-card__limit"
+                        :aria-label="t('reportExportHub.historyLimitLabel')"
+                      >
+                        <el-option
+                          v-for="n in HISTORY_LIMIT_OPTIONS"
+                          :key="n"
+                          :label="t('reportExportHub.historyLimitOption', { count: n })"
+                          :value="n"
+                        />
+                      </el-select>
+                      <span class="report-card__file" :title="r.file">{{ r.file }}</span>
+                    </div>
+                  </div>
+                  <div class="report-card__aside">
+                    <el-tooltip
+                      :content="`${t('reportExportHub.btnDownload')} ${r.file}`"
+                      placement="top"
+                      :show-after="150"
+                      :trigger-keys="[]"
+                    >
+                      <el-button
+                        type="primary"
+                        plain
+                        size="small"
+                        class="report-card__dl-btn"
+                        :icon="Download"
+                        :aria-label="`${t('reportExportHub.btnDownload')} ${r.label}`"
+                        :loading="loadingKey === r.key"
+                        :disabled="loadingKey !== ''"
+                        @click="downloadOne(r)"
+                      />
+                    </el-tooltip>
+                  </div>
+                </article>
               </div>
-            </article>
+
+              <EmptyState v-else :description="t('reportExportHub.emptyDesc')" :image-size="72" />
+            </div>
           </div>
-
-          <EmptyState
-            v-if="filteredReports.length === 0"
-            :description="t('reportExportHub.emptyDesc')"
-            :image-size="72"
-          />
-
-          <p class="hint">
-            <Info :size="14" class="hint__icon" aria-hidden="true" />
-            <span>{{ t('reportExportHub.hintText') }}</span>
-          </p>
         </div>
       </div>
     </div>
@@ -248,7 +252,7 @@
   import { useRoute } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
-  import { ArrowUpRight, Download, FileSpreadsheet, Info, Search } from '@lucide/vue'
+  import { ArrowUpRight, Download, FileSpreadsheet, Search } from '@lucide/vue'
   import {
     downloadReportExcel,
     triggerExcelBlobDownload,
@@ -273,6 +277,7 @@
   import { usePermission } from '@/composables/usePermission'
   import PageContainer from '@/components/common/PageContainer.vue'
   import RelatedPageLinks from '@/components/common/RelatedPageLinks.vue'
+  import HelpLabel from '@/components/common/HelpLabel.vue'
   import DateRangePresetPicker from '@/components/common/DateRangePresetPicker.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { fmtNumber } from '@/utils/number'
@@ -678,9 +683,9 @@
     color: var(--kpi-tone, var(--color-text-primary));
   }
 
-  /* 近 7 日执行量:合理高度 + 细柱柔色，下方衔接每日明细表避免空荡 */
+  /* 近 7 日执行量:撑满首屏剩余高度 + 细柱柔色，下方衔接每日明细表避免空荡 */
   .rp-chart {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     min-height: 0;
@@ -1079,24 +1084,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .hint {
-    margin: auto 0 0;
-    padding-top: var(--ops-section-gap);
-    border-top: 1px solid var(--color-border-light);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-xs);
-    font-size: var(--font-size-xs);
-    line-height: 1.5;
-    color: var(--color-text-tertiary);
-  }
-
-  .hint__icon {
-    flex: 0 0 auto;
-    opacity: 0.78;
   }
 
   @media (max-width: 1240px) {

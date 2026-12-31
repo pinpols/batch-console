@@ -235,8 +235,15 @@
       </section>
     </div>
 
-    <section v-if="report && isDetailExpanded" class="capacity-card capacity-detail">
-      <div v-if="activeDetailTab === 'rows'" class="capacity-card__body capacity-detail__body">
+    <section
+      v-if="report && isDetailExpanded"
+      class="capacity-detail"
+      :class="activeDetailTab === 'rows' ? 'capacity-detail--table' : 'capacity-card'"
+    >
+      <div
+        v-if="activeDetailTab === 'rows'"
+        class="capacity-detail__body capacity-detail__body--table"
+      >
         <el-table
           v-loading="loading"
           :data="pagedReportRows"
@@ -324,9 +331,71 @@
 
       <div
         v-else-if="activeDetailTab === 'coverage' && report?.coverage"
-        class="capacity-card__body capacity-detail__body"
+        class="capacity-card__body capacity-detail__body capacity-coverage"
       >
-        <JsonPreview :data="report.coverage" default-expand-all tree-only />
+        <div class="capacity-coverage__meta-bar">
+          <div class="capacity-coverage__meta-group">
+            <span class="capacity-coverage__meta-label">{{
+              t('capacityProfile.coverageSource')
+            }}</span>
+            <span class="capacity-coverage__source-chip">
+              {{ report.coverage.evidenceSource || '—' }}
+            </span>
+          </div>
+
+          <span class="capacity-coverage__meta-divider" aria-hidden="true" />
+
+          <div class="capacity-coverage__meta-group capacity-coverage__meta-group--scopes">
+            <span class="capacity-coverage__meta-label">{{
+              t('capacityProfile.coverageRejectedScopes')
+            }}</span>
+            <div v-if="report.coverage.rejectedScopes?.length" class="capacity-coverage__chips">
+              <span
+                v-for="scope in report.coverage.rejectedScopes"
+                :key="scope"
+                class="capacity-coverage__scope-chip"
+              >
+                {{ scope }}
+              </span>
+            </div>
+            <span v-else class="capacity-coverage__muted">{{
+              t('capacityProfile.coverageNone')
+            }}</span>
+          </div>
+        </div>
+
+        <section class="capacity-coverage__panel">
+          <header class="capacity-coverage__panel-head">
+            <div class="capacity-coverage__panel-title-group">
+              <span class="capacity-coverage__panel-title">{{
+                t('capacityProfile.coverageKnownGaps')
+              }}</span>
+              <span
+                class="capacity-coverage__count"
+                :class="report.coverage.knownGaps?.length ? 'is-warn' : 'is-ok'"
+              >
+                {{ report.coverage.knownGaps?.length ?? 0 }}
+              </span>
+            </div>
+          </header>
+
+          <ul v-if="report.coverage.knownGaps?.length" class="capacity-coverage__list">
+            <li
+              v-for="(gap, idx) in report.coverage.knownGaps"
+              :key="gap"
+              class="capacity-coverage__gap"
+            >
+              <span class="capacity-coverage__gap-index">{{ idx + 1 }}</span>
+              <span class="capacity-coverage__gap-text">{{ gap }}</span>
+            </li>
+          </ul>
+          <div v-else class="capacity-coverage__ok-row">
+            <span class="capacity-coverage__ok-dot" aria-hidden="true" />
+            <span>{{ t('capacityProfile.coverageNoGaps') }}</span>
+          </div>
+        </section>
+
+        <RawJsonDisclosure :data="report.coverage" default-expand-all tree-only compact />
       </div>
     </section>
   </component>
@@ -356,7 +425,7 @@
   import SectionCard from '@/components/common/SectionCard.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import MetricCard from '@/components/common/MetricCard.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import InstantRangePicker from '@/components/common/InstantRangePicker.vue'
   import { displayTimezone } from '@/constants/timezone'
@@ -612,10 +681,11 @@
 
 <style scoped>
   .capacity-profile--embedded {
-    /* viewport-calc-ok: 存量嵌入式容量画像图表工作台高度，待后续改 flex 链 */
-    height: max(520px, calc(100dvh - 160px));
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: var(--page-block-gap);
     min-height: 0;
-    overflow: hidden;
   }
 
   .capacity-result-bar {
@@ -748,7 +818,7 @@
   /* 桌面宽屏三图同排对照，未展开明细时自动吃满视口剩余高度（消除底部留白） */
   .capacity-charts {
     flex: 1 1 0;
-    min-height: 200px;
+    min-height: 260px;
     display: grid;
     grid-template-columns: 1.3fr 1fr 1fr;
     gap: clamp(8px, 1vw, 12px);
@@ -766,8 +836,23 @@
   }
 
   .capacity-detail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
     flex: 1 1 0;
     min-height: 220px;
+  }
+
+  .capacity-detail--table {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .capacity-detail__body--table {
+    padding: 0;
+    overflow: visible;
   }
 
   .capacity-card__head {
@@ -856,6 +941,200 @@
   .cell-sub {
     color: var(--color-text-tertiary);
     font-size: 12px;
+  }
+
+  .capacity-coverage {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .capacity-coverage__meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    padding: 9px 14px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+  }
+
+  .capacity-coverage__meta-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .capacity-coverage__meta-group--scopes {
+    flex: 1 1 260px;
+  }
+
+  .capacity-coverage__meta-divider {
+    width: 1px;
+    height: 16px;
+    background: var(--color-border-light);
+    flex-shrink: 0;
+  }
+
+  .capacity-coverage__meta-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-tertiary);
+    flex-shrink: 0;
+  }
+
+  .capacity-coverage__source-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 26%, var(--color-border-light));
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-primary) 6%, var(--color-bg-card));
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-primary-text);
+  }
+
+  .capacity-coverage__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .capacity-coverage__scope-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-pill);
+    background: var(--surface-recessed);
+    font-size: 12px;
+    color: var(--color-text-secondary);
+  }
+
+  .capacity-coverage__panel {
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-card);
+    overflow: hidden;
+  }
+
+  .capacity-coverage__panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 36px;
+    padding: 6px 14px;
+    border-bottom: 1px solid var(--color-border-light);
+    background: color-mix(in srgb, var(--surface-recessed) 55%, var(--color-bg-card));
+  }
+
+  .capacity-coverage__panel-title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .capacity-coverage__panel-title {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .capacity-coverage__count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .capacity-coverage__count.is-warn {
+    color: var(--color-warning-text);
+    background: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-warning) 28%, transparent);
+  }
+
+  .capacity-coverage__count.is-ok {
+    color: var(--color-success-text);
+    background: color-mix(in srgb, var(--color-success) 10%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-success) 26%, transparent);
+  }
+
+  .capacity-coverage__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .capacity-coverage__gap {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--color-border-lighter);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--color-text-primary);
+  }
+
+  .capacity-coverage__gap:last-child {
+    border-bottom: none;
+  }
+
+  .capacity-coverage__gap-index {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-warning) 12%, var(--color-bg-card));
+    border: 1px solid color-mix(in srgb, var(--color-warning) 30%, transparent);
+    color: var(--color-warning-text);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .capacity-coverage__gap-text {
+    min-width: 0;
+    word-break: break-word;
+  }
+
+  .capacity-coverage__ok-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 14px;
+    font-size: 12.5px;
+    color: var(--color-success-text);
+  }
+
+  .capacity-coverage__ok-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-success);
+  }
+
+  .capacity-coverage__muted {
+    font-size: 12.5px;
+    color: var(--color-text-tertiary);
   }
 
   .mt {

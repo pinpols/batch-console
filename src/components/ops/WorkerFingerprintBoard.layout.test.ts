@@ -64,9 +64,12 @@ describe('Worker 版本 KPI 卡片与配置同步/维护设置布局契约', () 
     expect(workerManagementSource).toContain('hub-tabs-shell--wide-actions')
   })
 
-  it('ConfigManagement 在 sync 页签启用视口自适应 fit 链，MaintenanceSettings 与 DefaultLayout 约束横向与纵向溢出', () => {
-    expect(configManagementSource).toContain(':fit="activeTab === \'sync\'"')
+  it('ConfigManagement 在 sync/releases 页签启用视口自适应 fit 链，MaintenanceSettings 与 DefaultLayout 约束横向与纵向溢出', () => {
+    expect(configManagementSource).toContain(
+      ":fit=\"activeTab === 'sync' || activeTab === 'releases'\"",
+    )
     expect(configManagementSource).toContain('.config-mgmt--sync')
+    expect(configManagementSource).toContain('.config-mgmt--releases')
     expect(maintenanceSource).toMatch(/\.mt-status\s*\{[^}]*margin:\s*0;/s)
     expect(maintenanceSource).toContain('@media (max-height: 860px) and (min-width: 961px)')
     expect(platformSettingsHubSource).toContain('gap: clamp(6px, 0.9dvh, 10px)')

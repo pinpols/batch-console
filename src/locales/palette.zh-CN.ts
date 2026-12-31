@@ -32,6 +32,8 @@ export default {
   actionToggleLocaleHint: '切换中文与英文界面',
   actionToggleSidebar: '展开 / 收起左侧边栏',
   actionToggleAi: '打开 / 收起 AI 助手',
+  actionOperationsToolkit: '打开运维工具',
+  actionOperationsToolkitHint: '时区换算、Cron 表达式预览、本地文件检查',
   actionShortcuts: '查看键盘快捷键',
   actionDisableSingleChar: '关闭单字符快捷键',
   actionEnableSingleChar: '开启单字符快捷键',

@@ -445,3 +445,77 @@ test('拦截视图层裸用 TanStack Query isPending，放行叠加租户/enable
   })
   assert.equal(allowedLocalHelper.length, 0)
 })
+
+test('拦截桌面视图给 .el-tabs__content 额外套框/内边距与收缩 .workspace-card 高度', () => {
+  const blockedTabs = inspectUiAntipatternsInFile({
+    file: 'src/views/observability/DemoHub.vue',
+    text: `<template><el-tabs class="pill-tabs" /></template>
+<style scoped>
+  .demo-tabs :deep(.el-tabs__content) {
+    padding: 16px;
+    border: 1px solid var(--color-border-light);
+  }
+</style>`,
+  })
+  assert.equal(
+    blockedTabs.some((f) => f.rule === 'tabs-content-extra-chrome'),
+    true,
+  )
+
+  const allowedTabs = inspectUiAntipatternsInFile({
+    file: 'src/views/observability/DemoHub.vue',
+    text: `<template><el-tabs class="pill-tabs" /></template>
+<style scoped>
+  .demo-tabs :deep(.el-tabs__content) {
+    overflow: visible;
+    padding: 0;
+    border: none;
+  }
+</style>`,
+  })
+  assert.equal(allowedTabs.length, 0)
+
+  const blockedShrink = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoSettings.vue',
+    text: `<template><div class="workspace-card" /></template>
+<style scoped>
+  .workspace-card.demo-short {
+    flex: 0 0 auto;
+  }
+</style>`,
+  })
+  assert.equal(
+    blockedShrink.some((f) => f.rule === 'workspace-card-auto-height-shrink'),
+    true,
+  )
+})
+
+test('拦截模板直接裸渲染原始后端时间戳字段并放行格式化展示', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoDetail.vue',
+    text: `<template>
+  <div>{{ detail.updatedAt || '—' }}</div>
+  <span :title="String(row.heartbeatAt ?? '')">{{ relTime(row.heartbeatAt) }}</span>
+  <el-table-column prop="createdAt" label="Created" />
+</template>`,
+  })
+  const rawDtFindings = blocked.filter((f) => f.rule === 'raw-datetime-in-template')
+  assert.equal(rawDtFindings.length, 3)
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoDetail.vue',
+    text: `<template>
+  <DatetimeText :value="detail.updatedAt" />
+  <div>{{ row.finishedAt ? fmtDatetime(row.finishedAt) : '—' }}</div>
+  <span :title="fmtDatetime(row.heartbeatAt)">{{ relTime(row.heartbeatAt) }}</span>
+  <DatetimeColumn prop="createdAt" :label="t('common.createdAt')" />
+  <div>{{ t('demo.updatedAt', { time: fmtDatetime(detail.updatedAt) }) }}</div>
+  <!-- raw-datetime-ok: 调试日志明确展示原始字段 -->
+  <div>{{ rawLog.createdAt }}</div>
+</template>`,
+  })
+  assert.equal(
+    allowed.filter((f) => f.rule === 'raw-datetime-in-template').length,
+    0,
+  )
+})

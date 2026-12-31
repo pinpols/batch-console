@@ -489,6 +489,7 @@
   }
 
   .me-content {
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -637,7 +638,8 @@
   }
 
   .me-grid--security {
-    min-height: calc(100vh - 224px);
+    flex: 1 0 auto;
+    min-height: 460px;
   }
 
   .me-grid__rail {

@@ -250,6 +250,7 @@
     <FormDrawer
       v-model:visible="dialogVisible"
       :title="editing ? t('tenantPlacementList.editTitle') : t('tenantPlacementList.createTitle')"
+      size="sm"
       destroy-on-close
       :saving="saving"
       :submit-disabled="writesFrozen || placementKeyInvalid"

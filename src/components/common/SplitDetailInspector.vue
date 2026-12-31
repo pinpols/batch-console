@@ -28,8 +28,16 @@
             </div>
           </div>
         </template>
+        <template v-else-if="raw !== undefined">
+          <StructuredSummaryList :data="raw" layout="list" />
+        </template>
         <slot name="detail-extra" />
-        <JsonPreview v-if="raw !== undefined" class="split-inspector__raw" :data="raw" />
+        <RawJsonDisclosure
+          v-if="raw !== undefined"
+          class="split-inspector__raw"
+          :data="raw"
+          compact
+        />
       </div>
     </aside>
 
@@ -53,7 +61,8 @@
   import { X } from '@lucide/vue'
   import CopyableText from './CopyableText.vue'
   import DetailDrawer from './DetailDrawer.vue'
-  import JsonPreview from './JsonPreview.vue'
+  import RawJsonDisclosure from './RawJsonDisclosure.vue'
+  import StructuredSummaryList from './StructuredSummaryList.vue'
 
   /**
    * 高频只读列表的响应式主从分栏壳：

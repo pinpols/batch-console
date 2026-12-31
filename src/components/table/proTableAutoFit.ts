@@ -91,6 +91,7 @@ const SHORT_FLEX_BREATHING = 36
 const SHORT_FLEX_HARD_CAP = 196
 const LONG_FLEX_MIN_CEIL = 460
 const LONG_FLEX_BREATHING = 48
+const LONG_FLEX_SINGLE_COL_RATIO = 0.44
 const ULTRAWIDE_FIXED_PAD_CAP = 24
 const CELL_HORIZONTAL_PADDING = 24
 const HEADER_SORT_ICON_WIDTH = 18
@@ -117,7 +118,16 @@ export function computeAutoFitPlan(
     return { overflowScroll: false, items: [] }
   }
 
-  const working: WorkingColumn[] = columns.map((input) => buildWorkingColumn(input))
+  const flexCount = columns.filter(
+    (col) =>
+      col.type === 'default' &&
+      !col.isActionColumn &&
+      col.userLockedWidth === null &&
+      col.origWidth === null,
+  ).length
+  const working: WorkingColumn[] = columns.map((input) =>
+    buildWorkingColumn(input, containerWidth, flexCount),
+  )
   const minTotal = working.reduce((sum, col) => sum + col.floor, 0)
 
   if (minTotal >= containerWidth) {
@@ -166,7 +176,11 @@ export function computeAutoFitPlan(
   }
 }
 
-function buildWorkingColumn(input: AutoFitColumnInput): WorkingColumn {
+function buildWorkingColumn(
+  input: AutoFitColumnInput,
+  containerWidth: number,
+  flexCount: number,
+): WorkingColumn {
   const isUtility = input.type !== 'default'
   if (input.userLockedWidth !== null) {
     return {
@@ -217,9 +231,14 @@ function buildWorkingColumn(input: AutoFitColumnInput): WorkingColumn {
   const measuredNatural =
     input.contentWidth > 0 ? Math.max(floor, Math.ceil(input.contentWidth)) : floor
   const isShortFlex = input.contentWidth > 0 && measuredNatural <= SHORT_FLEX_CONTENT_THRESHOLD
+  const singleColHardCap =
+    flexCount >= 2
+      ? Math.max(LONG_FLEX_MIN_CEIL, Math.round(containerWidth * LONG_FLEX_SINGLE_COL_RATIO))
+      : Number.POSITIVE_INFINITY
+  const rawLongCeil = Math.max(measuredNatural + LONG_FLEX_BREATHING, LONG_FLEX_MIN_CEIL)
   const softCeil = isShortFlex
     ? Math.max(floor, Math.min(measuredNatural + SHORT_FLEX_BREATHING, SHORT_FLEX_HARD_CAP))
-    : Math.max(measuredNatural + LONG_FLEX_BREATHING, LONG_FLEX_MIN_CEIL)
+    : Math.min(rawLongCeil, singleColHardCap)
 
   return {
     input,

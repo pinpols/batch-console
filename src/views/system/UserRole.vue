@@ -364,10 +364,14 @@
 
 <style scoped>
   .role-page {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     min-width: 0;
   }
 
   .role-layout {
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -485,13 +489,13 @@
     box-shadow: var(--shadow-sm);
   }
 
-  /* 左右分栏 Master-Detail 权限矩阵：自然贴合视口底部，消除底部多余留白 */
+  /* 左右分栏 Master-Detail 权限矩阵：按 flex 高度链自然贴合视口底部，避免 100vh 魔数在动态横幅下裁切 */
   .access-split {
+    flex: 1 1 0%;
     display: grid;
     grid-template-columns: 224px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     min-height: 480px;
-    /* viewport-calc-ok: 存量角色权限左右双栏容器高度，待后续改 flex 链 */
-    height: calc(100vh - 236px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
     background: var(--color-bg-card);
@@ -723,6 +727,7 @@
   @media (max-width: 860px) {
     .access-split {
       grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto;
       height: auto;
       max-height: none;
     }

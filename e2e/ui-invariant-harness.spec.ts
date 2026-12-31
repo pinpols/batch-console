@@ -46,21 +46,34 @@ interface HarnessViolation {
 
 const REPRESENTATIVE_DESKTOP_ROUTES = [
   '/ops/summary?tab=daily',
+  '/ops/summary?tab=attention',
   '/monitor/job-instances',
   '/monitor/workflow-runs',
   '/jobs/definitions',
   '/workers/management?tab=fingerprints',
   '/files/list',
+  '/files/arrival-groups',
+  '/files/pipeline-obs',
   '/files/templates',
   '/observability/queries',
+  '/observability/alerts',
+  '/observability/job-monitoring-policies',
+  '/observability/lineage',
   '/observability/audit',
   '/scheduler/snapshot',
+  '/scheduler/snapshot?tab=triggers',
   '/governance/queues',
   '/governance/windows',
+  '/governance/calendars',
+  '/config/management?tab=releases',
   '/config/management?tab=sync',
+  '/system/notifications',
+  '/system/notifications?tab=routePreview',
   '/system/api-keys',
   '/system/parameters',
   '/system/settings?tab=maintenance',
+  '/system/ai-chat',
+  '/system/status',
 ]
 
 const NARROW_DESKTOP_KEY_ROUTES = [
@@ -376,6 +389,180 @@ async function collectDesktopDomInvariants(
           invariant: 'pager-out-of-viewport',
           detail: `${clippedPagers.length} 个列表分页条超出首屏底边`,
         })
+      }
+
+      // 11.1 工作卡内主表分页条应贴齐所在内框底边，防止 flex 撑高链断裂或 autoFillHeight 残留导致底部悬空大白板
+      if (vw >= 1280) {
+        const floatingPagers: string[] = []
+        const workspacePagers = Array.from(
+          document.querySelectorAll<HTMLElement>(
+            '.workspace-card .table-pager-bar, .workspace-card .pro-pagination',
+          ),
+        )
+        for (const pager of workspacePagers) {
+          const pr = pager.getBoundingClientRect()
+          if (pr.width <= 0 || pr.height <= 0 || getComputedStyle(pager).display === 'none') {
+            continue
+          }
+          // 跳过侧栏分栏或多块上下堆叠中并非末尾块的分页条
+          if (pager.closest('.split-inspector, .el-dialog, .el-drawer')) continue
+          const panel = pager.closest<HTMLElement>('.workspace-card__panel, .workspace-card__body')
+          if (!panel) continue
+          // 若同层内框在分页条之后还有其他可见内容块，则不要求分页条贴底
+          const hasFollowingContent = Array.from(panel.querySelectorAll<HTMLElement>('*')).some(
+            (node) => {
+              if (node === pager || pager.contains(node) || node.contains(pager)) return false
+              const nr = node.getBoundingClientRect()
+              return nr.width > 0 && nr.height > 0 && nr.top >= pr.bottom + 4
+            },
+          )
+          if (hasFollowingContent) continue
+          const panelStyle = getComputedStyle(panel)
+          const padB = Number.parseFloat(panelStyle.paddingBottom || '0')
+          const borderB = Number.parseFloat(panelStyle.borderBottomWidth || '0')
+          const innerBottom = panel.getBoundingClientRect().bottom - padB - borderB
+          const gap = Math.round(innerBottom - pr.bottom)
+          if (gap > 16) {
+            floatingPagers.push(`${pager.className.split(' ')[0]}(gap=${gap}px)`)
+          }
+        }
+        if (floatingPagers.length > 0) {
+          issues.push({
+            invariant: 'workspace-pager-bottom-gap',
+            detail: `工作卡内分页条底部悬空留白过大: ${floatingPagers.slice(0, 3).join(', ')}`,
+          })
+        }
+      }
+
+      // 11.2 禁止 .workspace-card 嵌套重复外框/重复内边距，以及页面内嵌套多个 <main> 语义壳
+      const nestedCardIssues = Array.from(
+        document.querySelectorAll<HTMLElement>('.workspace-card .workspace-card'),
+      ).filter((el) => {
+        const rect = el.getBoundingClientRect()
+        if (rect.width <= 0 || rect.height <= 0) return false
+        const style = getComputedStyle(el)
+        if (Number.parseFloat(style.borderTopWidth || '0') > 0) return true
+        const innerBody = el.querySelector<HTMLElement>(':scope > .workspace-card__body')
+        if (innerBody) {
+          const bStyle = getComputedStyle(innerBody)
+          if (
+            Number.parseFloat(bStyle.paddingLeft || '0') > 1 ||
+            Number.parseFloat(bStyle.paddingRight || '0') > 1
+          ) {
+            return true
+          }
+        }
+        return false
+      })
+      if (nestedCardIssues.length > 0) {
+        issues.push({
+          invariant: 'nested-workspace-card-shell',
+          detail: `发现 ${nestedCardIssues.length} 处 .workspace-card 嵌套重复边框或内边距`,
+        })
+      }
+
+      const nestedPageContainers = Array.from(
+        document.querySelectorAll<HTMLElement>('.page-container .page-container'),
+      ).filter((el) => {
+        const r = el.getBoundingClientRect()
+        return r.width > 0 && r.height > 0
+      })
+      if (nestedPageContainers.length > 0) {
+        issues.push({
+          invariant: 'nested-page-container',
+          detail: `发现 ${nestedPageContainers.length} 处嵌套 .page-container（子面板嵌入时应使用 embedded 避免套娃 PageContainer）`,
+        })
+      }
+
+      // 11.3 两层边界与三边对齐不变量（以「事件投递」为黄金基准）：
+      //  - .pill-tabs > .el-tabs__content 不得残留额外边框
+      //  - 全宽 Hub 页签头、筛选条与主内容区左右边缘齐平（<= 3px）
+      //  - 工作卡内独立空态必须落在有框内容舞台（.workspace-stage / .cr-timeline / 卡片等）内，禁止裸奔
+      //  - 桌面宽屏主工作卡保持满屏高度（防止切 Tab 外卡忽高忽低跳动）
+      const primaryWorkspaceCard = document.querySelector<HTMLElement>(
+        '.page-container > .workspace-card, .fit-dashboard-viewport > .workspace-card',
+      )
+      if (primaryWorkspaceCard && vw >= 1280) {
+        const cardRect = primaryWorkspaceCard.getBoundingClientRect()
+        if (cardRect.width > 0 && cardRect.height > 0) {
+          // 11.3a 禁止 .el-tabs__content 多余边框
+          const extraBorderTabs = Array.from(
+            primaryWorkspaceCard.querySelectorAll<HTMLElement>(
+              '.el-tabs.pill-tabs > .el-tabs__content',
+            ),
+          ).filter((el) => {
+            const r = el.getBoundingClientRect()
+            if (r.width <= 0 || r.height <= 0) return false
+            return Number.parseFloat(getComputedStyle(el).borderTopWidth || '0') > 0
+          })
+          if (extraBorderTabs.length > 0) {
+            issues.push({
+              invariant: 'tabs-content-extra-border',
+              detail: `发现 ${extraBorderTabs.length} 处 .pill-tabs > .el-tabs__content 残留多余边框`,
+            })
+          }
+
+          // 11.3b 全宽 Hub 页签头与筛选条/主表格/内容舞台左右边缘齐平（排除左分栏侧轨布局）
+          const tabsHdr = primaryWorkspaceCard.querySelector<HTMLElement>(
+            '.el-tabs.pill-tabs:not(.pill-tabs--nav-only) > .el-tabs__header',
+          )
+          const hasSideRail = Boolean(
+            primaryWorkspaceCard.querySelector('.tm-sidebar, .shard-split__nav, .access-split__nav'),
+          )
+          if (tabsHdr && !hasSideRail) {
+            const tr = tabsHdr.getBoundingClientRect()
+            if (tr.width > 400) {
+              const queryEl = primaryWorkspaceCard.querySelector<HTMLElement>('.query-form')
+              const primaryContent = primaryWorkspaceCard.querySelector<HTMLElement>(
+                '.el-table:not(.detail-table), .workspace-stage, .cr-timeline, .sync__workbench',
+              )
+              for (const [label, el] of [
+                ['query-form', queryEl],
+                ['content-stage', primaryContent],
+              ] as const) {
+                if (!el) continue
+                const r = el.getBoundingClientRect()
+                if (r.width <= 200 || r.height <= 20) continue
+                const dL = Math.abs(Math.round(r.left - tr.left))
+                const dR = Math.abs(Math.round(r.right - tr.right))
+                if (dL > 3 || dR > 3) {
+                  issues.push({
+                    invariant: 'tabs-content-edge-misaligned',
+                    detail: `页签头与 ${label} 左右边缘未齐平 (dL=${dL}px, dR=${dR}px)`,
+                  })
+                }
+              }
+            }
+          }
+
+          // 11.3c 独立空态不得裸奔无外框
+          const bareEmpties = Array.from(
+            primaryWorkspaceCard.querySelectorAll<HTMLElement>('.empty-state'),
+          ).filter((el) => {
+            const r = el.getBoundingClientRect()
+            if (r.width <= 40 || r.height <= 40) return false
+            if (el.closest('.el-table, .workspace-stage, .cr-timeline, .el-card, .section-card, .sync__pane, .wk-grid')) {
+              return false
+            }
+            const parent = el.parentElement
+            const pBorder = parent ? Number.parseFloat(getComputedStyle(parent).borderTopWidth || '0') : 0
+            return pBorder === 0
+          })
+          if (bareEmpties.length > 0) {
+            issues.push({
+              invariant: 'workspace-unframed-empty-state',
+              detail: `发现 ${bareEmpties.length} 处独立空态缺少内容外框（应包裹 .workspace-stage）`,
+            })
+          }
+
+          // 11.3d 主工作卡贴底连续性：顶置主卡必须吃满视口底边，避免切页/切 Tab 外卡突然变矮跳动
+          if (cardRect.top < 120 && cardRect.bottom < viewportHeight - 24) {
+            issues.push({
+              invariant: 'workspace-card-height-drop',
+              detail: `主工作卡高度未贴合视口底边 (cardBottom=${Math.round(cardRect.bottom)}, viewportH=${viewportHeight})`,
+            })
+          }
+        }
       }
 
       // 12. 可横向滚动的 ProTable 表体必须具备键盘可达区域语义

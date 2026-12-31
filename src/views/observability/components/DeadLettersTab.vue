@@ -139,12 +139,14 @@
             prop="deadLetterReason"
             :label="t('observability.dlqColReason')"
             min-width="176"
-            :formatter="
-              (_row: unknown, _col: unknown, value: unknown) =>
-                decodeHtmlEntities(String(value ?? '')) || '—'
-            "
-            show-overflow-tooltip
-          />
+          >
+            <template #default="{ row }">
+              <TableTextCell
+                :text="formatDeadLetterReason(row.deadLetterReason)"
+                :title="t('observability.dlqColReason')"
+              />
+            </template>
+          </el-table-column>
           <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" />
           <el-table-column
             prop="replayStatus"
@@ -252,6 +254,7 @@
   import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import type { ConsoleDeadLetterTaskResponse } from '@/types/console-api'
   import { uniqueDisplayFieldValues } from '@/utils/queryFormOptions'
+  import TableTextCell from '@/components/common/TableTextCell.vue'
   import { decodeHtmlEntities } from '@/utils/structuredSummary'
   import { trimmedText } from '@/utils/trimmedText'
   import { resolveTimelineStatusTone } from '../traceNavigation'
@@ -276,6 +279,10 @@
     keyword: string
     traceId: string
   }
+  function formatDeadLetterReason(value: unknown): string {
+    return decodeHtmlEntities(String(value ?? ''))
+  }
+
   function readRouteQueryParam(key: string): string {
     const raw = route.query[key]
     if (Array.isArray(raw)) return String(raw[0] ?? '').trim()

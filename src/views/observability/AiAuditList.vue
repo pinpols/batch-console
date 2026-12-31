@@ -94,17 +94,13 @@
             <StatusTag :value="String(row.promptDecision ?? '')" category="aiPromptDecision" />
           </template>
         </el-table-column>
-        <el-table-column
-          prop="promptPreview"
-          :label="t('aiChat.colPromptPreview')"
-          min-width="140"
-          show-overflow-tooltip
-        >
+        <el-table-column prop="promptPreview" :label="t('aiChat.colPromptPreview')" min-width="140">
           <template #default="{ row }">
-            <span v-if="row.promptPreview" class="audit-prompt-preview">{{
-              row.promptPreview
-            }}</span>
-            <span v-else class="cell-empty">—</span>
+            <TableTextCell
+              :text="row.promptPreview"
+              :title="t('aiChat.colPromptPreview')"
+              class="audit-prompt-preview"
+            />
           </template>
         </el-table-column>
         <el-table-column prop="modelName" :label="t('aiChat.colModel')" min-width="140">
@@ -152,6 +148,7 @@
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import TableTextCell from '@/components/common/TableTextCell.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import AiAuditDetailDrawer from '@/components/ai/AiAuditDetailDrawer.vue'

@@ -1,11 +1,8 @@
 <template>
   <section
-    v-if="canRead"
+    v-if="showPanel"
     class="atomic-runtime"
-    :class="{
-      'atomic-runtime--compact':
-        !loading && (Boolean(loadError) || Boolean(runtime && !runtime.available)),
-    }"
+    :class="{ 'atomic-runtime--compact': cards.length === 0 }"
     data-testid="atomic-runtime-panel"
   >
     <div class="atomic-runtime__head">
@@ -26,7 +23,7 @@
           </button>
         </el-tooltip>
         <span
-          v-if="!loading && loadError"
+          v-if="canRead && !loading && loadError"
           class="atomic-runtime__unavailable-pill atomic-runtime__unavailable-pill--error"
           role="alert"
         >
@@ -34,7 +31,7 @@
           <span>{{ t('atomicRuntime.loadError') }}</span>
         </span>
         <span
-          v-else-if="!loading && runtime && !runtime.available"
+          v-else-if="canRead && !loading && runtime && !runtime.available"
           class="atomic-runtime__unavailable-pill"
           role="status"
         >
@@ -42,8 +39,9 @@
           <span>{{ unavailableText }}</span>
         </span>
       </div>
+
       <div class="atomic-runtime__head-right">
-        <span v-if="runtime?.available" class="atomic-runtime__meta-pill">
+        <span v-if="canRead && runtime?.available" class="atomic-runtime__meta-pill">
           {{
             t('atomicRuntime.worker', {
               code: runtime.workerCode || t('atomicRuntime.unknown'),
@@ -51,7 +49,7 @@
             })
           }}
         </span>
-        <span v-if="readAt" class="atomic-runtime__meta-time">
+        <span v-if="canRead && readAt" class="atomic-runtime__meta-time">
           {{ t('atomicRuntime.readAt') }} <DatetimeText :value="readAt" />
         </span>
         <el-tooltip :content="t('common.refresh')" placement="top" :trigger-keys="[]">
@@ -67,90 +65,189 @@
       </div>
     </div>
 
-    <DataState
-      v-if="loading || (!loadError && (!runtime || runtime.available))"
-      :loading="loading"
-      :error="null"
-      :error-text="t('atomicRuntime.loadError')"
-      :has-data="Boolean(runtime)"
-      :on-retry="load"
+    <div
+      v-if="cards.length > 0"
+      class="atomic-runtime__grid"
+      role="tablist"
+      :aria-label="t('atomicTaskTypeCenter.introTitle')"
     >
-      <template v-if="runtime && runtime.available">
-        <div
-          v-if="rows.length > 0"
-          class="atomic-runtime__grid"
-          :aria-label="t('atomicRuntime.title')"
-        >
-          <article
-            v-for="row in rows"
-            :key="row.executor"
-            class="atomic-runtime__tile"
-            :class="{
-              'is-on': row.enabled === true,
-              'is-off': row.enabled === false,
-            }"
-          >
-            <div class="atomic-runtime__tile-head">
-              <span class="atomic-runtime__executor">{{ executorLabel(row.executor) }}</span>
-              <span
-                class="atomic-runtime__status"
-                :class="
-                  row.enabled === true ? 'is-on' : row.enabled === false ? 'is-off' : 'is-unknown'
-                "
-              >
-                <span class="atomic-runtime__status-dot" aria-hidden="true" />
-                {{
-                  t(
-                    row.enabled === true
-                      ? 'atomicRuntime.on'
-                      : row.enabled === false
-                        ? 'atomicRuntime.off'
-                        : 'atomicRuntime.unknown',
-                  )
-                }}
-              </span>
-            </div>
-            <ul class="atomic-runtime__gates">
-              <li v-for="detail in row.details" :key="detail.key" class="atomic-runtime__gate-item">
-                <span class="atomic-runtime__gate-key">{{
-                  t(`atomicRuntime.fields.${detail.key}`)
-                }}</span>
-                <span class="atomic-runtime__gate-val">{{ detailText(detail) }}</span>
-              </li>
-            </ul>
-          </article>
+      <button
+        v-for="card in cards"
+        :key="card.taskType"
+        type="button"
+        role="tab"
+        class="atomic-runtime__tile"
+        :class="{
+          'is-active': activeType === card.taskType,
+          'is-on': card.enabled === true,
+          'is-off': card.enabled === false,
+          'atomic-runtime__tile--wide': card.details.length >= 3,
+        }"
+        :aria-selected="activeType === card.taskType"
+        :aria-label="card.label"
+        @click="emit('select', card.taskType)"
+      >
+        <div class="atomic-runtime__tile-head">
+          <span class="atomic-runtime__executor">{{ card.label }}</span>
+          <div class="atomic-runtime__tile-badges">
+            <span v-if="card.defaultDisabled" class="atomic-runtime__default-off">
+              {{ t('atomicTaskTypeCenter.tagDefaultDisabled') }}
+            </span>
+            <span
+              v-if="card.hasRuntime"
+              class="atomic-runtime__status"
+              :class="
+                card.enabled === true ? 'is-on' : card.enabled === false ? 'is-off' : 'is-unknown'
+              "
+            >
+              <span class="atomic-runtime__status-dot" aria-hidden="true" />
+              {{
+                t(
+                  card.enabled === true
+                    ? 'atomicRuntime.on'
+                    : card.enabled === false
+                      ? 'atomicRuntime.off'
+                      : 'atomicRuntime.unknown',
+                )
+              }}
+            </span>
+          </div>
         </div>
-        <EmptyState v-else :description="t('common.noData')" :image-size="56" />
-      </template>
-    </DataState>
+
+        <ul v-if="card.details.length > 0" class="atomic-runtime__gates">
+          <li v-for="detail in card.details" :key="detail.key" class="atomic-runtime__gate-item">
+            <span class="atomic-runtime__gate-key">{{
+              t(`atomicRuntime.fields.${detail.key}`)
+            }}</span>
+            <span class="atomic-runtime__gate-val">{{ detailText(detail) }}</span>
+          </li>
+        </ul>
+        <div v-else class="atomic-runtime__fallback-meta">
+          <span>{{ t('atomicTaskTypeCenter.sectionParameters') }} {{ card.paramCount }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ t('atomicTaskTypeCenter.sectionSecurity') }} {{ card.gateCount }}</span>
+        </div>
+      </button>
+    </div>
+
+    <el-skeleton v-else-if="loading" :rows="1" animated />
   </section>
 </template>
+
 <script setup lang="ts">
   import { Info, RefreshCw } from '@lucide/vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onBeforeUnmount, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { getAtomicRuntimeStatus, type AtomicRuntimeStatus } from '@/api/atomicRuntime'
+  import type { AtomicTaskTypeSchema } from '@/api/atomicTaskTypes'
   import { usePermission } from '@/composables/usePermission'
-  import { atomicRuntimeRows, type RuntimeDetail } from '../atomicRuntimeModel'
-  import EmptyState from '@/components/common/EmptyState.vue'
-  import DataState from '@/components/common/DataState.vue'
+  import {
+    atomicRuntimeRows,
+    type RuntimeDetail,
+    type RuntimeExecutorRow,
+  } from '../atomicRuntimeModel'
   import DatetimeText from '@/components/common/DatetimeText.vue'
-  const { t } = useI18n()
-  function executorLabel(executor: unknown) {
-    return typeof executor === 'string'
-      ? t(`atomicRuntime.executors.${executor}`)
-      : t('atomicRuntime.unknown')
-  }
+
+  const props = withDefaults(
+    defineProps<{
+      schemas?: AtomicTaskTypeSchema[]
+      activeType?: string
+    }>(),
+    {
+      schemas: () => [],
+      activeType: '',
+    },
+  )
+
+  const emit = defineEmits<{
+    refresh: []
+    select: [taskType: string]
+  }>()
+
+  const { t, te } = useI18n({ useScope: 'global' })
   const { hasPermission } = usePermission()
   const canRead = computed(
     () => hasPermission(AUTHORITY_ROLES.ADMIN) || hasPermission(AUTHORITY_ROLES.TENANT_ADMIN),
   )
+  const showPanel = computed(() => canRead.value || props.schemas.length > 0)
+
   const loading = ref(false)
   const loadError = ref(false)
   const runtime = ref<AtomicRuntimeStatus | null>(null)
   const readAt = ref<string | null>(null)
-  const rows = computed(() => atomicRuntimeRows(runtime.value))
+  const runtimeRows = computed(() => atomicRuntimeRows(runtime.value))
+
+  // 将后端 schema.taskType（snake_case）与 runtime executor key（camelCase）稳定映射
+  const TASK_TYPE_TO_EXECUTOR: Record<string, string> = {
+    sql: 'sql',
+    stored_proc: 'storedProc',
+    shell: 'shell',
+    http: 'http',
+  }
+  const EXECUTOR_TO_TASK_TYPE: Record<string, string> = {
+    sql: 'sql',
+    storedProc: 'stored_proc',
+    shell: 'shell',
+    http: 'http',
+  }
+
+  interface UnifiedExecutorCard {
+    taskType: string
+    label: string
+    defaultDisabled: boolean
+    hasRuntime: boolean
+    enabled: boolean | null
+    details: RuntimeDetail[]
+    paramCount: number
+    gateCount: number
+  }
+
+  function tOr(key: string, fallback: string): string {
+    return te(key) ? t(key) : fallback
+  }
+
+  const cards = computed<UnifiedExecutorCard[]>(() => {
+    const rowByExecutor = new Map<string, RuntimeExecutorRow>()
+    for (const row of runtimeRows.value) {
+      rowByExecutor.set(row.executor, row)
+    }
+
+    if (props.schemas.length > 0) {
+      return props.schemas.map((schema) => {
+        const execKey = TASK_TYPE_TO_EXECUTOR[schema.taskType] ?? schema.taskType
+        const runtimeRow = rowByExecutor.get(execKey)
+        return {
+          taskType: schema.taskType,
+          label: tOr(`atomicTaskTypeCenter.typeLabel.${schema.taskType}`, schema.displayName),
+          defaultDisabled: !schema.enabledByDefault,
+          hasRuntime: Boolean(runtimeRow),
+          enabled: runtimeRow?.enabled ?? null,
+          details: runtimeRow?.details ?? [],
+          paramCount: schema.parameters.length,
+          gateCount: schema.securityGates.length,
+        }
+      })
+    }
+
+    return runtimeRows.value.map((row) => {
+      const taskType = EXECUTOR_TO_TASK_TYPE[row.executor] ?? row.executor
+      return {
+        taskType,
+        label: tOr(
+          `atomicTaskTypeCenter.typeLabel.${taskType}`,
+          t(`atomicRuntime.executors.${row.executor}`),
+        ),
+        defaultDisabled: false,
+        hasRuntime: true,
+        enabled: row.enabled,
+        details: row.details,
+        paramCount: 0,
+        gateCount: 0,
+      }
+    })
+  })
+
   const unavailableText = computed(() => {
     const key =
       runtime.value?.unavailableReason === 'batch.console.atomic-worker.enabled=false'
@@ -162,6 +259,7 @@
             : 'other'
     return t(`atomicRuntime.unavailable.${key}`)
   })
+
   function detailText(detail: RuntimeDetail) {
     if (detail.value == null || detail.value === 'unknown') return t('atomicRuntime.unknown')
     if (detail.value === 'n/a') return t('atomicRuntime.notApplicable')
@@ -172,6 +270,7 @@
     if (typeof detail.value === 'boolean') return t(detail.value ? 'common.yes' : 'common.no')
     return detail.value
   }
+
   let sequence = 0
   async function load() {
     const version = ++sequence
@@ -198,7 +297,6 @@
       if (version === sequence) loading.value = false
     }
   }
-  const emit = defineEmits<{ refresh: [] }>()
 
   function onRefresh() {
     void load()
@@ -214,10 +312,9 @@
 <style scoped>
   .atomic-runtime {
     flex: 0 0 auto;
-    padding: 7px 10px;
-    margin-bottom: var(--page-block-gap, 8px);
+    padding: 7px 10px 8px;
     border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-button);
+    border-radius: var(--radius-content);
     background: var(--surface-recessed);
   }
 
@@ -230,7 +327,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 6px 10px;
+    gap: 4px 10px;
     margin-bottom: 6px;
   }
 
@@ -265,7 +362,7 @@
 
   .atomic-runtime__title {
     margin: 0;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     color: var(--color-text-primary);
   }
@@ -333,44 +430,106 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* 4 张执行器门控卡合二为一：点击即切换下方工作台，彻底消除下方重复 4-Tab 工具条 */
   .atomic-runtime__grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .atomic-runtime__tile {
+    flex: 1 1 175px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    padding: 7px 10px;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 6px 10px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-md);
     background: var(--color-bg-card);
     min-width: 0;
+    text-align: left;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+
+  .atomic-runtime__tile:hover {
+    border-color: color-mix(in srgb, var(--color-primary) 34%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-primary) 2.5%, var(--color-bg-card));
+  }
+
+  .atomic-runtime__tile:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--button-focus-ring);
+  }
+
+  .atomic-runtime__tile.is-active {
+    border-color: color-mix(in srgb, var(--color-primary) 58%, var(--color-border-light));
+    background: color-mix(in srgb, var(--color-primary) 5%, var(--color-bg-card));
+    box-shadow:
+      0 1px 2px color-mix(in srgb, var(--color-primary) 10%, transparent),
+      inset 0 2px 0 var(--color-primary);
+  }
+
+  .atomic-runtime__tile--wide {
+    flex: 1.65 1 280px;
   }
 
   .atomic-runtime__tile-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px;
+    min-width: 0;
   }
 
   .atomic-runtime__executor {
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     color: var(--color-text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .atomic-runtime__tile.is-active .atomic-runtime__executor {
+    color: var(--color-primary-text);
+  }
+
+  .atomic-runtime__tile-badges {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .atomic-runtime__default-off {
+    display: inline-flex;
+    align-items: center;
+    height: 19px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--color-warning-text);
+    background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 24%, transparent);
+    white-space: nowrap;
   }
 
   .atomic-runtime__status {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    height: 22px;
-    padding: 0 8px;
+    gap: 4px;
+    height: 20px;
+    padding: 0 7px;
     border-radius: var(--radius-pill);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -409,48 +568,67 @@
     background: var(--color-warning);
   }
 
-  .atomic-runtime__gates {
+  .atomic-runtime__gates,
+  .atomic-runtime__fallback-meta {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0;
-    padding: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin: 2px 0 0;
+    padding: 5px 0 0;
+    border-top: 1px solid color-mix(in srgb, var(--color-border-lighter) 75%, transparent);
     list-style: none;
     font-size: 11.5px;
-    line-height: 1.35;
+    line-height: 1.3;
+    color: var(--color-text-tertiary);
   }
 
   .atomic-runtime__gate-item {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     min-width: 0;
   }
 
   .atomic-runtime__gate-key {
+    font-size: 11px;
     color: var(--color-text-tertiary);
     flex-shrink: 0;
   }
 
   .atomic-runtime__gate-val {
-    color: var(--color-text-secondary);
-    font-weight: 500;
-    text-align: right;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 5px;
+    height: 18px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--surface-recessed) 85%, transparent);
+    color: var(--color-text-primary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .atomic-runtime__tile.is-active .atomic-runtime__gate-val {
+    background: color-mix(in srgb, var(--color-primary) 9%, var(--color-bg-card));
+    color: var(--color-primary-text);
+  }
+
   @media (max-width: 1100px) {
-    .atomic-runtime__grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .atomic-runtime__tile,
+    .atomic-runtime__tile--wide {
+      flex: 1 1 calc(50% - 8px);
     }
   }
 
   @media (max-width: 640px) {
-    .atomic-runtime__grid {
-      grid-template-columns: minmax(0, 1fr);
+    .atomic-runtime__tile,
+    .atomic-runtime__tile--wide {
+      flex: 1 1 100%;
     }
   }
 </style>

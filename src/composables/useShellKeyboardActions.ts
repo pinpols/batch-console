@@ -8,6 +8,7 @@ import {
   shortcutModalOpen,
   triggerAiLauncherToggle,
   triggerNotificationToggle,
+  triggerOperationsToolkitOpen,
   triggerTenantSwitcherToggle,
 } from '@/composables/useKeyboardShortcuts'
 import {
@@ -70,6 +71,8 @@ export function useShellKeyboardActions() {
     toggleAiAssistant: () => triggerAiLauncherToggle(),
     toggleNotificationCenter: () => triggerNotificationToggle(),
     toggleTenantSwitcher: () => triggerTenantSwitcherToggle(),
+    openOperationsToolkit: (tab: 'timezone' | 'cron' | 'file' = 'timezone') =>
+      triggerOperationsToolkitOpen(tab),
     toggleFullscreen: () => app.toggleFocusMode(),
     exitFocusMode,
     openCheatSheet: () => {

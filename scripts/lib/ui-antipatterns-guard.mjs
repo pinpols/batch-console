@@ -22,7 +22,38 @@
  *  20. deep-card-body-padding-descendant：禁止无直接子代限定符的后代 :deep(.el-card__body) 清零内边距或覆写共享卡片基元（须改用 :deep(> .el-card__body) 防止击穿嵌套 MetricCard/el-card）
  *  21. hardcoded-viewport-height-calc：桌面页面/组件样式禁止使用硬编码 height: ...calc(100vh|100dvh - ...)（忽略顶部动态横幅如 NoTenantBanner，应走 flex 链或声明 viewport-calc-ok）
  *  22. vue-query-raw-is-pending：视图层禁止直接将 TanStack Query 的 isPending 绑定为加载/禁用态而不叠加租户/enabled 守卫（enabled=false 时 v5 isPending 恒为 true，会锁死无限骨架屏）
+ *  23. tabs-content-extra-chrome：桌面业务视图/组件禁止给 .el-tabs__content 额外施加非零 border 或 padding（会形成三层套框并破坏页签/筛选条/表格三边齐平）
+ *  24. workspace-card-auto-height-shrink：桌面业务视图/组件禁止将 .workspace-card 覆写为 flex: 0 ... 收缩高度（会导致切页/切 Tab 外卡忽高忽低视觉割裂）
+ *  25. raw-datetime-in-template：业务视图/组件模板禁止直接裸渲染原始后端时间戳字段（{{ row.createdAt }}、:title="String(row.heartbeatAt)" 或无 formatter/slot 的 <el-table-column prop="updatedAt" />），统一使用 <DatetimeText> / <DatetimeColumn> / fmtDatetime
  */
+
+const RAW_DATETIME_FIELD_NAMES =
+  'createdAt|updatedAt|startedAt|endedAt|finishedAt|completedAt|expiresAt|expiredAt|occurredAt|submittedAt|triggeredAt|scheduledAt|executedAt|checkedAt|collectedAt|observedAt|validUntil|etaAt|decidedAt|approvedAt|reviewedAt|deletedAt|revokedAt|arrivedAt|firedAt|heartbeatAt|publishedAt|sentAt|lastRunAt|nextRunAt|lastLoginAt|lastSeenAt|lastHeartbeatAt|modifiedAt|pausedAt|resumedAt|cancelledAt|failedAt|retriedAt|effectiveFromAt|effectiveToAt'
+
+const RAW_DATETIME_ACCESS_RE = new RegExp(
+  `\\b[A-Za-z_$][\\w$?.]*\\.(${RAW_DATETIME_FIELD_NAMES})\\b`,
+)
+const RAW_DATETIME_PROP_RE = new RegExp(`^(?:${RAW_DATETIME_FIELD_NAMES})$`)
+
+function findRawDatetimeField(expr) {
+  // 去掉单/双引号字符串字面量，避免 t('foo.createdAt') 误判
+  let cleaned = expr.replace(/'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"/g, '""')
+  // 反复剥离已知时间格式化函数调用（支持单层嵌套括号）
+  const formatterCallRe =
+    /\b(?:fmt[A-Za-z0-9_]*|format[A-Za-z0-9_]*|relativeDayTime|relTime|dayjs)\s*\([^()]*\)/g
+  let prev
+  do {
+    prev = cleaned
+    cleaned = cleaned.replace(formatterCallRe, '__FMT__')
+  } while (cleaned !== prev)
+  // 去掉三元表达式 `?` 之前的纯判空条件（如 `row.finishedAt ? fmtDatetime(row.finishedAt) : '—'`）
+  const qIdx = cleaned.indexOf('?')
+  if (qIdx !== -1 && cleaned[qIdx + 1] !== '.' && cleaned[qIdx + 1] !== '?') {
+    cleaned = cleaned.slice(qIdx + 1)
+  }
+  const hit = RAW_DATETIME_ACCESS_RE.exec(cleaned)
+  return hit ? hit[0] : null
+}
 
 function stripHtmlCommentsPreserveLines(html) {
   return html.replace(/<!--[\s\S]*?-->/g, (match) => match.replace(/[^\n]/g, ' '))
@@ -560,6 +591,61 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
         }
       }
     }
+
+    // 25. 全量：模板禁止直接裸渲染原始后端时间戳字段（须统一走 <DatetimeText> / <DatetimeColumn> / fmtDatetime）
+    if (!file.startsWith('src/showcase/') && !file.includes('ComponentShowcase')) {
+      // 25a. Mustache 插值 {{ ... }}
+      for (const match of tpl.matchAll(/\{\{([\s\S]*?)\}\}/g)) {
+        const expr = (match[1] ?? '').trim()
+        const rawField = findRawDatetimeField(expr)
+        if (!rawField) continue
+        const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'raw-datetime-ok:')) continue
+        findings.push({
+          rule: 'raw-datetime-in-template',
+          file,
+          line,
+          detail: `模板插值禁止直接输出原始时间戳字段「${rawField}」，请改用 <DatetimeText> 或 fmtDatetime() 统一按展示时区格式化（确需例外请加 <!-- raw-datetime-ok: 原因 -->）`,
+        })
+      }
+
+      // 25b. 悬停提示 :title="..."
+      for (const match of tpl.matchAll(/(?<![\w-]):title=(?:"([^"]+)"|'([^']+)')/g)) {
+        const expr = (match[1] ?? match[2] ?? '').trim()
+        const rawField = findRawDatetimeField(expr)
+        if (!rawField) continue
+        const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'raw-datetime-ok:')) continue
+        findings.push({
+          rule: 'raw-datetime-in-template',
+          file,
+          line,
+          detail: `模板 :title 禁止直接绑定原始时间戳字段「${rawField}」，请改用 fmtDatetime() 格式化（确需例外请加 <!-- raw-datetime-ok: 原因 -->）`,
+        })
+      }
+
+      // 25c. 无 formatter 且无 slot 的裸 <el-table-column prop="...At" />
+      for (const match of tpl.matchAll(
+        /<el-table-column\b([^>]*?)\/>|<el-table-column\b([^>]*?)>([\s\S]*?)<\/el-table-column>/g,
+      )) {
+        const attrs = match[1] ?? match[2] ?? ''
+        const body = match[3] ?? ''
+        const propMatch = /\bprop=["']([^"']+)["']/.exec(attrs)
+        if (!propMatch || !RAW_DATETIME_PROP_RE.test(propMatch[1])) continue
+        if (/\b:?formatter=/.test(attrs) || body.trim().length > 0) continue
+        const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'raw-datetime-ok:')) continue
+        findings.push({
+          rule: 'raw-datetime-in-template',
+          file,
+          line,
+          detail: `<el-table-column prop="${propMatch[1]}" /> 未格式化原始时间戳，请改用 <DatetimeColumn> 或在单元格内使用 <DatetimeText>（确需例外请加 <!-- raw-datetime-ok: 原因 -->）`,
+        })
+      }
+    }
   }
 
   // 6. 全量：移动端禁止直接嵌入桌面重型 DAG 画布
@@ -787,6 +873,80 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           line,
           detail: `禁止硬编码固定视口高度计算（height:${value.trim()}），会忽略顶部动态横幅（如 NoTenantBanner）导致底栏裁切与双滚动条；请改用 flex 高度链（确需画布/分栏例外请加 /* viewport-calc-ok: 原因 */）`,
         })
+      }
+
+      // 23 & 24. 全量：禁止 scoped CSS 给 .el-tabs__content 额外套框/内边距，禁止收缩 .workspace-card 满屏高度
+      for (const ruleMatch of stripped.matchAll(/([^{}@]+)\{([^{}]+)\}/g)) {
+        const selector = ruleMatch[1] ?? ''
+        const body = ruleMatch[2] ?? ''
+        const selStartIndex = ruleMatch.index + (selector.length - selector.trimStart().length)
+        const selLine = lineNumberAt(stripped, selStartIndex, block.startLine)
+
+        // 23. tabs-content-extra-chrome
+        if (/\.el-tabs__content\b/.test(selector)) {
+          let hitIndex = -1
+          for (const decl of body.matchAll(
+            /(?:^|;)\s*(border(?:-(?:top|right|bottom|left))?|padding(?:-(?:top|right|bottom|left|inline|block))?)\s*:\s*([^;{}]+)/gi,
+          )) {
+            const prop = (decl[1] ?? '').toLowerCase()
+            const val = (decl[2] ?? '').trim().toLowerCase()
+            const isCleared =
+              prop.startsWith('border')
+                ? val === '0' || val === '0px' || val === 'none'
+                : /^(?:0(?:px|rem|em|%)?(?:\s+|$))+$/.test(val)
+            if (!isCleared) {
+              hitIndex = decl.index
+              break
+            }
+          }
+          if (hitIndex !== -1) {
+            const reportLine = lineNumberAt(
+              stripped,
+              ruleMatch.index + selector.length + 1 + hitIndex,
+              block.startLine,
+            )
+            if (!changedLineRanges || isLineInRanges(reportLine, changedLineRanges)) {
+              if (
+                !hasExemptionComment(allLines, reportLine - 1, 'tabs-content-chrome-ok:') &&
+                !hasExemptionComment(allLines, selLine - 1, 'tabs-content-chrome-ok:')
+              ) {
+                findings.push({
+                  rule: 'tabs-content-extra-chrome',
+                  file,
+                  line: reportLine,
+                  detail:
+                    '禁止在页面/组件样式中为 .el-tabs__content 添加 border 或非零 padding（会破坏两层边界与页签/筛选条/表格三边齐平；确需例外请加 /* tabs-content-chrome-ok: 原因 */）',
+                })
+              }
+            }
+          }
+        }
+
+        // 24. workspace-card-auto-height-shrink
+        if (/\.workspace-card\b/.test(selector)) {
+          const shrinkMatch = body.match(/(?:^|[;\s])flex\s*:\s*0\s+0\s+auto\b/i)
+          if (shrinkMatch) {
+            const reportLine = lineNumberAt(
+              stripped,
+              ruleMatch.index + selector.length + 1 + shrinkMatch.index,
+              block.startLine,
+            )
+            if (!changedLineRanges || isLineInRanges(reportLine, changedLineRanges)) {
+              if (
+                !hasExemptionComment(allLines, reportLine - 1, 'workspace-card-height-ok:') &&
+                !hasExemptionComment(allLines, selLine - 1, 'workspace-card-height-ok:')
+              ) {
+                findings.push({
+                  rule: 'workspace-card-auto-height-shrink',
+                  file,
+                  line: reportLine,
+                  detail:
+                    '禁止将 .workspace-card 覆写为 flex: 0 0 auto 收缩高度（会导致切页/切 Tab 外卡忽高忽低视觉割裂；应保持外卡满屏高并由内部内容舞台承接高度）',
+                })
+              }
+            }
+          }
+        }
       }
     }
   }

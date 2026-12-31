@@ -178,7 +178,7 @@
       <!-- dump 列序:目标/申请人之后是「申请时间」,相对格式(今天 13:52 / 昨天 18:03) -->
       <el-table-column prop="createdAt" :label="requestedAtLabel" width="98">
         <template #default="{ row }">
-          <span class="ap-mono ap-time" :title="String(row.createdAt ?? '')">
+          <span class="ap-mono ap-time" :title="fmtDatetime(row.createdAt)">
             {{ relativeDayTime(row.createdAt) }}
           </span>
         </template>

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { buildRetryTimeline, convertWallTime, inspectFileSample } from './operationsToolkit'
+import {
+  buildRetryTimeline,
+  convertWallTime,
+  inspectFileSample,
+  parseInstantInput,
+} from './operationsToolkit'
 
 describe('convertWallTime', () => {
   it('converts one wall time into multiple IANA timezones', () => {
@@ -9,10 +14,22 @@ describe('convertWallTime', () => {
     ])
 
     expect(result?.instant).toBe('2026-09-27T01:00:00.000Z')
+    expect(result?.unixSeconds).toBe(1790470800)
     expect(result?.rows.map((row) => row.wallTime)).toEqual([
       '2026-09-27 01:00:00',
       '2026-09-26 21:00:00',
     ])
+  })
+})
+
+describe('parseInstantInput', () => {
+  it('parses UTC ISO strings, offset ISO strings, and Unix seconds/milliseconds', () => {
+    expect(parseInstantInput('2026-12-31T13:08:59Z')).toBe('2026-12-31T13:08:59.000Z')
+    expect(parseInstantInput('2026-12-31T21:08:59+08:00')).toBe('2026-12-31T13:08:59.000Z')
+    expect(parseInstantInput('1790470800')).toBe('2026-09-27T01:00:00.000Z')
+    expect(parseInstantInput('1790470800000')).toBe('2026-09-27T01:00:00.000Z')
+    expect(parseInstantInput('2026-12-31 21:08:59')).toBeNull()
+    expect(parseInstantInput('not-a-timestamp')).toBeNull()
   })
 })
 

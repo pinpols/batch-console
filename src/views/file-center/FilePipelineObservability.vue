@@ -1,18 +1,6 @@
 <template>
   <PageContainer>
-    <PageHeader :description="t('filePipelineObservability.ledgerDescription')">
-      <template #actions>
-        <el-button @click="openJobInstancesTarget">
-          {{
-            resolvedJobInstanceId
-              ? t('filePipelineObservability.openJobInstanceDetails', {
-                  id: resolvedJobInstanceId,
-                })
-              : t('filePipelineObservability.openJobInstancesList')
-          }}
-        </el-button>
-      </template>
-    </PageHeader>
+    <PageHeader :description="t('filePipelineObservability.ledgerDescription')" />
 
     <el-alert
       v-if="legacyTabNotice"
@@ -138,51 +126,64 @@
 
     <div class="workspace-card">
       <div class="workspace-card__body">
-        <el-tabs v-model="activeTab" class="pill-tabs" @tab-change="onTabChange">
-          <el-tab-pane :label="t('filePipelineObservability.tabDispatches')" name="dispatches">
-            <FilePipelineDispatchesTable
-              :rows="dispatchRows"
-              :loading="tableBlocking"
-              :refresh-busy="loading"
-              :query-action-busy="queryActionBusy"
-              :error="dispatchLoadError"
-              :on-retry="loadDispatches"
-              :has-active-filters="hasDispatchFilters"
-              :total="total"
-              :delivery-filter="dispatchDeliveryFilter"
-              v-model:page="page"
-              v-model:page-size="pageSize"
-              v-model:file-id="fileIdDraft"
-              v-model:keyword="kwDraft"
-              @update:delivery-filter="onDispatchDeliveryFilterChange"
-              @search="onSearch"
-              @reset="onReset"
-              @refresh="refreshTab"
-              @change="onPageChange"
-            />
-          </el-tab-pane>
+        <div class="hub-tabs-shell">
+          <div class="hub-tabs-shell__actions">
+            <el-button @click="openJobInstancesTarget">
+              {{
+                resolvedJobInstanceId
+                  ? t('filePipelineObservability.openJobInstanceDetails', {
+                      id: resolvedJobInstanceId,
+                    })
+                  : t('filePipelineObservability.openJobInstancesList')
+              }}
+            </el-button>
+          </div>
+          <el-tabs v-model="activeTab" class="pill-tabs" @tab-change="onTabChange">
+            <el-tab-pane :label="t('filePipelineObservability.tabDispatches')" name="dispatches">
+              <FilePipelineDispatchesTable
+                :rows="dispatchRows"
+                :loading="tableBlocking"
+                :refresh-busy="loading"
+                :query-action-busy="queryActionBusy"
+                :error="dispatchLoadError"
+                :on-retry="loadDispatches"
+                :has-active-filters="hasDispatchFilters"
+                :total="total"
+                :delivery-filter="dispatchDeliveryFilter"
+                v-model:page="page"
+                v-model:page-size="pageSize"
+                v-model:file-id="fileIdDraft"
+                v-model:keyword="kwDraft"
+                @update:delivery-filter="onDispatchDeliveryFilterChange"
+                @search="onSearch"
+                @reset="onReset"
+                @refresh="refreshTab"
+                @change="onPageChange"
+              />
+            </el-tab-pane>
 
-          <el-tab-pane :label="t('filePipelineObservability.tabErrors')" name="errors">
-            <FilePipelineErrorsTable
-              :rows="errorRows"
-              :loading="tableBlocking"
-              :refresh-busy="loading"
-              :query-action-busy="queryActionBusy"
-              :error="errorLoadError"
-              :on-retry="loadErrors"
-              :has-active-filters="hasErrorFilters"
-              :total="total"
-              v-model:page="page"
-              v-model:page-size="pageSize"
-              v-model:file-id="fileIdDraft"
-              v-model:keyword="kwDraft"
-              @search="onSearch"
-              @reset="onReset"
-              @refresh="refreshTab"
-              @change="onPageChange"
-            />
-          </el-tab-pane>
-        </el-tabs>
+            <el-tab-pane :label="t('filePipelineObservability.tabErrors')" name="errors">
+              <FilePipelineErrorsTable
+                :rows="errorRows"
+                :loading="tableBlocking"
+                :refresh-busy="loading"
+                :query-action-busy="queryActionBusy"
+                :error="errorLoadError"
+                :on-retry="loadErrors"
+                :has-active-filters="hasErrorFilters"
+                :total="total"
+                v-model:page="page"
+                v-model:page-size="pageSize"
+                v-model:file-id="fileIdDraft"
+                v-model:keyword="kwDraft"
+                @search="onSearch"
+                @reset="onReset"
+                @refresh="refreshTab"
+                @change="onPageChange"
+              />
+            </el-tab-pane>
+          </el-tabs>
+        </div>
       </div>
     </div>
   </PageContainer>

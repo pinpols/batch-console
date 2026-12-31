@@ -123,7 +123,13 @@ const NON_SINGLE_CHAR_KEYS = new Set([
 
 function parseCombo(combo: string): ParsedCombo {
   const normalized = combo === ' ' ? ' ' : combo.toLowerCase().trim()
-  const parts = normalized === ' ' ? [' '] : normalized.split('+').map((p) => p.trim()).filter(Boolean)
+  const parts =
+    normalized === ' '
+      ? [' ']
+      : normalized
+          .split('+')
+          .map((p) => p.trim())
+          .filter(Boolean)
   let mod = false
   let alt = false
   let shift = false
@@ -249,6 +255,8 @@ export const shortcutModalOpen = ref(false)
 export const aiLauncherToggleSeq = ref(0)
 export const notificationToggleSeq = ref(0)
 export const tenantSwitcherToggleSeq = ref(0)
+export const operationsToolkitOpenSeq = ref(0)
+export const operationsToolkitInitialTab = ref<'timezone' | 'cron' | 'file'>('timezone')
 
 export function toggleShortcutModal() {
   shortcutModalOpen.value = !shortcutModalOpen.value
@@ -264,6 +272,11 @@ export function triggerNotificationToggle() {
 
 export function triggerTenantSwitcherToggle() {
   tenantSwitcherToggleSeq.value += 1
+}
+
+export function triggerOperationsToolkitOpen(tab: 'timezone' | 'cron' | 'file' = 'timezone') {
+  operationsToolkitInitialTab.value = tab
+  operationsToolkitOpenSeq.value += 1
 }
 
 /** 页面级通用行为：聚焦主内容区第一个可见搜索/筛选输入框 */
@@ -407,7 +420,10 @@ let activeKeyboardRowId: string | null = null
 let activeKeyboardRowIndex = -1
 
 function resetStaleActiveTable(root: HTMLElement): void {
-  if (activeKeyboardTable && (!activeKeyboardTable.isConnected || !root.contains(activeKeyboardTable))) {
+  if (
+    activeKeyboardTable &&
+    (!activeKeyboardTable.isConnected || !root.contains(activeKeyboardTable))
+  ) {
     activeKeyboardTable = null
     activeKeyboardRowId = null
     activeKeyboardRowIndex = -1
@@ -434,7 +450,9 @@ function findFocusedTable(root: HTMLElement): HTMLElement | null {
   if (!(activeEl instanceof HTMLElement) || !root.contains(activeEl)) return null
   const focusedTable = activeEl.closest<HTMLElement>('.el-table.console-table')
   if (focusedTable && isElementVisible(focusedTable)) return focusedTable
-  const focusedScope = activeEl.closest<HTMLElement>('.pro-table, .el-tab-pane, .section-card, .workspace-card')
+  const focusedScope = activeEl.closest<HTMLElement>(
+    '.pro-table, .el-tab-pane, .section-card, .workspace-card',
+  )
   if (!focusedScope) return null
   const scopedTables = focusedScope.querySelectorAll<HTMLElement>('.el-table.console-table')
   for (const table of scopedTables) {
@@ -455,7 +473,9 @@ function findPrimaryVisibleTableRows(): TableRowsContext | null {
   }
 
   // 高亮行所在表格优先，避免焦点短暂离开表格后跨表巡航
-  const activeRows = root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]')
+  const activeRows = root.querySelectorAll<HTMLTableRowElement>(
+    'tr.el-table__row[data-kb-active="true"]',
+  )
   for (const row of activeRows) {
     if (!isElementVisible(row)) continue
     const table = row.closest<HTMLElement>('.el-table.console-table')
@@ -479,16 +499,20 @@ function findPrimaryVisibleTableRows(): TableRowsContext | null {
 
 function clearKeyboardRowMarkers(root: HTMLElement, targetTable: HTMLElement): void {
   const rowsToClear = new Set<HTMLTableRowElement>()
-  root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]').forEach((row) => {
-    rowsToClear.add(row)
-  })
+  root
+    .querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]')
+    .forEach((row) => {
+      rowsToClear.add(row)
+    })
   targetTable.querySelectorAll<HTMLTableRowElement>('tr.el-table__row').forEach((row) => {
     if (row.classList.contains('current-row')) rowsToClear.add(row)
   })
   if (activeKeyboardTable?.isConnected) {
-    activeKeyboardTable.querySelectorAll<HTMLTableRowElement>('tr.el-table__row.current-row').forEach((row) => {
-      rowsToClear.add(row)
-    })
+    activeKeyboardTable
+      .querySelectorAll<HTMLTableRowElement>('tr.el-table__row.current-row')
+      .forEach((row) => {
+        rowsToClear.add(row)
+      })
   }
   for (const row of rowsToClear) {
     row.classList.remove('current-row')
@@ -519,7 +543,9 @@ function markActiveTableRow(
 
 function locateExactActiveRow(table: HTMLElement, rows: HTMLTableRowElement[]): number {
   if (activeKeyboardTable === table && activeKeyboardRowId) {
-    const byIdentity = rows.findIndex((row, index) => rowIdentity(row, index) === activeKeyboardRowId)
+    const byIdentity = rows.findIndex(
+      (row, index) => rowIdentity(row, index) === activeKeyboardRowId,
+    )
     if (byIdentity >= 0) return byIdentity
     return -1
   }
@@ -533,9 +559,12 @@ function locateExactActiveRow(table: HTMLElement, rows: HTMLTableRowElement[]): 
   return -1
 }
 
-function locateActiveRowByIdentity(table: HTMLElement, rows: HTMLTableRowElement[]): HTMLTableRowElement | null {
+function locateActiveRowByIdentity(
+  table: HTMLElement,
+  rows: HTMLTableRowElement[],
+): HTMLTableRowElement | null {
   const index = locateExactActiveRow(table, rows)
-  return index >= 0 ? rows[index] ?? null : null
+  return index >= 0 ? (rows[index] ?? null) : null
 }
 
 /** Shift+Tab 等操作把焦点移出表格后，行级 Enter/Space 不再作用到旧高亮行 */
@@ -668,7 +697,9 @@ function resolveActiveTable(root: HTMLElement): HTMLElement | null {
   const focusedTable = findFocusedTable(root)
   if (focusedTable) return focusedTable
 
-  const activeRows = root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]')
+  const activeRows = root.querySelectorAll<HTMLTableRowElement>(
+    'tr.el-table__row[data-kb-active="true"]',
+  )
   for (const row of activeRows) {
     if (!isElementVisible(row)) continue
     const table = row.closest<HTMLElement>('.el-table.console-table')
@@ -688,7 +719,9 @@ function resolveActiveTable(root: HTMLElement): HTMLElement | null {
 function findPaginationScopes(table: HTMLElement, root: HTMLElement): PaginationScope[] {
   const ownProTable = table.closest<HTMLElement>('.pro-table')
   if (ownProTable) return [{ scope: ownProTable }]
-  const nearest = table.closest<HTMLElement>('.pro-table, .el-tab-pane, .workspace-card, .section-card')
+  const nearest = table.closest<HTMLElement>(
+    '.pro-table, .el-tab-pane, .workspace-card, .section-card',
+  )
   return collectScopesFromElement(nearest ?? table.parentElement ?? table, root)
 }
 
@@ -733,7 +766,9 @@ export function triggerPrimaryPagination(direction: -1 | 1): boolean {
     return clickPaginationInScopes(findPaginationScopes(focusedTable, root), buttonClass)
   }
 
-  const activeRows = root.querySelectorAll<HTMLTableRowElement>('tr.el-table__row[data-kb-active="true"]')
+  const activeRows = root.querySelectorAll<HTMLTableRowElement>(
+    'tr.el-table__row[data-kb-active="true"]',
+  )
   for (const row of activeRows) {
     if (!isElementVisible(row)) continue
     const ownProTable = row.closest<HTMLElement>('.pro-table')

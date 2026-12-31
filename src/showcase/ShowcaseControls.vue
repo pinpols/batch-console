@@ -348,6 +348,21 @@
         </span>
       </div>
     </article>
+
+    <article class="showcase-card" data-showcase-control="TABLE_TEXT_CELL">
+      <h3 class="showcase-card-title">
+        表格长文本与结构化展示（TableTextCell）
+        <span class="showcase-state-tag">6 种形态 · 有界浮层</span>
+      </h3>
+      <el-table :data="tableTextSamples" size="small" border class="console-table">
+        <el-table-column prop="scene" label="形态" width="148" />
+        <el-table-column label="单元格展示（点击溢出或摘要打开结构化浮层）" min-width="260">
+          <template #default="{ row }">
+            <TableTextCell :text="row.text" :mode="row.mode" :title="row.scene" />
+          </template>
+        </el-table-column>
+      </el-table>
+    </article>
   </section>
 </template>
 
@@ -358,6 +373,7 @@
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
+  import TableTextCell, { type TableTextCellMode } from '@/components/common/TableTextCell.vue'
   import TraceIdInput from '@/components/common/TraceIdInput.vue'
   import LiveMonitorBar from '@/components/table/LiveMonitorBar.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
@@ -410,6 +426,38 @@
     { label: '18px · OpsFilterToolbar', height: 18, strong: false },
   ]
   const longOptionHint = 'CONFIG_RELEASE · LONG_OPTION_VALUE_000000000000000000000001_WITH_TITLE'
+  const tableTextSamples: Array<{ scene: string; mode: TableTextCellMode; text: string }> = [
+    {
+      scene: 'JSON 结构化对象',
+      mode: 'auto',
+      text: '{"jobCode":"TB_DISPATCH_SETTLE","fileId":900719925474099312,"channelCode":"sftp_bank_core","status":"FAILED","retryMax":3,"reason":"Connection reset by peer during SFTP upload"}',
+    },
+    {
+      scene: '分隔符键值摘要',
+      mode: 'auto',
+      text: 'upstream=TB_IMPORT_TXN · sla=06:30+08:00 · concurrency=4 · retryPolicy=EXPONENTIAL · owner=ops-settlement',
+    },
+    {
+      scene: '标量 JSON 数组',
+      mode: 'auto',
+      text: '["TB_IMPORT_TXN","TB_PROCESS_RECONCILE","TB_EXPORT_STATEMENT","TB_DISPATCH_SETTLE"]',
+    },
+    {
+      scene: '错误码 + 堆栈',
+      mode: 'auto',
+      text: '[UPSTREAM_TIMEOUT] SFTP gateway timed out after 30000ms\n  at SftpChannelGateway.deliver(SftpChannelGateway.java:142)\n  Caused by: java.net.SocketTimeoutException: Read timed out',
+    },
+    {
+      scene: 'S3 路径中间省略',
+      mode: 'auto',
+      text: 's3://batch-prod-clearing/tenant-tb/2026-12-31/settlement/outbound/reconcile_statement_final_001.csv',
+    },
+    {
+      scene: '2 行截断（clamp）',
+      mode: 'clamp',
+      text: '金融日终清算主链路：等待核心对账文件到达后依次执行导入校验、交易汇总加工、银企直连对账单导出及下游渠道派发；若任意核心分片失败将自动阻断放行并触发值班告警。',
+    },
+  ]
 
   const rowActionSamples = computed<RowAction[]>(() => [
     {

@@ -18,7 +18,10 @@
           {{ t('selfServiceQuotaTab.btnRefresh') }}
         </el-button>
       </div>
-      <JsonPreview v-if="hasQuotaData" :data="quota" />
+      <template v-if="hasQuotaData">
+        <StructuredSummaryList :data="quota" :label-map="quotaLabelMap" layout="cards" />
+        <RawJsonDisclosure :data="quota" compact />
+      </template>
       <EmptyState
         v-else-if="!loadingQuota"
         :description="t('selfServiceQuotaTab.emptyQuota')"
@@ -44,7 +47,10 @@
           {{ t('selfServiceQuotaTab.btnRefresh') }}
         </el-button>
       </div>
-      <JsonPreview v-if="hasUsageData" :data="usage" />
+      <template v-if="hasUsageData">
+        <StructuredSummaryList :data="usage" :label-map="usageLabelMap" layout="cards" />
+        <RawJsonDisclosure :data="usage" compact />
+      </template>
       <EmptyState
         v-else-if="!loadingUsage"
         :description="t('selfServiceQuotaTab.emptyUsage')"
@@ -79,9 +85,29 @@
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
+  import StructuredSummaryList from '@/components/common/StructuredSummaryList.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
   import { fmtClockTime } from '@/utils/datetime'
+
+  const quotaLabelMap = computed<Record<string, string>>(() => ({
+    policyCode: t('quotaPanel.fieldPolicyCode'),
+    tenantId: t('quotaPanel.tenantId'),
+    maxRunningJobsPerTenant: t('quotaPanel.fieldMaxRunningJobsPerTenant'),
+    maxPartitionsPerTenant: t('quotaPanel.fieldMaxPartitionsPerTenant'),
+    maxQpsPerTenant: t('quotaPanel.fieldMaxQpsPerTenant'),
+    fairShareWeight: t('quotaPanel.fieldFairShareWeight'),
+    enabled: t('quotaPanel.fieldEnabled'),
+    description: t('quotaPanel.descriptionLabel'),
+    createdAt: t('common.createdAt'),
+    updatedAt: t('quotaPanel.descUpdatedAt'),
+  }))
+
+  const usageLabelMap = computed<Record<string, string>>(() => ({
+    runningJobs: t('selfServiceQuotaTab.fieldRunningJobs'),
+    dailyTriggers: t('selfServiceQuotaTab.fieldDailyTriggers'),
+    fileCount: t('selfServiceQuotaTab.fieldFileCount'),
+  }))
 
   const tenant = useTenantStore()
   const auth = useAuthStore()

@@ -29,55 +29,39 @@
     <template v-if="$slots.prefix" #prefix>
       <slot name="prefix" />
     </template>
-    <template v-if="shouldGroupOptions">
-      <el-option-group v-for="group in groupedOptions" :key="group.key" :label="group.label">
-        <el-option
-          v-for="tenant in group.items"
-          :key="tenant.tenantId"
-          :label="optionDisplayLabel(tenant)"
-          :value="tenant.tenantId"
+    <el-option
+      v-for="item in displayOptions"
+      :key="item.tenant.tenantId"
+      :label="optionDisplayLabel(item.tenant)"
+      :value="item.tenant.tenantId"
+    >
+      <div class="tenant-option" :title="optionLabel(item.tenant)">
+        <span
+          v-if="hasMarkerColumn"
+          class="tenant-option__marker"
+          :class="item.marker ? `is-${item.marker}` : ''"
+          :title="markerTooltip(item.marker)"
+          :aria-label="markerTooltip(item.marker) || undefined"
         >
-          <div class="tenant-option" :title="optionLabel(tenant)">
-            <span v-if="showName && tenant.tenantName" class="tenant-option__primary">{{
-              tenant.tenantName
-            }}</span>
-            <span class="tenant-option__code">{{ tenant.tenantId }}</span>
-            <span
-              v-if="tenant.status && tenant.status !== 'ACTIVE'"
-              class="tenant-option__status"
-              :data-status="tenant.status"
-            >
-              {{ resolveEnumLabel('tenantStatus', tenant.status) }}
-            </span>
-          </div>
-        </el-option>
-      </el-option-group>
-    </template>
-    <template v-else>
-      <el-option
-        v-for="tenant in options"
-        :key="tenant.tenantId"
-        :label="optionDisplayLabel(tenant)"
-        :value="tenant.tenantId"
-      >
-        <div class="tenant-option" :title="optionLabel(tenant)">
-          <span v-if="showName && tenant.tenantName" class="tenant-option__primary">{{
-            tenant.tenantName
-          }}</span>
-          <span
-            :class="showName && tenant.tenantName ? 'tenant-option__code' : 'tenant-option__id'"
-            >{{ tenant.tenantId }}</span
-          >
-          <span
-            v-if="tenant.status && tenant.status !== 'ACTIVE'"
-            class="tenant-option__status"
-            :data-status="tenant.status"
-          >
-            {{ resolveEnumLabel('tenantStatus', tenant.status) }}
-          </span>
-        </div>
-      </el-option>
-    </template>
+          <Check v-if="item.marker === 'current'" :size="13" aria-hidden="true" />
+          <Clock v-else-if="item.marker === 'recent'" :size="12" aria-hidden="true" />
+        </span>
+        <span v-if="showName && item.tenant.tenantName" class="tenant-option__primary">{{
+          item.tenant.tenantName
+        }}</span>
+        <span
+          :class="showName && item.tenant.tenantName ? 'tenant-option__code' : 'tenant-option__id'"
+          >{{ item.tenant.tenantId }}</span
+        >
+        <span
+          v-if="item.tenant.status && item.tenant.status !== 'ACTIVE'"
+          class="tenant-option__status"
+          :data-status="item.tenant.status"
+        >
+          {{ resolveEnumLabel('tenantStatus', item.tenant.status) }}
+        </span>
+      </div>
+    </el-option>
   </el-select>
 </template>
 
@@ -85,6 +69,7 @@
   import { rankTenantsByKeyword } from './tenantSearchRank'
   import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { Check, Clock } from '@lucide/vue'
   import { useEnumLabel } from '@/composables/useEnumLabel'
   import { listTenants, type Tenant } from '@/api/tenants'
   import { useTenantStore } from '@/stores/tenant'
@@ -313,16 +298,22 @@
     return tenant.tenantId
   }
 
-  const shouldGroupOptions = computed(
+  type TenantOptionMarker = 'current' | 'recent' | ''
+
+  const shouldOrderByRecency = computed(
     () => props.groupRecent && !hasQuery.value && options.value.length > 0,
   )
 
-  const groupedOptions = computed(() => {
-    if (!shouldGroupOptions.value) return []
+  const displayOptions = computed<Array<{ tenant: Tenant; marker: TenantOptionMarker }>>(() => {
     const currentId = props.modelValue?.trim() || ''
+    if (!shouldOrderByRecency.value) {
+      return options.value.map((tenant) => ({
+        tenant,
+        marker: props.groupRecent && currentId && tenant.tenantId === currentId ? 'current' : '',
+      }))
+    }
     const byId = new Map(options.value.map((item) => [item.tenantId, item]))
     const currentMatch = currentId ? byId.get(currentId) : undefined
-    const currentItems = currentMatch ? [currentMatch] : []
     const recentItems: Tenant[] = []
     for (const recentId of tenantStore.recentTenantIds) {
       if (recentId === currentId) continue
@@ -331,22 +322,24 @@
       if (recentItems.length >= 3) break
     }
     const usedIds = new Set<string>([
-      ...currentItems.map((item) => item.tenantId),
+      ...(currentMatch ? [currentMatch.tenantId] : []),
       ...recentItems.map((item) => item.tenantId),
     ])
     const restItems = options.value.filter((item) => !usedIds.has(item.tenantId))
-    const groups: Array<{ key: string; label: string; items: Tenant[] }> = []
-    if (currentItems.length) {
-      groups.push({ key: 'current', label: t('common.tenantGroupCurrent'), items: currentItems })
-    }
-    if (recentItems.length) {
-      groups.push({ key: 'recent', label: t('common.tenantGroupRecent'), items: recentItems })
-    }
-    if (restItems.length) {
-      groups.push({ key: 'all', label: t('common.tenantGroupAll'), items: restItems })
-    }
-    return groups
+    const rows: Array<{ tenant: Tenant; marker: TenantOptionMarker }> = []
+    if (currentMatch) rows.push({ tenant: currentMatch, marker: 'current' })
+    for (const tenant of recentItems) rows.push({ tenant, marker: 'recent' })
+    for (const tenant of restItems) rows.push({ tenant, marker: '' })
+    return rows
   })
+
+  const hasMarkerColumn = computed(() => displayOptions.value.some((item) => item.marker !== ''))
+
+  function markerTooltip(marker: TenantOptionMarker): string {
+    if (marker === 'current') return t('common.tenantGroupCurrent')
+    if (marker === 'recent') return t('common.tenantGroupRecent')
+    return ''
+  }
 
   onMounted(() => void fetchTenants())
   onBeforeUnmount(() => {
@@ -359,10 +352,28 @@
   .tenant-option {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     width: 100%;
     min-width: 0;
     line-height: 1.25;
+  }
+
+  .tenant-option__marker {
+    flex: 0 0 14px;
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-tertiary);
+  }
+
+  .tenant-option__marker.is-current {
+    color: var(--color-primary-text);
+  }
+
+  .tenant-option__marker.is-recent {
+    color: var(--color-text-tertiary);
   }
 
   .tenant-option__primary {
@@ -420,6 +431,7 @@
     line-height: 1.35;
   }
 
+  :deep(.el-select__selected-item .tenant-option__marker),
   :deep(.el-select__selected-item .tenant-option__name),
   :deep(.el-select__selected-item .tenant-option__status) {
     display: none;
@@ -459,6 +471,7 @@
     background: color-mix(in srgb, var(--color-primary) 10%, transparent);
   }
 
+  :global(.tenant-select-popper .el-select-dropdown__item.is-selected .tenant-option__primary),
   :global(.tenant-select-popper .el-select-dropdown__item.is-selected .tenant-option__id) {
     color: var(--color-primary-text);
     font-weight: 600;

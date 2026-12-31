@@ -1,8 +1,5 @@
 <template>
   <component :is="embedded ? 'div' : PageContainer" :class="{ 'arrival-group-embedded': embedded }">
-    <div v-if="!embedded" class="arrival-related-bar">
-      <RelatedPageLinks :paths="['/files/list', '/files/pipeline-obs']" />
-    </div>
     <div class="arrival-summary">
       <MetricCard
         :label="t('arrivalGroupList.metricRecords')"
@@ -62,6 +59,9 @@
               @reset="onReset"
               @refresh="() => runRefresh(load)"
             >
+              <template v-if="!embedded" #prepend>
+                <RelatedPageLinks :paths="['/files/list', '/files/pipeline-obs']" />
+              </template>
               <el-form-item :label="t('arrivalGroupList.groupCodeLabel')">
                 <el-input
                   class="query-w-260"
@@ -386,12 +386,6 @@
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
-  }
-
-  .arrival-related-bar {
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: var(--space-sm);
   }
 
   .arrival-summary {

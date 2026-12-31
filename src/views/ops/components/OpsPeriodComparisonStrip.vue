@@ -3,8 +3,13 @@
     <div v-for="item in items" :key="item.key" class="ops-cmp-card">
       <div class="ops-cmp-card__head">
         <span class="ops-cmp-card__label">{{ item.label }}</span>
-        <span class="ops-cmp-card__badge" :class="`ops-cmp-card__badge--${item.tone}`">
-          {{ item.deltaText }}
+        <span v-if="item.direction === 'none'" class="ops-cmp-card__empty">{{
+          item.deltaText
+        }}</span>
+        <span v-else class="ops-cmp-card__badge" :class="`ops-cmp-card__badge--${item.tone}`">
+          <ArrowUpRight v-if="item.direction === 'up'" :size="11" aria-hidden="true" />
+          <ArrowDownRight v-else-if="item.direction === 'down'" :size="11" aria-hidden="true" />
+          <span>{{ item.deltaText }}</span>
         </span>
       </div>
       <div class="ops-cmp-card__foot">
@@ -18,7 +23,10 @@
 <script setup lang="ts">
   import { computed } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import { ArrowDownRight, ArrowUpRight } from '@lucide/vue'
   import type { ConsolePeriodComparisonResponse } from '@/api/dashboard'
+
+  type DeltaDirection = 'up' | 'down' | 'flat' | 'none'
 
   const props = defineProps<{
     comparison: ConsolePeriodComparisonResponse | null
@@ -38,13 +46,20 @@
     deltaPercent: number | null | undefined,
     lowerIsBetter: boolean,
   ) {
-    if (delta === 0) return { text: t('opsPulse.deltaFlat'), tone: 'neutral' as const }
+    if (delta === 0) {
+      return {
+        text: t('opsPulse.deltaFlat'),
+        tone: 'neutral' as const,
+        direction: 'flat' as DeltaDirection,
+      }
+    }
+    const direction: DeltaDirection = delta > 0 ? 'up' : 'down'
     const sign = delta > 0 ? '+' : ''
     const text = deltaPercent == null ? `${sign}${delta}` : `${sign}${deltaPercent}%`
     if (lowerIsBetter) {
-      return { text, tone: delta < 0 ? ('success' as const) : ('danger' as const) }
+      return { text, tone: delta < 0 ? ('success' as const) : ('danger' as const), direction }
     }
-    return { text, tone: 'info' as const }
+    return { text, tone: 'info' as const, direction }
   }
 
   const items = computed(() => {
@@ -57,13 +72,16 @@
     const rate = c.slaAttainmentRate
     let rateDeltaText = '—'
     let rateTone: 'success' | 'danger' | 'neutral' = 'neutral'
+    let rateDirection: DeltaDirection = 'none'
     if (rate?.deltaPoints != null) {
       if (rate.deltaPoints === 0) {
         rateDeltaText = t('opsPulse.deltaFlat')
+        rateDirection = 'flat'
       } else {
         const sign = rate.deltaPoints > 0 ? '+' : ''
         rateDeltaText = `${sign}${rate.deltaPoints}pp`
         rateTone = rate.deltaPoints > 0 ? 'success' : 'danger'
+        rateDirection = rate.deltaPoints > 0 ? 'up' : 'down'
       }
     }
 
@@ -75,6 +93,7 @@
         prevText: c.jobTotal.previous.toLocaleString(),
         deltaText: jobDelta.text,
         tone: jobDelta.tone,
+        direction: jobDelta.direction,
       },
       {
         key: 'jobFailed',
@@ -83,6 +102,7 @@
         prevText: c.jobFailed.previous.toLocaleString(),
         deltaText: failDelta.text,
         tone: failDelta.tone,
+        direction: failDelta.direction,
       },
       {
         key: 'alertTotal',
@@ -91,6 +111,7 @@
         prevText: c.alertTotal.previous.toLocaleString(),
         deltaText: alertDelta.text,
         tone: alertDelta.tone,
+        direction: alertDelta.direction,
       },
       {
         key: 'slaRate',
@@ -99,6 +120,7 @@
         prevText: rate?.previousRate != null ? `${rate.previousRate}%` : '—',
         deltaText: rateDeltaText,
         tone: rateTone,
+        direction: rateDirection,
       },
     ]
   })
@@ -140,13 +162,25 @@
   .ops-cmp-card__badge {
     display: inline-flex;
     align-items: center;
-    padding: 0 6px;
-    height: 18px;
+    gap: 3px;
+    padding: 0 7px;
+    height: 20px;
     border-radius: var(--radius-pill);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+
+  .ops-cmp-card__empty {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 2px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-tertiary);
   }
 
   .ops-cmp-card__badge--info {
@@ -162,8 +196,9 @@
     color: var(--color-danger-text);
   }
   .ops-cmp-card__badge--neutral {
-    background: color-mix(in srgb, var(--color-border-strong) 25%, transparent);
-    color: var(--color-text-secondary);
+    background: color-mix(in srgb, var(--color-border-strong) 18%, transparent);
+    color: var(--color-text-tertiary);
+    font-weight: 500;
   }
 
   .ops-cmp-card__foot {

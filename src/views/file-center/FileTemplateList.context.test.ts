@@ -233,10 +233,10 @@ describe('file configuration editor context', () => {
     const wrapper = setup()
     state(wrapper).openChannelDetail({ id: 1, channelCode: 'private-channel' })
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'JsonPreview' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'RawJsonDisclosure' }).exists()).toBe(true)
     mocks.context.reader = false
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'JsonPreview' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'RawJsonDisclosure' }).exists()).toBe(false)
     expect(state(wrapper).channelRows).toEqual([])
   })
 
@@ -252,10 +252,10 @@ describe('file configuration editor context', () => {
     const wrapper = setup()
     state(wrapper).openChannelDetail({ id: 1, channelCode: 'private-channel' })
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'JsonPreview' }).exists()).toBe(true)
+    expect(wrapper.findComponent({ name: 'RawJsonDisclosure' }).exists()).toBe(true)
     mocks.context.fileMenu = false
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'JsonPreview' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'RawJsonDisclosure' }).exists()).toBe(false)
     resolveOld([{ id: 2, channelCode: 'late-channel' }])
     await flushPromises()
     expect(wrapper.text()).not.toContain('late-channel')
@@ -279,13 +279,13 @@ describe('file configuration editor context', () => {
     expect(state(wrapper).channelRows.map((row) => row.channelCode)).toEqual(['two'])
     state(wrapper).openChannelDetail(state(wrapper).channelRows[0]!)
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'JsonPreview' }).props('data')).toMatchObject({
+    expect(wrapper.findComponent({ name: 'RawJsonDisclosure' }).props('data')).toMatchObject({
       channelCode: 'two',
       timeoutSeconds: 60,
     })
     mocks.context.tenantId = 'tenant-b'
     await flushPromises()
-    expect(wrapper.findComponent({ name: 'JsonPreview' }).exists()).toBe(false)
+    expect(wrapper.findComponent({ name: 'RawJsonDisclosure' }).exists()).toBe(false)
   })
 
   it('shows only the active tab and follows navigation to the channel-only route', async () => {

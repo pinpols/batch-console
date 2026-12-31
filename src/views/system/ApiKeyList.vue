@@ -78,7 +78,14 @@
           </el-table-column>
           <el-table-column :label="t('apiKeyList.colStatus')" width="168">
             <template #default="{ row }">
-              <span class="cell-inline-pair">
+              <span
+                class="cell-inline-pair"
+                :title="
+                  row.revokedBy
+                    ? `${t('apiKeyList.detailRevokedBy')}: ${String(row.revokedBy)}`
+                    : undefined
+                "
+              >
                 <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
                 <DatetimeText
                   v-if="row.revokedAt"
@@ -178,68 +185,71 @@
       :show-close="false"
       align-center
     >
-      <el-alert
-        type="warning"
-        :closable="false"
-        show-icon
-        :title="t('apiKeyList.rawKeyAlertTitle')"
-        :description="t('apiKeyList.rawKeyAlertDescription')"
-        class="raw-key-alert"
-      />
-      <div class="raw-key-block">
-        <div class="raw-key-block__label">
+      <div class="raw-key-notice" role="status">
+        <span class="raw-key-notice__icon" aria-hidden="true">
+          <ShieldAlert :size="16" />
+        </span>
+        <div class="raw-key-notice__body">
+          <div class="raw-key-notice__title">{{ t('apiKeyList.rawKeyAlertTitle') }}</div>
+          <p class="raw-key-notice__desc">{{ t('apiKeyList.rawKeyAlertDescription') }}</p>
+        </div>
+      </div>
+
+      <div class="raw-key-field-wrap">
+        <div class="raw-key-field-wrap__label">
           {{ t('apiKeyList.rawKeyLabel', { name: createdKey?.keyName ?? '' }) }}
         </div>
-        <div class="raw-key-block__value">
-          <code>{{ createdKey?.rawKey }}</code>
+        <div class="raw-key-field" :class="{ 'is-revealed': rawKeyRevealed }">
+          <code
+            class="raw-key-field__code"
+            :class="{ 'is-masked': !rawKeyRevealed }"
+            @copy="onManualCopyRawKey"
+            >{{ rawKeyRevealed ? createdKey?.rawKey : maskedRawKey }}</code
+          >
+          <div class="raw-key-field__actions">
+            <el-tooltip
+              :content="rawKeyRevealed ? t('apiKeyList.rawKeyHide') : t('apiKeyList.rawKeyReveal')"
+              :trigger-keys="[]"
+            >
+              <el-button
+                text
+                :icon="rawKeyRevealed ? EyeOff : Eye"
+                :aria-label="
+                  rawKeyRevealed ? t('apiKeyList.rawKeyHide') : t('apiKeyList.rawKeyReveal')
+                "
+                :aria-pressed="rawKeyRevealed"
+                @click="rawKeyRevealed = !rawKeyRevealed"
+              />
+            </el-tooltip>
+            <el-button
+              :type="copied ? 'success' : 'primary'"
+              :icon="copied ? Check : DocumentCopy"
+              @click="copyRawKey"
+            >
+              {{ copied ? t('apiKeyList.rawKeyCopied') : t('apiKeyList.rawKeyCopy') }}
+            </el-button>
+          </div>
         </div>
-        <el-button
-          type="primary"
-          :icon="copied ? Check : DocumentCopy"
-          class="raw-key-block__copy"
-          @click="copyRawKey"
-        >
-          {{ copied ? t('apiKeyList.rawKeyCopied') : t('apiKeyList.rawKeyCopy') }}
-        </el-button>
       </div>
+
       <template #footer>
-        <el-button :disabled="!copied" type="primary" @click="closeRawKey">
-          {{ copied ? t('apiKeyList.rawKeyClose') : t('apiKeyList.rawKeyCloseDisabled') }}
-        </el-button>
+        <div class="raw-key-footer">
+          <span class="raw-key-footer__hint" :class="{ 'is-ready': copied }">
+            <Check v-if="copied" :size="14" aria-hidden="true" />
+            <span>{{
+              copied ? t('apiKeyList.copySuccess') : t('apiKeyList.rawKeyCloseDisabled')
+            }}</span>
+          </span>
+          <el-button :disabled="!copied" type="primary" @click="closeRawKey">
+            {{ t('apiKeyList.rawKeyClose') }}
+          </el-button>
+        </div>
       </template>
     </el-dialog>
-
-    <DetailDrawer v-model:visible="detailVisible" :title="t('apiKeyList.detailTitle')" size="640px">
-      <el-descriptions v-if="detail" :column="1" border size="small">
-        <el-descriptions-item :label="t('common.id')">{{ detail.id }}</el-descriptions-item>
-        <el-descriptions-item :label="t('apiKeyList.colName')">
-          {{ detail.keyName }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('apiKeyList.detailScopes')">
-          {{ detail.scopes }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('common.status')">
-          <StatusTag :value="apiKeyStatus(detail)" category="apiKey" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('apiKeyList.detailExpiresAt')">
-          <DatetimeText :value="detail.expiresAt" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('apiKeyList.detailRevokedAt')">
-          <DatetimeText :value="detail.revokedAt" />
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('apiKeyList.detailRevokedBy')">{{
-          detail.revokedBy ?? '—'
-        }}</el-descriptions-item>
-        <el-descriptions-item :label="t('apiKeyList.detailRawResponse')">
-          <JsonPreview :data="detail" />
-        </el-descriptions-item>
-      </el-descriptions>
-    </DetailDrawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
-  import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { ref, reactive, computed } from 'vue'
@@ -249,19 +259,13 @@
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import type { FormRules } from 'element-plus'
-  import { Check, Copy as DocumentCopy, Plus } from '@lucide/vue'
+  import { Check, Copy as DocumentCopy, Eye, EyeOff, Plus, ShieldAlert } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
-  import {
-    listApiKeys,
-    createApiKey,
-    getApiKey,
-    revokeApiKey,
-    type CreateApiKeyResponse,
-  } from '@/api/apiKeys'
+  import { listApiKeys, createApiKey, revokeApiKey, type CreateApiKeyResponse } from '@/api/apiKeys'
   import { copyText } from '@/utils/clipboard'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
@@ -274,7 +278,6 @@
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
   import InstantPicker from '@/components/common/InstantPicker.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
@@ -286,11 +289,24 @@
   const { filterBusy, tableBlocking, runSearch, runReset, runRefresh } =
     useListFilterFeedback(loading)
   const createVisible = ref(false)
-  const detailVisible = ref(false)
-  // 创建成功后弹明文密钥的强制 modal
+  // 创建成功后弹明文密钥的强制 modal（默认遮罩防肩窥/录屏，支持按需显隐）
   const rawKeyVisible = ref(false)
   const createdKey = ref<CreateApiKeyResponse | null>(null)
   const copied = ref(false)
+  const rawKeyRevealed = ref(false)
+
+  const maskedRawKey = computed(() => {
+    const raw = createdKey.value?.rawKey ?? ''
+    if (!raw) return ''
+    const visiblePrefix = raw.slice(0, Math.min(7, raw.length))
+    return `${visiblePrefix}••••••••••••••••••••`
+  })
+
+  function onManualCopyRawKey() {
+    if (rawKeyRevealed.value && createdKey.value?.rawKey) {
+      copied.value = true
+    }
+  }
 
   async function copyRawKey() {
     if (!createdKey.value?.rawKey) return
@@ -307,6 +323,7 @@
     rawKeyVisible.value = false
     createdKey.value = null
     copied.value = false
+    rawKeyRevealed.value = false
   }
   const allRows = ref<Record<string, unknown>[]>([])
   const kwDraft = ref('')
@@ -417,7 +434,6 @@
       resetPage()
     })
   }
-  const detail = ref<Record<string, unknown> | null>(null)
   const form = reactive({ keyName: '', scopes: [] as string[], expiresAt: '' })
 
   // Worker 范围按服务端协议码提交；保留原有选项以兼容既有使用方式。
@@ -473,6 +489,7 @@
       createVisible.value = false
       createdKey.value = created
       copied.value = false
+      rawKeyRevealed.value = false
       rawKeyVisible.value = true
       await load()
     },
@@ -485,16 +502,11 @@
     await saveAction.run()
   }
 
-  async function viewDetail(row: Record<string, unknown>) {
-    detail.value = (await getApiKey(row.id as number, tenant.tenantId)) as Record<string, unknown>
-    detailVisible.value = true
-  }
-
   const apiKeyActionColumnWidth = computed(() =>
     estimateRowActionsColumnWidthForLabels(
-      [t('apiKeyList.actionDetail'), t('apiKeyList.actionRevoke'), t('apiKeyList.actionRevoked')],
+      [t('apiKeyList.actionRevoke'), t('apiKeyList.actionRevoked')],
       {
-        minWidth: 176,
+        minWidth: 104,
         moreLabel: t('rowActions.more'),
       },
     ),
@@ -503,16 +515,9 @@
   function apiKeyRowActions(row: Record<string, unknown>): RowAction[] {
     return [
       {
-        key: 'detail',
-        label: t('apiKeyList.actionDetail'),
-        primary: true,
-        onClick: () => viewDetail(row),
-      },
-      {
         key: 'revoke',
         label: isRevoked(row) ? t('apiKeyList.actionRevoked') : t('apiKeyList.actionRevoke'),
         danger: true,
-        divided: true,
         disabled: isRevoked(row) || writesFrozen.value,
         track: { action: 'revoke API key', id: row.id },
         onClick: () => confirmRevoke(row),
@@ -550,39 +555,122 @@
 </script>
 
 <style scoped>
-  .raw-key-alert {
+  .raw-key-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
     margin-bottom: 16px;
+    border-radius: var(--radius-content);
+    background: color-mix(in srgb, var(--color-warning) 8%, var(--color-bg-card) 92%);
+    border: 1px solid color-mix(in srgb, var(--color-warning) 24%, var(--color-border-light) 76%);
   }
 
-  .raw-key-block {
+  .raw-key-notice__icon {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: var(--radius-md);
+    background: color-mix(in srgb, var(--color-warning) 16%, transparent);
+    color: var(--color-warning-text);
+  }
+
+  .raw-key-notice__body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .raw-key-notice__title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-text-primary);
+  }
+
+  .raw-key-notice__desc {
+    margin: 2px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+
+  .raw-key-field-wrap {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    padding: 16px;
-    background: var(--color-bg-subtle);
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
+    gap: 6px;
   }
 
-  .raw-key-block__label {
+  .raw-key-field-wrap__label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+
+  .raw-key-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-content);
+    transition:
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .raw-key-field:hover,
+  .raw-key-field.is-revealed {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border) 58%);
+    background: var(--color-bg-card);
+  }
+
+  .raw-key-field__code {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--color-text-primary);
+    word-break: break-all;
+    user-select: all;
+  }
+
+  .raw-key-field__code.is-masked {
+    letter-spacing: 0.04em;
+    color: var(--color-text-secondary);
+    user-select: none;
+  }
+
+  .raw-key-field__actions {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .raw-key-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .raw-key-footer__hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     font-size: 12px;
     color: var(--color-text-tertiary);
   }
 
-  .raw-key-block__value {
-    background: var(--color-bg-card);
-    border: 1px dashed var(--color-border);
-    border-radius: var(--radius-content);
-    padding: 12px 14px;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    word-break: break-all;
-    user-select: all;
-    color: var(--color-text-primary);
-  }
-
-  .raw-key-block__copy {
-    align-self: flex-start;
+  .raw-key-footer__hint.is-ready {
+    color: var(--color-success-text);
+    font-weight: 500;
   }
 
   .apikey-expiry-bar {

@@ -208,7 +208,10 @@
               }}
             </el-tag>
             <el-tag v-else type="warning">{{ t('tenantCopyConfigDialog.recoveryUnknown') }}</el-tag>
-            <JsonPreview v-if="target.result" :data="target.result" />
+            <template v-if="target.result">
+              <StructuredSummaryList :data="target.result" layout="list" />
+              <RawJsonDisclosure :data="target.result" compact />
+            </template>
           </div>
         </template>
       </div>
@@ -296,14 +299,17 @@
                   prop="configType"
                   :label="t('tenantCopyConfigDialog.colConfigType')"
                   width="130"
-                  show-overflow-tooltip
                 >
                   <template #default="{ row }">
-                    {{
-                      te(`tenantConfigShared.configTypes.${row.configType}`)
-                        ? t(`tenantConfigShared.configTypes.${row.configType}`)
-                        : row.configType || '—'
-                    }}
+                    <TableTextCell
+                      :text="
+                        te(`tenantConfigShared.configTypes.${row.configType}`)
+                          ? t(`tenantConfigShared.configTypes.${row.configType}`)
+                          : row.configType
+                      "
+                      :title="t('tenantCopyConfigDialog.colConfigType')"
+                      :copyable="false"
+                    />
                   </template>
                 </el-table-column>
                 <el-table-column
@@ -444,7 +450,9 @@
 <script setup lang="ts">
   import FormDrawer from '@/components/common/FormDrawer.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import TableTextCell from '@/components/common/TableTextCell.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
+  import StructuredSummaryList from '@/components/common/StructuredSummaryList.vue'
   import StepActionFooter from '@/components/common/StepActionFooter.vue'
   import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
@@ -1036,7 +1044,6 @@
     flex-wrap: wrap;
     gap: var(--space-sm);
   }
-
 
   @media (max-width: 600px) {
     .tenant-fields {

@@ -15,8 +15,9 @@
       v-if="showInspect"
       ref="popoverRef"
       trigger="click"
-      placement="top"
-      width="min(420px, calc(100vw - 32px))"
+      placement="top-start"
+      :width="resolvedPopoverWidth"
+      popper-class="table-text-inspect-popper"
       @before-enter="popoverOpen = true"
       @before-leave="popoverOpen = false"
       @after-enter="onPopoverOpened"
@@ -44,26 +45,31 @@
         <div
           ref="valueRef"
           class="copyable-text__full-value"
+          :class="{ 'copyable-text__full-value--code': isStructuredValue }"
           role="region"
           :aria-label="t('common.viewFullValue')"
           tabindex="0"
         >
           {{ text }}
         </div>
-        <button
-          v-if="copyable"
-          type="button"
-          class="copyable-text__copy"
-          :class="{ 'is-copied': justCopied }"
-          :aria-label="t('common.copy')"
-          :title="t('common.copy')"
-          @click.stop="copy"
-        >
-          <el-icon class="copyable-text__icon">
-            <Check v-if="justCopied" />
-            <Copy v-else />
-          </el-icon>
-        </button>
+        <div class="copyable-text__foot">
+          <span class="copyable-text__head-count">{{ formattedCharCount }}</span>
+          <button
+            v-if="copyable"
+            type="button"
+            class="copyable-text__copy"
+            :class="{ 'is-copied': justCopied }"
+            :aria-label="t('common.copy')"
+            :title="t('common.copy')"
+            @click.stop="copy"
+          >
+            <el-icon class="copyable-text__icon">
+              <Check v-if="justCopied" />
+              <Copy v-else />
+            </el-icon>
+            <span>{{ justCopied ? copiedLabel : t('common.copy') }}</span>
+          </button>
+        </div>
       </div>
     </el-popover>
   </span>
@@ -76,6 +82,7 @@
   import type { PopoverInstance } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import { useCopy } from '@/composables/useCopy'
+  import { analyzeTextContent } from './textOverflow'
 
   const props = withDefaults(
     defineProps<{ text: string; iconOnly?: boolean; copyOnClick?: boolean; copyable?: boolean }>(),
@@ -84,8 +91,16 @@
       copyable: true,
     },
   )
-  const { t } = useI18n({ useScope: 'global' })
+  const { t, te } = useI18n({ useScope: 'global' })
   const { copy: copyText } = useCopy()
+  const formattedCharCount = computed(() =>
+    typeof te === 'function' && te('common.charCount')
+      ? t('common.charCount', { n: props.text.length })
+      : String(props.text.length),
+  )
+  const copiedLabel = computed(() =>
+    typeof te === 'function' && te('common.copied') ? t('common.copied') : t('common.copy'),
+  )
   const popoverRef = ref<PopoverInstance>()
   const rootRef = ref<HTMLElement>()
   const displayRef = ref<HTMLElement>()
@@ -93,6 +108,20 @@
   // 布局尚未算出宽度时先保留入口；算出后只有文字被省略才显示眼睛。
   const truncated = ref(true)
   const showInspect = computed(() => Boolean(props.text) && truncated.value)
+  const analyzedText = computed(() => analyzeTextContent(props.text))
+  const isStructuredValue = computed(
+    () =>
+      analyzedText.value.kind === 'path' ||
+      analyzedText.value.kind === 'error' ||
+      analyzedText.value.kind === 'kv-json' ||
+      analyzedText.value.kind === 'json-array',
+  )
+  const resolvedPopoverWidth = computed(() => {
+    const preferred = analyzedText.value.popoverWidth
+    if (typeof window === 'undefined') return preferred
+    const maxAllowed = Math.max(260, Math.min(520, window.innerWidth - 32))
+    return Math.min(preferred, maxAllowed)
+  })
   let resizeObserver: ResizeObserver | undefined
 
   function overflows(node: Element | null): boolean {
@@ -377,8 +406,27 @@
   }
 
   .copyable-text__details {
-    position: relative;
-    max-width: min(28rem, calc(100vw - 2rem));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .copyable-text__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border-light);
+  }
+
+  .copyable-text__head-count {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
   }
 
   .copyable-text__full-value {
@@ -386,41 +434,55 @@
     word-break: break-word;
     white-space: pre-wrap;
     max-height: 40dvh;
-    padding-right: 2.25rem;
     overflow-y: auto;
+    font-size: var(--font-size-sm);
+    line-height: 1.6;
+    color: var(--color-text-primary);
     user-select: text;
+    border-radius: var(--radius-sm);
+  }
+
+  .copyable-text__full-value--code {
+    padding: 8px 10px;
+    background: var(--color-bg-subtle);
+    border: 1px solid var(--color-border-light);
+    font-family: var(--font-mono);
+    font-size: var(--font-size-xs);
+    line-height: 1.55;
   }
 
   .copyable-text__copy {
-    position: absolute;
-    top: 0;
-    right: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.75rem;
-    height: 1.75rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--el-border-radius-base);
-    color: var(--el-text-color-secondary);
-    background: transparent;
+    gap: 4px;
+    flex: none;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-secondary);
+    background: var(--color-bg-subtle);
+    font-size: var(--font-size-xs);
+    line-height: 1.3;
     cursor: pointer;
     transition:
       color var(--motion-duration-sm) var(--motion-ease-standard),
-      background-color var(--motion-duration-sm) var(--motion-ease-standard),
-      transform var(--motion-duration-sm) var(--motion-ease-standard);
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .copyable-text__copy:hover,
   .copyable-text__copy:focus-visible {
     color: var(--color-primary-text);
-    background: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    border-color: color-mix(in srgb, var(--color-primary) 38%, transparent);
+    background: color-mix(in srgb, var(--color-primary) 7%, transparent);
   }
 
   .copyable-text__copy.is-copied {
     color: var(--color-success-text);
-    transform: scale(1.08);
+    border-color: color-mix(in srgb, var(--color-success) 38%, transparent);
+    background: color-mix(in srgb, var(--color-success) 9%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {

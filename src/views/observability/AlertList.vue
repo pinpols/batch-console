@@ -95,256 +95,262 @@
 
           <el-alert
             v-if="loadError"
+            class="al-load-error"
             :title="t('alertList.loadFailed')"
             type="error"
             :closable="false"
             show-icon
           />
-          <div v-loading="tableBlocking" class="al-list">
-            <!-- 同页内同类告警合并：叠层展示最新一条，展开后同组其余卡片直接并入网格并顺延后续卡片 -->
-            <template v-for="group in alertGroups" :key="group.key">
-              <article
-                v-for="(row, rowIdx) in expandedGroups.has(group.key)
-                  ? group.rows
-                  : group.rows.slice(0, 1)"
-                :key="row.id"
-                class="al-card"
-                :class="{
-                  'al-card--stacked':
-                    rowIdx === 0 && group.rows.length > 1 && !expandedGroups.has(group.key),
-                  'al-card--group-head':
-                    rowIdx === 0 && group.rows.length > 1 && expandedGroups.has(group.key),
-                  'al-card--grouped': rowIdx > 0,
-                }"
-                :style="{ '--al-sev-color': sevMeta(row.severity).color }"
-              >
-                <div class="al-card__head">
-                  <div class="al-card__title" :title="row.title">
-                    {{ row.title }}
-                  </div>
-                  <div class="al-card__head-right">
-                    <button
-                      v-if="rowIdx === 0 && group.rows.length > 1"
-                      type="button"
-                      class="al-group-toggle"
-                      :class="{ 'is-open': expandedGroups.has(group.key) }"
-                      :aria-expanded="expandedGroups.has(group.key)"
-                      @click="toggleGroup(group.key)"
-                    >
-                      <span>
-                        {{
-                          expandedGroups.has(group.key)
-                            ? t('alertList.groupCollapse')
-                            : t('alertList.groupMore', { count: group.rows.length - 1 })
-                        }}
-                      </span>
-                      <ChevronDown
-                        :size="13"
-                        class="al-group-toggle__chev"
-                        :class="{ 'is-open': expandedGroups.has(group.key) }"
-                        aria-hidden="true"
-                      />
-                    </button>
-                    <span v-else-if="rowIdx > 0" class="al-group-index">
-                      {{ rowIdx + 1 }}/{{ group.rows.length }}
-                    </span>
-                    <span
-                      class="al-card__sev"
-                      :style="{
-                        background: sevMeta(row.severity).soft,
-                        color: sevMeta(row.severity).color,
-                      }"
-                    >
-                      {{ sevLabel(row.severity) }}
-                    </span>
-                  </div>
-                </div>
-
-                <div class="al-card__sub">
-                  {{ row.serviceName
-                  }}<template v-if="row.alertType"> · {{ row.alertType }}</template>
-                </div>
-
-                <div class="al-card__facts">
-                  <span class="al-card__fact">
-                    <span class="al-card__fact-key">{{ t('common.status') }}</span>
-                    <span class="al-card__fact-val">{{ statusLabel(row.status) }}</span>
-                  </span>
-                  <span class="al-card__fact-sep" aria-hidden="true" />
-                  <span class="al-card__fact">
-                    <span class="al-card__fact-key">{{ t('mobile.alerts.occurrences') }}</span>
-                    <span class="al-card__fact-val">{{ row.occurrenceCount ?? 1 }}</span>
-                  </span>
-                  <span class="al-card__fact-sep" aria-hidden="true" />
-                  <span class="al-card__fact">
-                    <span class="al-card__fact-key">{{ t('mobile.alerts.lastSeen') }}</span>
-                    <span class="al-card__fact-val">{{ fmtTodayOrDatetime(row.lastSeenAt) }}</span>
-                  </span>
-                </div>
-
-                <div
-                  v-if="
-                    alertResourceTargets.get(row.id) ||
-                    row.traceId ||
-                    row.status === 'OPEN' ||
-                    row.status === 'ACKED'
-                  "
-                  class="al-card__foot"
+          <div class="workspace-stage alert-stage">
+            <div v-loading="tableBlocking" class="al-list">
+              <!-- 同页内同类告警合并：叠层展示最新一条，展开后同组其余卡片直接并入网格并顺延后续卡片 -->
+              <template v-for="group in alertGroups" :key="group.key">
+                <article
+                  v-for="(row, rowIdx) in expandedGroups.has(group.key)
+                    ? group.rows
+                    : group.rows.slice(0, 1)"
+                  :key="row.id"
+                  class="al-card"
+                  :class="{
+                    'al-card--stacked':
+                      rowIdx === 0 && group.rows.length > 1 && !expandedGroups.has(group.key),
+                    'al-card--group-head':
+                      rowIdx === 0 && group.rows.length > 1 && expandedGroups.has(group.key),
+                    'al-card--grouped': rowIdx > 0,
+                  }"
+                  :style="{ '--al-sev-color': sevMeta(row.severity).color }"
                 >
-                  <div class="al-card__links">
-                    <router-link
-                      v-if="alertResourceTargets.get(row.id)"
-                      class="al-card__pill-link"
-                      :to="alertResourceTargets.get(row.id)?.path ?? ''"
-                    >
-                      {{
-                        alertResourceTargets.get(row.id)?.type === 'workflowRun'
-                          ? t('alertList.viewWorkflowRun')
-                          : t('alertList.viewJobRun')
-                      }}
-                    </router-link>
-                    <router-link
-                      v-if="row.traceId"
-                      class="al-card__pill-link al-card__pill-link--mono"
-                      :to="`/observability/trace?traceId=${row.traceId}`"
-                    >
-                      {{ row.traceId.slice(0, 12) }}…
-                    </router-link>
-                    <AiTroubleshootButton
-                      v-if="row.status === 'OPEN' || row.status === 'ACKED'"
-                      variant="icon"
-                      size="small"
-                      :page-type="row.traceId ? 'trace' : undefined"
-                      :label="row.alertType || row.serviceName || `#${row.id}`"
-                      :prompt="
-                        t('aiPanel.promptAlert', {
-                          type: row.alertType || row.serviceName || `#${row.id}`,
-                          trace: row.traceId || '—',
-                        })
-                      "
-                      :target-route="
-                        alertResourceTargets.get(row.id)?.path ||
-                        (row.traceId
-                          ? `/observability/trace?traceId=${encodeURIComponent(row.traceId)}`
-                          : undefined)
-                      "
-                    />
+                  <div class="al-card__head">
+                    <div class="al-card__title" :title="row.title">
+                      {{ row.title }}
+                    </div>
+                    <div class="al-card__head-right">
+                      <button
+                        v-if="rowIdx === 0 && group.rows.length > 1"
+                        type="button"
+                        class="al-group-toggle"
+                        :class="{ 'is-open': expandedGroups.has(group.key) }"
+                        :aria-expanded="expandedGroups.has(group.key)"
+                        @click="toggleGroup(group.key)"
+                      >
+                        <span>
+                          {{
+                            expandedGroups.has(group.key)
+                              ? t('alertList.groupCollapse')
+                              : t('alertList.groupMore', { count: group.rows.length - 1 })
+                          }}
+                        </span>
+                        <ChevronDown
+                          :size="13"
+                          class="al-group-toggle__chev"
+                          :class="{ 'is-open': expandedGroups.has(group.key) }"
+                          aria-hidden="true"
+                        />
+                      </button>
+                      <span v-else-if="rowIdx > 0" class="al-group-index">
+                        {{ rowIdx + 1 }}/{{ group.rows.length }}
+                      </span>
+                      <span
+                        class="al-card__sev"
+                        :style="{
+                          background: sevMeta(row.severity).soft,
+                          color: sevMeta(row.severity).color,
+                        }"
+                      >
+                        {{ sevLabel(row.severity) }}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="al-card__sub">
+                    {{ row.serviceName
+                    }}<template v-if="row.alertType"> · {{ row.alertType }}</template>
+                  </div>
+
+                  <div class="al-card__facts">
+                    <span class="al-card__fact">
+                      <span class="al-card__fact-key">{{ t('common.status') }}</span>
+                      <span class="al-card__fact-val">{{ statusLabel(row.status) }}</span>
+                    </span>
+                    <span class="al-card__fact-sep" aria-hidden="true" />
+                    <span class="al-card__fact">
+                      <span class="al-card__fact-key">{{ t('mobile.alerts.occurrences') }}</span>
+                      <span class="al-card__fact-val">{{ row.occurrenceCount ?? 1 }}</span>
+                    </span>
+                    <span class="al-card__fact-sep" aria-hidden="true" />
+                    <span class="al-card__fact">
+                      <span class="al-card__fact-key">{{ t('mobile.alerts.lastSeen') }}</span>
+                      <span class="al-card__fact-val">{{
+                        fmtTodayOrDatetime(row.lastSeenAt)
+                      }}</span>
+                    </span>
                   </div>
 
                   <div
-                    v-if="row.status === 'OPEN' || row.status === 'ACKED'"
-                    class="al-card__actions"
+                    v-if="
+                      alertResourceTargets.get(row.id) ||
+                      row.traceId ||
+                      row.status === 'OPEN' ||
+                      row.status === 'ACKED'
+                    "
+                    class="al-card__foot"
                   >
-                    <template v-if="row.status === 'OPEN'">
-                      <el-tooltip
-                        :content="t('alertList.actionClose')"
-                        placement="top"
-                        :show-after="150"
-                        :trigger-keys="[]"
+                    <div class="al-card__links">
+                      <router-link
+                        v-if="alertResourceTargets.get(row.id)"
+                        class="al-card__pill-link"
+                        :to="alertResourceTargets.get(row.id)?.path ?? ''"
                       >
-                        <button
-                          type="button"
-                          class="al-op al-op--icon al-op--danger"
-                          :aria-label="t('alertList.actionClose')"
-                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                          @click="doClose(row)"
-                        >
-                          <CircleX :size="14" aria-hidden="true" />
-                          <span class="sr-only">{{ t('alertList.actionClose') }}</span>
-                        </button>
-                      </el-tooltip>
-                      <el-tooltip
-                        :content="t('alertList.actionSilence24')"
-                        placement="top"
-                        :show-after="150"
-                        :trigger-keys="[]"
+                        {{
+                          alertResourceTargets.get(row.id)?.type === 'workflowRun'
+                            ? t('alertList.viewWorkflowRun')
+                            : t('alertList.viewJobRun')
+                        }}
+                      </router-link>
+                      <router-link
+                        v-if="row.traceId"
+                        class="al-card__pill-link al-card__pill-link--mono"
+                        :to="`/observability/trace?traceId=${row.traceId}`"
                       >
-                        <button
-                          type="button"
-                          class="al-op al-op--icon al-op--silence"
-                          :aria-label="t('alertList.actionSilence24')"
-                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                          @click="doSilence(row)"
+                        {{ row.traceId.slice(0, 12) }}…
+                      </router-link>
+                      <AiTroubleshootButton
+                        v-if="row.status === 'OPEN' || row.status === 'ACKED'"
+                        variant="icon"
+                        size="small"
+                        :page-type="row.traceId ? 'trace' : undefined"
+                        :label="row.alertType || row.serviceName || `#${row.id}`"
+                        :prompt="
+                          t('aiPanel.promptAlert', {
+                            type: row.alertType || row.serviceName || `#${row.id}`,
+                            trace: row.traceId || '—',
+                          })
+                        "
+                        :target-route="
+                          alertResourceTargets.get(row.id)?.path ||
+                          (row.traceId
+                            ? `/observability/trace?traceId=${encodeURIComponent(row.traceId)}`
+                            : undefined)
+                        "
+                      />
+                    </div>
+
+                    <div
+                      v-if="row.status === 'OPEN' || row.status === 'ACKED'"
+                      class="al-card__actions"
+                    >
+                      <template v-if="row.status === 'OPEN'">
+                        <el-tooltip
+                          :content="t('alertList.actionClose')"
+                          placement="top"
+                          :show-after="150"
+                          :trigger-keys="[]"
                         >
-                          <BellOff :size="14" aria-hidden="true" />
-                          <span class="sr-only">{{ t('alertList.actionSilence24') }}</span>
-                        </button>
-                      </el-tooltip>
-                      <el-tooltip
-                        :content="t('alertList.actionAck')"
-                        placement="top"
-                        :show-after="150"
-                        :trigger-keys="[]"
-                      >
-                        <button
-                          type="button"
-                          class="al-op al-op--icon al-op--ack"
-                          :aria-label="t('alertList.actionAck')"
-                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                          @click="doAck(row)"
+                          <button
+                            type="button"
+                            class="al-op al-op--icon al-op--danger"
+                            :aria-label="t('alertList.actionClose')"
+                            :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                            @click="doClose(row)"
+                          >
+                            <CircleX :size="14" aria-hidden="true" />
+                            <span class="sr-only">{{ t('alertList.actionClose') }}</span>
+                          </button>
+                        </el-tooltip>
+                        <el-tooltip
+                          :content="t('alertList.actionSilence24')"
+                          placement="top"
+                          :show-after="150"
+                          :trigger-keys="[]"
                         >
-                          <CircleCheck :size="14" aria-hidden="true" />
-                          <span class="sr-only">{{ t('alertList.actionAck') }}</span>
-                        </button>
-                      </el-tooltip>
-                    </template>
-                    <template v-else-if="row.status === 'ACKED'">
-                      <span class="al-acked">&#10003; {{ t('alertList.ackedBadge') }}</span>
-                      <el-tooltip
-                        :content="t('alertList.actionClose')"
-                        placement="top"
-                        :show-after="150"
-                        :trigger-keys="[]"
-                      >
-                        <button
-                          type="button"
-                          class="al-op al-op--icon al-op--danger"
-                          :aria-label="t('alertList.actionClose')"
-                          :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
-                          @click="doClose(row)"
+                          <button
+                            type="button"
+                            class="al-op al-op--icon al-op--silence"
+                            :aria-label="t('alertList.actionSilence24')"
+                            :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                            @click="doSilence(row)"
+                          >
+                            <BellOff :size="14" aria-hidden="true" />
+                            <span class="sr-only">{{ t('alertList.actionSilence24') }}</span>
+                          </button>
+                        </el-tooltip>
+                        <el-tooltip
+                          :content="t('alertList.actionAck')"
+                          placement="top"
+                          :show-after="150"
+                          :trigger-keys="[]"
                         >
-                          <CircleX :size="14" aria-hidden="true" />
-                          <span class="sr-only">{{ t('alertList.actionClose') }}</span>
-                        </button>
-                      </el-tooltip>
-                    </template>
+                          <button
+                            type="button"
+                            class="al-op al-op--icon al-op--ack"
+                            :aria-label="t('alertList.actionAck')"
+                            :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                            @click="doAck(row)"
+                          >
+                            <CircleCheck :size="14" aria-hidden="true" />
+                            <span class="sr-only">{{ t('alertList.actionAck') }}</span>
+                          </button>
+                        </el-tooltip>
+                      </template>
+                      <template v-else-if="row.status === 'ACKED'">
+                        <span class="al-acked">&#10003; {{ t('alertList.ackedBadge') }}</span>
+                        <el-tooltip
+                          :content="t('alertList.actionClose')"
+                          placement="top"
+                          :show-after="150"
+                          :trigger-keys="[]"
+                        >
+                          <button
+                            type="button"
+                            class="al-op al-op--icon al-op--danger"
+                            :aria-label="t('alertList.actionClose')"
+                            :disabled="!canMutateConfig || writesFrozen || actingId === row.id"
+                            @click="doClose(row)"
+                          >
+                            <CircleX :size="14" aria-hidden="true" />
+                            <span class="sr-only">{{ t('alertList.actionClose') }}</span>
+                          </button>
+                        </el-tooltip>
+                      </template>
+                    </div>
                   </div>
-                </div>
-              </article>
-            </template>
-
-            <EmptyState
-              v-if="!tableBlocking && !loadError && rows.length === 0"
-              :variant="hasAlertFilters ? 'filter-empty' : 'empty'"
-              :title="hasAlertFilters ? t('empty.filterTitle') : t('alertList.emptyGroup')"
-              :description="alertEmptyDescription"
-            >
-              <template v-if="hasAlertFilters" #action>
-                <el-button plain :icon="RotateCcw" @click="reset">{{
-                  t('common.reset')
-                }}</el-button>
+                </article>
               </template>
-            </EmptyState>
-          </div>
 
-          <TablePagerBar
-            :page="page"
-            :page-size="pageSize"
-            :total="total"
-            @update:page="
-              (p) => {
-                page = p
-                void load()
-              }
-            "
-            @update:page-size="
-              (s) => {
-                pageSize = s
-                page = 1
-                void load()
-              }
-            "
-          />
+              <EmptyState
+                v-if="!tableBlocking && !loadError && rows.length === 0"
+                :variant="hasAlertFilters ? 'filter-empty' : 'empty'"
+                :title="hasAlertFilters ? t('empty.filterTitle') : t('alertList.emptyGroup')"
+                :description="alertEmptyDescription"
+              >
+                <template v-if="hasAlertFilters" #action>
+                  <el-button plain :icon="RotateCcw" @click="reset">{{
+                    t('common.reset')
+                  }}</el-button>
+                </template>
+              </EmptyState>
+            </div>
+
+            <TablePagerBar
+              class="workspace-stage__pager alert-stage__pager"
+              :page="page"
+              :page-size="pageSize"
+              :total="total"
+              @update:page="
+                (p) => {
+                  page = p
+                  void load()
+                }
+              "
+              @update:page-size="
+                (s) => {
+                  pageSize = s
+                  page = 1
+                  void load()
+                }
+              "
+            />
+          </div>
         </div>
       </div>
     </div>

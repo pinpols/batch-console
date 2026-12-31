@@ -226,7 +226,8 @@
       :title="t('tenantList.resultDialogTitle')"
       width="var(--dialog-w-md)"
     >
-      <JsonPreview class="result-json" :data="resultJson" />
+      <StructuredSummaryList :data="resultJson" layout="list" />
+      <RawJsonDisclosure :data="resultJson" compact />
       <template #footer>
         <el-button type="primary" @click="resultVisible = false">{{ t('common.ok') }}</el-button>
       </template>
@@ -265,7 +266,8 @@
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import EmptyState from '@/components/common/EmptyState.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
+  import StructuredSummaryList from '@/components/common/StructuredSummaryList.vue'
   import { showCreateSuccess } from '@/composables/useCreateSuccess'
   import ListPageQueryBar from '@/components/table/ListPageQueryBar.vue'
   import ProTable from '@/components/table/ProTable.vue'

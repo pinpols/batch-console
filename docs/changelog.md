@@ -8,6 +8,12 @@
 
 ### 2026-12-31
 
+- **时间展示统一格式化三层防线加固**：
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增全仓零存量规则 `raw-datetime-in-template`，拦截模板插值、`:title` 悬停提示与无 `formatter`/slot 的裸 `<el-table-column prop="...At" />` 直接输出原始后端时间戳字段（例外须注明 `raw-datetime-ok:`），同步补齐 `scripts/tests/ui-antipatterns.test.mjs` 正反例、[`AGENTS.md`](../AGENTS.md) 与 [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
+- **统一内容舞台原语与切页视觉连续性三层防线加固**：
+  - 在 `src/styles/app.css` 沉淀 `.workspace-stage`（含 `--center` / `__body` / `__pager`）非表格内容舞台公共原语，确立桌面端「外层 `.workspace-card` 恒定满屏高 + 内层封闭圆角 `1px` 内容舞台 + 左/右/底三边等距 `12px` 留白」黄金视觉基线。
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增两项全仓零存量守卫：`tabs-content-extra-chrome`（禁止页面样式为 `.el-tabs__content` 添加 `border` 或非零 `padding`）与 `workspace-card-auto-height-shrink`（禁止将 `.workspace-card` 覆写为 `flex: 0 0 auto` 收缩高度导致切页跳动），同步补齐 `scripts/tests/ui-antipatterns.test.mjs`。
+  - 在 `e2e/ui-invariant-harness.spec.ts` 扩展 29 条代表桌面路由，新增 `tabs-content-extra-border`、`tabs-content-edge-misaligned`、`workspace-unframed-empty-state` 与 `workspace-card-height-drop` 四项运行时连续性不变量；同步更新 [`AGENTS.md`](../AGENTS.md) 与 [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
 - **三层防线 UI 守卫与 CI 不变量巡检加固**：
   - 在 `scripts/check-ui-antipatterns.mjs` 扩展 `.css` 文件扫描，并在 `scripts/lib/ui-antipatterns-guard.mjs` 新增 3 项全仓零存量规则：`deep-card-body-padding-descendant`（禁止无直接子代 `>` 的后代 `:deep(.el-card__body)` 清零内边距或覆写 `SectionCard`/`MetricCard`）、`hardcoded-viewport-height-calc`（禁止桌面视图/组件硬编码固定 `height: ...calc(100vh|100dvh - ...)` 忽略动态顶栏）与 `vue-query-raw-is-pending`（禁止视图层直接将 TanStack Query 原始 `isPending` 绑定为加载/禁用态而不叠加租户/`enabled` 守卫），同步补齐 `scripts/tests/ui-antipatterns.test.mjs` 正反例。
   - 在 `e2e/ui-invariant-harness.spec.ts` 与 `e2e/support/ui-harness-mocks.ts` 补齐代表桌面路由（`/jobs/definitions`、`/workers/management?tab=fingerprints`、`/config/management?tab=sync`、`/system/settings?tab=maintenance`、`/governance/windows`）、卡片内边距/容器裁切/原生滚动条槽宽不变量及 `1280×720`/`820×900` 无租户 + `NoTenantBanner` 专项巡检，并将 `FE_UI_HARNESS`（`UI_HARNESS_USE_PREVIEW=1 npm run check:ui-harness`）接入 `.github/workflows/pr-gate.yml` 与 `.github/workflows/full-ci-gate.yml` 的 Reliability 分片 2 及分片输入指纹清单（`scripts/ci/compute-pr-shard-hash.mjs`）；同步更新 [`AGENTS.md`](../AGENTS.md)、`docs/runbook/ci.md`、`docs/engineering/ui-interaction-conventions.md`、`docs/testing/README.md` 与前端技能文档。

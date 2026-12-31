@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -31,7 +31,7 @@ describe('API Key 状态展示', () => {
   it.each([
     ['zh-CN', '停用'],
     ['en-US', 'Disabled'],
-  ] as const)('列表和详情使用同一状态文案（%s）', async (locale, label) => {
+  ] as const)('列表直接展示本地化状态且不再渲染冗余详情入口（%s）', async (locale, label) => {
     const router = createRouter({
       history: createMemoryHistory(),
       routes: [{ path: '/', component: { template: '<div />' } }],
@@ -53,14 +53,11 @@ describe('API Key 状态展示', () => {
       const detailButton = wrapper
         .findAll('button')
         .find((button) => button.text() === i18n.global.t('apiKeyList.actionDetail'))
-      expect(detailButton).toBeDefined()
-      await detailButton!.trigger('click')
-      await flushPromises()
-      const drawers = Array.from(document.querySelectorAll('.el-drawer'))
-      const detailDrawer = drawers.find((drawer) =>
-        drawer.textContent?.includes(i18n.global.t('apiKeyList.detailTitle')),
-      )
-      expect(detailDrawer?.textContent).toContain(label)
+      expect(detailButton).toBeUndefined()
+      const revokeButton = wrapper
+        .findAll('button')
+        .find((button) => button.text() === i18n.global.t('apiKeyList.actionRevoke'))
+      expect(revokeButton).toBeDefined()
     } finally {
       wrapper.unmount()
       i18n.global.locale.value = originalLocale

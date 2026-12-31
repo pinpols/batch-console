@@ -1,5 +1,5 @@
 <template>
-  <PageContainer>
+  <PageContainer fit>
     <PageHeader />
 
     <div class="workspace-card workspace-card--flat-body ai-workspace">

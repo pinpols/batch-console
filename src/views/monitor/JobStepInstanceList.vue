@@ -97,7 +97,7 @@
               </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('monitor.stepColError')" min-width="280" show-overflow-tooltip>
+          <el-table-column :label="t('monitor.stepColError')" min-width="280">
             <template #default="{ row }">
               <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
             </template>

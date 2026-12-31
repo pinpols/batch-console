@@ -646,7 +646,10 @@
   }
 
   .batch-calendar {
-    --batch-calendar-day-height: clamp(3.25rem, calc((100dvh - 25.5rem) / 6), 4rem);
+    --batch-calendar-day-height: 3.5rem;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     margin-top: 0;
     overflow: hidden;
     border: 1px solid var(--color-border-light);
@@ -689,6 +692,9 @@
   }
 
   .batch-calendar__grid {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     padding: 0 var(--space-md) var(--space-md);
   }
 
@@ -746,6 +752,9 @@
   }
 
   .batch-calendar__matrix {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
     border-left: 1px solid var(--color-border-light);
   }
 
@@ -753,6 +762,10 @@
   .batch-calendar__week {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .batch-calendar__week {
+    flex: 1 0 auto;
   }
 
   .batch-calendar__weekdays {
@@ -769,6 +782,7 @@
   .batch-calendar__day {
     display: flex;
     width: 100%;
+    height: 100%;
     min-width: 0;
     min-height: var(--batch-calendar-day-height);
     flex-direction: column;

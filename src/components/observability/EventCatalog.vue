@@ -409,7 +409,57 @@
 </script>
 
 <style scoped>
+  .embedded-tab-pane {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  .split-pane-container {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .split-pane-grid {
+    flex: 1 1 0%;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .catalog-surface {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  @media (max-width: 1120px) {
+    .split-pane-grid {
+      grid-template-rows: auto;
+      overflow-y: auto;
+    }
+
+    .catalog-surface {
+      overflow: visible;
+    }
+  }
+
+  @media (max-width: 1080px) {
+    .split-pane-grid {
+      overflow: visible;
+    }
+  }
+
+  .catalog-surface :deep(.split-pane-card__body) {
+    flex: 1 1 0%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
   .catalog-query-bar {
+    flex: 0 0 auto;
     margin-bottom: 0 !important;
   }
 
@@ -426,9 +476,10 @@
   }
 
   .catalog-table-wrap {
-    flex: 1 1 auto;
+    flex: 1 1 0%;
+    min-height: 0;
     width: 100%;
-    overflow-x: auto;
+    overflow: auto;
   }
 
   .catalog-table {
@@ -443,6 +494,10 @@
   }
 
   .catalog-table th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-bg-subtle);
     padding: 8px 14px;
     text-align: left;
     font-size: 12px;

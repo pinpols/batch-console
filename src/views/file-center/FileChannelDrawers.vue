@@ -91,15 +91,15 @@
         :label="t('workerManagement.channelColUpdated')"
         :span="isMobile ? 1 : 2"
       >
-        {{ detailRow.updatedAt || '—' }}
-      </el-descriptions-item>
-      <el-descriptions-item
-        :label="t('workerManagement.channelDetailRawResponse')"
-        :span="isMobile ? 1 : 2"
-      >
-        <JsonPreview :data="detailRow" />
+        <DatetimeText :value="detailRow.updatedAt" />
       </el-descriptions-item>
     </el-descriptions>
+    <RawJsonDisclosure
+      v-if="detailRow"
+      :data="detailRow"
+      :title="t('workerManagement.channelDetailRawResponse')"
+      compact
+    />
   </DetailDrawer>
 </template>
 
@@ -112,7 +112,8 @@
   import CodeNameBuilder from '@/components/common/CodeNameBuilder.vue'
   import MetaSelect from '@/components/common/MetaSelect.vue'
   import JsonTextareaInput from '@/components/common/JsonTextareaInput.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
+  import DatetimeText from '@/components/common/DatetimeText.vue'
   import type { ConsoleFileChannelResponse } from '@/types/console-api'
 
   interface FileChannelForm {

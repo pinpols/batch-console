@@ -199,7 +199,7 @@
 
 <style scoped>
   .ops-board {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     display: flex;
     flex-direction: column;
     gap: clamp(8px, 1.6dvh, 18px);
@@ -212,6 +212,10 @@
     background: var(--color-bg-card);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
+  }
+
+  .ops-board__section--baseline {
+    flex: 1 0 auto;
   }
 
   .ops-board__head {

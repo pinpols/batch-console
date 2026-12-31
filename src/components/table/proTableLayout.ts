@@ -29,3 +29,37 @@ export function resolveProTableFillHeight(input: ProTableFillHeightInput): numbe
   const minHeight = input.minHeight ?? PRO_TABLE_MIN_FILL_HEIGHT
   return available > minHeight ? available : undefined
 }
+
+/**
+ * 实测表格容器至外层滚动视口底部的真实内边距、边框与外边距之和，并补偿分页条负上边距接缝，
+ * 避免硬编码 bottomGap 与 .workspace-card__body / .workspace-card__panel 实际留白不一致导致分页条下方悬空。
+ */
+export function resolveProTableBottomGap(
+  rootEl: HTMLElement | null | undefined,
+  scrollWrap: HTMLElement | null | undefined,
+  pagerEl: HTMLElement | null | undefined,
+): number {
+  const fallback = rootEl?.closest('.el-tabs__content, .workspace-card') ? 24 : 16
+  if (!rootEl || typeof getComputedStyle !== 'function') return fallback
+  const stopAt = scrollWrap ?? document.body
+  let chrome = 0
+  let cur: HTMLElement | null = rootEl.parentElement
+  while (cur && cur !== stopAt && cur !== document.documentElement) {
+    const style = getComputedStyle(cur)
+    const padB = Number.parseFloat(style.paddingBottom || '0')
+    const borderB = Number.parseFloat(style.borderBottomWidth || '0')
+    const marginB = Number.parseFloat(style.marginBottom || '0')
+    if (Number.isFinite(padB) && padB > 0) chrome += padB
+    if (Number.isFinite(borderB) && borderB > 0) chrome += borderB
+    if (Number.isFinite(marginB) && marginB > 0) chrome += marginB
+    cur = cur.parentElement
+  }
+  if (pagerEl) {
+    const pagerMarginTop = Number.parseFloat(getComputedStyle(pagerEl).marginTop || '0')
+    if (Number.isFinite(pagerMarginTop) && pagerMarginTop < 0) {
+      chrome += pagerMarginTop
+    }
+  }
+  if (chrome <= 0) return fallback
+  return Math.max(8, Math.ceil(chrome))
+}

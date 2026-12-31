@@ -155,11 +155,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column
-        :label="t('filePipelineObservability.colError')"
-        min-width="110"
-        show-overflow-tooltip
-      >
+      <el-table-column :label="t('filePipelineObservability.colError')" min-width="110">
         <template #default="{ row }">
           <ErrorDetailsText :code="row.errorCode" :message="row.errorMessage" />
         </template>

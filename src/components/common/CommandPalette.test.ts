@@ -9,6 +9,7 @@ import {
   setSingleCharShortcutsEnabled,
   singleCharShortcutsEnabled,
 } from '@/composables/keyboardPreferences'
+import { operationsToolkitOpenSeq } from '@/composables/useKeyboardShortcuts'
 
 const mocks = vi.hoisted(() => ({
   tenant: { tenantId: '' },
@@ -500,6 +501,20 @@ describe('CommandPalette', () => {
     expect(paramReleaseOptions[0].text()).toContain('发布管理 · KEY_A')
     await paramReleaseOptions[0].trigger('click')
     expect(mocks.push).toHaveBeenLastCalledWith('/config/management?tab=releases&key=KEY_A')
+    wrapper.unmount()
+  })
+
+  it('支持通过命令面板搜索并打开运维工具', async () => {
+    const beforeSeq = operationsToolkitOpenSeq.value
+    const wrapper = render()
+
+    await wrapper.get('input').setValue('时区')
+    const option = wrapper
+      .findAll('[role="option"]')
+      .find((el) => el.text().includes('palette.actionOperationsToolkit'))
+    expect(option).toBeDefined()
+    await option!.trigger('click')
+    expect(operationsToolkitOpenSeq.value).toBe(beforeSeq + 1)
     wrapper.unmount()
   })
 })

@@ -158,7 +158,7 @@
           v-if="secretDetail.revokedAt"
           :label="t('configSecretsTab.fieldRevokedAt')"
         >
-          {{ secretDetail.revokedAt }}
+          <DatetimeText :value="secretDetail.revokedAt" />
         </el-descriptions-item>
         <el-descriptions-item
           v-if="secretDetail.revokedAt"
@@ -166,10 +166,13 @@
         >
           {{ secretDetail.revokeReason || '—' }}
         </el-descriptions-item>
-        <el-descriptions-item :label="t('configSecretsTab.fieldRaw')">
-          <JsonPreview :data="secretDetail" />
-        </el-descriptions-item>
       </el-descriptions>
+      <RawJsonDisclosure
+        v-if="secretDetail"
+        :data="secretDetail"
+        :title="t('configSecretsTab.fieldRaw')"
+        compact
+      />
     </DetailDrawer>
   </div>
 </template>
@@ -198,7 +201,7 @@
   import TablePagerBar from '@/components/table/TablePagerBar.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
   import DatetimeText from '@/components/common/DatetimeText.vue'
-  import JsonPreview from '@/components/common/JsonPreview.vue'
+  import RawJsonDisclosure from '@/components/common/RawJsonDisclosure.vue'
   import { useListFilterFeedback } from '@/composables/useListFilterFeedback'
   import { useLatestListLoad } from '@/composables/useLatestListLoad'
   import { useLocalList } from '@/composables/useLocalList'

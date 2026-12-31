@@ -215,6 +215,8 @@
 
 .po-table {
   flex: 1 1 auto;
+  border: none !important;
+  border-radius: 0 !important;
   --el-table-border-color: var(--color-border-light);
   --el-table-row-hover-bg-color: color-mix(
     in srgb,

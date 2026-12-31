@@ -1,5 +1,10 @@
 <template>
-  <el-tooltip :content="t('ottok.launcherTooltip')" :trigger-keys="[]" placement="bottom">
+  <el-tooltip
+    v-if="!hideTrigger"
+    :content="t('ottok.launcherTooltip')"
+    :trigger-keys="[]"
+    placement="bottom"
+  >
     <button
       type="button"
       class="ottok-launcher__btn"
@@ -105,8 +110,15 @@
     triggerOttokDirectDownload,
   } from '@/utils/ottokLink'
 
+  withDefaults(defineProps<{ hideTrigger?: boolean }>(), { hideTrigger: false })
+
   const { t } = useI18n({ useScope: 'global' })
   const open = ref(false)
+  defineExpose({
+    show: () => {
+      open.value = true
+    },
+  })
   const copiedMac = ref(false)
   const launching = ref(false)
   const downloading = ref(false)

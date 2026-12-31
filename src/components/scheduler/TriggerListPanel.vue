@@ -1,7 +1,7 @@
 <template>
-  <PageContainer>
-    <div class="workspace-card">
-      <div class="workspace-card__body">
+  <component :is="embedded ? 'div' : PageContainer" :class="{ 'trigger-embedded': embedded }">
+    <div :class="embedded ? 'trigger-embedded__inner' : 'workspace-card'">
+      <div :class="embedded ? 'trigger-embedded__body' : 'workspace-card__body'">
         <ProTable
           auto-fill-height
           :data="pagedRows"
@@ -20,10 +20,38 @@
             <ListPageQueryBar
               :filter-busy="filterBusy"
               :refresh-busy="loading"
+              :show-refresh="!embedded"
               @search="onSearch"
               @reset="onReset"
               @refresh="() => runRefresh(load)"
             >
+              <template v-if="tenant.tenantId" #leading>
+                <div class="subview-leading trigger-inline-stats">
+                  <span class="trigger-stat-pill is-running">
+                    <span class="trigger-stat-dot" aria-hidden="true" />
+                    {{ t('triggerList.activeCountLabel', { count: activeTenantCount }) }}
+                  </span>
+                  <span class="trigger-stat-pill is-paused">
+                    <span class="trigger-stat-dot" aria-hidden="true" />
+                    {{ t('triggerList.pausedCountLabel', { count: pausedTenantCount }) }}
+                  </span>
+                  <el-tooltip
+                    :content="t('triggerList.pausedHint')"
+                    placement="top"
+                    :trigger-keys="[]"
+                  >
+                    <span
+                      class="trigger-paused-hint-trigger"
+                      role="note"
+                      tabindex="0"
+                      :aria-label="t('triggerList.pausedHint')"
+                    >
+                      <Info :size="14" aria-hidden="true" />
+                    </span>
+                  </el-tooltip>
+                  <span class="subview-leading__sep" aria-hidden="true" />
+                </div>
+              </template>
               <el-form-item :label="t('triggerList.workflowCodeLabel')">
                 <el-input
                   class="query-w-220"
@@ -32,33 +60,8 @@
                   :placeholder="t('triggerList.workflowCodePlaceholder')"
                 />
               </el-form-item>
-            </ListPageQueryBar>
-          </template>
-          <template #toolbar>
-            <div v-if="tenant.tenantId" class="trigger-tenant-bar">
-              <div class="trigger-tenant-bar__meta">
-                <span class="trigger-stat-pill is-running">
-                  <span class="trigger-stat-dot" aria-hidden="true" />
-                  {{ t('triggerList.activeCountLabel', { count: activeTenantCount }) }}
-                </span>
-                <span class="trigger-stat-pill is-paused">
-                  <span class="trigger-stat-dot" aria-hidden="true" />
-                  {{ t('triggerList.pausedCountLabel', { count: pausedTenantCount }) }}
-                </span>
-                <el-tooltip :content="t('triggerList.pausedHint')" placement="top">
-                  <span
-                    class="trigger-paused-hint-trigger"
-                    role="note"
-                    tabindex="0"
-                    :aria-label="t('triggerList.pausedHint')"
-                  >
-                    <Info :size="14" aria-hidden="true" />
-                  </span>
-                </el-tooltip>
-              </div>
-              <div class="trigger-tenant-bar__actions button-row--gap">
+              <template v-if="tenant.tenantId" #prepend>
                 <el-button
-                  size="small"
                   plain
                   type="warning"
                   :icon="Pause"
@@ -70,7 +73,6 @@
                   {{ t('triggerList.pauseTenantButton') }}
                 </el-button>
                 <el-button
-                  size="small"
                   plain
                   type="primary"
                   :icon="Play"
@@ -81,8 +83,9 @@
                 >
                   {{ t('triggerList.resumeTenantButton') }}
                 </el-button>
-              </div>
-            </div>
+                <span class="toolbar-divider toolbar-divider--inline" aria-hidden="true" />
+              </template>
+            </ListPageQueryBar>
           </template>
           <el-table-column
             prop="workflowCode"
@@ -193,10 +196,11 @@
         </ProTable>
       </div>
     </div>
-  </PageContainer>
+  </component>
 </template>
 
 <script setup lang="ts">
+  withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
   import { Info, Pause, Play, SlidersHorizontal } from '@lucide/vue'
   import { ref, computed } from 'vue'
   import { useRouter } from 'vue-router'
@@ -429,9 +433,20 @@
   }
 
   useTenantReload(load)
+  defineExpose({ load })
 </script>
 
 <style scoped>
+  .trigger-embedded,
+  .trigger-embedded__inner,
+  .trigger-embedded__body {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .trigger-card {
     padding: 16px;
     border: 1px solid var(--color-border-light);
@@ -463,24 +478,7 @@
     box-shadow: 0 0 0 2px var(--button-focus-ring);
   }
 
-  .trigger-tenant-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    padding: 8px 12px;
-    border: 1px solid var(--color-border-light);
-    border-radius: var(--radius-content);
-    background: var(--color-bg-subtle);
-    box-sizing: border-box;
-  }
-
-  .trigger-tenant-bar__meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+  .trigger-inline-stats {
     gap: 8px;
   }
 

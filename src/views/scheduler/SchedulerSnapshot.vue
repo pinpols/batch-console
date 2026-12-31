@@ -65,34 +65,38 @@
               <span class="sr-only">{{
                 t('schedulerSnapshot.tenantLabel', { id: snap.tenantId })
               }}</span>
-              <FreshnessBadge v-if="snap.generatedAt" :timestamp="snap.generatedAt" />
-              <el-tag
-                v-if="schedulerState !== 'unknown'"
-                size="small"
-                effect="plain"
-                :type="schedulerStateTagType"
+              <LiveStatusBadge
+                v-if="schedulerState !== 'unknown' || snap.generatedAt"
+                :status="schedulerLiveStatus"
+                :label="schedulerState !== 'unknown' ? schedulerStateLabel : undefined"
+                :last-refreshed-at="snap.generatedAt"
+              />
+              <template
+                v-if="
+                  Array.isArray(snap.workers) &&
+                  (workerStates.offline > 0 ||
+                    workerStates.draining > 0 ||
+                    workerStates.unknown > 0)
+                "
               >
-                {{ schedulerStateLabel }}
-              </el-tag>
-              <template v-if="Array.isArray(snap.workers)">
                 <button
+                  v-if="workerStates.offline > 0"
                   type="button"
-                  class="snapshot-health-chip"
-                  :class="{ 'is-danger': workerStates.offline > 0 }"
+                  class="snapshot-health-chip is-danger"
                   @click="openSnapshotPanel('workers')"
                 >
                   {{ t('schedulerSnapshot.offlineWorkers', { count: workerStates.offline }) }}
                 </button>
                 <button
+                  v-if="workerStates.draining > 0"
                   type="button"
-                  class="snapshot-health-chip"
-                  :class="{ 'is-warning': workerStates.draining > 0 }"
+                  class="snapshot-health-chip is-warning"
                   @click="openSnapshotPanel('workers')"
                 >
                   {{ t('schedulerSnapshot.drainingWorkers', { count: workerStates.draining }) }}
                 </button>
                 <button
-                  v-if="workerStates.unknown"
+                  v-if="workerStates.unknown > 0"
                   type="button"
                   class="snapshot-health-chip"
                   @click="openSnapshotPanel('workers')"
@@ -132,16 +136,21 @@
             <JumpLinkChip v-if="canOpenPath('/governance/queues')" to="/governance/queues">
               {{ t('queueConfig.sectionQueues') }}
             </JumpLinkChip>
-            <el-button
-              size="small"
-              type="primary"
-              :icon="Refresh"
-              :loading="loading"
-              :disabled="!hasTenant"
-              @click="loadAll()"
+            <el-tooltip
+              :content="t('schedulerSnapshot.headerRefresh')"
+              placement="bottom"
+              :trigger-keys="[]"
             >
-              {{ t('schedulerSnapshot.headerRefresh') }}
-            </el-button>
+              <el-button
+                size="small"
+                class="snapshot-refresh-btn"
+                :icon="Refresh"
+                :loading="loading"
+                :disabled="!hasTenant"
+                :aria-label="t('schedulerSnapshot.headerRefresh')"
+                @click="loadAll()"
+              />
+            </el-tooltip>
           </div>
 
           <el-tabs v-model="activePanel" class="pill-tabs pill-tabs--nav-only">
@@ -632,7 +641,7 @@
               id="snapshot-triggers"
               class="detail-pane"
             >
-              <TriggerList />
+              <TriggerList ref="triggerListRef" embedded />
             </div>
           </template>
         </div>
@@ -655,7 +664,8 @@
   import { ElMessage } from 'element-plus'
   import { Pause, Play, RefreshCw as Refresh } from '@lucide/vue'
   import CopyButton from '@/components/common/CopyButton.vue'
-  import FreshnessBadge from '@/components/common/FreshnessBadge.vue'
+  import LiveStatusBadge from '@/components/common/LiveStatusBadge.vue'
+  import type { SseConnectionStatus } from '@/composables/useSseAutoReload'
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import { fmtDatetime } from '@/utils/datetime'
   import {
@@ -821,12 +831,12 @@
         ? t('schedulerSnapshot.statusRunning')
         : t('schedulerSnapshot.statusUnknown'),
   )
-  const schedulerStateTagType = computed(() =>
+  const schedulerLiveStatus = computed<SseConnectionStatus>(() =>
     schedulerState.value === 'paused'
-      ? 'warning'
+      ? 'reconnecting'
       : schedulerState.value === 'running'
-        ? 'success'
-        : 'info',
+        ? 'live'
+        : 'polling',
   )
 
   const kpiTabs = computed<{ key: PanelKey; label: string; value: number; variant: KpiVariant }[]>(
@@ -895,7 +905,12 @@
     pageHistory.value = 1
   }
 
+  const triggerListRef = ref<{ load?: () => Promise<void> } | null>(null)
+
   async function loadAll(silent = false) {
+    if (activePanel.value === 'triggers') {
+      void triggerListRef.value?.load?.()
+    }
     const scope = snapshotScope.begin()
     if (!scope.tenantId) return
     loading.value = true

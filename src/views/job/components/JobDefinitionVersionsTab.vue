@@ -120,11 +120,9 @@
         prop="changeReason"
         :label="t('jobDefinitionVersions.colReason')"
         min-width="200"
-        show-overflow-tooltip
       >
         <template #default="{ row }">
-          <span v-if="row.changeReason">{{ row.changeReason }}</span>
-          <span v-else class="cell-empty">—</span>
+          <TableTextCell :text="row.changeReason" :title="t('jobDefinitionVersions.colReason')" />
         </template>
       </el-table-column>
 
@@ -540,6 +538,7 @@
   import { fmtDatetime } from '@/utils/datetime'
   import { userErrorMessage } from '@/utils/userErrorMessage'
   import CopyableText from '@/components/common/CopyableText.vue'
+  import TableTextCell from '@/components/common/TableTextCell.vue'
   import DatetimeColumn from '@/components/common/DatetimeColumn.vue'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
   import EmptyState from '@/components/common/EmptyState.vue'

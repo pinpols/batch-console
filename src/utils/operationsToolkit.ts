@@ -32,35 +32,64 @@ export function listSupportedTimezones(fallback: readonly string[]): string[] {
   }
 }
 
-export function convertWallTime(
-  wallTime: string,
+export function parseInstantInput(raw: string): string | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  // 纯数字按 Unix 时间戳解析：10 位以下/10 位按秒，11~13 位按毫秒
+  if (/^-?\d{9,13}$/.test(trimmed)) {
+    const numeric = Number(trimmed)
+    if (!Number.isFinite(numeric)) return null
+    const ms = trimmed.replace('-', '').length <= 10 ? numeric * 1000 : numeric
+    const parsed = dayjs(ms)
+    return parsed.isValid() ? parsed.toISOString() : null
+  }
+  const hasIsoTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)
+  if (!hasIsoTimezone) return null
+  const parsed = dayjs(trimmed)
+  return parsed.isValid() ? parsed.toISOString() : null
+}
+
+export function convertInstantToTimezones(
+  instant: string,
   sourceTimezone: string,
   targetTimezones: string[],
-): { instant: string; rows: TimezoneConversionRow[] } | null {
-  const instant = wallTimeToApiInstant(wallTime, sourceTimezone)
-  if (!instant) return null
-  const sourceDateTime = dayjs(instant).tz(sourceTimezone)
+): { instant: string; unixSeconds: number; rows: TimezoneConversionRow[] } | null {
+  const parsed = dayjs(instant)
+  if (!parsed.isValid() || targetTimezones.length === 0) return null
+  const normalizedInstant = parsed.toISOString()
+  const sourceDateTime = parsed.tz(sourceTimezone)
   const year = sourceDateTime.year()
   return {
-    instant,
+    instant: normalizedInstant,
+    unixSeconds: Math.floor(parsed.valueOf() / 1000),
     rows: targetTimezones.map((timezone) => {
-      const targetDateTime = dayjs(instant).tz(timezone)
+      const targetDateTime = parsed.tz(timezone)
       const januaryOffset = dayjs.tz(`${year}-01-15 12:00:00`, timezone).utcOffset()
       const julyOffset = dayjs.tz(`${year}-07-15 12:00:00`, timezone).utcOffset()
-      const wallTime = apiInstantToWallTime(instant, timezone)
+      const wall = apiInstantToWallTime(normalizedInstant, timezone)
       const offset = targetDateTime.format('Z')
       const offsetVariesThisYear = januaryOffset !== julyOffset
       const currentOffset = targetDateTime.utcOffset()
       const higherSeasonalOffset = Math.max(januaryOffset, julyOffset)
       return {
         timezone,
-        wallTime,
+        wallTime: wall,
         offset,
         offsetVariesThisYear,
         higherSeasonalOffset: currentOffset === higherSeasonalOffset,
       }
     }),
   }
+}
+
+export function convertWallTime(
+  wallTime: string,
+  sourceTimezone: string,
+  targetTimezones: string[],
+): { instant: string; unixSeconds: number; rows: TimezoneConversionRow[] } | null {
+  const instant = wallTimeToApiInstant(wallTime, sourceTimezone)
+  if (!instant) return null
+  return convertInstantToTimezones(instant, sourceTimezone, targetTimezones)
 }
 
 export type FileSampleInspection = {
