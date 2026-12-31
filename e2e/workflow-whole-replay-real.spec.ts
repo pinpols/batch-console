@@ -17,7 +17,7 @@ test.use({ storageState: { cookies: [], origins: [] }, serviceWorkers: 'block', 
 test.setTimeout(600_000)
 test.skip(
   !enabled,
-  'Requires isolated authenticated WDI services, PostgreSQL, MinIO and real EXPORT Worker',
+  'Requires isolated authenticated WDI services, PostgreSQL, OSS and real EXPORT Worker',
 )
 
 test('整轮Workflow审批重放固定原图，EXPORT产物独立且GENERATE中断可恢复', async ({

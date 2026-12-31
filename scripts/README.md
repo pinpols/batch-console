@@ -14,6 +14,7 @@
 | `scripts/check-test-quarantine.mjs`               | 阻止静默跳过并要求隔离声明。                       |
 | `scripts/check-flaky-results.mjs`                 | 校验 flaky 用例的责任人与到期日。                  |
 | `scripts/check-version-alignment.sh`              | 校验前后端运行时版本对齐。                         |
+| `scripts/check-container-governance.mjs`          | 校验 Dockerfile OCI 标签、镜像构建透传与 Compose 容器标签规范。 |
 | `scripts/check-release-compatibility.mjs`         | 校验构建制品、Service Worker、缓存策略与回滚目标。 |
 | `scripts/check-docs-freshness.mjs`                | 检查文档索引覆盖与索引状态描述是否过时。           |
 | `scripts/ci.sh`                                   | 本地无后端静态门禁总入口。                         |
@@ -60,6 +61,7 @@
 | `scripts/test-e2e.sh`            | 运行 Playwright E2E。         |
 | `scripts/test-unit.sh`           | 运行 Vitest 单测。            |
 | `scripts/report-task-performance.mjs` | 汇总任务性能分布与基线对照。 |
+| `scripts/ci/smoke-docker-image.sh` | 前端 Docker 镜像真实运行态冒烟门禁（只读根文件系统、`uid=10001`、响应头、缓存红线、`404` 语义与缺参 fail-closed）。 |
 
 ## 公共库
 

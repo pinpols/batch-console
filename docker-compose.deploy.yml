@@ -26,6 +26,11 @@ services:
       - no-new-privileges:true
     mem_limit: ${FRONTEND_MEM_LIMIT:-256m}
     pids_limit: ${FRONTEND_PIDS_LIMIT:-128}
+    labels:
+      io.github.pinpols.batch.project: batch-console
+      io.github.pinpols.batch.stack: app
+      io.github.pinpols.batch.role: frontend
+      io.github.pinpols.batch.managed-by: compose
     environment:
       BACKEND_UPSTREAM_HOST: ${BACKEND_UPSTREAM_HOST:?Set BACKEND_UPSTREAM_HOST to the reachable Console API host:port}
     extra_hosts: !reset []

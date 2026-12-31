@@ -24,7 +24,50 @@ docker compose up -d --build
 docker build \
   --build-context backend-docs=../batch-platform/docs \
   --build-arg VITE_GIT_SHA="$(git rev-parse HEAD)" \
+  --build-arg BUILD_REVISION="$(git rev-parse HEAD)" \
+  --build-arg BUILD_VERSION="local" \
   -t batch-console:local .
+```
+
+## 镜像 OCI 元数据与 Compose 容器标签规范
+
+为与配对后端 `batch-platform` 保持一致的制品追溯与容器治理口径，前端镜像与 Compose 服务统一遵循以下两层标签约定（由 `npm run check:container` 在本地 `preflight:changed` 与 CI `verify-governance.sh` 中强制守护）：
+
+### 1. Dockerfile 标准 OCI `LABEL`
+
+`Dockerfile` 运行阶段（`AS runtime`）声明 `ARG BUILD_REVISION=unknown` 与 `ARG BUILD_VERSION=dev`（置于静态产物与文档 `COPY` 之后，避免提交号变化击穿前置基础层缓存），并写入标准 OCI 镜像标签：
+
+| Label 键 | 约定值 / 来源 | 说明 |
+| --- | --- | --- |
+| `org.opencontainers.image.title` | `batch-console` | 镜像短名称 |
+| `org.opencontainers.image.description` | `OtterFlow Batch Platform Web Console (Vue 3 SPA + Nginx)` | 制品用途说明 |
+| `org.opencontainers.image.source` | `https://github.com/pinpols/batch-console` | 源码仓库 URL |
+| `org.opencontainers.image.revision` | `${BUILD_REVISION}` | 构建 Git SHA；CI 由 `.github/workflows/build-image.yml` 透传 |
+| `org.opencontainers.image.version` | `${BUILD_VERSION}` | 构建版本标签（CI 为 `sha-<commit>`，本地默认 `dev`） |
+| `org.opencontainers.image.vendor` | `pinpols` | 维护组织标识 |
+| `org.opencontainers.image.licenses` | `Apache-2.0` | 与根 `LICENSE` / `package.json` 保持一致 |
+
+`.github/workflows/build-image.yml` 在 `docker/metadata-action` 与 `docker/build-push-action` 的 `build-args` 中同步透传 `BUILD_REVISION` 与 `BUILD_VERSION`，保证本地手动构建与 GHCR 发布制品均具备完整 OCI 元数据。
+
+### 2. Compose 容器 `labels` 与 `container_name`
+
+`docker-compose.yml` 与 `docker-compose.deploy.yml` 中的服务统一使用 `io.github.pinpols.batch.*` 命名空间（与后端 Java 包名及测试清理脚本命名空间对齐，禁止使用其他自定义前缀）：
+
+| Label 键 | 前端值 | 说明 |
+| --- | --- | --- |
+| `io.github.pinpols.batch.project` | `batch-console` | 所属仓库（后端为 `batch-platform`） |
+| `io.github.pinpols.batch.stack` | `app` | 所属栈（前端固定 `app`） |
+| `io.github.pinpols.batch.role` | `frontend` | 容器角色（前端固定 `frontend`） |
+| `io.github.pinpols.batch.managed-by` | `compose` | 编排管理方式 |
+
+容器名遵循与后端 `app.yml` 一致的可覆盖约定：`container_name: ${CONSOLE_CONTAINER:-batch-console}`，默认仍为 `batch-console`，需要同机隔离时可通过环境变量 `CONSOLE_CONTAINER` 覆盖。
+
+可通过以下命令按统一标签检索运行中的前端容器或检查镜像 OCI 标签：
+
+```bash
+docker ps --filter "label=io.github.pinpols.batch.project=batch-console"
+docker inspect --format '{{json .Config.Labels}}' batch-console
+npm run check:container
 ```
 
 ## 路由与缓存

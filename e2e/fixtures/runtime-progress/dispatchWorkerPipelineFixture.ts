@@ -251,17 +251,25 @@ export class DispatchWorkerPipelineFixture extends ManualFileUploadFixture {
       execFileSync(
         'bash',
         [
-          join(backend, 'scripts/lib/minio-mc.sh'),
-          'stat',
-          '--json',
-          `local/${this.source.storageBucket}/${this.objectStorageNamespace}/${this.source.storagePath}`,
+          join(backend, 'scripts/lib/oss-cli.sh'),
+          's3api',
+          'head-object',
+          '--bucket',
+          this.source.storageBucket,
+          '--key',
+          this.physicalObjectPath(this.source.storagePath),
         ],
         { cwd: backend, encoding: 'utf8', timeout: 45_000, stdio: 'pipe' },
       )
     } catch (error) {
       const failed = error as { stdout?: Buffer | string; stderr?: Buffer | string }
       const details = `${failed.stdout?.toString() ?? ''}\n${failed.stderr?.toString() ?? ''}`
-      if (/NoSuchKey|Object does not exist|specified key does not exist/.test(details)) return
+      if (
+        /\b404\b|Not Found|NoSuchKey|Object does not exist|specified key does not exist/i.test(
+          details,
+        )
+      )
+        return
       throw error
     }
     throw new Error('本例DISPATCH源对象清理后仍存在')

@@ -68,9 +68,20 @@ RUN rm -rf /etc/nginx/conf.d/default.conf /usr/share/nginx/html/*
 
 # 官方 entrypoint 需要写 conf.d，Nginx 还需要可写的临时目录。
 # 静态文件和配置模板保留 root 所有权，只给运行用户读取权限。
+# 单引号有意延迟 ${BACKEND_UPSTREAM_HOST} 展开至容器启动期做 fail-closed 校验。
+# hadolint ignore=SC2016
 RUN addgroup -S -g 10001 batch \
     && adduser -S -D -H -u 10001 -G batch batch \
-    && chown batch:batch /etc/nginx/conf.d /var/cache/nginx
+    && chown batch:batch /etc/nginx/conf.d /var/cache/nginx \
+    && printf '%s\n' \
+        '#!/bin/sh' \
+        'set -eu' \
+        'if [ -z "${BACKEND_UPSTREAM_HOST:-}" ]; then' \
+        '  echo "ERROR: BACKEND_UPSTREAM_HOST is required" >&2' \
+        '  exit 1' \
+        'fi' \
+        > /docker-entrypoint.d/05-require-upstream.sh \
+    && chmod 0755 /docker-entrypoint.d/05-require-upstream.sh
 
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/snippets /etc/nginx/snippets
@@ -83,14 +94,17 @@ COPY --from=build /app/tools/docs-bridge/frontend/.vitepress/dist /var/www/batch
 # Nginx fails startup if deployment omits BACKEND_UPSTREAM_HOST; local Compose supplies its own default.
 ENV NGINX_PORT=8080
 
-# 启动前显式校验 BACKEND_UPSTREAM_HOST，缺失或为空时 fail-closed 退出。
-# hadolint ignore=SC2016
-RUN printf '%s\n' \
-    '#!/bin/sh' \
-    'set -eu' \
-    '[ -n "${BACKEND_UPSTREAM_HOST:-}" ] || { echo "ERROR: BACKEND_UPSTREAM_HOST is required" >&2; exit 1; }' \
-    > /docker-entrypoint.d/05-require-upstream.sh \
-    && chmod 0755 /docker-entrypoint.d/05-require-upstream.sh
+ARG BUILD_REVISION=unknown
+ARG BUILD_VERSION=dev
+
+# 标准 OCI 镜像元数据；放在产物拷贝之后以避免 revision 变更导致前置缓存层失效。
+LABEL org.opencontainers.image.title="batch-console" \
+      org.opencontainers.image.description="OtterFlow Batch Platform Web Console (Vue 3 SPA + Nginx)" \
+      org.opencontainers.image.source="https://github.com/pinpols/batch-console" \
+      org.opencontainers.image.revision="${BUILD_REVISION}" \
+      org.opencontainers.image.version="${BUILD_VERSION}" \
+      org.opencontainers.image.vendor="pinpols" \
+      org.opencontainers.image.licenses="Apache-2.0"
 
 USER batch:batch
 

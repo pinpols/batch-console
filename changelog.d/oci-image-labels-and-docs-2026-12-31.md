@@ -1,0 +1,2 @@
+- 标准化 `Dockerfile` 运行阶段 OCI 镜像元数据 `LABEL`（含 `BUILD_REVISION` / `BUILD_VERSION` 构建参数与 `.github/workflows/build-image.yml` 透传）。
+- 统一 `docker-compose.yml` 与 `docker-compose.deploy.yml` 的 `io.github.pinpols.batch.*` 容器标签及 `${CONSOLE_CONTAINER:-batch-console}` 容器名覆盖约定，新增 `npm run check:container` 静态治理门禁与单测并同步更新部署及 CI 文档。

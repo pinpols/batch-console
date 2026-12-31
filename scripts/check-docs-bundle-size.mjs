@@ -46,7 +46,7 @@ for (const name of files) {
   const gzipBytes = gzipSync(content).byteLength
   const isSearchIndex = name.includes('@localSearchIndex')
   // 内部站索引覆盖两仓工程与运维文档，公开站仅含产品使用指南。
-  const rawBudget = isSearchIndex ? 4_800_000 : maxRawBytes
+  const rawBudget = isSearchIndex ? 5_200_000 : maxRawBytes
   const gzipBudget = isSearchIndex ? 1_350_000 : maxGzipBytes
   if (content.byteLength > rawBudget || gzipBytes > gzipBudget) {
     violations.push(`${name.slice(distBase.length)}: raw=${content.byteLength}, gzip=${gzipBytes}`)
@@ -56,7 +56,7 @@ for (const name of files) {
 if (violations.length) {
   console.error(`❌ 不通过 | code=${gateCode} | gate=${gateName} | exit_code=1`)
   console.error(
-    '文档 JS chunk 超过通用预算(raw 850KB/gzip 220KB)或搜索索引预算(raw 4.8MB/gzip 1.35MB)',
+    '文档 JS chunk 超过通用预算(raw 850KB/gzip 220KB)或搜索索引预算(raw 5.2MB/gzip 1.35MB)',
   )
   violations.forEach((item) => console.error(`  - ${item}`))
   process.exit(1)

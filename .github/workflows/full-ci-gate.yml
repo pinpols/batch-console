@@ -441,9 +441,15 @@ jobs:
           failure-threshold: warning
 
       - name: Build Docker image
-        run: docker build --build-arg VITE_GIT_SHA=${{ github.sha }} --build-context backend-docs=./backend-docs-source/docs -t batch-console:ci-${{ github.sha }} .
+        run: >-
+          docker build
+          --build-context backend-docs=./backend-docs-source/docs
+          --build-arg VITE_GIT_SHA=${{ github.sha }}
+          --build-arg BUILD_REVISION=${{ github.sha }}
+          --build-arg BUILD_VERSION=ci-${{ github.sha }}
+          -t batch-console:ci-${{ github.sha }} .
 
-      - name: Setup Node for Nginx routing & container smoke
+      - name: Setup Node for container smoke & Nginx routing
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.node-version'

@@ -19,13 +19,20 @@ services:
       args:
         # 想严格 typecheck 改 build(慢 ~20s);快速发布走 build:fast
         BUILD_MODE: ${BUILD_MODE:-build:fast}
+        BUILD_REVISION: ${BUILD_REVISION:-local}
+        BUILD_VERSION: ${BUILD_VERSION:-dev}
         VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
         VITE_TELEMETRY_ENABLED: ${VITE_TELEMETRY_ENABLED:-false}
         VITE_TELEMETRY_ENDPOINT: ${VITE_TELEMETRY_ENDPOINT:-/api/console/telemetry/events}
         VITE_GRAFANA_URL: ${VITE_GRAFANA_URL:-}
         VITE_TEMPO_URL: ${VITE_TEMPO_URL:-}
     image: batch-console:latest
-    container_name: batch-console
+    container_name: ${CONSOLE_CONTAINER:-batch-console}
+    labels:
+      io.github.pinpols.batch.project: batch-console
+      io.github.pinpols.batch.stack: app
+      io.github.pinpols.batch.role: frontend
+      io.github.pinpols.batch.managed-by: compose
     restart: unless-stopped
     ports:
       - '${HOST_PORT:-8080}:8080'
