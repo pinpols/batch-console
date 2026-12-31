@@ -81,6 +81,18 @@ COPY --from=build /app/tools/docs-bridge/frontend/.vitepress/dist /var/www/batch
 # Nginx fails startup if deployment omits BACKEND_UPSTREAM_HOST; local Compose supplies its own default.
 ENV NGINX_PORT=8080
 
+ARG BUILD_REVISION=unknown
+ARG BUILD_VERSION=dev
+
+# 标准 OCI 镜像元数据；放在产物拷贝之后以避免 revision 变更导致前置缓存层失效。
+LABEL org.opencontainers.image.title="batch-console" \
+      org.opencontainers.image.description="OtterFlow Batch Platform Web Console (Vue 3 SPA + Nginx)" \
+      org.opencontainers.image.source="https://github.com/pinpols/batch-console" \
+      org.opencontainers.image.revision="${BUILD_REVISION}" \
+      org.opencontainers.image.version="${BUILD_VERSION}" \
+      org.opencontainers.image.vendor="pinpols" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
 USER batch:batch
 
 EXPOSE 8080

@@ -13,6 +13,8 @@
     "gen:api": "bash scripts/gen-api-types.sh",
     "gen:api:check": "bash scripts/check-api-drift.sh",
     "check:version": "bash scripts/check-version-alignment.sh",
+    "check:container": "node scripts/check-container-governance.mjs",
+    "test:container": "node --test scripts/tests/container-governance.test.mjs",
     "check:encoding": "node scripts/check-text-encoding.mjs",
     "check:comments": "node scripts/check-comment-language.mjs",
     "check:architecture": "node scripts/check-architecture.mjs",

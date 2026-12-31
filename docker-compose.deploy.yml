@@ -14,6 +14,11 @@ services:
     build: !reset null
     image: ghcr.io/pinpols/batch-console:${IMAGE_TAG:?Set IMAGE_TAG to a staging-verified image tag}
     pull_policy: always
+    labels:
+      io.github.pinpols.batch.project: batch-console
+      io.github.pinpols.batch.stack: app
+      io.github.pinpols.batch.role: frontend
+      io.github.pinpols.batch.managed-by: compose
     environment:
       BACKEND_UPSTREAM_HOST: ${BACKEND_UPSTREAM_HOST:?Set BACKEND_UPSTREAM_HOST to the reachable Console API host:port}
     extra_hosts: !reset []

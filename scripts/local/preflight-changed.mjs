@@ -246,6 +246,16 @@ const environmentChanged = hasAny(files, [
   (f) => f === 'Dockerfile' || /^docker-compose/.test(f),
   (f) => /^\.github\/workflows\//.test(f),
 ])
+const containerGovernanceChanged = hasAny(files, [
+  (f) => f === 'Dockerfile' || /^docker-compose.*\.ya?ml$/.test(f),
+  (f) => f === '.github/workflows/build-image.yml',
+  (f) => f === 'scripts/check-container-governance.mjs',
+  (f) => f === 'scripts/tests/container-governance.test.mjs',
+])
+const containerGovernanceScriptChanged = hasAny(files, [
+  (f) => f === 'scripts/check-container-governance.mjs',
+  (f) => f === 'scripts/tests/container-governance.test.mjs',
+])
 const workflowChanged = hasAny(files, [(f) => /^\.github\/workflows\//.test(f)])
 const complianceChanged = hasAny(files, [
   (f) => f === 'package.json' || f === 'package-lock.json',
@@ -387,6 +397,14 @@ if (releaseCompatChanged) {
 
 if (environmentChanged) {
   runNpm('FE_ENV', 'configuration', '环境变量治理', 'check:env')
+}
+
+if (containerGovernanceChanged) {
+  runNpm('FE_CONTAINER_GOVERNANCE', 'governance', '容器镜像与 Compose 标签治理', 'check:container')
+}
+
+if (containerGovernanceScriptChanged) {
+  runNpm('FE_CONTAINER_GOVERNANCE_TEST', 'testing', '容器标签治理门禁正反例', 'test:container')
 }
 
 if (workflowChanged) {
