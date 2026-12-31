@@ -17,9 +17,9 @@ services:
     pull_policy: always
     read_only: true
     tmpfs:
-      - /tmp
-      - /var/cache/nginx
-      - /etc/nginx/conf.d
+      - /tmp:uid=10001,gid=10001,mode=0755
+      - /var/cache/nginx:uid=10001,gid=10001,mode=0755
+      - /etc/nginx/conf.d:uid=10001,gid=10001,mode=0755
     cap_drop:
       - ALL
     security_opt:

@@ -17,7 +17,9 @@ echo "[fe-smoke] 1/2 negative test: missing BACKEND_UPSTREAM_HOST must fail clos
 neg_rc=0
 docker run --name "$CONTAINER_NEG" \
   --read-only \
-  --tmpfs /tmp --tmpfs /var/cache/nginx --tmpfs /etc/nginx/conf.d \
+  --tmpfs /tmp:uid=10001,gid=10001,mode=0755 \
+  --tmpfs /var/cache/nginx:uid=10001,gid=10001,mode=0755 \
+  --tmpfs /etc/nginx/conf.d:uid=10001,gid=10001,mode=0755 \
   --cap-drop ALL --security-opt no-new-privileges:true \
   "$IMAGE_REF" >/dev/null 2>&1 &
 neg_pid=$!
@@ -43,7 +45,9 @@ echo "[fe-smoke] PASS negative test (exit=${neg_rc})"
 echo "[fe-smoke] 2/2 positive test: read-only rootfs, uid=10001, headers, cache & 404 semantics"
 docker run -d --name "$CONTAINER_POS" \
   --read-only \
-  --tmpfs /tmp --tmpfs /var/cache/nginx --tmpfs /etc/nginx/conf.d \
+  --tmpfs /tmp:uid=10001,gid=10001,mode=0755 \
+  --tmpfs /var/cache/nginx:uid=10001,gid=10001,mode=0755 \
+  --tmpfs /etc/nginx/conf.d:uid=10001,gid=10001,mode=0755 \
   --cap-drop ALL --security-opt no-new-privileges:true \
   -e BACKEND_UPSTREAM_HOST=127.0.0.1:18080 \
   -p 127.0.0.1::8080 \
