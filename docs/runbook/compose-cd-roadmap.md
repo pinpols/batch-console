@@ -21,6 +21,8 @@
 
 ## 目标环境待验收
 
+首次接入分工、主机初始化与 10 项联合验收表统一见配对后端 [Staging 环境建设与 CD 闭环实施方案（STG-01–06）](https://github.com/pinpols/batch-platform/blob/main/docs/plans/staging-compose-cd-plan-2026-12-31.md)，前端镜像冒烟、Nginx 协议透传/缓存红线与 Compose 只读加固见[前端生产部署门禁与运行时优化方案（FE-REL-1231）](../engineering/production-deploy-gates-and-optimization-plan.md)。
+
 - [ ] 配置 staging 的 SSH、已知主机、env 文件、共享网络、URL 与测试账号，实际运行完整 release set。
 - [ ] 核对前端/API origin、四角色准备、真实业务必验与跨浏览器配置，保存 PASS/FAIL/SKIP 明细。
 - [ ] 演练 Nginx 启动失败、后端不可达、错误 digest、SSH 中断和浏览器门禁失败；确认恢复目标与晋级阻断。

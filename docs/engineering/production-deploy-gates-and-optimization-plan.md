@@ -1,6 +1,6 @@
 # 前端生产部署门禁与运行时优化方案
 
-2026-12-31 · FE-REL-1231 · 仓内核心实现与门禁已落地（P1-1 容器冒烟脚本与 `full-ci-gate.yml` 接入、P1-3 Nginx 协议透传/SSE 隔离/`=404`、P1-4 `docker-compose.deploy.yml` 只读根文件系统与最小权限加固、P2-1 `gzip_static` 预压缩、P2-2 Provenance/SBOM 与固定 `SOURCE_DATE_EPOCH`、P2-3 安全头+`/version.json`+`/sw.js` 缓存红线校验；待真实容器构建冒烟与 Staging 同 Digest 晋级演练）。基线为前端 `origin/main` `0bd360d5`（含 PR #613 容器 OCI/Compose 标签治理）与配对后端 `fd0472806`（`BE-REL-1231` 生产发布解耦方案）。关联权威入口：[Docker / Nginx 部署](../deploy/docker-nginx.md)、[前端发布晋级](../runbook/release-promotion.md)、[回滚手册](../runbook/rollback.md)、[上线准入清单](../runbook/go-live-readiness-checklist.md)、[CI 运行手册](../runbook/ci.md)。
+2026-12-31 · FE-REL-1231 · 仓内核心实现与门禁已随 PR `#614`（`main@126d3100`）落地（P1-1 容器冒烟脚本与 `full-ci-gate.yml` 接入、P1-3 Nginx 协议透传/SSE 隔离/`=404`、P1-4 `docker-compose.deploy.yml` 只读根文件系统与最小权限加固、P2-1 `gzip_static` 预压缩、P2-2 Provenance/SBOM 与固定 `SOURCE_DATE_EPOCH`、P2-3 安全头+`/version.json`+`/sw.js` 缓存红线校验；待真实容器构建冒烟、Staging 同 Digest 晋级演练与剩余 P1-2/P2-4 收口）。基线为前端 `origin/main` `126d3100` 与配对后端 `origin/main` `82c33c315`（[生产发布解耦方案 BE-REL-1231](https://github.com/pinpols/batch-platform/blob/main/docs/plans/release-decoupling-remediation-plan-2026-12-31.md) 与 [Staging 环境建设与 CD 闭环实施方案 STG-01–06](https://github.com/pinpols/batch-platform/blob/main/docs/plans/staging-compose-cd-plan-2026-12-31.md)）。关联权威入口：[Docker / Nginx 部署](../deploy/docker-nginx.md)、[前端发布晋级](../runbook/release-promotion.md)、[Compose CD 路线图](../runbook/compose-cd-roadmap.md)、[回滚手册](../runbook/rollback.md)、[上线准入清单](../runbook/go-live-readiness-checklist.md)、[CI 运行手册](../runbook/ci.md)。
 
 ---
 
@@ -100,13 +100,13 @@
 
 ---
 
-## 四、与后端 `BE-REL-1231` 联合发布衔接边界
+## 四、与后端 `BE-REL-1231` 及 `STG` 联合发布衔接边界
 
 | 阶段 | 后端职责（`batch-platform`） | 前端职责（`batch-console`） |
 |---|---|---|
-| **Stage 0 晋级准入** | `release_manifest.py` 锁定 9 服务 `@sha256:` 摘要与双仓版本号一致 | `build-image.yml` 前置 Trivy + 容器冒烟 + `check:release-compat`；输出 SLSA Provenance / SBOM 与 `release-compat.json`；`v*` 晋级绑定同 digest |
-| **Stage 1 现场 Pre-Flight** | 校验生产配置红线、备份/PITR、DB 迁移水位与回滚基线 | 校验 `docker-compose.deploy.yml` 只读根文件系统/最小权限/可达 `BACKEND_UPSTREAM_HOST` 与回滚镜像 digest 可拉取 |
-| **波次滚动切换** | 按 `control-first` / `worker-first` 滚动控制面与 Worker，最后确认 `console-api` 健康（波次 3/4） | `console-api` 健康后再切换 `frontend`（波次 4/4）；切换后执行 `check-security-headers.mjs`、`/version.json` 核对与关键业务冒烟 |
+| **Stage 0 晋级准入（对齐 `STG-02` / 验收 `01–02`）** | `release_manifest.py` 锁定 9 服务 `@sha256:` 摘要与双仓版本号一致 | `build-image.yml` 前置 Trivy + 容器冒烟 + `check:release-compat`；输出 SLSA Provenance / SBOM 与 `release-compat.json`；`v*` 晋级绑定同 digest |
+| **Stage 1 现场 Pre-Flight（对齐 `STG-01` / `STG-03`）** | 校验生产配置红线、备份/PITR、DB 迁移水位与回滚基线 | 校验 `docker-compose.deploy.yml` 只读根文件系统/最小权限/可达 `BACKEND_UPSTREAM_HOST` 与回滚镜像 digest 可拉取 |
+| **波次滚动切换（对齐 `STG-04` / 验收 `05–06`）** | 按 `control-first` / `worker-first` 滚动控制面与 Worker，最后确认 `console-api` 健康（波次 3/4） | `console-api` 健康后再切换 `frontend`（波次 4/4）；切换后执行 `check-security-headers.mjs`（含 `/version.json` 与 `/sw.js`）、`X-Forwarded-Proto` 透传验证、`/version.json` 核对与关键业务冒烟 |
 
 ---
 

@@ -64,6 +64,7 @@
 | [AI、使用率与降级交付记录](./backlog/ai-and-usage-statistics-todo-2026-09-29.md)             | AI、使用率与降级交付状态、联测证据和暂缓/不做边界                         |
 | [运行时与依赖版本](./engineering/runtime-versions.md)                                  | Node 运行约束、锁文件和后端权威支持矩阵                           |
 | [CI 依赖治理](./engineering/ci-dependency-governance.md)                              | Action、Runner、Artifact、分批升级、验证与回滚规则                 |
+| [前端生产部署门禁与运行时优化方案](./engineering/production-deploy-gates-and-optimization-plan.md) | FE-REL-1231：仓内核心实现与门禁已随 PR #614 落地，余 Staging 同 Digest 晋级与目标环境验收（联动后端 STG-01–06） |
 | [CI 覆盖矩阵与治理声明](./governance/README.md)                                       | PR/Full Gate 覆盖差异矩阵、Ruleset 必需检查名与关键业务回归登记    |
 | [约定与 CI 周期复核](./engineering/convention-drift-review.md)                        | 前端工程和产品约定的人工/AI 复扫；核对 CI 漏扫、误拦和目标环境证据 |
 | [环境变量治理](./engineering/environment-variables.md)                                 | 构建期配置、敏感性和 owner                                        |
