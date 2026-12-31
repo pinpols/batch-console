@@ -13,7 +13,9 @@ const { FRONTEND_BASE_URL } = require('./e2e/config.cjs')
 const usePreview = process.env.UI_HARNESS_USE_PREVIEW === '1'
 const serverCommand =
   process.env.UI_HARNESS_SERVER_CMD ||
-  (usePreview ? 'npm run preview -- --host 127.0.0.1 --port 5173' : 'npm run dev -- --host 127.0.0.1')
+  (usePreview
+    ? 'npx vite preview --host 127.0.0.1 --port 5173 --strictPort'
+    : 'npm run dev -- --host 127.0.0.1')
 
 module.exports = defineConfig({
   testDir: './e2e',
@@ -22,7 +24,15 @@ module.exports = defineConfig({
   timeout: 600_000,
   retries: 0,
   workers: 1,
-  reporter: [['list'], ['json', { outputFile: 'playwright-report/ui-harness-results.json' }]],
+  reporter: [
+    ['list'],
+    [
+      'json',
+      {
+        outputFile: process.env.UI_HARNESS_REPORT || 'playwright-report/ui-harness-results.json',
+      },
+    ],
+  ],
   use: {
     ...devices['Desktop Chrome'],
     baseURL: FRONTEND_BASE_URL,
@@ -35,7 +45,7 @@ module.exports = defineConfig({
       : {
           command: serverCommand,
           url: `${FRONTEND_BASE_URL}/login`,
-          reuseExistingServer: true,
+          reuseExistingServer: !process.env.CI,
           timeout: 120_000,
         },
 })

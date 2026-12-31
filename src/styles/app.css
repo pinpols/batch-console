@@ -3125,9 +3125,18 @@ html.dark .el-scrollbar__thumb {
   opacity: 1;
 }
 
-/* 可复用的 0px 占位悬浮滚动容器类：圆角与边缘留白内收，避免贴顶/贴底裁切圆角 */
+/* 可复用的 0px 占位悬浮滚动容器类：显式隐藏各内核原生滚动条，避免 macOS 常显滚动条或 Safari 在卡片右侧占宽留槽 */
 .app-overlay-scrollbar {
   position: relative;
+}
+.app-overlay-scrollbar > .el-scrollbar__wrap {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.app-overlay-scrollbar > .el-scrollbar__wrap::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 .app-overlay-scrollbar > .el-scrollbar__bar.is-vertical {
   top: 8px;

@@ -612,6 +612,7 @@
 
 <style scoped>
   .capacity-profile--embedded {
+    /* viewport-calc-ok: 存量嵌入式容量画像图表工作台高度，待后续改 flex 链 */
     height: max(520px, calc(100dvh - 160px));
     min-height: 0;
     overflow: hidden;

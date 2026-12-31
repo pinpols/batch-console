@@ -1,9 +1,9 @@
 .sync {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
   display: flex;
   flex-direction: column;
   gap: var(--page-block-gap, 8px);
-  height: max(420px, calc(100dvh - 160px));
+  height: 100%;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
@@ -229,7 +229,8 @@
 }
 
 .sync__body {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-height: 0;
   overflow-y: auto;
   padding: 12px 14px;
   display: flex;
@@ -503,7 +504,8 @@
   gap: 10px;
   min-height: 0;
   padding: 12px 14px;
-  overflow: hidden;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .sync__bundle-summary {
@@ -752,12 +754,23 @@
 
 @media (max-width: 1080px) {
   .sync {
+    flex: 1 0 auto;
     height: auto;
     overflow: visible;
   }
 
   .sync__workbench {
     grid-template-columns: 1fr;
+  }
+
+  .sync__pane {
+    overflow: visible;
+  }
+
+  .sync__body,
+  .sync__canvas-body {
+    flex: 0 0 auto;
+    overflow: visible;
   }
 
   .sync__summary-tiles,

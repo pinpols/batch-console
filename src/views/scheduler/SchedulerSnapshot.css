@@ -145,6 +145,26 @@
   margin-top: 0;
 }
 
+.snapshot-state-card {
+  margin-top: 0;
+}
+
+.snapshot-state-panel {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 240px;
+}
+
+.snapshot-state-panel--skeleton {
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 16px 0;
+}
+
 .snapshot-tab-label {
   display: inline-flex;
   align-items: center;
@@ -233,6 +253,10 @@
 }
 
 @media (max-width: 960px) {
+  .snapshot-workbench {
+    --pill-tab-px: 7px;
+  }
+
   .kpis,
   .kpis--five {
     grid-template-columns: repeat(2, minmax(0, 1fr));

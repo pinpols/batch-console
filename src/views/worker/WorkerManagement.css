@@ -1,3 +1,27 @@
+.worker-hub-actions {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1120px) {
+  .worker-hub-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .worker-hub-shell > .worker-hub-actions {
+    position: static;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .worker-hub-shell :deep(> .el-tabs > .el-tabs__header .el-tabs__nav-wrap) {
+    padding-right: 4px;
+  }
+}
+
 .worker-empty-actions {
   display: inline-flex;
   align-items: center;

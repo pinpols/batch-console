@@ -490,6 +490,7 @@
     display: grid;
     grid-template-columns: 224px minmax(0, 1fr);
     min-height: 480px;
+    /* viewport-calc-ok: 存量角色权限左右双栏容器高度，待后续改 flex 链 */
     height: calc(100vh - 236px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);

@@ -62,7 +62,7 @@
 - **紧凑单行页头与重复标题归零**：桌面 `PageHeader` 保持紧凑单行，将页面说明收纳至标题旁可键盘聚焦的 `ⓘ` 悬停提示按钮，释放首屏纵向空间；当全局顶栏已显示相同标题且当前页无操作按钮与返回导航时，页头整行归零，不留空白灰带。Hub 宿主页通过 `pageHeaderHubContext` 开放右上角操作挂载点，子页操作统一 Teleport 汇入。
 - **桌面窄屏保底与降列**：半屏桌面（`<= 900px`）不得整块 `display: none` 隐藏顶栏面包屑、当前页标题或 `⌘K` 命令面板入口，应改为单行省略并保留可访问入口；通知角标（含 `99+`）须与相邻语言切换按钮保持安全间距，不发生重叠。3–4 列详情描述表在 `<= 1024px` 时须结合 `useResponsive().isCompact` 阶梯降列。
 - **多视口滚动与分页入屏**：
-  - 标准列表页在笔记本（`1280×720`）与标准桌面（`1440×900`）视口下应优先避免无必要表格横滚与外层纵滚，并让分页条常驻首屏可见（使用 `ProTable` `auto-fill-height` 或按视口余高计算流体 `max-height: clamp(..., calc(100dvh - ...), ...)`）。
+  - 标准列表页在笔记本（`1280×720`）与标准桌面（`1440×900`）视口下应优先避免无必要表格横滚与外层纵滚，并让分页条常驻首屏可见（使用 `ProTable` `auto-fill-height` 或由 `.workspace-card` → 内部滚动区的 flex 高度链自然吃满剩余高度；禁止在桌面业务视图/组件样式中硬编码固定 `height: ...calc(100vh|100dvh - ...)` 忽略 `NoTenantBanner` 等动态顶栏，由 `check:ui-antipatterns` 的 `hardcoded-viewport-height-calc` 守护；覆写外层卡片内边距必须使用直接子代 `:deep(> .el-card__body)` 防止击穿嵌套 `MetricCard`，由 `deep-card-body-padding-descendant` 守护；视图层使用 TanStack Query `isPending` 必须叠加租户/`enabled` 守卫，防止无租户态锁死无限骨架屏，由 `vue-query-raw-is-pending` 守护）。
   - **禁止双重纵向滚动条**：内嵌滚动列表/卡片流/时间线不得写死固定像素或 `rem` 高度导致与 `.layout-main__body` 同时出现两根纵向滚动条。多区块只读诊断页可将大段原始键值或 JSON 明细默认折叠至 `<details>`，保持首屏摘要可扫读。
   - **窄屏刻意横滚容器**：当宽指标表在窄桌面/平板（如 `768px`）确需保留列可读性时，应包裹在可键盘访问的横向滚动容器（`role="region" tabindex="0"`、`overflow-x: auto`）内，并**保留表格显式 `min-width`**，确保末列可通过横滚触达而非被压扁裁切。
   - 全站分页统一使用 `TablePagerBar`（或 `ProTable` 内置分页），不再手写裸 `<el-pagination>`。紧贴表格的分页条（含标准分页与游标分页）由 `src/styles/app.css` 与 `ProTable` 统一按「表格收平底角 + `-1px` 边框融合闭合」渲染，禁止页面另加外框或产生断缝；时间线、卡片流与 `SplitDetailInspector` 等非表格分栏页继续保持纯顶线底栏，与右侧详情卡底栏对齐。

@@ -41,6 +41,7 @@ const RELIABILITY_EXTRA_PATHS = [
   'playwright.config.cjs',
   'playwright.reliability.config.cjs',
   'playwright.critical-mock.config.cjs',
+  'playwright.ui-harness.config.cjs',
   'scripts/run-playwright.mjs',
   'scripts/report-task-performance.mjs',
   'scripts/ci/classify-pr-scope.mjs',
@@ -81,8 +82,21 @@ export function listTreeEntries(repoRoot, paths, excludeRegex = null) {
     throw new Error(`PR 分片缓存输入清单存在缺失路径（fail-closed）：${missing.join(', ')}`)
   }
   if (paths.length === 0) return []
+  const env = { ...process.env }
+  // 钩子或 worktree 子进程环境下剥离外层 GIT_* 变量，确保按 repoRoot 读取对应仓库树
+  for (const key of [
+    'GIT_DIR',
+    'GIT_WORK_TREE',
+    'GIT_INDEX_FILE',
+    'GIT_OBJECT_DIRECTORY',
+    'GIT_ALTERNATE_OBJECT_DIRECTORIES',
+    'GIT_COMMON_DIR',
+  ]) {
+    delete env[key]
+  }
   const output = execFileSync('git', ['ls-tree', '-r', '--full-tree', 'HEAD', '--', ...paths], {
     cwd: repoRoot,
+    env,
     encoding: 'utf8',
   })
   return output

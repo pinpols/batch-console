@@ -4,7 +4,10 @@
 
     <div class="workspace-card workspace-card--flat-body ai-shared">
       <div v-loading="loading" class="workspace-card__body ai-shared__body">
-        <div v-if="!loading && notFound" class="ai-shared__empty">
+        <div v-if="!hasTenant" class="ai-shared__empty">
+          <EmptyState :description="t('apiError.selectTenantFirst')" />
+        </div>
+        <div v-else-if="!loading && notFound" class="ai-shared__empty">
           <div class="ai-shared__empty-icon" aria-hidden="true">
             <ShieldAlert :size="22" />
           </div>
@@ -95,12 +98,14 @@
   import { ArrowLeft, Copy, Download, Share2, ShieldAlert, Sparkles } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
   import PageHeader from '@/components/common/PageHeader.vue'
+  import EmptyState from '@/components/common/EmptyState.vue'
   import AiMessageContent from '@/components/ai/AiMessageContent.vue'
   import AiMessageEntityLinks from '@/components/ai/AiMessageEntityLinks.vue'
   import AiSourceReferences from '@/components/ai/AiSourceReferences.vue'
   import { getAiSharedConversation, type AiSharedConversation } from '@/api/ai'
   import { extractInlineSources } from '@/composables/useAiChatSession'
   import { useTenantReload } from '@/composables/useTenantReload'
+  import { useTenantStore } from '@/stores/tenant'
   import { buildConversationMarkdown, downloadTextFile } from '@/utils/aiExport'
   import { copyText } from '@/utils/clipboard'
   import { fmtDatetime } from '@/utils/datetime'
@@ -108,8 +113,10 @@
   const route = useRoute()
   const router = useRouter()
   const { t } = useI18n({ useScope: 'global' })
+  const tenant = useTenantStore()
+  const hasTenant = computed(() => Boolean(tenant.tenantId?.trim()))
 
-  const loading = ref(true)
+  const loading = ref(Boolean(tenant.tenantId?.trim()))
   const notFound = ref(false)
   const detail = ref<AiSharedConversation | null>(null)
   let loadSeq = 0
@@ -149,6 +156,12 @@
 
   async function loadShared() {
     const token = shareToken.value
+    if (!hasTenant.value) {
+      detail.value = null
+      notFound.value = false
+      loading.value = false
+      return
+    }
     if (!token) {
       detail.value = null
       notFound.value = true
@@ -193,6 +206,17 @@
   function goToAiChat() {
     void router.push('/system/ai-chat')
   }
+
+  watch(
+    () => tenant.tenantId,
+    () => {
+      loadSeq += 1
+      detail.value = null
+      notFound.value = false
+      loading.value = Boolean(tenant.tenantId?.trim())
+    },
+    { flush: 'sync' },
+  )
 
   useTenantReload(() => loadShared())
 

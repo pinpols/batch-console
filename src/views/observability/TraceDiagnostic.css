@@ -347,6 +347,7 @@
   gap: 12px;
   min-width: 0;
   min-height: 0;
+  /* viewport-calc-ok: 存量链路诊断双栏瀑布与详情容器夹紧高度，待后续改 flex 链 */
   height: clamp(440px, calc(100dvh - 256px), 760px);
 }
 

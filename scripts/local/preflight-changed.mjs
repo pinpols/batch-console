@@ -211,6 +211,7 @@ const testFixtureSourceChanged = hasAny(files, [
   (f) => /^e2e\/.+\.(spec\.ts|cjs|mjs|json)$/.test(f),
   (f) => f === 'playwright.config.cjs',
   (f) => f === 'playwright.reliability.config.cjs',
+  (f) => f === 'playwright.ui-harness.config.cjs',
   (f) => f === 'src/constants/storageKeys.json',
   (f) => f === 'scripts/check-test-fixture-sources.mjs',
 ])
@@ -265,6 +266,7 @@ const commentScopeChanged = hasAny(files, [
       'playwright.config.cjs',
       'playwright.visual.config.cjs',
       'playwright.reliability.config.cjs',
+      'playwright.ui-harness.config.cjs',
       'vite.config.ts',
     ].includes(f),
 ])

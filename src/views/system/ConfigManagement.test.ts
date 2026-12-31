@@ -47,11 +47,14 @@ it('退出登录后移除配置页内容，避免页面继续发起读取', asyn
   wrapper.unmount()
 })
 
-it('同页导航到同步深链时切换到同步面板', async () => {
+it('同页导航到同步深链时切换到同步面板并启用视口自适应 fit 布局', async () => {
   const wrapper = shallowMount(ConfigManagement, {
     global: {
       stubs: {
-        PageContainer: { template: '<div><slot /></div>' },
+        PageContainer: {
+          props: ['fit'],
+          template: '<div class="pc-stub" :data-fit="String(!!fit)"><slot /></div>',
+        },
         ElTabs: { template: '<div><slot /></div>' },
         ElTabPane: {
           props: ['label'],
@@ -61,8 +64,13 @@ it('同页导航到同步深链时切换到同步面板', async () => {
     },
   })
   expect(wrapper.findComponent({ name: 'ConfigChangeLogsTab' }).exists()).toBe(true)
+  expect(wrapper.get('.pc-stub').attributes('data-fit')).toBe('false')
+  expect(wrapper.get('.pc-stub').classes()).not.toContain('config-mgmt--sync')
+
   state.route.query.tab = 'sync'
   await flushPromises()
   expect(wrapper.findComponent({ name: 'ConfigSyncTab' }).exists()).toBe(true)
+  expect(wrapper.get('.pc-stub').attributes('data-fit')).toBe('true')
+  expect(wrapper.get('.pc-stub').classes()).toContain('config-mgmt--sync')
   wrapper.unmount()
 })

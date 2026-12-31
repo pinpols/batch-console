@@ -96,7 +96,8 @@
 
 - **API 类型**：`src/types/api.generated.ts` 由 `../batch-platform/docs/api/console-api.openapi.yaml` 生成，禁止手改。接口变更先更新后端 OpenAPI，再运行 `npm run gen:api`。
 - **API 客户端**：请求统一走 `src/api/client.ts` 导出的客户端方法；除 `src/api/**` 外禁止运行时导入 `axios`（允许 `import type`），禁止在业务层绕过拦截器（ESLint + `check:architecture` 强制拦截）。
-- **租户切换**：依赖当前租户的数据加载使用 `useTenantReload(loadFn)`；TanStack Query 将租户标识纳入 `queryKey`。
+- **租户切换**：依赖当前租户的数据加载使用 `useTenantReload(loadFn)`；TanStack Query 将租户标识纳入 `queryKey`。视图层禁止将 TanStack Query 的原始 `isPending` 直接绑定为加载/禁用态而不叠加租户或 `enabled` 守卫（v5 在 `enabled=false` 时 `isPending` 恒为 `true`，会导致无租户态无限骨架屏；由 `check:ui-antipatterns` 全仓强制拦截 `vue-query-raw-is-pending`，确需例外须注明 `query-pending-ok:`）。
+- **样式与视口高度守卫**：禁止无直接子代限定符的后代 `:deep(.el-card__body)` 清零内边距或覆写共享卡片基元（须改用 `:deep(> .el-card__body)` 防止击穿嵌套 `<MetricCard>`/`<el-card>`，`deep-card-body-padding-descendant`，例外 `card-body-padding-ok:`）；桌面业务视图/组件禁止硬编码固定 `height: ...calc(100vh|100dvh - ...)`（忽略 `NoTenantBanner` 等动态顶栏导致底栏裁切与双滚动条，须改用 flex 高度链，`hardcoded-viewport-height-calc`，画布/分栏例外 `viewport-calc-ok:`）。上述三项静态守卫均接入 `check:ui-antipatterns`，并由 `check:ui-harness`（`FE_UI_HARNESS`）在 `pr-gate` 与 `full-ci-gate` 巡检代表路由、无租户态与卡片/操作栏不裁切不变量。
 - **认证与权限**：认证由后端 HttpOnly Cookie 契约处理；前端不读取或持久化 token、禁止自行构造或读取 `Authorization` 请求头（ESLint 强制拦截）。前端权限只控制体验，后端负责授权裁决。
 - **HTML 安全**：禁止 `v-html`、`outerHTML`、`insertAdjacentHTML`、`document.write`；需要呈现 HTML 时使用 `v-safe-html`，手动写入 `innerHTML` 仅允许清空 `''` 或经 `purifyHtml()` 净化（ESLint 强制拦截）。后端返回内容也视为不可信输入。
 - **JSON 与大整数安全**：桌面与移动业务视图及 `src/api/**` 客户端（`.vue`/`.ts`）禁止裸用 `JSON.parse`，统一改用 `safeParseJson` / `parseJsonSafe` 保留 `>2^53` 雪花 ID 精度（确无大整数的本地深拷贝须注明 `/* json-parse-safe: 原因 */`，由 `check:ui-antipatterns` 全仓强制拦截；所有门禁豁免注释须附 ≥ 3 字有效原因）。

@@ -477,14 +477,21 @@
     outline-offset: 1px;
   }
 
-  /* 嵌入 Hub 工作区白卡时去掉内层 SectionCard 多余边框与阴影，避免白卡套白卡 */
+  /* 嵌入 Hub 工作区白卡时仅剥离外层 SectionCard 的边框与内边距，绝不影响内嵌 MetricCard */
+  .wfb-summary-card {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .wfb-summary-card--embedded {
     border: none;
     box-shadow: none;
     background: transparent;
   }
 
-  .wfb-summary-card--embedded :deep(.el-card__body) {
+  .wfb-summary-card--embedded :deep(> .el-card__body) {
     padding: 0;
   }
 
@@ -494,10 +501,11 @@
     flex-direction: column;
   }
 
-  .wfb-summary-card--fill :deep(.el-card__body) {
+  .wfb-summary-card--fill :deep(> .el-card__body) {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
 
   .wfb-summary-card--fill :deep(.empty-state) {
@@ -522,10 +530,19 @@
   }
 
   .wfb__metrics {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-md);
     margin-bottom: var(--space-md);
+  }
+
+  .wfb__metrics > * {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .wfb__card {
@@ -611,7 +628,7 @@
     color: var(--color-text-tertiary);
   }
 
-  @media (max-width: 1080px) {
+  @media (max-width: 1120px) {
     .wfb__metrics {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

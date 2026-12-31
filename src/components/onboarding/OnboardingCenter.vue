@@ -299,7 +299,7 @@
     flex: 0 0 auto;
   }
 
-  .onboarding-center :deep(.el-card__body) {
+  .onboarding-center :deep(> .el-card__body) {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;

@@ -28,6 +28,7 @@ function walkSourceFiles(dir, out = []) {
       walkSourceFiles(abs, out)
     } else if (
       extname(abs) === '.vue' ||
+      extname(abs) === '.css' ||
       ((extname(abs) === '.ts' || extname(abs) === '.tsx') &&
         !/\.(?:test|spec)\.(?:ts|tsx)$/.test(abs) &&
         !abs.endsWith('.d.ts'))

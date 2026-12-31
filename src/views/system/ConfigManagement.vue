@@ -1,5 +1,5 @@
 <template>
-  <PageContainer>
+  <PageContainer :fit="activeTab === 'sync'" :class="{ 'config-mgmt--sync': activeTab === 'sync' }">
     <div v-if="auth.isLoggedIn" class="workspace-card">
       <div class="workspace-card__body">
         <div class="hub-tabs-shell">
@@ -121,5 +121,36 @@
 
   .config-tab__icon {
     font-size: 15px;
+  }
+
+  /* 配置同步页使用视口 flex 高度链自适应顶部横幅（无租户/维护/密码提示），消除硬编码 100dvh 溢出与底栏按钮裁切 */
+  @media (min-width: 1081px) {
+    .page-container.config-mgmt--sync > .workspace-card,
+    .page-container.config-mgmt--sync > .workspace-card > .workspace-card__body,
+    .page-container.config-mgmt--sync > .workspace-card .hub-tabs-shell,
+    .page-container.config-mgmt--sync > .workspace-card .hub-tabs-shell > .el-tabs.pill-tabs,
+    .page-container.config-mgmt--sync
+      > .workspace-card
+      .hub-tabs-shell
+      > .el-tabs.pill-tabs
+      :deep(> .el-tabs__content),
+    .page-container.config-mgmt--sync
+      > .workspace-card
+      .hub-tabs-shell
+      > .el-tabs.pill-tabs
+      :deep(> .el-tabs__content > .el-tab-pane) {
+      flex: 1 1 0%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-container.config-mgmt--sync .pill-tabs :deep(> .el-tabs__header) {
+      flex: 0 0 auto;
+    }
+
+    .page-container.config-mgmt--sync .pill-tabs :deep(> .el-tabs__content) {
+      overflow: hidden;
+    }
   }
 </style>

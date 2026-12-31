@@ -15,7 +15,7 @@
     border-radius: var(--radius-content);
   }
 
-  .section-card :deep(.el-card__body) {
+  .section-card :deep(> .el-card__body) {
     display: flex;
     flex-direction: column;
     min-width: 0;
