@@ -23,6 +23,7 @@ describe('STORAGE_KEYS', () => {
       focusMode: 'batch-console:focus-mode',
       keyboardSingleCharShortcuts: 'batch-console:keyboard-single-char-shortcuts',
       keyboardHoldPeek: 'batch-console:keyboard-hold-peek',
+      operationsToolkitState: 'batch-console:operations-toolkit-state',
       festiveAtmosphere: 'batch-console:festive-atmosphere',
       festiveTint: 'batch-console:festive-tint',
       festiveGreeted: 'batch-console:festive-greeted',
