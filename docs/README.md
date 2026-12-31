@@ -47,6 +47,7 @@
 | [桌面控制台全局响应式适配治理方案](./engineering/responsive-layout-governance.md) | 全局布局、公共组件抽取、分批迁移与小屏验收（R0–R5 已落地，真实后端与剩余矩阵待验证） |
 | [控制台视觉重设计：时刻表方向](engineering/console-visual-redesign-timetable-2026-11-03.md) | 2026-11-03 选定的色板、字号、首页时刻轨道与分期范围；第一期及后续批次已落地（见实施记录） |
 | [控制台交互约定](./engineering/ui-interaction-conventions.md)                             | 筛选提交时机、状态分段、列表操作、日历、图表空态、JSON、提示和国际化 |
+| [动效体验、零跳变与无阻塞刷新治理规范](./engineering/motion-and-layout-stability.md)       | macOS/iOS 全局浮层/弹层动效、切页零白闪、CLS 治理与极速刷新零阻塞视觉确认（已实施） |
 | [个性化定制评审与实施](./engineering/personalization.md) | ⑩ 已实施本机偏好底座、租户隔离筛选与重置；租户策略/跨端同步待决策 |
 | [全年 13 个节日氛围与轻特效前后端设计方案](./engineering/chinese-festival-atmosphere.md) | 全年 13 个传统/法定/国际节日自动识别、六项 UI/交互/动效打磨规格、双端零入侵挂载与前后端全站总开关（已实施） |
 | [桌面端键盘快捷键规范](./engineering/keyboard-shortcuts.md)                               | 全局 Toggle 快捷键、列表/详情/设计器/AI 键位矩阵、输入态守卫与速查弹窗约定 |

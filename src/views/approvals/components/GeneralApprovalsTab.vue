@@ -192,7 +192,6 @@
         :label="t('approvals.colActions')"
         :width="approvalActionColumnWidth"
         fixed="right"
-        align="center"
       >
         <template #default="{ row }">
           <RowActions :actions="approvalRowActions(row as ConsoleApprovalCommandResponse)" />

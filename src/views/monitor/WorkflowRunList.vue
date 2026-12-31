@@ -160,12 +160,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column
-              prop="runStatus"
-              :label="t('monitor.runColStatus')"
-              width="120"
-              align="center"
-            >
+            <el-table-column prop="runStatus" :label="t('monitor.runColStatus')" width="120">
               <template #default="{ row }">
                 <StatusTag :value="String(row.runStatus ?? '')" category="workflow" />
               </template>
@@ -185,7 +180,6 @@
               prop="bizDate"
               :label="t('monitor.runColBizDate')"
               :width="COL_WIDTH.DATE"
-              align="center"
             />
             <el-table-column
               v-if="isColVisible('traceId')"
@@ -232,7 +226,6 @@
               prop="relatedJobInstanceId"
               :label="t('monitor.runColRelated')"
               width="128"
-              align="center"
             >
               <template #default="{ row }">
                 <router-link
@@ -256,12 +249,7 @@
                 <span v-else class="muted">—</span>
               </template>
             </el-table-column>
-            <el-table-column
-              :label="t('monitor.runColActions')"
-              width="104"
-              align="center"
-              fixed="right"
-            >
+            <el-table-column :label="t('monitor.runColActions')" width="104" fixed="right">
               <template #default="{ row }">
                 <div class="table-actions">
                   <el-button

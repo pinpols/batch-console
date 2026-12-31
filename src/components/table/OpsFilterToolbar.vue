@@ -47,12 +47,13 @@
           plain
           native-type="button"
           class="ops-icon-btn"
+          :class="{ 'is-refresh-spinning': refreshSpinning }"
           :icon="Refresh"
           :title="t('common.refresh')"
           :aria-label="t('common.refresh')"
-          :loading="refreshBusy"
+          :aria-busy="refreshSpinning"
           :disabled="disabled"
-          @click="emit('refresh')"
+          @click="onRefreshClick"
         >
           <span class="sr-only">{{ t('common.refresh') }}</span>
         </el-button>
@@ -72,9 +73,10 @@
   import { inject, onBeforeUnmount, onMounted, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { RefreshCw as Refresh, Search } from '@lucide/vue'
+  import { useRefreshSpin } from '@/composables/useRefreshSpin'
   import { PRO_TABLE_QUERY_TAIL_KEY } from './proTableContext'
 
-  withDefaults(
+  const props = withDefaults(
     defineProps<{
       filterBusy?: boolean
       refreshBusy?: boolean
@@ -100,6 +102,13 @@
   }>()
 
   const { t } = useI18n({ useScope: 'global' })
+  const { spinning: refreshSpinning, triggerSpin: triggerRefreshSpin } = useRefreshSpin(
+    () => props.refreshBusy,
+  )
+  function onRefreshClick() {
+    triggerRefreshSpin()
+    emit('refresh')
+  }
 
   function onFormEnter(event: KeyboardEvent) {
     if (event.isComposing) return
@@ -178,7 +187,6 @@
     flex-wrap: wrap;
     max-width: 100%;
   }
-
 
   .ops-filter-toolbar__actions :deep(.el-button) {
     min-width: 66px;

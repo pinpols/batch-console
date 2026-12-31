@@ -125,7 +125,7 @@
         <el-table-column :label="t('shardCatalogList.colPool')" width="104" align="right">
           <template #default="{ row }">{{ row.poolMaxSize ?? '—' }}</template>
         </el-table-column>
-        <el-table-column :label="t('shardCatalogList.colEnabled')" width="84" align="center">
+        <el-table-column :label="t('shardCatalogList.colEnabled')" width="84">
           <template #default="{ row }">
             <el-tag size="small" :type="row.enabled ? 'success' : 'info'" effect="plain">
               {{ row.enabled ? t('common.enabled') : t('common.disabled') }}
@@ -139,7 +139,6 @@
           v-if="canManage"
           :label="t('common.actions')"
           :width="shardActionColumnWidth"
-          align="center"
         >
           <template #default="{ row }">
             <RowActions :actions="rowActions(row as ShardCatalogRow)" />

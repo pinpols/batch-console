@@ -102,7 +102,6 @@
               prop="arrivalState"
               :label="t('arrivalGroupList.colState')"
               width="116"
-              align="center"
             >
               <template #default="{ row }">
                 <StatusTag :value="String(row.arrivalState ?? '')" category="arrival" />
@@ -113,7 +112,6 @@
               prop="waitFileGroupMode"
               :label="t('arrivalGroupList.colWaitMode')"
               width="124"
-              align="center"
             />
             <el-table-column
               v-if="isColVisible('requiredFileSet')"
@@ -130,7 +128,6 @@
               prop="arrivalTimeoutAction"
               :label="t('arrivalGroupList.colTimeoutAction')"
               width="118"
-              align="center"
             />
             <el-table-column
               v-if="isColVisible('arrivedCount')"
@@ -179,7 +176,6 @@
               v-if="canMutateConfig"
               :label="t('arrivalGroupList.colActions')"
               width="120"
-              align="center"
               fixed="right"
             >
               <template #default="{ row }">

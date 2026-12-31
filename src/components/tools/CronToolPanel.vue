@@ -18,6 +18,7 @@
         </template>
         <CronExprInput
           v-model="expression"
+          :presets="cronPresets"
           :placeholder="t('operationsToolkit.cron.placeholder')"
         />
       </el-form-item>
@@ -43,15 +44,38 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Copy } from '@lucide/vue'
   import { ElMessage } from 'element-plus'
-  import CronExprInput from '@/components/common/CronExprInput.vue'
+  import CronExprInput, { type CronPresetOption } from '@/components/common/CronExprInput.vue'
   import { copyText } from '@/utils/clipboard'
+  import {
+    patchOperationsToolkitState,
+    readOperationsToolkitState,
+  } from '@/utils/operationsToolkit'
 
   const { t } = useI18n({ useScope: 'global' })
-  const expression = ref('0 0 2 * * ?')
+  const cachedExpr = readOperationsToolkitState().cron?.expression
+  const expression = ref(typeof cachedExpr === 'string' ? cachedExpr : '0 0 2 * * ?')
+
+  watch(expression, (nextExpr) => {
+    patchOperationsToolkitState({ cron: { expression: nextExpr } })
+  })
+
+  const cronPresets = computed<CronPresetOption[]>(() => [
+    { label: t('operationsToolkit.cron.presets.every5Min'), expr: '0 */5 * * * ?' },
+    { label: t('operationsToolkit.cron.presets.every15Min'), expr: '0 */15 * * * ?' },
+    { label: t('operationsToolkit.cron.presets.hourly'), expr: '0 0 * * * ?' },
+    { label: t('operationsToolkit.cron.presets.daily2am'), expr: '0 0 2 * * ?' },
+    { label: t('operationsToolkit.cron.presets.workdayMorning'), expr: '0 30 8 ? * MON-FRI' },
+    { label: t('operationsToolkit.cron.presets.businessHours'), expr: '0 0 9-18 ? * MON-FRI' },
+    { label: t('operationsToolkit.cron.presets.weeklyMon'), expr: '0 0 2 ? * MON' },
+    { label: t('operationsToolkit.cron.presets.monthlyFirst'), expr: '0 0 2 1 * ?' },
+    { label: t('operationsToolkit.cron.presets.monthEnd'), expr: '0 30 23 L * ?' },
+    { label: t('operationsToolkit.cron.presets.lastWorkday'), expr: '0 0 18 LW * ?' },
+    { label: t('operationsToolkit.cron.presets.quarterlyFirst'), expr: '0 0 1 1 1,4,7,10 ?' },
+  ])
 
   async function copyExpression() {
     const trimmed = expression.value.trim()

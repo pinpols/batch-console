@@ -146,25 +146,24 @@
 </script>
 
 <style scoped>
-  /* 底部渐隐遮罩：避免页面内容滚动到悬浮 Dock 下方时透出文字和按钮干扰导航 */
+  /* 轻量底部渐隐：保留悬浮 Dock 的液态玻璃透视折射感，同时柔和收口安全区底缘 */
   .mobile-tab-bar-scrim {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
-    height: calc(76px + env(safe-area-inset-bottom, 0px));
+    height: calc(64px + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(
       180deg,
       transparent 0%,
-      color-mix(in srgb, var(--ios-bg-grouped) 72%, transparent) 38%,
-      color-mix(in srgb, var(--ios-bg-grouped) 96%, transparent) 78%,
-      var(--ios-bg-grouped) 100%
+      color-mix(in srgb, var(--ios-bg-grouped) 18%, transparent) 55%,
+      color-mix(in srgb, var(--ios-bg-grouped) 42%, transparent) 100%
     );
     pointer-events: none;
     z-index: calc(var(--z-tab-bar) - 1);
   }
 
-  /* 磨砂悬浮胶囊 Dock：增强背景不透明度与模糊度，彻底避免底层内容透字 */
+  /* 液态玻璃悬浮胶囊 Dock：通透折射 + 顶部高光棱线，兼顾可读性与轻盈悬浮感 */
   .mobile-tab-bar {
     position: fixed;
     left: 12px;

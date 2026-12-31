@@ -8,6 +8,14 @@
 
 ### 2026-12-31
 
+- **桌面端三层纵向间距分组与移动端三层 AI 入口三层防线对齐**：
+  - 在 [`docs/engineering/ui-interaction-conventions.md`](engineering/ui-interaction-conventions.md) 集中登记「桌面端三层纵向间距分组（外层画布级 `8px` / 工作区顶栏边界 / 卡片内区块级 `var(--page-block-gap)`）」唯一事实源，与 [`docs/engineering/mobile-ui-paradigm.md`](engineering/mobile-ui-paradigm.md) §2.4 移动端三层 AI 入口分级呼应；不散落重复文档。
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增两项全仓零存量守卫：`custom-query-bar-margin-bottom`（拦截桌面视图/组件对 `.query-form` / `.ops-filter-toolbar` / `.*-query` 覆写非零且非 `var(--page-block-gap)` 的下边距，例外 `query-gap-ok:`）与 `mobile-card-inline-ai-btn`（拦截移动端页面平铺非 `mobile-pill` 形态的 `<AiTroubleshootButton>`，例外 `mobile-ai-btn-ok:`），同步补齐 `scripts/tests/ui-antipatterns.test.mjs`、[`AGENTS.md`](../AGENTS.md) 与 [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
+- **轻量防回归门禁补充（零误报/不硬拦）**：
+  - 在 `scripts/lib/css-tokens-guard.mjs` 新增 `hover-scrollbar-color-jitter` 拦截 `:hover/:focus` 块内声明 `scrollbar-color`（防 Chromium 121+ 禁用 `::-webkit-scrollbar` 引发整页宽度跳动，自动放行 Firefox `@supports not selector(::-webkit-scrollbar)` 回退与 `scrollbar-color-ok:` 豁免），同步补齐 `scripts/tests/css-tokens.test.mjs`。
+  - 在 `scripts/check-table-widths.mjs` 新增表头/内容对齐错位（`header-align !== align`）阻断检查，并对非选择/展开/序号/开关列的 `align="center"` 输出非阻断提醒（不硬拦构建），同步补齐 `scripts/tests/table-widths.test.mjs`。
+- **UI 与交互细节规范条款补充**：
+  - 在 [`docs/engineering/ui-interaction-conventions.md`](engineering/ui-interaction-conventions.md) 与 [`docs/engineering/datetime-contract.md`](engineering/datetime-contract.md) 同步沉淀本轮交互打磨基线：图表空态默认隐藏空坐标轴消除残轴、指标对比胶囊三态分层（微图标/持平退后/无数据去胶囊）、一次性密钥弹窗默认遮罩与单行一体式控件、全局危险确认弹窗左置标题微图标与危险红按钮保护、轻元数据列表去冗余详情抽屉与行内轻改名、桌面顶栏三档渐进收缩（`<=1240px`/`<=1060px`/`<=880px`）与窄屏用户菜单兜底入口，以及桌面表格列对齐规范（Header follows cell：文本/状态/时间/操作左对齐、数值右对齐、仅选择/展开/序号/纯开关列居中）。
 - **时间展示统一格式化三层防线加固**：
   - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增全仓零存量规则 `raw-datetime-in-template`，拦截模板插值、`:title` 悬停提示与无 `formatter`/slot 的裸 `<el-table-column prop="...At" />` 直接输出原始后端时间戳字段（例外须注明 `raw-datetime-ok:`），同步补齐 `scripts/tests/ui-antipatterns.test.mjs` 正反例、[`AGENTS.md`](../AGENTS.md) 与 [frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md)。
 - **统一内容舞台原语与切页视觉连续性三层防线加固**：

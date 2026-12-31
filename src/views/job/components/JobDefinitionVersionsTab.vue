@@ -138,7 +138,6 @@
       <el-table-column
         :label="t('jobDefinitionVersions.colActions')"
         :width="actionColumnWidth"
-        align="center"
         fixed="right"
       >
         <template #default="{ row }">
@@ -475,11 +474,7 @@
                 <span class="diff-field-label">{{ fieldLabel(row.field) }}</span>
               </template>
             </el-table-column>
-            <el-table-column
-              :label="t('jobDefinitionVersions.diffColKind')"
-              width="84"
-              align="center"
-            >
+            <el-table-column :label="t('jobDefinitionVersions.diffColKind')" width="84">
               <template #default="{ row }">
                 <el-tag size="small" :type="diffKindTagType(row.kind)" effect="light">
                   {{ diffKindLabel(row.kind) }}

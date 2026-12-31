@@ -25,6 +25,8 @@
  *  23. tabs-content-extra-chrome：桌面业务视图/组件禁止给 .el-tabs__content 额外施加非零 border 或 padding（会形成三层套框并破坏页签/筛选条/表格三边齐平）
  *  24. workspace-card-auto-height-shrink：桌面业务视图/组件禁止将 .workspace-card 覆写为 flex: 0 ... 收缩高度（会导致切页/切 Tab 外卡忽高忽低视觉割裂）
  *  25. raw-datetime-in-template：业务视图/组件模板禁止直接裸渲染原始后端时间戳字段（{{ row.createdAt }}、:title="String(row.heartbeatAt)" 或无 formatter/slot 的 <el-table-column prop="updatedAt" />），统一使用 <DatetimeText> / <DatetimeColumn> / fmtDatetime
+ *  26. custom-query-bar-margin-bottom：桌面业务视图/组件禁止对查询栏（.query-form / .ops-filter-toolbar / .*-query）覆盖非零且非 var(--page-block-gap) 的下边距，保持三层分组纵向间距统一（确需例外须注明 query-gap-ok:）
+ *  27. mobile-card-inline-ai-btn：移动端页面（src/views-mobile/**\/*.vue）禁止放置非 mobile-pill 形态的 <AiTroubleshootButton>（列表卡片一律收入 ActionSheet，仅异常详情页头使用 variant="mobile-pill"；确需例外须注明 mobile-ai-btn-ok:）
  */
 
 const RAW_DATETIME_FIELD_NAMES =
@@ -744,6 +746,25 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
           '移动端页面禁止覆盖 .m-tabs 的 position: static/relative，全站液态玻璃 Tab 统一保持吸顶悬浮',
       })
     }
+
+    // 27. 全量：移动端页面禁止在列表卡片直接放置独立 AI 图标按钮（须统一走三层入口：底栏 AI / 详情页 mobile-pill / 列表卡 ActionSheet）
+    if (templateSection) {
+      const tpl = stripHtmlCommentsPreserveLines(templateSection.content)
+      for (const match of tpl.matchAll(/<AiTroubleshootButton\b([^>]*?)\/?>/g)) {
+        const attrs = match[1] ?? ''
+        if (/\bvariant=["']mobile-pill["']/.test(attrs)) continue
+        const line = lineNumberAt(tpl, match.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'mobile-ai-btn-ok:')) continue
+        findings.push({
+          rule: 'mobile-card-inline-ai-btn',
+          file,
+          line,
+          detail:
+            '移动端列表卡片禁止直接平铺 <AiTroubleshootButton>（含 variant="mobile-btn"）；列表请收入「更多」ActionSheet，仅异常详情页头使用 variant="mobile-pill"（确需例外请加 <!-- mobile-ai-btn-ok: 原因 -->）',
+        })
+      }
+    }
   }
 
   // 7. 全量：业务视图与 API 客户端（.vue / .ts）禁止直接使用原生 JSON.parse，须改用 safeParseJson / parseJsonSafe 保留 >2^53 大整数精度
@@ -944,6 +965,51 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
                     '禁止将 .workspace-card 覆写为 flex: 0 0 auto 收缩高度（会导致切页/切 Tab 外卡忽高忽低视觉割裂；应保持外卡满屏高并由内部内容舞台承接高度）',
                 })
               }
+            }
+          }
+        }
+
+        // 26. custom-query-bar-margin-bottom
+        const isSharedQueryBar =
+          file === 'src/components/table/ListPageQueryBar.vue' ||
+          file === 'src/components/table/OpsFilterToolbar.vue'
+        if (!isSharedQueryBar) {
+          const selectorParts = selector.split(',').map((s) => s.trim())
+          const targetsQueryBar = selectorParts.some((part) =>
+            /(?:^|[\s>+~,(])\.(?:query-form|ops-filter-toolbar|[a-z0-9_-]+-query)\)?$/.test(part),
+          )
+          if (targetsQueryBar) {
+            for (const decl of body.matchAll(/(?:^|;)\s*(margin-bottom|margin)\s*:\s*([^;{}]+)/gi)) {
+              const prop = (decl[1] ?? '').toLowerCase()
+              const val = (decl[2] ?? '').trim()
+              let bottomToken = val
+              if (prop === 'margin') {
+                const tokens = val.split(/\s+/).filter(Boolean)
+                if (tokens.length === 1) bottomToken = tokens[0]
+                else if (tokens.length === 2) bottomToken = tokens[0]
+                else if (tokens.length >= 3) bottomToken = tokens[2]
+              }
+              const isZero = /^0(?:px|rem|em|%)?(?:\s*!important)?$/i.test(bottomToken)
+              const usesStandardGap = /var\(\s*--page-block-gap(?:\s*,|\s*\))/i.test(bottomToken)
+              if (isZero || usesStandardGap) continue
+              const reportLine = lineNumberAt(
+                stripped,
+                ruleMatch.index + selector.length + 1 + decl.index,
+                block.startLine,
+              )
+              if (changedLineRanges && !isLineInRanges(reportLine, changedLineRanges)) continue
+              if (
+                hasExemptionComment(allLines, reportLine - 1, 'query-gap-ok:') ||
+                hasExemptionComment(allLines, selLine - 1, 'query-gap-ok:')
+              ) {
+                continue
+              }
+              findings.push({
+                rule: 'custom-query-bar-margin-bottom',
+                file,
+                line: reportLine,
+                detail: `禁止对查询栏覆盖自定义下边距（${prop}: ${val}）；请交由共享组件默认 var(--page-block-gap) 或显式归零（确需例外请加 /* query-gap-ok: 原因 */）`,
+              })
             }
           }
         }

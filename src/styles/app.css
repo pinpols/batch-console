@@ -777,7 +777,7 @@ html.dark .workspace-card .workspace-card {
 
 .cell-inline-pair > .copyable-text,
 .cell-inline-pair__main {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -792,8 +792,7 @@ html.dark .workspace-card .workspace-card {
 }
 
 .cell-inline-pair__sub {
-  flex: 0 0 auto;
-  max-width: 160px;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2745,14 +2744,14 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   padding: 0 !important;
 }
 
-/* ── 路由内容进场淡入：旧页立即让位避免 mode="out-in" 100ms 整屏白闪，新页轻微上浮柔和就位 ──
+/* ── 路由内容进场柔显：配合无 mode="out-in" 同帧切换，杜绝主区 0px 塌陷白闪 ──
    必须带 !important 覆盖 PageContainer.vue 等组件的 scoped display:flex（[data-v-*] 特异度更高），
    否则切页首帧旧页仍占满 100% 高度，新页顶栏与右上角操作按钮会被挤到右下角闪烁一帧。 */
 .page-fade-enter-active {
   will-change: transform, opacity;
   transition:
-    opacity 0.14s ease-out,
-    transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity var(--motion-duration-fast) var(--motion-ease-standard),
+    transform 160ms var(--motion-ease-standard);
 }
 .page-fade-leave-active,
 .page-fade-leave-from,
@@ -2761,8 +2760,8 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   transition: none !important;
 }
 .page-fade-enter-from {
-  opacity: 0.9;
-  transform: translate3d(0, 3px, 0);
+  opacity: 0.92;
+  transform: translate3d(0, 2px, 0);
 }
 @media (prefers-reduced-motion: reduce) {
   .page-fade-enter-active,
@@ -2775,28 +2774,112 @@ html.dark .pill-tabs > .el-tabs__header .el-tabs__item.is-active:hover {
   }
 }
 
-/* ═══════════════ 交互质感与动效反馈统一（桌面 + 全局弹层） ═══════════════ */
+/* ═══════════════ 交互质感与动效反馈统一（桌面 + 全局弹层，对齐 macOS 曲线） ═══════════════ */
 
 /* 按钮过渡已统一收口至 element-override.css，避免双份声明冲突 */
 
-/* 抽屉：柔和减速曲线（不额外叠加 keyframe 避免与 Element Plus 内置过渡双重闪烁） */
-.el-drawer {
-  transition: transform var(--motion-duration-md) var(--motion-ease-emphasized) !important;
+/* 抽屉：macOS Sheet 非对称曲线（入场 260ms 慢刹优雅，退场 180ms 利落不拖沓） */
+.el-drawer-fade-enter-active {
+  transition: opacity 220ms var(--motion-ease-standard) !important;
 }
 
-/* 弹窗入场动效（表面边界与阴影统一在 element-override.css 维护） */
+.el-drawer-fade-leave-active {
+  transition: opacity 160ms cubic-bezier(0.4, 0, 1, 1) !important;
+}
+
+.el-drawer {
+  transition: transform 260ms var(--motion-ease-standard) !important;
+}
+
+.el-drawer-fade-leave-active .el-drawer {
+  transition: transform 180ms cubic-bezier(0.4, 0, 1, 1) !important;
+}
+
+/* 弹窗对称入场/退场动效（表面边界与阴影统一在 element-override.css 维护） */
+.dialog-fade-enter-active {
+  transition: opacity var(--motion-duration-sm) var(--motion-ease-standard) !important;
+}
+
+.dialog-fade-leave-active {
+  transition: opacity 140ms cubic-bezier(0.4, 0, 1, 1) !important;
+}
+
 .dialog-fade-enter-active .el-dialog {
-  animation: console-dialog-in var(--motion-duration-md) var(--motion-ease-standard);
+  animation: console-dialog-in 220ms var(--motion-ease-standard);
+}
+
+.dialog-fade-leave-active .el-dialog {
+  animation: console-dialog-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+/* 确认框（ElMessageBox）：苹果 Alert 清脆轻弹入 + 干脆轻退 */
+.fade-in-linear-enter-active .el-message-box {
+  animation: console-alert-in 180ms var(--motion-ease-standard);
+}
+
+.fade-in-linear-leave-active .el-message-box {
+  animation: console-dialog-out 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 @keyframes console-dialog-in {
   from {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.975);
+    transform: translate3d(0, 8px, 0) scale(0.972);
   }
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes console-dialog-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.975);
+  }
+}
+
+@keyframes console-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(1.032);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 页内 Tab 面板柔和切入（仅动 opacity，不引入 transform 层叠上下文干扰内部固定/粘性元素） */
+.el-tabs > .el-tabs__content > .el-tab-pane:not([style*='display: none']) {
+  animation: console-tab-pane-in var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+@keyframes console-tab-pane-in {
+  from {
+    opacity: 0.86;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 全站刷新按钮：保持 RefreshCw 原图标自身顺滑旋转一整圈，不再瞬切 EP 菊花或极速零帧无反馈 */
+.is-refresh-spinning .el-icon,
+.is-refresh-spinning .el-icon svg {
+  animation: console-refresh-spin 460ms var(--motion-ease-standard) infinite;
+}
+
+@keyframes console-refresh-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -3173,7 +3256,13 @@ html.dark .el-radio-button__original-radio:checked + .el-radio-button__inner {
   }
   .el-button,
   .el-drawer,
+  .el-drawer-fade-enter-active,
+  .el-drawer-fade-leave-active,
+  .el-drawer-fade-leave-active .el-drawer,
+  .dialog-fade-enter-active,
+  .dialog-fade-leave-active,
   .dialog-fade-enter-active .el-dialog,
+  .dialog-fade-leave-active .el-dialog,
   .el-menu-item,
   .el-sub-menu__title,
   .el-input__wrapper,
@@ -3191,7 +3280,10 @@ html.dark .el-radio-button__original-radio:checked + .el-radio-button__inner {
   }
   .el-dialog,
   .el-message-box,
-  .el-message {
+  .el-message,
+  .el-tabs > .el-tabs__content > .el-tab-pane,
+  .is-refresh-spinning .el-icon,
+  .is-refresh-spinning .el-icon svg {
     animation: none !important;
   }
   .el-button:not(.is-text):not(.is-link):active,

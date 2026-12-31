@@ -285,7 +285,6 @@
                 <el-table-column
                   :label="`${t('batchDayList.colLate')} / ${t('batchDayList.colCatchup')}`"
                   width="112"
-                  align="center"
                 >
                   <template #default="{ row }">
                     <span class="mono">{{ row.lateCount ?? 0 }} / {{ row.catchupCount ?? 0 }}</span>

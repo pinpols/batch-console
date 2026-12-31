@@ -140,7 +140,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column :label="t('userAccountList.colStatus')" width="80" align="center">
+            <el-table-column :label="t('userAccountList.colStatus')" width="80">
               <template #default="{ row }">
                 <el-tag
                   v-if="row.enabled === true || row.enabled === false"
@@ -163,7 +163,6 @@
             <el-table-column
               :label="t('userAccountList.colActions')"
               :width="accountActionColumnWidth"
-              align="center"
               fixed="right"
             >
               <template #default="{ row }">

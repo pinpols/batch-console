@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-  import { computed, ref } from 'vue'
+  import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { Clock } from '@lucide/vue'
   import CopyableText from '@/components/common/CopyableText.vue'
@@ -116,6 +116,8 @@
     convertWallTime,
     listSupportedTimezones,
     parseInstantInput,
+    patchOperationsToolkitState,
+    readOperationsToolkitState,
   } from '@/utils/operationsToolkit'
 
   const DEFAULT_TARGET_CANDIDATES = [
@@ -127,17 +129,57 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const timezoneOptions = listSupportedTimezones(DISPLAY_TIMEZONE_OPTIONS)
-  const sourceTimezone = ref(displayTimezone.value)
-  const wallTime = ref(fmtDatetime(new Date(), sourceTimezone.value))
-  const quickPasteInput = ref('')
-  const quickPasteInvalid = ref(false)
-  const uniqueTargets = Array.from(
+  const timezoneSet = new Set(timezoneOptions)
+  const cachedTimezone = readOperationsToolkitState().timezone
+
+  const initialSourceTimezone =
+    cachedTimezone?.sourceTimezone && timezoneSet.has(cachedTimezone.sourceTimezone)
+      ? cachedTimezone.sourceTimezone
+      : displayTimezone.value
+  const sourceTimezone = ref(initialSourceTimezone)
+
+  const cachedTargets = Array.isArray(cachedTimezone?.targetTimezones)
+    ? cachedTimezone.targetTimezones.filter(
+        (item): item is string => typeof item === 'string' && timezoneSet.has(item),
+      )
+    : []
+  const fallbackTargets = Array.from(
     new Set<string>([displayTimezone.value, ...DEFAULT_TARGET_CANDIDATES]),
+  ).slice(0, 4)
+  const targetTimezones = ref<string[]>(
+    cachedTargets.length > 0 ? cachedTargets.slice(0, 6) : fallbackTargets,
   )
-  const targetTimezones = ref<string[]>(uniqueTargets.slice(0, 4))
+
+  const initialWallTime =
+    typeof cachedTimezone?.wallTime === 'string' && cachedTimezone.wallTime.trim()
+      ? cachedTimezone.wallTime
+      : fmtDatetime(new Date(), sourceTimezone.value)
+  const wallTime = ref(initialWallTime)
+
+  const initialQuickPaste =
+    typeof cachedTimezone?.quickPasteInput === 'string' ? cachedTimezone.quickPasteInput : ''
+  const quickPasteInput = ref(initialQuickPaste)
+  const quickPasteInvalid = ref(
+    Boolean(initialQuickPaste.trim()) && !parseInstantInput(initialQuickPaste),
+  )
 
   const conversion = computed(() =>
     convertWallTime(wallTime.value, sourceTimezone.value, targetTimezones.value),
+  )
+
+  watch(
+    [sourceTimezone, targetTimezones, wallTime, quickPasteInput],
+    ([source, targets, wall, pasted]) => {
+      patchOperationsToolkitState({
+        timezone: {
+          sourceTimezone: source,
+          targetTimezones: [...targets],
+          wallTime: wall,
+          quickPasteInput: pasted,
+        },
+      })
+    },
+    { deep: true },
   )
 
   function onQuickPasteInput(value: string) {

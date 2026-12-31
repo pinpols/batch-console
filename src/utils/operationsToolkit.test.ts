@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { STORAGE_KEYS } from '@/constants/storageKeys'
 import {
   buildRetryTimeline,
   convertWallTime,
   inspectFileSample,
   parseInstantInput,
+  patchOperationsToolkitState,
+  readOperationsToolkitState,
 } from './operationsToolkit'
 
 describe('convertWallTime', () => {
@@ -65,5 +68,39 @@ describe('buildRetryTimeline', () => {
       nominalAt: '2026-09-27T00:01:00.000Z',
       latestAt: '2026-09-27T00:01:06.000Z',
     })
+  })
+})
+
+describe('operationsToolkit cache helpers', () => {
+  beforeEach(() => {
+    const store = new Map<string, string>()
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value)
+        },
+        removeItem: (key: string) => {
+          store.delete(key)
+        },
+      },
+    })
+  })
+
+  it('merges and restores cached tab, timezone, and cron inputs safely', () => {
+    patchOperationsToolkitState({ activeTab: 'cron', cron: { expression: '0 30 23 L * ?' } })
+    patchOperationsToolkitState({
+      timezone: { sourceTimezone: 'UTC', targetTimezones: ['UTC', 'Asia/Shanghai'] },
+    })
+
+    expect(readOperationsToolkitState()).toEqual({
+      activeTab: 'cron',
+      cron: { expression: '0 30 23 L * ?' },
+      timezone: { sourceTimezone: 'UTC', targetTimezones: ['UTC', 'Asia/Shanghai'] },
+    })
+
+    localStorage.setItem(STORAGE_KEYS.operationsToolkitState, '{corrupted')
+    expect(readOperationsToolkitState()).toEqual({})
   })
 })

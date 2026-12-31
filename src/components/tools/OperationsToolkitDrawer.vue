@@ -4,6 +4,7 @@
     width="640px"
     append-to-body
     align-center
+    :close-on-click-modal="false"
     class="operations-toolkit-dialog"
     :title="t('operationsToolkit.title')"
   >
@@ -24,22 +25,35 @@
 <script setup lang="ts">
   import { computed, ref, watch } from 'vue'
   import { useI18n } from 'vue-i18n'
+  import {
+    patchOperationsToolkitState,
+    readOperationsToolkitState,
+    type OperationsToolkitTabKey,
+  } from '@/utils/operationsToolkit'
   import TimezoneConverterPanel from './TimezoneConverterPanel.vue'
   import CronToolPanel from './CronToolPanel.vue'
   import FileInspectorPanel from './FileInspectorPanel.vue'
 
-  export type OperationsToolkitTab = 'timezone' | 'cron' | 'file'
+  export type OperationsToolkitTab = OperationsToolkitTabKey
 
-  const props = withDefaults(
-    defineProps<{
-      modelValue: boolean
-      initialTab?: OperationsToolkitTab
-    }>(),
-    { initialTab: 'timezone' },
-  )
+  const VALID_TABS = new Set<OperationsToolkitTab>(['timezone', 'cron', 'file'])
+
+  const props = defineProps<{
+    modelValue: boolean
+    initialTab?: OperationsToolkitTab
+  }>()
   const emit = defineEmits<{ (event: 'update:modelValue', value: boolean): void }>()
   const { t } = useI18n({ useScope: 'global' })
-  const activeTab = ref<OperationsToolkitTab>(props.initialTab)
+
+  const cachedTab = readOperationsToolkitState().activeTab
+  const resolvedDefaultTab: OperationsToolkitTab =
+    props.initialTab && VALID_TABS.has(props.initialTab)
+      ? props.initialTab
+      : cachedTab && VALID_TABS.has(cachedTab)
+        ? cachedTab
+        : 'timezone'
+
+  const activeTab = ref<OperationsToolkitTab>(resolvedDefaultTab)
   const open = computed({
     get: () => props.modelValue,
     set: (value) => emit('update:modelValue', value),
@@ -48,12 +62,18 @@
   watch(
     () => props.initialTab,
     (tab) => {
-      activeTab.value = tab
+      if (tab && VALID_TABS.has(tab)) activeTab.value = tab
     },
   )
 
-  function show(tab: OperationsToolkitTab = 'timezone') {
-    activeTab.value = tab
+  watch(activeTab, (tab) => {
+    patchOperationsToolkitState({ activeTab: tab })
+  })
+
+  function show(tab?: OperationsToolkitTab) {
+    if (tab && VALID_TABS.has(tab)) {
+      activeTab.value = tab
+    }
     emit('update:modelValue', true)
   }
   defineExpose({ show })
@@ -63,17 +83,21 @@
   .toolkit-tabs {
     display: flex;
     flex-direction: column;
-    height: min(468px, 72dvh);
+    height: min(476px, 72dvh);
   }
 
   .toolkit-tabs :deep(.el-tabs__header) {
     flex: none;
+    align-self: flex-start;
+    width: fit-content;
+    max-width: 100%;
     margin-bottom: var(--space-md);
   }
 
   .toolkit-tabs :deep(.el-tabs__nav-wrap) {
     display: inline-flex;
-    width: auto;
+    width: fit-content;
+    max-width: 100%;
   }
 
   .toolkit-tabs :deep(.el-tabs__content) {

@@ -202,21 +202,13 @@
             </div>
           </div>
           <div
-            v-if="group.row.retryStatus === 'FAILED' || group.row.retryStatus === 'EXHAUSTED'"
+            v-if="
+              canMutateConfig &&
+              (group.row.retryStatus === 'FAILED' || group.row.retryStatus === 'EXHAUSTED')
+            "
             class="m-card__actions"
           >
-            <AiTroubleshootButton
-              variant="mobile-btn"
-              :label="eventTypeLabel(group.row.eventType)"
-              :prompt="
-                t('aiPanel.promptOutboxError', {
-                  id: group.row.id,
-                  type: eventTypeLabel(group.row.eventType),
-                })
-              "
-            />
             <button
-              v-if="canMutateConfig"
               type="button"
               class="m-btn m-btn--plain-primary m-outbox-republish"
               data-track="outbox.republish"
@@ -275,7 +267,6 @@
   import MRelativeTime from '@/layout-mobile/MRelativeTime.vue'
   import { useRegisterMobileTopSearch } from '@/layout-mobile/useMobileTopSearch'
   import { useMobileSearchToggle } from './composables/useMobileSearchToggle'
-  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import MSkeleton from '@/layout-mobile/MSkeleton.vue'
   import { confirmActionSheet } from '@/layout-mobile/MActionSheet'

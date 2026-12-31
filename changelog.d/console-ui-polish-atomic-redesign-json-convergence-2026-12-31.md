@@ -4,3 +4,4 @@
 - **内置任务配置中心重构（`AtomicRuntimePanel.vue` / `AtomicTaskTypeCenter.vue`）**：将顶部 4 张运行门控卡升级为统一 `tablist` 可点选切换器（消除重复 4-Tab 栏）；左栏将参数规格与试配输入合一，布尔参数升级为三态分段器，JSON 预览收敛为顶部弹出浮层 + 一键复制；右栏收敛为「租户已保存配置 + 常驻轻量安全策略清单」。
 - **12 处裸 JSON 展示结构化与默认折叠收敛**：抽取公共组件 `RawJsonDisclosure.vue` 与 `StructuredSummaryList.vue`，将配额用量、容量分析覆盖度、租户操作回执、作业定义默认参数/Schema 及全站 `DetailDrawer` / `SplitDetailInspector` 与 7 处业务详情抽屉/血缘关系面板统一改为关键信息结构化直出、完整 JSON 默认折叠且支持不展开一键复制。
 - **统一状态胶囊与表格省略文本查看体验**：升级 `LiveStatusBadge.vue` 收敛调度概览等状态/时效胶囊（状态优先、时效入 Tooltip）；新增全局表格省略文本弹出查看组件（`TableTextCell.vue`、`TextInspectCard.vue`、`GlobalTableTextPopover.vue`）与图表配置适配优化。
+- **全站时间格式化与 UI 交互细节打磨**：`StructuredSummaryList` 与业务页面统一格式化瞬时时间戳并新增 `raw-datetime-in-template` 全仓门禁；图表空态默认去残轴、周期对比胶囊分层；API Key 创建弹窗默认遮罩与单行一体式控件、列表支持名称列行内重命名及前缀/创建人/上次使用展示并移除冗余详情抽屉；全局危险确认弹窗左置标题微图标并修复红按钮覆写、中性文字图标按钮悬停隐形修复；桌面顶栏三档渐进收缩与移动端平衡版液态玻璃；AI 流程图对齐系统架构图制图标准、修复 hover 滚动条抖动（新增 `hover-scrollbar-color-jitter` 门禁）与侧栏闪烁；全仓 22 个文件桌面表格列对齐统一收口并新增表头/内容错位检查与对齐提醒。

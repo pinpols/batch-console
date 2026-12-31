@@ -129,12 +129,7 @@
         :label="t('approvals.catchUpColCreatedAt')"
         :width="COL_WIDTH.DATETIME"
       />
-      <el-table-column
-        :label="t('approvals.colActions')"
-        :width="COL_WIDTH.ACTION_1"
-        fixed="right"
-        align="center"
-      >
+      <el-table-column :label="t('approvals.colActions')" :width="COL_WIDTH.ACTION_1" fixed="right">
         <template #default="{ row }">
           <el-button
             size="small"

@@ -96,6 +96,9 @@
             <span :class="['m-chip', severityChipClass(row.severity)]">
               {{ resolveEnumLabel('severity', row.severity) }}
             </span>
+            <span v-if="row.serviceName" class="m-alert-card__service">
+              {{ row.serviceName }}
+            </span>
             <span v-if="filter === 'all'" class="m-alert-card__status-tag">
               {{ resolveEnumLabel('alertStatus', row.status) }}
             </span>
@@ -105,10 +108,6 @@
             {{ alertTitle(row) }}
           </div>
           <div class="m-alert-card__summary">
-            <span v-if="alertSubtitle(row)" class="m-alert-card__source">
-              {{ alertSubtitle(row) }}
-            </span>
-            <span v-if="alertSubtitle(row)" class="m-alert-card__sep" aria-hidden="true">·</span>
             <span class="m-alert-card__count">
               {{ t('mobile.alerts.occurrenceTimes', { n: row.occurrenceCount ?? 1 }) }}
             </span>
@@ -139,12 +138,11 @@
             </button>
           </div>
           <div
-            v-if="row.traceId || row.status === 'OPEN' || row.status === 'ACKED'"
+            v-if="row.traceId || (canMutateConfig && row.status === 'OPEN')"
             class="m-card__actions m-alert-actions"
           >
-            <div class="m-alert-actions__left">
+            <div v-if="row.traceId" class="m-alert-actions__left">
               <button
-                v-if="row.traceId"
                 type="button"
                 class="m-btn m-btn--plain-primary m-alert-actions__trace"
                 @click="$router.push({ path: '/m/logs', query: { traceId: row.traceId } })"
@@ -152,19 +150,6 @@
                 <ScanSearch :size="15" aria-hidden="true" />
                 <span>{{ t('mobile.alerts.viewLogs') }}</span>
               </button>
-              <AiTroubleshootButton
-                v-if="row.status === 'OPEN' || row.status === 'ACKED'"
-                variant="mobile-btn"
-                class="m-btn--plain-primary m-alert-actions__ai"
-                :page-type="row.traceId ? 'trace' : undefined"
-                :label="alertTitle(row)"
-                :prompt="
-                  t('aiPanel.promptAlert', { type: alertTitle(row), trace: row.traceId || '—' })
-                "
-                :target-route="
-                  row.traceId ? `/m/logs?traceId=${encodeURIComponent(row.traceId)}` : undefined
-                "
-              />
             </div>
             <div v-if="canMutateConfig && row.status === 'OPEN'" class="m-alert-actions__right">
               <button
@@ -278,12 +263,26 @@
   import { queryAlertsPage } from '@/api/alertsQuery'
   import { acknowledgeAlert, silenceAlert, closeAlert } from '@/api/alertsCommands'
   import type { ConsoleAlertEventResponse } from '@/types/console-api'
+  import { getActivePinia } from 'pinia'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
   import { usePermission } from '@/composables/usePermission'
-  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
+  import { useAuthStore } from '@/stores/auth'
+  import { useAiAssistantStore } from '@/stores/aiAssistant'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
+  const hasPinia = Boolean(getActivePinia())
+  const auth = hasPinia ? useAuthStore() : null
+  const aiAssistantStore = useAiAssistantStore()
+  const canUseAi = computed(() =>
+    Boolean(
+      auth?.isLoggedIn &&
+      typeof auth.hasCapability === 'function' &&
+      auth.hasCapability('AI_ASSISTANT_USE') &&
+      tenant.tenantId &&
+      aiAssistantStore.available,
+    ),
+  )
   const { copy } = useCopy()
   const { canMutateConfig } = usePermission()
   const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
@@ -455,16 +454,36 @@
   }
 
   async function openMoreActions(row: ConsoleAlertEventResponse) {
-    const picked = await presentActionMenu<'silence' | 'close'>({
+    const items: Array<{ id: 'ai' | 'silence' | 'close'; label: string; style?: 'destructive' }> =
+      []
+    if (canUseAi.value) {
+      items.push({ id: 'ai', label: t('mobile.alerts.askAi') })
+    }
+    items.push(
+      { id: 'silence', label: t('mobile.alerts.silence') },
+      { id: 'close', label: t('mobile.alerts.close'), style: 'destructive' },
+    )
+    const picked = await presentActionMenu<'ai' | 'silence' | 'close'>({
       title: t('mobile.alerts.moreActionsTitle'),
       message: alertTitle(row),
-      items: [
-        { id: 'silence', label: t('mobile.alerts.silence') },
-        { id: 'close', label: t('mobile.alerts.close'), style: 'destructive' },
-      ],
+      items,
     })
-    if (picked === 'silence') await silence(row)
-    else if (picked === 'close') await close(row)
+    if (picked === 'ai') {
+      const title = alertTitle(row)
+      aiAssistantStore.openWithReference({
+        pageType: row.traceId ? 'trace' : 'alerts',
+        label: title,
+        prompt: row.traceId
+          ? t('aiPanel.promptAlert', { type: title, trace: row.traceId })
+          : t('aiPanel.promptAlertNoTrace', { type: title }),
+        targetRoute: row.traceId ? `/m/logs?traceId=${encodeURIComponent(row.traceId)}` : undefined,
+        sourcePath: '/m/alerts',
+      })
+    } else if (picked === 'silence') {
+      await silence(row)
+    } else if (picked === 'close') {
+      await close(row)
+    }
   }
   function visibleGroupRows(group: AlertGroup<ConsoleAlertEventResponse>) {
     return expandedGroups.value.has(group.key) ? group.rows : group.rows.slice(0, 1)
@@ -486,14 +505,6 @@
       return raw.slice(0, -(row.alertType.length + 2)).trim()
     }
     return raw
-  }
-
-  function alertSubtitle(row: ConsoleAlertEventResponse) {
-    const title = alertTitle(row)
-    const parts: string[] = []
-    if (row.serviceName && !title.includes(row.serviceName)) parts.push(row.serviceName)
-    if (row.alertType && !title.includes(row.alertType)) parts.push(row.alertType)
-    return parts.join(' · ')
   }
 
   function severityChipClass(sev?: string | null) {
@@ -800,9 +811,21 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
+  }
+
+  .m-alert-card__service {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ios-label-secondary);
   }
 
   .m-alert-card__status-tag {
+    flex-shrink: 0;
     font-size: 11.5px;
     font-weight: 500;
     color: var(--ios-label-tertiary);
@@ -810,34 +833,28 @@
 
   .m-alert-card__time {
     margin-left: auto;
+    flex-shrink: 0;
     font-size: 12px;
     color: var(--ios-label-tertiary);
   }
 
   .m-alert-card__title {
     margin-top: 6px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .m-alert-card__summary {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
-    margin-top: 4px;
+    gap: 8px;
+    margin-top: 6px;
+    min-height: 24px;
     font-size: 12.5px;
     color: var(--ios-label-secondary);
     line-height: 1.4;
-  }
-
-  .m-alert-card__source {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .m-alert-card__sep {
-    color: var(--ios-label-tertiary);
   }
 
   .m-alert-card__count {

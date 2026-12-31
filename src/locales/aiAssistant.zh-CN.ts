@@ -16,7 +16,7 @@ export default {
     systemUsageStarterTitle: '如何新建作业与编排工作流？',
     systemUsageStarterPrompt:
       '如何在控制台新建一个文件驱动作业，并编排工作流 DAG、工作日历与定时触发器？',
-    fullPage: '在 AI 助手页打开',
+    fullPage: '全页打开',
     expandDrawer: '宽屏展开',
     restoreDrawer: '还原宽度',
     referencedObject: '已关联：{label}',
@@ -89,6 +89,7 @@ export default {
     importErrorLabel: '导入预检错误',
     promptTrace: '请结合链路 ID {traceId} 梳理本次执行卡在哪个阶段、关键异常节点及下一步核查顺序。',
     promptAlert: '请分析告警「{type}」（链路 {trace}）的可能根因、关联受影响作业以及建议处理顺序。',
+    promptAlertNoTrace: '请分析告警「{type}」的可能根因、关联受影响作业以及建议处理顺序。',
     promptImportErrors:
       '配置导入预检提示以下 Sheet 存在受影响/校验错误（{sheets}），请按修复优先级说明应先改哪些字段并如何验证。',
     promptPageError: '页面返回异常提示「{message}」，请分析常见原因及优先核查方向。',

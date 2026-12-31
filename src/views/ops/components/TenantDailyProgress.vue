@@ -294,7 +294,7 @@
                 prop="total"
                 :label="t('dailyProgress.denominator')"
                 width="92"
-                align="center"
+                align="right"
               >
                 <template #default="{ row }">
                   <span class="dp-num dp-num--total" :class="{ 'is-zero': row.total === 0 }">{{
@@ -307,7 +307,7 @@
                 prop="ended"
                 :label="t('dailyProgress.ended')"
                 width="68"
-                align="center"
+                align="right"
               >
                 <template #default="{ row }">
                   <span class="dp-num" :class="{ 'is-zero': row.ended === 0 }">{{
@@ -320,7 +320,7 @@
                 :key="bucket"
                 :prop="bucket"
                 :width="bucketColumnWidth(bucket)"
-                align="center"
+                align="right"
               >
                 <template #header>
                   <span class="dp-th-bucket" :class="{ 'is-zero': zeroBuckets.has(bucket) }">

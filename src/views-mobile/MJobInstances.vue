@@ -1026,7 +1026,12 @@
     row: ConsoleJobInstanceResponse,
   ): { label: string; message: string } | null {
     if (row.instanceStatus !== 'FAILED' && row.instanceStatus !== 'PARTIAL_FAILED') return null
-    let label = row.failureClass ? resolveEnumLabel('failureClass', row.failureClass) : ''
+    let label = row.failureClass
+      ? resolveEnumLabel('failureClass', row.failureClass).replace(
+          /\s*\/\s*[A-Z][A-Z0-9_]{2,}$/u,
+          '',
+        )
+      : ''
     let message = ''
     const rawSummary = row.resultSummary?.trim()
     if (rawSummary) {

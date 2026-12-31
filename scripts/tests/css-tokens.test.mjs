@@ -249,3 +249,22 @@ test('拦截业务/页面样式硬写 .el-button 固定高度并拒绝空原因�
   })
   assert.equal(allowed.length, 0)
 })
+
+test('拦截 :hover/:focus 声明 scrollbar-color 防 Chromium 宽度抖动，放行 Firefox @supports 回退与豁免', () => {
+  const blocked = inspectCssTokensInFile({
+    file: 'src/views/system/AiChat.css',
+    text: `.chat-list:hover {\n  scrollbar-color: var(--color-border) transparent;\n}`,
+    globalDeclaredVars: new Set([...baseGlobalVars, '--color-border']),
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'hover-scrollbar-color-jitter'),
+    true,
+  )
+
+  const allowed = inspectCssTokensInFile({
+    file: 'src/styles/app.css',
+    text: `@supports not selector(::-webkit-scrollbar) {\n  .chat-list:hover {\n    scrollbar-color: var(--color-border) transparent;\n  }\n}\n/* scrollbar-color-ok: 特殊非 webkit 滚动容器 */\n.special:hover {\n  scrollbar-color: var(--color-border) transparent;\n}`,
+    globalDeclaredVars: new Set([...baseGlobalVars, '--color-border']),
+  })
+  assert.equal(allowed.length, 0)
+})

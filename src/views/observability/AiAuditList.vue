@@ -69,12 +69,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="promptCategory"
-          :label="t('aiChat.colCategory')"
-          width="116"
-          align="center"
-        >
+        <el-table-column prop="promptCategory" :label="t('aiChat.colCategory')" width="116">
           <template #default="{ row }">
             <StatusTag
               v-if="row.promptCategory"
@@ -84,12 +79,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column
-          prop="promptDecision"
-          :label="t('aiChat.colDecision')"
-          width="116"
-          align="center"
-        >
+        <el-table-column prop="promptDecision" :label="t('aiChat.colDecision')" width="116">
           <template #default="{ row }">
             <StatusTag :value="String(row.promptDecision ?? '')" category="aiPromptDecision" />
           </template>
@@ -109,7 +99,7 @@
             <span v-else class="cell-empty">—</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.detail')" width="100" align="center" fixed="right">
+        <el-table-column :label="t('common.detail')" width="100" fixed="right">
           <template #default="{ row }">
             <el-button size="small" :icon="Eye" @click="openAuditDetail(row as AiAuditLogResponse)">
               {{ t('common.detail') }}

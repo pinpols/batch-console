@@ -105,7 +105,6 @@
             prop="operationResult"
             :label="t('observability.execColResult')"
             width="120"
-            align="center"
           >
             <template #default="{ row }">
               <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />
@@ -137,7 +136,6 @@
           <el-table-column
             :label="t('observability.execColActions')"
             :width="executionLogActionColumnWidth"
-            align="center"
             fixed="right"
           >
             <template #default="{ row }">

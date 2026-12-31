@@ -80,3 +80,20 @@ test('拦截短列在 1920px 大屏使用 min-width 导致的空白膨胀', () =
   `)
   assert.ok(res.violations.some((v) => v.includes('短列 [status]') && v.includes('1920px')))
 })
+
+test('拦截表头与内容对齐不一致，对非开关列 align="center" 输出非阻断提示并放行纯开关列', () => {
+  const res = check(`
+    <ProTable :data="rows">
+      <el-table-column prop="name" min-width="200" header-align="center" />
+      <el-table-column prop="status" width="120" align="center" />
+      <el-table-column prop="enabled" width="80" align="center">
+        <template #default="{ row }"><el-switch :model-value="row.enabled" /></template>
+      </el-table-column>
+      <el-table-column type="selection" width="48" align="center" />
+    </ProTable>
+  `)
+  assert.equal(res.violations.length, 1)
+  assert.ok(res.violations[0].includes('header-align="center"'))
+  assert.equal(res.warnings.length, 1)
+  assert.ok(res.warnings[0].includes('[status]'))
+})

@@ -162,8 +162,8 @@
           <X :size="13" aria-hidden="true" />
         </button>
         <span v-if="showTabGhost" class="composer__ghost" aria-hidden="true">
-          <span class="composer__ghost-text">{{ tabSuggestionText }}</span>
           <kbd class="composer__tab-kbd">Tab</kbd>
+          <span class="composer__ghost-text">{{ tabSuggestionText }}</span>
         </span>
       </div>
 
@@ -968,16 +968,23 @@
     inset: 2px 2px auto 2px;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    max-width: 100%;
-    font-size: var(--font-size-md);
-    line-height: 1.6;
+    gap: 7px;
+    max-width: calc(100% - 4px);
+    font-size: 13.5px;
+    line-height: 1.5;
     color: var(--color-text-tertiary);
     pointer-events: none;
     user-select: none;
+    transition: left var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .composer__editor-wrap:focus-within .composer__ghost {
+    left: 7px;
+    max-width: calc(100% - 9px);
   }
 
   .composer__ghost-text {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1017,82 +1024,6 @@
   }
 
   @media (max-width: 1100px) {
-    .composer__editor-wrap {
-      position: relative;
-    }
-
-    .composer__editor-wrap.has-clear :deep(.composer__editor .el-textarea__inner) {
-      padding-right: 28px;
-    }
-
-    .composer__clear-btn {
-      position: absolute;
-      top: 2px;
-      right: 2px;
-      display: inline-grid;
-      place-items: center;
-      width: 22px;
-      height: 22px;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: transparent;
-      color: var(--color-text-tertiary);
-      cursor: pointer;
-      opacity: 0.72;
-      transition:
-        opacity var(--motion-duration-fast) var(--motion-ease-standard),
-        background-color var(--motion-duration-fast) var(--motion-ease-standard),
-        color var(--motion-duration-fast) var(--motion-ease-standard);
-    }
-
-    .composer__clear-btn:hover {
-      opacity: 1;
-      background: var(--surface-recessed);
-      color: var(--color-text-primary);
-    }
-
-    .composer__clear-btn:focus-visible {
-      outline: 2px solid var(--button-focus-ring);
-      outline-offset: 1px;
-    }
-
-    .composer__ghost {
-      position: absolute;
-      inset: 2px 2px auto 2px;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      max-width: 100%;
-      font-size: var(--font-size-md);
-      line-height: 1.6;
-      color: var(--color-text-tertiary);
-      pointer-events: none;
-      user-select: none;
-    }
-
-    .composer__ghost-text {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .composer__tab-kbd {
-      flex: none;
-      display: inline-flex;
-      align-items: center;
-      height: 18px;
-      padding: 0 5px;
-      border-radius: 5px;
-      border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
-      background: color-mix(in srgb, var(--surface-recessed) 75%, var(--color-bg-card));
-      color: var(--color-text-tertiary);
-      font-family: var(--font-family-mono);
-      font-size: 11px;
-      line-height: 1;
-      opacity: 0.85;
-    }
-
     .composer__disclaimer-inline {
       display: none;
     }

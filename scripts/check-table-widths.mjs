@@ -165,10 +165,11 @@ function simulate1920(cols) {
 
 export function checkTableWidthsInSource(rel, src, colWidthMap = loadColWidthMap()) {
   const tplMatch = src.match(/<template>([\s\S]*)<\/template>/)
-  if (!tplMatch) return { tableCount: 0, violations: [] }
+  if (!tplMatch) return { tableCount: 0, violations: [], warnings: [] }
   const tpl = tplMatch[1]
   let tableCount = 0
   const violations = []
+  const warnings = []
 
   for (const table of extractElements(tpl, ['ProTable', 'el-table'])) {
     const rawCols = extractElements(table.inner, ['el-table-column', 'DatetimeColumn'])
@@ -178,6 +179,8 @@ export function checkTableWidthsInSource(rel, src, colWidthMap = loadColWidthMap
     const cols = rawCols.map((rc) => {
       const type = parseAttr(rc.attrs, 'type')
       const prop = parseAttr(rc.attrs, 'prop') || ''
+      const align = parseAttr(rc.attrs, 'align') || 'left'
+      const headerAlign = parseAttr(rc.attrs, 'header-align')
       const width = parseNum(parseAttr(rc.attrs, 'width'), colWidthMap)
       const minWidth = parseNum(parseAttr(rc.attrs, 'min-width'), colWidthMap)
       const isDatetime = rc.tag === 'DatetimeColumn'
@@ -187,11 +190,14 @@ export function checkTableWidthsInSource(rel, src, colWidthMap = loadColWidthMap
       return {
         prop,
         type,
+        align,
+        headerAlign,
         width: width ?? (type ? 48 : isDatetime && minWidth == null ? 168 : null),
         explicitWidth: width,
         minWidth,
         isDatetime,
         lineNo,
+        hasSwitch: /<el-switch\b/.test(rc.inner),
         hasStatusTag: /<StatusTag\b/.test(rc.inner),
         hasSingleLineDateRange: dtCount >= 2 && !hasRangeStacked,
         hasRowActions: /<RowActions\b/.test(rc.inner),
@@ -203,6 +209,16 @@ export function checkTableWidthsInSource(rel, src, colWidthMap = loadColWidthMap
     for (const col of sim) {
       if (col.type) continue
       const loc = `${rel}:${col.lineNo}`
+      if (col.headerAlign && col.headerAlign !== col.align) {
+        violations.push(
+          `${loc} 列 [${col.prop || 'column'}] 表头对齐 header-align="${col.headerAlign}" 与内容对齐 align="${col.align}" 不一致`,
+        )
+      }
+      if (col.align === 'center' && !col.hasSwitch) {
+        warnings.push(
+          `${loc} 列 [${col.prop || 'column'}] 使用 align="center"（非选择/序号/开关列建议文本/状态/时间左对齐、数值右对齐）`,
+        )
+      }
       if (col.isDatetime && col.explicitWidth != null && col.explicitWidth < 164) {
         violations.push(`${loc} DatetimeColumn [${col.prop}] 定宽 ${col.explicitWidth}px < 164px`)
       }
@@ -252,7 +268,7 @@ export function checkTableWidthsInSource(rel, src, colWidthMap = loadColWidthMap
     }
   }
 
-  return { tableCount, violations }
+  return { tableCount, violations, warnings }
 }
 
 export function checkTableWidths(repoRoot = DEFAULT_ROOT) {
@@ -261,6 +277,7 @@ export function checkTableWidths(repoRoot = DEFAULT_ROOT) {
   const files = scanDirs.flatMap(walkVue)
   let tableCount = 0
   const violations = []
+  const warnings = []
 
   for (const filePath of files) {
     const src = fs.readFileSync(filePath, 'utf8')
@@ -268,20 +285,25 @@ export function checkTableWidths(repoRoot = DEFAULT_ROOT) {
     const res = checkTableWidthsInSource(rel, src, colWidthMap)
     tableCount += res.tableCount
     violations.push(...res.violations)
+    warnings.push(...res.warnings)
   }
 
-  return { fileCount: files.length, tableCount, violations }
+  return { fileCount: files.length, tableCount, violations, warnings }
 }
 
 export function main() {
-  const { fileCount, tableCount, violations } = checkTableWidths(DEFAULT_ROOT)
+  const { fileCount, tableCount, violations, warnings } = checkTableWidths(DEFAULT_ROOT)
+  if (warnings.length > 0) {
+    console.warn(`[table-widths] 提示（非阻断）共 ${warnings.length} 处对齐建议：`)
+    for (const w of warnings) console.warn(`  - ${w}`)
+  }
   if (violations.length > 0) {
-    console.error(`[table-widths] 检出 ${violations.length} 处列宽违规：`)
+    console.error(`[table-widths] 检出 ${violations.length} 处列宽/对齐违规：`)
     for (const v of violations) console.error(`  - ${v}`)
     return 1
   }
   console.log(
-    `[table-widths] 通过：共扫描 ${fileCount} 个组件、${tableCount} 张桌面表格，零列宽违规`,
+    `[table-widths] 通过：共扫描 ${fileCount} 个组件、${tableCount} 张桌面表格，零列宽与表头对齐违规`,
   )
   return 0
 }

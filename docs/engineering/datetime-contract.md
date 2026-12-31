@@ -13,7 +13,7 @@
 
 ## 前端入口
 
-- 普通文本使用 `src/components/common/DatetimeText.vue`；表格列使用 `DatetimeColumn.vue`。相对时间和紧凑时间也由 `DatetimeText` 的 `mode` 选择。
+- 普通文本使用 `src/components/common/DatetimeText.vue`；表格列使用 `DatetimeColumn.vue`。相对时间和紧凑时间也由 `DatetimeText` 的 `mode` 选择。通用键值摘要组件 `StructuredSummaryList.vue` 自动识别严格 ISO-8601 Instant 并按当前展示时区格式化。禁止在模板插值 `{{ ... }}`、`:title` 悬停提示或无 `formatter`/slot 的裸 `<el-table-column prop="...At" />` 中直接输出原始后端时间戳字段（由 `check:ui-antipatterns` 规则 `raw-datetime-in-template` 全仓零存量强制拦截，确需例外须加 `raw-datetime-ok: 原因`）。
 - 单个 `Instant` 输入使用 `InstantPicker.vue`；范围输入使用 `InstantRangePicker.vue`。需要预设时使用 `DateRangePresetPicker.vue`，其 `datetimerange` 值为 ISO `Instant` 元组，`daterange` 值为 `LocalDate` 元组。页面不再自行拼接无偏移时间字符串。
 - `datetimerange` 沿用包含式结束边界；全天预设以目标时区下一日零点前一个微秒（`.999999`）作为结束值，与 PostgreSQL 时间戳精度一致，避免遗漏当天最后一个毫秒内的记录。
 - 通用转换集中在 `src/utils/datetime.ts`：`todayBusinessDate()`、`recentBusinessDateRange()` 和 `businessCalendarDate()` 处理业务日；`fmtClockTime()` 与 `fmtTodayOrDatetime()` 处理紧凑展示。禁止用 UTC 日期截取或浏览器本地年月日推导业务日。

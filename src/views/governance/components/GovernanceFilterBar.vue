@@ -53,9 +53,3 @@
     (e: 'refresh'): void
   }>()
 </script>
-
-<style scoped>
-  .governance-query {
-    margin-bottom: 12px;
-  }
-</style>

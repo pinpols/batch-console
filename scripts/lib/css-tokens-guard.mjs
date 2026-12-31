@@ -326,6 +326,39 @@ export function inspectCssTokensInFile({
         })
       }
     }
+
+    // 9. 全量：禁止在 :hover / :focus 规则内声明 scrollbar-color（Chromium 121+ 会瞬间禁用 ::-webkit-scrollbar 触发宽度抖动），
+    // 自动放行 @supports not selector(::-webkit-scrollbar) 内的 Firefox 专用回退块。
+    const strippedNoFirefoxFallback = stripped.replace(
+      /@supports\s+not\s+selector\s*\(\s*::-webkit-scrollbar\s*\)\s*\{[\s\S]*?\n\}/g,
+      (m) => m.replace(/[^\n]/g, ' '),
+    )
+    const hoverRuleRe = /([^{}@]+)\{([^{}]+)\}/g
+    for (const ruleMatch of strippedNoFirefoxFallback.matchAll(hoverRuleRe)) {
+      const selector = ruleMatch[1] ?? ''
+      if (!/:(?:hover|focus(?:-within|-visible)?)\b/.test(selector)) continue
+      const body = ruleMatch[2] ?? ''
+      const scMatch = /\bscrollbar-color\s*:[^;{}]+/i.exec(body)
+      if (!scMatch) continue
+      const scIndex = ruleMatch.index + selector.length + 1 + scMatch.index
+      const selStartIndex = ruleMatch.index + (selector.length - selector.trimStart().length)
+      const line = lineNumberAt(strippedNoFirefoxFallback, scIndex, block.startLine)
+      const selLine = lineNumberAt(strippedNoFirefoxFallback, selStartIndex, block.startLine)
+      if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+      if (
+        hasExemptionComment(allLines, line - 1, 'scrollbar-color-ok:') ||
+        hasExemptionComment(allLines, selLine - 1, 'scrollbar-color-ok:')
+      ) {
+        continue
+      }
+      findings.push({
+        rule: 'hover-scrollbar-color-jitter',
+        file,
+        line,
+        detail:
+          '禁止在 :hover/:focus 规则中声明 scrollbar-color（Chromium 121+ 会禁用 ::-webkit-scrollbar 切回宽滚动条引发页面抖动）；请改用 ::-webkit-scrollbar-thumb 显色或包裹于 @supports not selector(::-webkit-scrollbar)（确需例外请加 /* scrollbar-color-ok: 原因 */）',
+      })
+    }
   }
 
   return findings

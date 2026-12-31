@@ -71,7 +71,7 @@ export function useShellKeyboardActions() {
     toggleAiAssistant: () => triggerAiLauncherToggle(),
     toggleNotificationCenter: () => triggerNotificationToggle(),
     toggleTenantSwitcher: () => triggerTenantSwitcherToggle(),
-    openOperationsToolkit: (tab: 'timezone' | 'cron' | 'file' = 'timezone') =>
+    openOperationsToolkit: (tab?: 'timezone' | 'cron' | 'file') =>
       triggerOperationsToolkitOpen(tab),
     toggleFullscreen: () => app.toggleFocusMode(),
     exitFocusMode,

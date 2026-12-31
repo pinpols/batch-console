@@ -583,7 +583,7 @@
       path: '__action:operations-toolkit',
       source: 'action',
       action: () => {
-        shellActions.openOperationsToolkit('timezone')
+        shellActions.openOperationsToolkit()
       },
     },
     {

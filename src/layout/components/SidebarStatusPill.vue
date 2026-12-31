@@ -24,13 +24,13 @@
         <span class="sidebar-status__dot-wrap" aria-hidden="true">
           <span class="sidebar-status__dot" :class="`is-${status.tone}`" />
         </span>
-        <template v-if="!collapsed">
+        <span class="sidebar-status__text" :aria-hidden="collapsed">
           <span class="sidebar-status__label">{{ t(status.labelKey) }}</span>
           <span class="sidebar-status__ver">
             v{{ appVersion }}
             <span v-if="hasUnreadRelease" class="sidebar-status__ver-dot" aria-hidden="true" />
           </span>
-        </template>
+        </span>
       </button>
     </template>
 
@@ -230,6 +230,8 @@
     text-align: left;
     cursor: pointer;
     transition:
+      padding var(--motion-collapse-duration) var(--motion-collapse-ease),
+      gap var(--motion-collapse-duration) var(--motion-collapse-ease),
       background-color var(--motion-duration-fast) var(--motion-ease-standard),
       border-color var(--motion-duration-fast) var(--motion-ease-standard),
       color var(--motion-duration-fast) var(--motion-ease-standard);
@@ -246,11 +248,34 @@
     outline-offset: 2px;
   }
 
+  .sidebar-status__text {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 160px;
+    overflow: hidden;
+    opacity: 1;
+    transition:
+      max-width var(--motion-collapse-duration) var(--motion-collapse-ease),
+      opacity var(--motion-duration-sm) var(--motion-ease-standard) 50ms;
+  }
+
   .sidebar-status__trigger.is-collapsed {
     flex: 0 0 auto;
-    justify-content: center;
     width: 30px;
-    padding: 0;
+    gap: 0;
+    padding: 0 8px;
+  }
+
+  .sidebar-status__trigger.is-collapsed .sidebar-status__text {
+    flex: 0 0 auto;
+    max-width: 0;
+    opacity: 0;
+    transition:
+      max-width var(--motion-collapse-duration) var(--motion-collapse-ease),
+      opacity var(--motion-duration-fast) var(--motion-ease-standard) 0ms;
   }
 
   .sidebar-status__trigger.is-degraded,
@@ -608,6 +633,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .sidebar-status__trigger,
+    .sidebar-status__text,
     .sidebar-status-card__link,
     .sidebar-status-card__link-icon,
     .sidebar-status-card__arrow {

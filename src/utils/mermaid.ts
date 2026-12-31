@@ -32,10 +32,10 @@ export async function loadMermaid(theme?: MermaidRenderTheme): Promise<MermaidAp
       htmlLabels: false,
       flowchart: {
         htmlLabels: false,
-        curve: 'basis',
-        nodeSpacing: 38,
-        rankSpacing: 56,
-        padding: 14,
+        curve: 'linear',
+        nodeSpacing: 36,
+        rankSpacing: 54,
+        padding: 15,
       },
       sequence: {
         mirrorActors: false,

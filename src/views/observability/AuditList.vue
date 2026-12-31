@@ -92,7 +92,6 @@
           prop="operationResult"
           :label="t('auditList.colOperationResult')"
           width="120"
-          align="center"
         >
           <template #default="{ row }">
             <StatusTag :value="String(row.operationResult ?? '')" category="operationResult" />

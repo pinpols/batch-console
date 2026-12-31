@@ -161,7 +161,8 @@ export function buildLiveStarterStrategy(
 
   const offlineWorkers = ops?.offlineWorkers ?? 0
   const onlineWorkers = ops?.onlineWorkers ?? 0
-  if (offlineWorkers > 0 || (ops != null && onlineWorkers === 0 && (ops.runningJobs ?? 0) > 0)) {
+  const drainingWorkers = ops?.drainingWorkers ?? 0
+  if (offlineWorkers > 0 || (ops != null && onlineWorkers === 0 && drainingWorkers > 0)) {
     liveItems.push({
       key: 'live-workers',
       priority: onlineWorkers === 0 ? 88 : 74,

@@ -1,6 +1,8 @@
 import dayjs from 'dayjs'
+import { STORAGE_KEYS } from '@/constants/storageKeys'
 import { displayTimezone } from '@/constants/timezone'
 import { parseDateTimeInTimezone } from '@/utils/datetime'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/utils/safeStorage'
 import utc from 'dayjs/plugin/utc'
 import timezonePlugin from 'dayjs/plugin/timezone'
 import { apiInstantToWallTime, wallTimeToApiInstant } from './datetime'
@@ -258,4 +260,46 @@ export function buildRetryTimeline(input: {
     })
   }
   return rows
+}
+
+export type OperationsToolkitTabKey = 'timezone' | 'cron' | 'file'
+
+export interface OperationsToolkitTimezoneCache {
+  sourceTimezone?: string
+  targetTimezones?: string[]
+  wallTime?: string
+  quickPasteInput?: string
+}
+
+export interface OperationsToolkitCronCache {
+  expression?: string
+}
+
+export interface OperationsToolkitCache {
+  activeTab?: OperationsToolkitTabKey
+  timezone?: OperationsToolkitTimezoneCache
+  cron?: OperationsToolkitCronCache
+}
+
+function isToolkitCache(value: unknown): value is OperationsToolkitCache {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+export function readOperationsToolkitState(): OperationsToolkitCache {
+  const cached = readLocalStorageJson<OperationsToolkitCache>(
+    STORAGE_KEYS.operationsToolkitState,
+    isToolkitCache,
+  )
+  return cached ?? {}
+}
+
+export function patchOperationsToolkitState(patch: Partial<OperationsToolkitCache>): void {
+  const current = readOperationsToolkitState()
+  const next: OperationsToolkitCache = {
+    ...current,
+    ...patch,
+    timezone: patch.timezone ? { ...current.timezone, ...patch.timezone } : current.timezone,
+    cron: patch.cron ? { ...current.cron, ...patch.cron } : current.cron,
+  }
+  writeLocalStorageJson(STORAGE_KEYS.operationsToolkitState, next)
 }

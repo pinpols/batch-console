@@ -116,7 +116,7 @@
                       {{ t('monitor.runNoJobInstanceYet') }}
                     </span>
                   </div>
-                  <div class="m-run-meta">
+                  <div class="m-run-meta m-run-meta--balanced">
                     <div class="m-run-meta__group">
                       <div class="m-run-meta__item">
                         <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
@@ -127,14 +127,6 @@
                           t('mobile.workflowRuns.duration')
                         }}</span>
                         <span class="m-run-meta__value">{{ runDuration(row) }}</span>
-                      </div>
-                      <div class="m-run-meta__item">
-                        <span class="m-card__meta-key">{{
-                          t('mobile.workflowRuns.currentNode')
-                        }}</span>
-                        <span class="m-run-meta__value">{{
-                          formatWorkflowCurrentNodeLabel(row.currentNodeCode, t) || '—'
-                        }}</span>
                       </div>
                     </div>
                     <div class="m-run-meta__group m-run-meta__times">
@@ -150,6 +142,14 @@
                           <MRelativeTime :value="row.finishedAt" />
                         </span>
                       </div>
+                    </div>
+                    <div class="m-run-meta__node">
+                      <span class="m-card__meta-key">{{
+                        t('mobile.workflowRuns.currentNode')
+                      }}</span>
+                      <span class="m-run-meta__node-val">{{
+                        formatWorkflowCurrentNodeLabel(row.currentNodeCode, t) || '—'
+                      }}</span>
                     </div>
                   </div>
                 </div>
@@ -195,7 +195,7 @@
               {{ t('monitor.runNoJobInstanceYet') }}
             </span>
           </div>
-          <div class="m-run-meta">
+          <div class="m-run-meta m-run-meta--balanced">
             <div class="m-run-meta__group">
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.jobs.bizDate') }}</span>
@@ -204,12 +204,6 @@
               <div class="m-run-meta__item">
                 <span class="m-card__meta-key">{{ t('mobile.workflowRuns.duration') }}</span>
                 <span class="m-run-meta__value">{{ runDuration(group.row) }}</span>
-              </div>
-              <div class="m-run-meta__item">
-                <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
-                <span class="m-run-meta__value">{{
-                  formatWorkflowCurrentNodeLabel(group.row.currentNodeCode, t) || '—'
-                }}</span>
               </div>
             </div>
             <div class="m-run-meta__group m-run-meta__times">
@@ -225,6 +219,12 @@
                   <MRelativeTime :value="group.row.finishedAt" />
                 </span>
               </div>
+            </div>
+            <div class="m-run-meta__node">
+              <span class="m-card__meta-key">{{ t('mobile.workflowRuns.currentNode') }}</span>
+              <span class="m-run-meta__node-val">{{
+                formatWorkflowCurrentNodeLabel(group.row.currentNodeCode, t) || '—'
+              }}</span>
             </div>
           </div>
           <div
@@ -843,5 +843,30 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .m-run-meta__node {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 7px;
+    margin-top: 2px;
+    border-top: 1px solid var(--ios-separator);
+    font-size: 12.5px;
+    min-width: 0;
+  }
+
+  .m-run-meta__node-val {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ios-label-primary);
   }
 </style>

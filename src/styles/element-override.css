@@ -963,9 +963,30 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
   color: var(--button-bg-hover, var(--button-primary-bg-hover));
 }
 
+/* 中性文字/链接按钮（无语义色后缀）的 --button-bg-hover 是浅灰背景色，悬停/聚焦必须取文字色防止图标隐形 */
+.el-button.is-link:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):hover,
+.el-button.is-link:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):focus-visible,
+.el-button.is-text:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):hover,
+.el-button.is-text:not(.is-disabled):not(.el-button--primary):not(.el-button--success):not(
+    .el-button--warning
+  ):not(.el-button--danger):not(.el-button--info):focus-visible {
+  color: var(--button-text-hover, var(--color-text-primary));
+}
+
 .el-button.is-link:not(.is-disabled):active,
 .el-button.is-text:not(.is-disabled):active {
   transform: scale(0.97);
+}
+
+/* 轻阻尼微按触感（macOS/iOS 按钮按压反馈，跳过禁用/加载中/纯文字链） */
+.el-button:not(.is-disabled):not(.is-loading):not(.is-link):active {
+  transform: scale(0.975);
 }
 
 .el-button.is-disabled,
@@ -1827,6 +1848,61 @@ html.dark .el-drawer {
   overflow: hidden;
 }
 
+/* 全站下拉/Popover/日期选择器动效：以 macOS 轻缩放+微位移替代 Element Plus 默认 scaleY(0) 压扁拉伸 */
+.el-zoom-in-top-enter-active,
+.el-zoom-in-bottom-enter-active {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    transform 160ms var(--motion-ease-standard),
+    opacity var(--motion-duration-fast) var(--motion-ease-standard) !important;
+  transform-origin: center top;
+}
+
+.el-zoom-in-bottom-enter-active {
+  transform-origin: center bottom;
+}
+
+.el-zoom-in-top-leave-active,
+.el-zoom-in-bottom-leave-active {
+  transition:
+    transform 110ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 110ms cubic-bezier(0.4, 0, 1, 1) !important;
+  transform-origin: center top;
+}
+
+.el-zoom-in-bottom-leave-active {
+  transform-origin: center bottom;
+}
+
+.el-zoom-in-top-enter-from,
+.el-zoom-in-top-leave-to {
+  opacity: 0 !important;
+  transform: translate3d(0, -4px, 0) scale(0.965) !important;
+}
+
+.el-zoom-in-bottom-enter-from,
+.el-zoom-in-bottom-leave-to {
+  opacity: 0 !important;
+  transform: translate3d(0, 4px, 0) scale(0.965) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-zoom-in-top-enter-active,
+  .el-zoom-in-top-leave-active,
+  .el-zoom-in-bottom-enter-active,
+  .el-zoom-in-bottom-leave-active {
+    transition: none !important;
+  }
+
+  .el-zoom-in-top-enter-from,
+  .el-zoom-in-top-leave-to,
+  .el-zoom-in-bottom-enter-from,
+  .el-zoom-in-bottom-leave-to {
+    transform: none !important;
+  }
+}
+
 /* 全站悬浮气泡 / 浮层统一跟随当前明暗主题：浅色模式柔和浅底，暗色模式浮层深底，消除黑/白割裂 */
 .el-popper.is-dark,
 .el-popper.is-light {
@@ -2654,6 +2730,39 @@ html.dark .el-loading-mask:has(.circular) {
   gap: 10px;
 }
 
+/* macOS 通知横幅式轻滑入与利落上滑收起（保持水平 translateX(-50%) 居中） */
+.el-message-fade-enter-active {
+  transition:
+    opacity var(--motion-duration-sm) var(--motion-ease-standard),
+    transform 200ms var(--motion-ease-standard),
+    top 200ms var(--motion-ease-standard) !important;
+}
+
+.el-message-fade-leave-active {
+  transition:
+    opacity var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1),
+    transform var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1),
+    top var(--motion-duration-fast) cubic-bezier(0.4, 0, 1, 1) !important;
+}
+
+.el-message-fade-enter-from,
+.el-message-fade-leave-to {
+  opacity: 0;
+  transform: translate(-50%, -10px) scale(0.97) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .el-message-fade-enter-active,
+  .el-message-fade-leave-active {
+    transition: none !important;
+  }
+
+  .el-message-fade-enter-from,
+  .el-message-fade-leave-to {
+    transform: translate(-50%, 0) !important;
+  }
+}
+
 .el-message--success {
   border-color: color-mix(in srgb, var(--color-success) 32%, var(--color-border)) !important;
 }
@@ -2961,7 +3070,9 @@ html.dark {
   height: 2px;
   border-radius: 999px;
   background-color: var(--color-primary);
-  transition: transform var(--motion-duration-sm) var(--motion-ease-emphasized);
+  transition:
+    transform var(--motion-duration-sm) var(--motion-ease-emphasized),
+    width var(--motion-duration-sm) var(--motion-ease-emphasized);
 }
 
 .el-tabs.sub-tabs-underline > .el-tabs__header .el-tabs__item {

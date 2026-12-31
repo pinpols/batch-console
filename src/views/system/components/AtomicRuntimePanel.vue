@@ -2,7 +2,7 @@
   <section
     v-if="showPanel"
     class="atomic-runtime"
-    :class="{ 'atomic-runtime--compact': cards.length === 0 }"
+    :class="{ 'atomic-runtime--compact': cards.length === 0 && !loading }"
     data-testid="atomic-runtime-panel"
   >
     <div class="atomic-runtime__head">
@@ -56,8 +56,9 @@
           <el-button
             size="small"
             class="query-icon-btn"
+            :class="{ 'is-refresh-spinning': refreshSpinning }"
             :icon="RefreshCw"
-            :loading="loading"
+            :aria-busy="refreshSpinning"
             :aria-label="t('common.refresh')"
             @click="onRefresh"
           />
@@ -81,7 +82,7 @@
           'is-active': activeType === card.taskType,
           'is-on': card.enabled === true,
           'is-off': card.enabled === false,
-          'atomic-runtime__tile--wide': card.details.length >= 3,
+          'atomic-runtime__tile--wide': card.taskType === 'http' || card.details.length >= 3,
         }"
         :aria-selected="activeType === card.taskType"
         :aria-label="card.label"
@@ -130,7 +131,16 @@
       </button>
     </div>
 
-    <el-skeleton v-else-if="loading" :rows="1" animated />
+    <div v-else-if="loading" class="atomic-runtime__grid" aria-hidden="true">
+      <div
+        v-for="n in 4"
+        :key="n"
+        class="atomic-runtime__tile atomic-runtime__tile--placeholder"
+        :class="{ 'atomic-runtime__tile--wide': n === 4 }"
+      >
+        <el-skeleton :rows="1" animated />
+      </div>
+    </div>
   </section>
 </template>
 
@@ -142,6 +152,7 @@
   import { getAtomicRuntimeStatus, type AtomicRuntimeStatus } from '@/api/atomicRuntime'
   import type { AtomicTaskTypeSchema } from '@/api/atomicTaskTypes'
   import { usePermission } from '@/composables/usePermission'
+  import { useRefreshSpin } from '@/composables/useRefreshSpin'
   import {
     atomicRuntimeRows,
     type RuntimeDetail,
@@ -173,6 +184,9 @@
   const showPanel = computed(() => canRead.value || props.schemas.length > 0)
 
   const loading = ref(false)
+  const { spinning: refreshSpinning, triggerSpin: triggerRefreshSpin } = useRefreshSpin(
+    () => loading.value,
+  )
   const loadError = ref(false)
   const runtime = ref<AtomicRuntimeStatus | null>(null)
   const readAt = ref<string | null>(null)
@@ -299,6 +313,7 @@
   }
 
   function onRefresh() {
+    triggerRefreshSpin()
     void load()
     emit('refresh')
   }
@@ -408,6 +423,8 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 auto;
     gap: 8px;
   }
 
@@ -443,6 +460,7 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 4px;
+    min-height: 64px;
     padding: 6px 10px;
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-md);
@@ -453,9 +471,16 @@
     color: inherit;
     cursor: pointer;
     transition:
-      border-color 0.16s ease,
-      background-color 0.16s ease,
-      box-shadow 0.16s ease;
+      border-color var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .atomic-runtime__tile--placeholder {
+    height: 64px;
+    cursor: default;
+    justify-content: center;
+    pointer-events: none;
   }
 
   .atomic-runtime__tile:hover {

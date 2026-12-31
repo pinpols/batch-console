@@ -385,12 +385,7 @@
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column
-            prop="exists"
-            :label="t('tenantCopyConfigDialog.colExists')"
-            width="90"
-            align="center"
-          >
+          <el-table-column prop="exists" :label="t('tenantCopyConfigDialog.colExists')" width="90">
             <template #default="{ row }">
               <el-tag :type="row.exists ? 'success' : 'danger'" size="small" effect="plain">
                 {{ row.exists ? t('common.yes') : t('common.no') }}
@@ -401,7 +396,6 @@
             prop="enabled"
             :label="t('tenantCopyConfigDialog.colEnabled')"
             width="90"
-            align="center"
           >
             <template #default="{ row }">
               <span v-if="row.enabled == null" class="text-muted">—</span>

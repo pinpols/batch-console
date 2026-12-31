@@ -5,7 +5,7 @@
       id="snapshot-blocked-guard"
       class="workspace-card snapshot-state-card"
     >
-      <div class="snapshot-state-panel">
+      <div class="snapshot-state-panel workspace-stage workspace-stage--center">
         <EmptyState
           variant="no-permission"
           :title="
@@ -183,7 +183,10 @@
           <div v-if="!snap && loading" class="snapshot-state-panel snapshot-state-panel--skeleton">
             <el-skeleton :rows="6" animated />
           </div>
-          <div v-else-if="!snap && loadError" class="snapshot-state-panel">
+          <div
+            v-else-if="!snap && loadError"
+            class="snapshot-state-panel workspace-stage workspace-stage--center"
+          >
             <EmptyState
               variant="service-down"
               :title="t('schedulerSnapshot.loadErrorTitle')"
@@ -204,7 +207,10 @@
               </template>
             </EmptyState>
           </div>
-          <div v-else-if="!snap && !hasTenant" class="snapshot-state-panel">
+          <div
+            v-else-if="!snap && !hasTenant"
+            class="snapshot-state-panel workspace-stage workspace-stage--center"
+          >
             <EmptyState :description="t('apiError.selectTenantFirst')" />
           </div>
           <template v-else-if="snap">

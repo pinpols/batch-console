@@ -9,51 +9,54 @@
     />
 
     <div class="cron-help">
-      <!-- 5 个工程常用 preset,一键填入 -->
+      <!-- 工程常用 preset 胶囊，支持调用方传入更丰富的场景推荐 -->
       <div class="cron-preset-row">
         <span class="cron-preset-label">{{ t('cronExprInput.presetLabel') }}</span>
-        <el-button
-          v-for="preset in PRESETS"
+        <button
+          v-for="preset in activePresets"
           :key="preset.expr"
-          size="small"
-          link
-          type="primary"
+          type="button"
+          class="cron-preset-chip"
+          :class="{ 'is-active': normalizedExpr === preset.expr }"
+          :title="preset.expr"
           :disabled="disabled"
           @click="emit('update:modelValue', preset.expr)"
         >
           {{ preset.label }}
-        </el-button>
+        </button>
       </div>
 
-      <!-- 实时解析:cronstrue 翻描述 + BE Quartz 算下次执行 -->
-      <div v-if="!modelValue?.trim()" class="cron-empty-hint">
+      <!-- 实时解析：语义描述与下次执行合并在同一紧凑预览区，避免单短语独占一行 -->
+      <div v-if="!normalizedExpr" class="cron-empty-hint">
         {{ t('cronExprInput.emptyHintPrefix') }}<code>0 0 2 * * ?</code
         >{{ t('cronExprInput.emptyHintSuffix') }}
       </div>
-      <template v-else>
-        <div v-if="desc" class="cron-desc">
-          <el-icon><Check /></el-icon>
-          <span>{{ desc }}</span>
-        </div>
-
-        <div v-if="previewError" class="cron-error" role="alert">
-          <el-icon aria-hidden="true"><Warning /></el-icon>
-          {{ previewError }}
-        </div>
-        <div v-else-if="previewLoading" class="cron-next">
-          <span class="cron-next__label">{{ t('cronExprInput.previewLoading') }}</span>
-        </div>
-        <div v-else-if="nextRuns.length" class="cron-next">
-          <span class="cron-next__label">{{
-            t('cronExprInput.nextRunsLabel', { tz: previewTz || t('cronExprInput.tzLocal') })
-          }}</span>
-          <span class="cron-next__list">
-            <span v-for="(run, i) in nextRuns" :key="i" class="cron-next__time">
-              <DatetimeText :value="run" :timezone="previewTz ?? undefined" />
-            </span>
+      <div
+        v-else-if="desc || previewError || previewLoading || nextRuns.length"
+        class="cron-preview"
+      >
+        <div class="cron-preview__head">
+          <span v-if="desc" class="cron-desc">
+            <el-icon aria-hidden="true"><Check /></el-icon>
+            <span>{{ desc }}</span>
+          </span>
+          <span v-if="previewError" class="cron-error" role="alert">
+            <el-icon aria-hidden="true"><Warning /></el-icon>
+            <span>{{ previewError }}</span>
+          </span>
+          <span v-else-if="previewLoading" class="cron-next__label">
+            {{ t('cronExprInput.previewLoading') }}
+          </span>
+          <span v-else-if="nextRuns.length" class="cron-next__label">
+            {{ t('cronExprInput.nextRunsLabel', { tz: previewTz || t('cronExprInput.tzLocal') }) }}
           </span>
         </div>
-      </template>
+        <div v-if="!previewError && !previewLoading && nextRuns.length" class="cron-next__list">
+          <span v-for="(run, i) in nextRuns" :key="i" class="cron-next__time">
+            <DatetimeText :value="run" :timezone="previewTz ?? undefined" />
+          </span>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -78,6 +81,11 @@
   import { previewCron } from '@/api/system.cron'
   import DatetimeText from './DatetimeText.vue'
 
+  export interface CronPresetOption {
+    label: string
+    expr: string
+  }
+
   const { t, locale } = useI18n({ useScope: 'global' })
 
   const props = withDefaults(
@@ -85,8 +93,9 @@
       modelValue?: string
       placeholder?: string
       disabled?: boolean
+      presets?: ReadonlyArray<CronPresetOption>
     }>(),
-    { modelValue: '', placeholder: '', disabled: false },
+    { modelValue: '', placeholder: '', disabled: false, presets: undefined },
   )
   const emit = defineEmits<{ (e: 'update:modelValue', v: string): void }>()
 
@@ -94,18 +103,22 @@
     emit('update:modelValue', String(v ?? ''))
   }
 
+  const normalizedExpr = computed(() => props.modelValue?.trim() ?? '')
   const inputPlaceholder = computed(() => props.placeholder || t('cronExprInput.placeholder'))
-  const PRESETS = computed(() => [
+  const DEFAULT_PRESETS = computed<CronPresetOption[]>(() => [
     { label: t('cronExprInput.presetDaily'), expr: '0 0 2 * * ?' },
     { label: t('cronExprInput.presetHourly'), expr: '0 0 * * * ?' },
     { label: t('cronExprInput.presetQuarterHour'), expr: '0 */15 * * * ?' },
     { label: t('cronExprInput.presetWeekly'), expr: '0 0 2 ? * MON' },
     { label: t('cronExprInput.presetMonthly'), expr: '0 0 2 1 * ?' },
   ])
+  const activePresets = computed(() =>
+    props.presets && props.presets.length > 0 ? props.presets : DEFAULT_PRESETS.value,
+  )
 
   // ── 描述:cronstrue(中文)。失败兜底英文 / 原表达式 ───────────
   const desc = computed(() => {
-    const expr = props.modelValue?.trim()
+    const expr = normalizedExpr.value
     if (!expr) return ''
     try {
       return cronstrue.toString(expr, {
@@ -180,7 +193,7 @@
   .cron-expr-input {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
     width: 100%;
   }
 
@@ -194,23 +207,62 @@
     color: var(--color-text-secondary);
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 8px;
   }
 
   .cron-preset-row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 4px 8px;
+    gap: 6px;
   }
+
   .cron-preset-label {
     color: var(--color-text-tertiary);
+    line-height: 24px;
+  }
+
+  .cron-preset-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-badge);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      border-color var(--motion-duration-sm) var(--motion-ease-standard),
+      background-color var(--motion-duration-sm) var(--motion-ease-standard),
+      color var(--motion-duration-sm) var(--motion-ease-standard);
+  }
+
+  .cron-preset-chip:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-primary) 42%, var(--color-border));
+    background: color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-card));
+    color: var(--color-primary-text);
+  }
+
+  .cron-preset-chip.is-active {
+    border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border));
+    background: color-mix(in srgb, var(--color-primary) 12%, var(--color-bg-card));
+    color: var(--color-primary-text);
+    font-weight: 600;
+  }
+
+  .cron-preset-chip:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
   }
 
   .cron-empty-hint {
     color: var(--color-text-tertiary);
     line-height: 1.5;
   }
+
   .cron-empty-hint code {
     background: var(--color-bg-subtle);
     padding: 0 4px;
@@ -218,38 +270,57 @@
     font-family: var(--font-mono);
   }
 
-  .cron-error {
+  .cron-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--color-border-light);
+    border-radius: var(--radius-content);
+    background: var(--color-bg-subtle);
+  }
+
+  .cron-preview__head {
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    line-height: 1.4;
+  }
+
+  .cron-error {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     color: var(--color-danger-text);
   }
 
   .cron-desc {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     color: var(--color-success-text);
+    font-weight: 500;
   }
-  .cron-next {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 8px;
+
+  .cron-next__label {
     color: var(--color-text-tertiary);
   }
-  .cron-next__label {
-    flex-shrink: 0;
-  }
+
   .cron-next__list {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 6px;
     min-width: 0;
   }
+
   .cron-next__time {
-    background: var(--color-bg-subtle);
-    padding: 0 6px;
+    background: var(--color-bg-card);
+    border: 1px solid var(--color-border-light);
+    padding: 2px 8px;
     border-radius: var(--radius-badge);
+    color: var(--color-text-primary);
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;

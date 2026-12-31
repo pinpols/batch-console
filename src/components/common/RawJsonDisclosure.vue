@@ -9,7 +9,7 @@
         type="button"
         class="raw-json-disclosure__trigger"
         :aria-expanded="expanded"
-        @click="expanded = !expanded"
+        @click="toggleExpanded"
       >
         <Braces :size="13" class="raw-json-disclosure__icon" aria-hidden="true" />
         <span class="raw-json-disclosure__title">{{ resolvedTitle }}</span>
@@ -40,7 +40,7 @@
           type="button"
           class="raw-json-disclosure__toggle"
           :aria-expanded="expanded"
-          @click="expanded = !expanded"
+          @click="toggleExpanded"
         >
           <span>{{ expanded ? t('common.rawJsonCollapse') : t('common.rawJsonExpand') }}</span>
           <ChevronDown
@@ -53,8 +53,12 @@
       </div>
     </div>
 
-    <div v-if="expanded" class="raw-json-disclosure__body">
-      <JsonPreview :data="data" :default-expand-all="defaultExpandAll" :tree-only="treeOnly" />
+    <div class="raw-json-disclosure__collapse" :class="{ 'is-open': expanded }" :inert="!expanded">
+      <div class="raw-json-disclosure__collapse-inner">
+        <div v-if="hasOpened" class="raw-json-disclosure__body">
+          <JsonPreview :data="data" :default-expand-all="defaultExpandAll" :tree-only="treeOnly" />
+        </div>
+      </div>
     </div>
   </section>
 </template>
@@ -88,8 +92,14 @@
 
   const { t } = useI18n({ useScope: 'global' })
   const expanded = ref(props.defaultOpen)
+  const hasOpened = ref(props.defaultOpen)
   const copied = ref(false)
   let copiedTimer: ReturnType<typeof setTimeout> | null = null
+
+  function toggleExpanded() {
+    expanded.value = !expanded.value
+    if (expanded.value) hasOpened.value = true
+  }
 
   const resolvedTitle = computed(() => props.title || t('common.rawJson'))
 
@@ -288,14 +298,47 @@
   }
 
   .raw-json-disclosure__chevron {
-    transition: transform 0.16s ease;
+    transition: transform var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
   .raw-json-disclosure__chevron.is-open {
     transform: rotate(180deg);
   }
 
+  .raw-json-disclosure__collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--motion-collapse-duration) var(--motion-collapse-ease),
+      opacity var(--motion-duration-fast) var(--motion-ease-standard),
+      visibility 0s linear var(--motion-collapse-duration);
+  }
+
+  .raw-json-disclosure__collapse.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      grid-template-rows var(--motion-collapse-duration) var(--motion-collapse-ease),
+      opacity var(--motion-duration-sm) var(--motion-ease-standard) 30ms,
+      visibility 0s linear 0s;
+  }
+
+  .raw-json-disclosure__collapse-inner {
+    overflow: hidden;
+    min-height: 0;
+  }
+
   .raw-json-disclosure__body {
     padding: 8px 10px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .raw-json-disclosure__chevron,
+    .raw-json-disclosure__collapse {
+      transition: none;
+    }
   }
 </style>

@@ -64,22 +64,94 @@
               </template>
             </EmptyState>
           </template>
-          <el-table-column prop="keyName" :label="t('apiKeyList.colName')" min-width="156">
+          <el-table-column prop="keyName" :label="t('apiKeyList.colName')" min-width="172">
             <template #default="{ row }">
-              <CopyableText v-if="row.keyName" :text="String(row.keyName)" />
-              <span v-else class="cell-empty">—</span>
+              <div class="apikey-name-cell">
+                <div v-if="editingKeyId === Number(row.id)" class="apikey-name-edit">
+                  <el-input
+                    ref="renameInputRef"
+                    v-model="renameDraft"
+                    size="small"
+                    maxlength="128"
+                    :disabled="isRenaming(row)"
+                    :placeholder="t('apiKeyList.fieldNamePlaceholder')"
+                    @keydown.enter.prevent="submitRename(row)"
+                    @keydown.esc.prevent="cancelRename"
+                  />
+                  <el-tooltip :content="t('apiKeyList.renameSave')" :trigger-keys="[]">
+                    <el-button
+                      text
+                      type="primary"
+                      size="small"
+                      :icon="Check"
+                      :loading="isRenaming(row)"
+                      :aria-label="t('apiKeyList.renameSave')"
+                      @click="submitRename(row)"
+                    />
+                  </el-tooltip>
+                  <el-tooltip :content="t('apiKeyList.renameCancel')" :trigger-keys="[]">
+                    <el-button
+                      text
+                      size="small"
+                      :icon="X"
+                      :disabled="isRenaming(row)"
+                      :aria-label="t('apiKeyList.renameCancel')"
+                      @click="cancelRename"
+                    />
+                  </el-tooltip>
+                </div>
+                <div v-else class="apikey-name-main">
+                  <CopyableText v-if="row.keyName" :text="String(row.keyName)" />
+                  <span v-else class="cell-empty">—</span>
+                  <el-tooltip
+                    v-if="!isRevoked(row) && !writesFrozen"
+                    :content="t('apiKeyList.actionRename')"
+                    :trigger-keys="[]"
+                  >
+                    <button
+                      type="button"
+                      class="apikey-rename-trigger"
+                      :aria-label="t('apiKeyList.actionRename')"
+                      @click="startRename(row)"
+                    >
+                      <Pencil :size="12" aria-hidden="true" />
+                    </button>
+                  </el-tooltip>
+                </div>
+                <span v-if="row.keyPrefix" class="apikey-prefix">
+                  {{ `${String(row.keyPrefix)}…` }}
+                </span>
+              </div>
             </template>
           </el-table-column>
-          <el-table-column prop="scopes" :label="t('apiKeyList.colScopes')" min-width="156">
+          <el-table-column prop="scopes" :label="t('apiKeyList.colScopes')" min-width="136">
             <template #default="{ row }">
               <CopyableText v-if="row.scopes" :text="String(row.scopes)" />
               <span v-else class="cell-empty">—</span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('apiKeyList.colStatus')" width="168">
+          <el-table-column :label="t('apiKeyList.colCreatedBy')" width="96" show-overflow-tooltip>
+            <template #default="{ row }">
+              <span v-if="row.createdBy" class="apikey-owner">{{ String(row.createdBy) }}</span>
+              <span v-else class="cell-empty">—</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('apiKeyList.colLastUsedAt')" width="104">
             <template #default="{ row }">
               <span
-                class="cell-inline-pair"
+                v-if="row.lastUsedAt"
+                class="apikey-last-used"
+                :title="fmtDatetime(row.lastUsedAt)"
+              >
+                <DatetimeText :value="row.lastUsedAt" mode="relative" />
+              </span>
+              <span v-else class="cell-empty">{{ t('apiKeyList.neverUsed') }}</span>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('apiKeyList.colStatus')" width="116">
+            <template #default="{ row }">
+              <span
+                class="apikey-status-cell"
                 :title="
                   row.revokedBy
                     ? `${t('apiKeyList.detailRevokedBy')}: ${String(row.revokedBy)}`
@@ -89,13 +161,14 @@
                 <StatusTag :value="apiKeyStatus(row)" category="apiKey" />
                 <DatetimeText
                   v-if="row.revokedAt"
-                  class="cell-inline-pair__sub"
+                  class="apikey-status-cell__sub"
                   :value="row.revokedAt"
+                  mode="compact"
                 />
               </span>
             </template>
           </el-table-column>
-          <el-table-column :label="t('apiKeyList.colExpiresAt')" width="170">
+          <el-table-column :label="t('apiKeyList.colExpiresAt')" width="158">
             <template #default="{ row }">
               <div class="apikey-expiry-cell">
                 <DatetimeText :value="row.expiresAt" />
@@ -252,21 +325,38 @@
 <script setup lang="ts">
   import FormDialog from '@/components/common/FormDialog.vue'
   import CopyableText from '@/components/common/CopyableText.vue'
-  import { ref, reactive, computed } from 'vue'
+  import { ref, reactive, computed, nextTick } from 'vue'
   import { useI18n } from 'vue-i18n'
   import { ElMessage } from 'element-plus'
 
   const { t } = useI18n({ useScope: 'global' })
   import { confirmDanger } from '@/composables/useDangerConfirm'
   import type { FormRules } from 'element-plus'
-  import { Check, Copy as DocumentCopy, Eye, EyeOff, Plus, ShieldAlert } from '@lucide/vue'
+  import {
+    Check,
+    Copy as DocumentCopy,
+    Eye,
+    EyeOff,
+    Pencil,
+    Plus,
+    ShieldAlert,
+    X,
+  } from '@lucide/vue'
   import RowActions, { type RowAction } from '@/components/common/RowActions.vue'
   import { estimateRowActionsColumnWidthForLabels } from '@/components/common/rowActions'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import { useAsyncAction } from '@/composables/useAsyncAction'
   import { useWriteAvailability } from '@/composables/useWriteAvailability'
-  import { listApiKeys, createApiKey, revokeApiKey, type CreateApiKeyResponse } from '@/api/apiKeys'
+  import {
+    listApiKeys,
+    createApiKey,
+    renameApiKey,
+    revokeApiKey,
+    type CreateApiKeyResponse,
+  } from '@/api/apiKeys'
   import { copyText } from '@/utils/clipboard'
+  import { fmtDatetime } from '@/utils/datetime'
+  import { userErrorMessage } from '@/utils/userErrorMessage'
   import { useTenantStore } from '@/stores/tenant'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useLocalList } from '@/composables/useLocalList'
@@ -502,11 +592,65 @@
     await saveAction.run()
   }
 
+  const editingKeyId = ref<number | null>(null)
+  const renameDraft = ref('')
+  const renameInputRef = ref<{ focus?: () => void } | null>(null)
+  const renamingLocks = reactive(new Set<string>())
+
+  function renameLockKey(row: Record<string, unknown>, tenantId = tenant.tenantId): string {
+    return `${tenantId}::${String(row.id ?? '')}`
+  }
+
+  function isRenaming(row: Record<string, unknown>): boolean {
+    return renamingLocks.has(renameLockKey(row))
+  }
+
+  function startRename(row: Record<string, unknown>) {
+    if (!ensureWriteAvailable() || isRevoked(row)) return
+    editingKeyId.value = Number(row.id)
+    renameDraft.value = String(row.keyName ?? '')
+    void nextTick(() => renameInputRef.value?.focus?.())
+  }
+
+  function cancelRename() {
+    editingKeyId.value = null
+    renameDraft.value = ''
+  }
+
+  async function submitRename(row: Record<string, unknown>) {
+    if (!ensureWriteAvailable() || isRevoked(row)) return
+    const nextName = renameDraft.value.trim()
+    if (!nextName) {
+      ElMessage.warning(t('apiKeyList.nameRequired'))
+      return
+    }
+    if (nextName === String(row.keyName ?? '')) {
+      cancelRename()
+      return
+    }
+    const targetTenantId = tenant.tenantId
+    const keyId = Number(row.id)
+    const lockKey = renameLockKey(row, targetTenantId)
+    if (renamingLocks.has(lockKey)) return
+    renamingLocks.add(lockKey)
+    try {
+      await renameApiKey(keyId, targetTenantId, nextName)
+      if (tenant.tenantId !== targetTenantId) return
+      row.keyName = nextName
+      cancelRename()
+      ElMessage.success(t('apiKeyList.renameSuccess'))
+    } catch (error) {
+      ElMessage.error(userErrorMessage(error, t('apiKeyList.renameFailed')))
+    } finally {
+      renamingLocks.delete(lockKey)
+    }
+  }
+
   const apiKeyActionColumnWidth = computed(() =>
     estimateRowActionsColumnWidthForLabels(
       [t('apiKeyList.actionRevoke'), t('apiKeyList.actionRevoked')],
       {
-        minWidth: 104,
+        minWidth: 84,
         moreLabel: t('rowActions.more'),
       },
     ),
@@ -551,7 +695,10 @@
     }
   }
 
-  useTenantReload(load)
+  useTenantReload(() => {
+    cancelRename()
+    return load()
+  })
 </script>
 
 <style scoped>
@@ -671,6 +818,100 @@
   .raw-key-footer__hint.is-ready {
     color: var(--color-success-text);
     font-weight: 500;
+  }
+
+  .apikey-name-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .apikey-name-main {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .apikey-rename-trigger {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-tertiary);
+    cursor: pointer;
+    opacity: 0;
+    transition:
+      opacity var(--motion-duration-fast) var(--motion-ease-standard),
+      background-color var(--motion-duration-fast) var(--motion-ease-standard),
+      color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .apikey-name-cell:hover .apikey-rename-trigger,
+  .apikey-name-cell:focus-within .apikey-rename-trigger,
+  .apikey-rename-trigger:focus-visible {
+    opacity: 1;
+  }
+
+  .apikey-rename-trigger:hover {
+    background: var(--color-bg-subtle);
+    color: var(--color-primary-text);
+  }
+
+  .apikey-rename-trigger:focus-visible {
+    outline: 2px solid var(--button-focus-ring);
+    outline-offset: 1px;
+  }
+
+  .apikey-name-edit {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .apikey-name-edit :deep(.el-input) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .apikey-prefix {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .apikey-owner {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+  }
+
+  .apikey-last-used {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+
+  .apikey-status-cell {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .apikey-status-cell__sub {
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--color-text-tertiary);
   }
 
   .apikey-expiry-bar {

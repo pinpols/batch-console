@@ -256,7 +256,7 @@ export const aiLauncherToggleSeq = ref(0)
 export const notificationToggleSeq = ref(0)
 export const tenantSwitcherToggleSeq = ref(0)
 export const operationsToolkitOpenSeq = ref(0)
-export const operationsToolkitInitialTab = ref<'timezone' | 'cron' | 'file'>('timezone')
+export const operationsToolkitInitialTab = ref<'timezone' | 'cron' | 'file' | undefined>(undefined)
 
 export function toggleShortcutModal() {
   shortcutModalOpen.value = !shortcutModalOpen.value
@@ -274,7 +274,7 @@ export function triggerTenantSwitcherToggle() {
   tenantSwitcherToggleSeq.value += 1
 }
 
-export function triggerOperationsToolkitOpen(tab: 'timezone' | 'cron' | 'file' = 'timezone') {
+export function triggerOperationsToolkitOpen(tab?: 'timezone' | 'cron' | 'file') {
   operationsToolkitInitialTab.value = tab
   operationsToolkitOpenSeq.value += 1
 }

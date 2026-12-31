@@ -198,7 +198,7 @@
             >
               <div class="m-wallet-card__collapse-inner">
                 <div class="m-wallet-card__body">
-                  <div v-if="row.bizType" class="m-card__sub">{{ row.bizType }}</div>
+                  <div v-if="row.bizType" class="m-card__sub">{{ bizTypeLabel(row.bizType) }}</div>
                   <div v-if="fileFailureReason(row)" class="m-file-failure-reason">
                     <span class="m-file-failure-reason__text">{{ fileFailureReason(row) }}</span>
                   </div>
@@ -264,7 +264,9 @@
               {{ resolveEnumLabel('fileStatus', group.row.fileStatus) }}
             </span>
           </div>
-          <div v-if="group.row.bizType" class="m-card__sub">{{ group.row.bizType }}</div>
+          <div v-if="group.row.bizType" class="m-card__sub">
+            {{ bizTypeLabel(group.row.bizType) }}
+          </div>
           <div v-if="fileFailureReason(group.row)" class="m-file-failure-reason">
             <span class="m-file-failure-reason__text">{{ fileFailureReason(group.row) }}</span>
           </div>
@@ -386,6 +388,13 @@
   function openFileLogs(traceId?: string | null) {
     if (!traceId || typeof router?.push !== 'function') return
     void router.push({ path: '/m/logs', query: { traceId } })
+  }
+
+  function bizTypeLabel(code?: string | null) {
+    if (!code) return ''
+    const key = `mobile.files.bizTypes.${code.toUpperCase()}`
+    if (te(key)) return t(key)
+    return code
   }
   const tenant = useTenantStore()
   const statusFilter = ref<string>('')
@@ -696,13 +705,24 @@
 
   .m-card__meta > .m-file-trace {
     align-items: center;
+    gap: 6px;
+  }
+
+  .m-file-trace .m-meta-copy {
+    width: 34px;
+    height: 34px;
+    margin-block: -4px;
   }
 
   .m-file-trace__full-value {
     min-width: 0;
     flex: 1;
-    text-align: end;
+    text-align: start;
     overflow-wrap: anywhere;
+    font-size: 11.5px;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    color: var(--ios-label-secondary);
     user-select: text;
   }
 

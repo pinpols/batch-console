@@ -47,7 +47,7 @@
             </template>
             <button
               type="button"
-              class="nav-arrow"
+              class="nav-arrow nav-arrow--forward"
               :disabled="!canGoForward"
               :aria-label="forwardTooltip"
               @click="goForward"
@@ -310,7 +310,7 @@
         >
           <button
             type="button"
-            class="icon-button header-icon"
+            class="icon-button header-icon header-icon--fullscreen"
             :aria-label="t('nav.fullscreen')"
             @click="app.setFocusMode(true)"
           >
@@ -417,6 +417,22 @@
                         </el-tooltip>
                       </div>
                     </li>
+                    <el-dropdown-item
+                      v-if="isCompactHeader"
+                      command="toggle-theme"
+                      :icon="themeToolIcon"
+                      :aria-label="themeToggleLabel"
+                    >
+                      {{ themeToggleLabel }}
+                    </el-dropdown-item>
+                    <el-dropdown-item
+                      v-if="isCompactHeader"
+                      command="toggle-locale"
+                      :icon="Languages"
+                      :aria-label="localeToggleTooltip"
+                    >
+                      {{ localeToggleTooltip }}
+                    </el-dropdown-item>
                     <el-dropdown-item
                       divided
                       command="keyboard-shortcuts"
@@ -584,8 +600,15 @@
     }, 1500)
   }
 
+  const isCompactHeader = ref(false)
+  let compactHeaderMedia: MediaQueryList | null = null
+  function syncCompactHeader() {
+    isCompactHeader.value = Boolean(compactHeaderMedia?.matches)
+  }
+
   onBeforeUnmount(() => {
     if (pageLinkCopiedTimer !== null) clearTimeout(pageLinkCopiedTimer)
+    compactHeaderMedia?.removeEventListener?.('change', syncCompactHeader)
   })
 
   watch(tenantSwitcherToggleSeq, () => {
@@ -597,13 +620,13 @@
   )
   const toolkitMounted = ref(false)
   const toolkitVisible = ref(false)
-  const toolkitInitialTab = ref<'timezone' | 'cron' | 'file'>('timezone')
+  const toolkitInitialTab = ref<'timezone' | 'cron' | 'file' | undefined>(undefined)
   const toolboxMenuOpen = ref(false)
   const ottokLauncherRef = ref<{ show?: () => void } | null>(null)
   const userMenuOpen = ref(false)
 
-  function openOperationsToolkit(tab: 'timezone' | 'cron' | 'file' = 'timezone') {
-    toolkitInitialTab.value = tab
+  function openOperationsToolkit(tab?: 'timezone' | 'cron' | 'file') {
+    if (tab) toolkitInitialTab.value = tab
     toolkitMounted.value = true
     toolkitVisible.value = true
   }
@@ -614,7 +637,7 @@
 
   function onToolboxCommand(command: string) {
     if (command === 'operations-toolkit') {
-      openOperationsToolkit('timezone')
+      openOperationsToolkit()
       return
     }
     if (command === 'ottok-client') {
@@ -887,6 +910,11 @@
   }
 
   onMounted(() => {
+    if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+      compactHeaderMedia = window.matchMedia('(max-width: 1060px)')
+      syncCompactHeader()
+      compactHeaderMedia.addEventListener?.('change', syncCompactHeader)
+    }
     void badges.refresh()
     void refreshSchedulerStatus()
     void refreshHeaderBizDate()
@@ -906,6 +934,14 @@
   }, 30_000)
 
   async function onUserCommand(command: string) {
+    if (command === 'toggle-theme') {
+      toggleTheme()
+      return
+    }
+    if (command === 'toggle-locale') {
+      toggleLocale()
+      return
+    }
     if (command === 'keyboard-shortcuts') {
       shortcutModalOpen.value = true
       return

@@ -148,12 +148,7 @@
             </template>
           </el-table-column>
           <DatetimeColumn prop="createdAt" :label="t('observability.dlqColFailedAt')" />
-          <el-table-column
-            prop="replayStatus"
-            :label="t('observability.dlqColStatus')"
-            width="112"
-            align="center"
-          >
+          <el-table-column prop="replayStatus" :label="t('observability.dlqColStatus')" width="112">
             <template #default="{ row }">
               <span
                 class="dlq-status-pill"

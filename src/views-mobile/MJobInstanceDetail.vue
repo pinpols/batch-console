@@ -102,9 +102,20 @@
           <div :class="['m-card', chipToCardTone(statusChipClass(row.instanceStatus))]">
             <div class="m-card__row">
               <div class="m-card__title">{{ row.jobCode }}</div>
-              <span :class="['m-chip', statusChipClass(row.instanceStatus)]">
-                {{ resolveEnumLabel('instanceStatus', row.instanceStatus) }}
-              </span>
+              <div class="m-job-detail-head-right">
+                <AiTroubleshootButton
+                  v-if="shouldShowAiTroubleshootForStatus(row.instanceStatus)"
+                  variant="mobile-pill"
+                  object-type="JOB_INSTANCE"
+                  :object-id="row.id"
+                  page-type="job-instance"
+                  :label="`${row.jobCode} #${row.id}`"
+                  :prompt="t('aiChat.starterJobFailPrompt')"
+                />
+                <span :class="['m-chip', statusChipClass(row.instanceStatus)]">
+                  {{ resolveEnumLabel('instanceStatus', row.instanceStatus) }}
+                </span>
+              </div>
             </div>
             <div class="m-card__sub">
               <button
@@ -417,6 +428,8 @@
 
 <script setup lang="ts">
   import { jobInstanceTriggerSource } from '@/utils/jobInstanceTrigger'
+  import { shouldShowAiTroubleshootForStatus } from '@/utils/aiTroubleshootEligibility'
+  import AiTroubleshootButton from '@/components/ai/AiTroubleshootButton.vue'
   import { splitReadableErrorText } from './mobileErrorText'
   import { computed, onActivated, onDeactivated, ref, watch } from 'vue'
   import { usePermission } from '@/composables/usePermission'
@@ -952,18 +965,22 @@
 </script>
 
 <style scoped>
+  .m-job-detail-head-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
   .m-detail-sub-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
   }
-
   .m-detail-sub-row .m-copy-text {
     flex: 1;
     min-width: 0;
   }
-
   .m-detail-load-error,
   .m-step-load-error {
     display: flex;
@@ -971,17 +988,14 @@
     align-items: center;
     gap: 8px;
   }
-
   .m-section-title {
     margin-bottom: 8px;
   }
-
   .m-step-cards {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-
   .m-step-card {
     margin-top: 0;
   }

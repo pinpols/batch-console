@@ -163,7 +163,11 @@
                   </button>
                 </div>
 
-                <div class="ai-mobile-deck__dots" aria-hidden="true">
+                <div
+                  v-if="mobileOnCallPrompts.length > 1"
+                  class="ai-mobile-deck__dots"
+                  aria-hidden="true"
+                >
                   <button
                     v-for="(item, idx) in mobileOnCallPrompts"
                     :key="item.key"
@@ -313,11 +317,12 @@
                   </button>
                 </div>
               </div>
-              <!-- 仿 iOS ChatGPT / Claude 一体化圆角胶囊输入栏：点击 + 直呼系统原生相册/拍照选择器 -->
+              <!-- 仿 iOS ChatGPT 自适应圆角输入栏：单行紧凑胶囊，多行自动切换为上全宽输入 + 下操作条 -->
               <div
                 class="ai-mobile-composer"
                 :class="{
                   'ai-mobile-composer--text-only': !chat.imageCapabilities.value?.imageInput,
+                  'ai-mobile-composer--multiline': mobileComposerMultiline,
                 }"
               >
                 <input
@@ -957,6 +962,7 @@
   import { useAppStore } from '@/stores/app'
   import type { ConsoleOpsSummaryResponse } from '@/types/console-api'
   import AiComposer from '@/components/ai/AiComposer.vue'
+  import { useAiMobileComposerResize } from '@/components/ai/useAiMobileComposerResize'
   import AiObjectReferencePicker from '@/components/ai/AiObjectReferencePicker.vue'
   import AiServerDiagnosisCard from '@/components/ai/AiServerDiagnosisCard.vue'
   import AiStreamSteps from '@/components/ai/AiStreamSteps.vue'
@@ -1295,7 +1301,7 @@
         chat.prompt.value = refItem.prompt
       }
       open.value = true
-      void nextTick(() => composerRef.value?.focus())
+      void nextTick(() => focusActiveComposer())
     },
   )
 
@@ -1467,23 +1473,24 @@
     count: () => mobileOnCallPrompts.value.length,
     onActivate: (prompt) => void sendQuickOnCall(prompt),
   })
-  const mobileDeckIndex = mobileDeck.index
-  const mobileDeckDragging = mobileDeck.dragging
-  const mobileDeckDragOffset = mobileDeck.dragOffset
-  const mobileDeckLayer = mobileDeck.layer
-  const mobileDeckCardStyle = mobileDeck.cardStyle
-  const onMobileDeckTouchStart = mobileDeck.onTouchStart
-  const onMobileDeckTouchMove = mobileDeck.onTouchMove
-  const onMobileDeckTouchEnd = mobileDeck.onTouchEnd
-  const onMobileDeckTouchCancel = mobileDeck.onTouchCancel
-  const onMobileDeckCardClick = mobileDeck.onCardClick
+  const {
+    index: mobileDeckIndex,
+    dragging: mobileDeckDragging,
+    dragOffset: mobileDeckDragOffset,
+    layer: mobileDeckLayer,
+    cardStyle: mobileDeckCardStyle,
+    onTouchStart: onMobileDeckTouchStart,
+    onTouchMove: onMobileDeckTouchMove,
+    onTouchEnd: onMobileDeckTouchEnd,
+    onTouchCancel: onMobileDeckTouchCancel,
+    onCardClick: onMobileDeckCardClick,
+  } = mobileDeck
 
-  function autoResizeMobileInput() {
-    const el = mobileInputRef.value
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 104)}px`
-  }
+  const {
+    multiline: mobileComposerMultiline,
+    autoResize: autoResizeMobileInput,
+    clearPrompt: clearMobilePrompt,
+  } = useAiMobileComposerResize(mobileInputRef, chat.prompt)
 
   watch(
     () => [chat.prompt.value, open.value] as const,
@@ -1497,14 +1504,6 @@
       }
     },
   )
-
-  function clearMobilePrompt() {
-    chat.prompt.value = ''
-    void nextTick(() => {
-      autoResizeMobileInput()
-      mobileInputRef.value?.focus()
-    })
-  }
 
   async function sendQuickOnCall(promptText: string) {
     if (writesFrozen.value || !aiAssistantStore.available || chat.sending.value) return

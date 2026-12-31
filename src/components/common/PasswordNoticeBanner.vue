@@ -1,28 +1,30 @@
 <template>
-  <div v-if="visible" class="password-notice" role="status">
-    <span class="password-notice__badge" aria-hidden="true">
-      <KeyRound :size="14" class="password-notice__icon" />
-    </span>
-    <div class="password-notice__copy">
-      <strong>{{ title }}</strong>
-      <span>{{ description }}</span>
-    </div>
-    <AutoDismissBannerActions
-      :countdown-text="t('passwordNotice.autoClose', { seconds: secondsLeft })"
-      :close-label="t('common.close')"
-      @dismiss="dismiss"
-    >
-      <el-button
-        size="small"
-        type="warning"
-        plain
-        class="password-notice__cta"
-        @click="openAccount"
+  <Transition name="banner-glide">
+    <div v-if="visible" class="password-notice" role="status">
+      <span class="password-notice__badge" aria-hidden="true">
+        <KeyRound :size="14" class="password-notice__icon" />
+      </span>
+      <div class="password-notice__copy">
+        <strong>{{ title }}</strong>
+        <span>{{ description }}</span>
+      </div>
+      <AutoDismissBannerActions
+        :countdown-text="t('passwordNotice.autoClose', { seconds: secondsLeft })"
+        :close-label="t('common.close')"
+        @dismiss="dismiss"
       >
-        {{ t('passwordNotice.action') }}
-      </el-button>
-    </AutoDismissBannerActions>
-  </div>
+        <el-button
+          size="small"
+          type="warning"
+          plain
+          class="password-notice__cta"
+          @click="openAccount"
+        >
+          {{ t('passwordNotice.action') }}
+        </el-button>
+      </AutoDismissBannerActions>
+    </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">

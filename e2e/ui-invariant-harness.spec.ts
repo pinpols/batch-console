@@ -541,7 +541,11 @@ async function collectDesktopDomInvariants(
           ).filter((el) => {
             const r = el.getBoundingClientRect()
             if (r.width <= 40 || r.height <= 40) return false
-            if (el.closest('.el-table, .workspace-stage, .cr-timeline, .el-card, .section-card, .sync__pane, .wk-grid')) {
+            if (
+              el.closest(
+                '.el-table, .workspace-stage, .cr-timeline, .el-card, .section-card, .split-pane-card, .sync__pane, .wk-grid',
+              )
+            ) {
               return false
             }
             const parent = el.parentElement

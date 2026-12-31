@@ -519,3 +519,73 @@ test('拦截模板直接裸渲染原始后端时间戳字段并放行格式化�
     0,
   )
 })
+
+test('拦截查询栏覆盖非标准下边距，放行 var(--page-block-gap)、归零与显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/governance/components/DemoFilterBar.vue',
+    text: `<template><ListPageQueryBar class="demo-query" /></template>
+<style scoped>
+  .demo-query {
+    margin-bottom: 12px;
+  }
+  .wrap :deep(.query-form) {
+    margin: 0 0 14px;
+  }
+</style>`,
+  })
+  assert.equal(
+    blocked.filter((f) => f.rule === 'custom-query-bar-margin-bottom').length,
+    2,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/governance/components/DemoFilterBar.vue',
+    text: `<template><ListPageQueryBar class="demo-query" /></template>
+<style scoped>
+  .demo-query {
+    margin-bottom: var(--page-block-gap);
+  }
+  .wrap :deep(.query-form) {
+    margin-bottom: 0;
+  }
+  /* query-gap-ok: 特殊两栏工作台需要额外留白 */
+  .special-query {
+    margin-bottom: 16px;
+  }
+</style>`,
+  })
+  assert.equal(
+    allowed.filter((f) => f.rule === 'custom-query-bar-margin-bottom').length,
+    0,
+  )
+})
+
+test('拦截移动端页面平铺非 mobile-pill 的 AiTroubleshootButton，放行详情页 mobile-pill 与显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MAlerts.vue',
+    text: `<template>
+  <div class="m-page">
+    <AiTroubleshootButton variant="mobile-btn" object-type="ALERT" object-id="1" />
+  </div>
+</template>`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'mobile-card-inline-ai-btn'),
+    true,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views-mobile/MJobInstanceDetail.vue',
+    text: `<template>
+  <div class="m-page">
+    <AiTroubleshootButton variant="mobile-pill" object-type="JOB_INSTANCE" object-id="1" />
+    <!-- mobile-ai-btn-ok: 独立全屏诊断工具页 -->
+    <AiTroubleshootButton variant="mobile-btn" object-type="JOB_INSTANCE" object-id="2" />
+  </div>
+</template>`,
+  })
+  assert.equal(
+    allowed.filter((f) => f.rule === 'mobile-card-inline-ai-btn').length,
+    0,
+  )
+})

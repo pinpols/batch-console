@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { STORAGE_KEYS } from '@/constants/storageKeys'
 import OperationsToolkitDrawer from './OperationsToolkitDrawer.vue'
 
 vi.mock('vue-i18n', async (original) => ({
@@ -11,19 +12,24 @@ vi.mock('vue-i18n', async (original) => ({
 }))
 
 describe('OperationsToolkitDrawer', () => {
-  it('renders an auto-height dialog with pill-tabs and the 3 streamlined tool tabs', () => {
+  beforeEach(() => {
+    localStorage.removeItem(STORAGE_KEYS.operationsToolkitState)
+  })
+
+  it('renders a fixed dialog with close-on-click-modal disabled, pill-tabs, and 3 tabs', () => {
     const wrapper = mount(OperationsToolkitDrawer, {
       props: { modelValue: true },
       global: {
         stubs: {
           'el-dialog': {
-            props: ['modelValue', 'title', 'width'],
+            props: ['modelValue', 'title', 'width', 'closeOnClickModal'],
             template:
-              '<div v-if="modelValue" class="dialog-stub" :data-width="width"><slot /></div>',
+              '<div v-if="modelValue" class="dialog-stub" :data-width="width" :data-close-modal="String(closeOnClickModal)"><slot /></div>',
           },
           'el-tabs': {
             props: ['modelValue'],
-            template: '<div class="tabs-stub" :class="$attrs.class"><slot /></div>',
+            template:
+              '<div class="tabs-stub" :data-active="modelValue" :class="$attrs.class"><slot /></div>',
           },
           'el-tab-pane': {
             props: ['name', 'label'],
@@ -36,10 +42,38 @@ describe('OperationsToolkitDrawer', () => {
       },
     })
 
-    expect(wrapper.find('.dialog-stub').attributes('data-width')).toBe('640px')
+    const dialog = wrapper.find('.dialog-stub')
+    expect(dialog.attributes('data-width')).toBe('640px')
+    expect(dialog.attributes('data-close-modal')).toBe('false')
     expect(wrapper.find('.tabs-stub').classes()).toContain('pill-tabs')
     const tabNames = wrapper.findAll('[data-tab]').map((node) => node.attributes('data-tab'))
     expect(tabNames).toEqual(['timezone', 'cron', 'file'])
+    wrapper.unmount()
+  })
+
+  it('restores the last active tab from localStorage cache', () => {
+    localStorage.setItem(STORAGE_KEYS.operationsToolkitState, JSON.stringify({ activeTab: 'cron' }))
+    const wrapper = mount(OperationsToolkitDrawer, {
+      props: { modelValue: true },
+      global: {
+        stubs: {
+          'el-dialog': {
+            props: ['modelValue'],
+            template: '<div v-if="modelValue"><slot /></div>',
+          },
+          'el-tabs': {
+            props: ['modelValue'],
+            template: '<div class="tabs-stub" :data-active="modelValue"><slot /></div>',
+          },
+          'el-tab-pane': { template: '<div />' },
+          TimezoneConverterPanel: true,
+          CronToolPanel: true,
+          FileInspectorPanel: true,
+        },
+      },
+    })
+
+    expect(wrapper.find('.tabs-stub').attributes('data-active')).toBe('cron')
     wrapper.unmount()
   })
 })

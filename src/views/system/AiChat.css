@@ -60,23 +60,46 @@
   gap: 0;
 }
 
-/* ── 左侧展开式历史侧栏（按视口宽度平滑缩放，避免窄屏占宽过重） ── */
+/* ── 左侧展开式历史侧栏（外层平滑收放 + 内层定宽防折行重排闪烁） ── */
 .conversation-list {
-  flex: 0 0 clamp(200px, 17vw, 256px);
-  width: clamp(200px, 17vw, 256px);
-  display: flex;
-  flex-direction: column;
+  flex: 0 0 0;
+  width: 0;
   min-width: 0;
   min-height: 0;
-  padding: 0 10px 10px;
-  gap: 8px;
+  padding: 0;
   border: none;
-  border-right: 1px solid var(--color-border-light);
+  border-right: 1px solid transparent;
   border-radius: 0;
   background: color-mix(in srgb, var(--color-bg-subtle) 58%, var(--color-bg-card));
   box-shadow: none;
   box-sizing: border-box;
   overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    flex-basis var(--motion-collapse-duration) var(--motion-collapse-ease),
+    width var(--motion-collapse-duration) var(--motion-collapse-ease),
+    border-color var(--motion-collapse-duration) var(--motion-collapse-ease),
+    opacity var(--motion-duration-sm) var(--motion-collapse-ease);
+}
+
+.conversation-list.is-open {
+  flex: 0 0 clamp(200px, 17vw, 256px);
+  width: clamp(200px, 17vw, 256px);
+  border-right-color: var(--color-border-light);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.conversation-list__inner {
+  width: clamp(200px, 17vw, 256px);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 10px 10px;
+  gap: 8px;
+  box-sizing: border-box;
 }
 
 .conversation-list__top {
@@ -213,11 +236,9 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
   padding-right: 2px;
-}
-
-.conversation-list__scroll:hover {
-  scrollbar-color: color-mix(in srgb, var(--color-border) 68%, transparent) transparent;
 }
 
 .conversation-list__scroll::-webkit-scrollbar {
@@ -1005,12 +1026,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+  scrollbar-gutter: stable;
   isolation: isolate;
   padding: 20px var(--chat-gutter) 24px;
-}
-
-.chat-list:hover {
-  scrollbar-color: color-mix(in srgb, var(--color-border) 68%, transparent) transparent;
 }
 
 .chat-list::-webkit-scrollbar {
@@ -1035,6 +1055,8 @@
   flex-direction: column;
   gap: 12px;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 100%;
 }
 
@@ -1522,10 +1544,21 @@
   }
 
   .conversation-list {
+    display: none;
     flex: none;
     width: 100%;
     border-right: none;
     border-bottom: 1px solid var(--color-border-light);
+  }
+
+  .conversation-list.is-open {
+    display: block;
+    flex: none;
+    width: 100%;
+  }
+
+  .conversation-list__inner {
+    width: 100%;
   }
 
   .conversation-list__scroll {
