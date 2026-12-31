@@ -12,6 +12,7 @@
 | [前端脚本与 Skill 路由](./script-skill-routing.md)              | 脚本角色、Skill 主责、全量盘点与操作边界                       |
 | [前端工程成熟度路线图](./engineering-maturity-roadmap.md)       | 工程成熟度及目标环境缺口                                       |
 | [前端约定与 CI 守卫周期复核](./convention-drift-review.md)      | 约定、防退化与人工复核                                         |
+| [前端生产部署门禁与运行时优化方案](./production-deploy-gates-and-optimization-plan.md) | 镜像运行态冒烟、Nginx 协议透传/SSE 隔离/`=404`、Compose 容器只读安全加固与 Provenance/SBOM（FE-REL-1231） |
 
 ## 当前前端能力与契约
 
