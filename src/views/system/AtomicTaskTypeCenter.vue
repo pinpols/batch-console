@@ -65,7 +65,7 @@
                   trigger="click"
                   placement="bottom-end"
                   :width="440"
-                  :teleported="false"
+                  :teleported="true"
                   popper-class="atc-json-popover"
                 >
                   <template #reference>
@@ -126,7 +126,7 @@
 
             <div class="atc-card__body">
               <SensitiveFieldAlert
-                :value="getDraftDebounced(currentSchema.taskType)"
+                :value="draftSnapshots[currentSchema.taskType] ?? {}"
                 :exempt-paths="currentSchema.taskType === 'http' ? ['auth'] : []"
               />
               <el-alert
@@ -547,15 +547,16 @@
     }
   }
 
-  // Debounced snapshot for SensitiveFieldAlert(避免每字符触发递归扫描)。
+  // Debounced snapshot for SensitiveFieldAlert（通过响应式 watch 防抖更新，禁止在模板渲染期写状态）。
   const draftSnapshots = reactive<Record<string, Record<string, unknown>>>({})
   const snapshotTimers: Record<string, ReturnType<typeof setTimeout>> = {}
 
-  function getDraftDebounced(taskType: string): Record<string, unknown> {
-    if (!draftSnapshots[taskType]) draftSnapshots[taskType] = {}
-    const live = getDraft(taskType)
+  function scheduleDraftSnapshot(taskType: string) {
+    if (!taskType) return
     if (snapshotTimers[taskType]) clearTimeout(snapshotTimers[taskType])
     snapshotTimers[taskType] = setTimeout(() => {
+      delete snapshotTimers[taskType]
+      const live = drafts[taskType] ?? {}
       try {
         const serializedSnapshot = JSON.stringify(live)
         // json-parse-safe: 本地表单草稿 JSON.stringify 往返深拷贝，不含 64 位雪花 ID
@@ -565,7 +566,6 @@
         draftSnapshots[taskType] = { ...live }
       }
     }, 200)
-    return draftSnapshots[taskType]
   }
 
   onUnmounted(() => {
@@ -591,6 +591,18 @@
       schemas.value.find((item) => item.taskType === activeType.value) ?? schemas.value[0] ?? null,
   )
 
+  watch(
+    () => {
+      const taskType = currentSchema.value?.taskType
+      return taskType ? drafts[taskType] : undefined
+    },
+    () => {
+      const taskType = currentSchema.value?.taskType
+      if (taskType) scheduleDraftSnapshot(taskType)
+    },
+    { deep: true },
+  )
+
   function setCurrentDraftValue(paramName: string, value: unknown) {
     if (!currentSchema.value) return
     setDraftValue(currentSchema.value.taskType, paramName, value)
@@ -608,27 +620,42 @@
     const prepared = preparedDraft(schema)
     if (prepared.invalidFields.length > 0) return
     try {
-      await copyText(JSON.stringify(prepared.parameters, null, 2))
-      ElMessage.success(t('atomicTaskTypeCenter.copySuccess'))
+      const ok = await copyText(JSON.stringify(prepared.parameters, null, 2))
+      if (ok) {
+        ElMessage.success(t('atomicTaskTypeCenter.copySuccess'))
+      } else {
+        ElMessage.error(t('atomicTaskTypeCenter.copyFailed'))
+      }
     } catch {
       ElMessage.error(t('atomicTaskTypeCenter.copyFailed'))
     }
   }
 
+  let schemaLoadSeq = 0
   async function load() {
+    const seq = ++schemaLoadSeq
     loading.value = true
     loadError.value = null
     try {
       const list = await listAtomicTaskTypeSchemas()
+      if (seq !== schemaLoadSeq) return
       schemas.value = list
-      if (list.length > 0 && !activeType.value) {
-        activeType.value = list[0].taskType
+      const prevActive = activeType.value
+      let nextActive = prevActive
+      if (list.length === 0) {
+        nextActive = ''
+      } else if (!prevActive || !list.some((item) => item.taskType === prevActive)) {
+        nextActive = list[0].taskType
       }
-      if (activeType.value) await loadSavedConfigs(activeType.value)
+      activeType.value = nextActive
+      // activeType 发生变化时会由 watch(activeType) 触发 loadSavedConfigs，避免首屏双发
+      if (nextActive && nextActive === prevActive) {
+        await loadSavedConfigs(nextActive)
+      }
     } catch (err) {
-      loadError.value = err
+      if (seq === schemaLoadSeq) loadError.value = err
     } finally {
-      loading.value = false
+      if (seq === schemaLoadSeq) loading.value = false
     }
   }
 
@@ -742,7 +769,7 @@
   }
 
   watch(activeType, (taskType) => {
-    if (taskType) void loadSavedConfigs(taskType)
+    void loadSavedConfigs(taskType)
   })
   watch(
     () => tenant.tenantId,

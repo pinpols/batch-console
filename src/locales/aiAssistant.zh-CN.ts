@@ -273,6 +273,12 @@ export default {
     liveWorkersDesc: '当前在线执行器 {online} 台、离线 {offline} 台，可能影响任务领取与分片推进。',
     liveWorkersPrompt:
       '当前租户执行器在线 {online} 台、离线 {offline} 台，请排查 worker 心跳与租约异常及对作业实例的影响。',
+    liveBadgeWorkersDraining: '在线 0 · 排空中 {draining}',
+    liveWorkersDrainingTitle: '执行器全量排空与容量核查',
+    liveWorkersDrainingDesc:
+      '当前在线执行器 0 台、排空中 {draining} 台，新任务与分片暂时无法领取。',
+    liveWorkersDrainingPrompt:
+      '当前租户执行器在线 0 台、排空中 {draining} 台，请排查执行器排空原因、剩余在途作业及恢复上线步骤。',
     liveBadgeOutbox: '{failures} 失败 · {backlog} 积压',
     liveOutboxTitle: 'Outbox 投递与重试积压排查',
     liveOutboxDesc:

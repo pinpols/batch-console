@@ -15,7 +15,7 @@
             v-if="canMutateConfig"
             type="primary"
             :icon="Plus"
-            :disabled="!hasTenant"
+            :disabled="!hasTenant || writesFrozen"
             @click="openCreate"
           >
             {{ t('quotaPanel.actionCreate') }}
@@ -76,7 +76,12 @@
                 :description="t('quotaPanel.empty')"
               >
                 <template v-if="canMutateConfig" #action>
-                  <el-button type="primary" :icon="Plus" @click="openCreate">
+                  <el-button
+                    type="primary"
+                    :icon="Plus"
+                    :disabled="writesFrozen"
+                    @click="openCreate"
+                  >
                     {{ t('quotaPanel.actionCreate') }}
                   </el-button>
                 </template>
@@ -108,6 +113,7 @@
                         :model-value="p.enabled"
                         size="small"
                         :loading="togglingId === p.id"
+                        :disabled="!canMutateConfig || writesFrozen"
                         @change="togglePolicy(p)"
                       />
                       <el-tooltip
@@ -121,7 +127,7 @@
                           class="quota-card__icon-btn"
                           :icon="Edit"
                           :aria-label="t('quotaPanel.actionEdit')"
-                          :disabled="!p?.policyCode"
+                          :disabled="!canMutateConfig || writesFrozen || !p?.policyCode"
                           @click="openEdit(p)"
                         >
                           <span class="sr-only">{{ t('quotaPanel.actionEdit') }}</span>
@@ -187,6 +193,7 @@
       size="md"
       destroy-on-close
       :saving="submitAction.loading.value"
+      :submit-disabled="!canMutateConfig || writesFrozen"
       @submit="submitForm"
     >
       <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
@@ -294,8 +301,10 @@
   const listRemote = ref(false)
   const { filterBusy, runSearch, runReset, runRefresh } = useListFilterFeedback(listRemote)
   import { usePermission } from '@/composables/usePermission'
+  import { useWriteAvailability } from '@/composables/useWriteAvailability'
 
   const { canMutateConfig } = usePermission()
+  const { writesFrozen, ensureWriteAvailable } = useWriteAvailability()
   const INT32_MAX = 2147483647
   const loading = ref(Boolean(tenant.tenantId?.trim()))
   const loadError = ref(false)
@@ -471,12 +480,13 @@
   }
 
   function openCreate() {
-    if (!hasTenant.value) return
+    if (!hasTenant.value || !canMutateConfig.value || !ensureWriteAvailable()) return
     resetForm()
     dialogVisible.value = true
   }
 
   function openEdit(row: GovernanceQuotaPolicyRow) {
+    if (!canMutateConfig.value || !ensureWriteAvailable()) return
     resetForm(row)
     dialogVisible.value = true
   }
@@ -498,6 +508,7 @@
   )
 
   async function submitForm() {
+    if (!canMutateConfig.value || !ensureWriteAvailable()) return
     const valid = await formRef.value
       ?.validate()
       .catch((errors: Record<string, Array<{ message?: string }>> | unknown) => {
@@ -511,7 +522,7 @@
   }
 
   async function togglePolicy(row: GovernanceQuotaPolicyRow) {
-    if (!row.id) return
+    if (!row.id || !canMutateConfig.value || !ensureWriteAvailable()) return
     const target = !row.enabled
     try {
       const action = target ? t('quotaPanel.switchOn') : t('quotaPanel.switchOff')

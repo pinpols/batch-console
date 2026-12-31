@@ -1,7 +1,12 @@
 import type { App, ComponentInternalInstance } from 'vue'
 import { getCurrentInstance } from 'vue'
 import { analyzeTextContent } from '@/components/common/textOverflow'
-import { openGlobalTableTextPopover } from './tableTextPopoverBus'
+import { i18n } from '@/locales'
+import {
+  closeGlobalTableTextPopover,
+  globalTableTextPopoverState,
+  openGlobalTableTextPopover,
+} from './tableTextPopoverBus'
 
 interface TableOverflowRuntime {
   ro?: ResizeObserver
@@ -132,10 +137,9 @@ export function scanTablePlainTextOverflow(tableEl: HTMLElement): void {
       cell.setAttribute('role', 'button')
       const td = cell.closest<HTMLElement>('td.el-table__cell')
       const colTitle = td ? resolveColumnHeaderTitle(tableEl, td) : ''
-      cell.setAttribute(
-        'aria-label',
-        colTitle ? `${colTitle}：${text.slice(0, 60)}` : text.slice(0, 60),
-      )
+      const inspectLabel = i18n.global.t('common.viewFullValue')
+      // 严禁将单元格业务原文拼入 aria-label（全站遥测会在捕获阶段读取 [role="button"] 的 aria-label）
+      cell.setAttribute('aria-label', colTitle ? `${colTitle}：${inspectLabel}` : inspectLabel)
     } else {
       clearCellOverflowAttrs(cell)
     }
@@ -197,8 +201,9 @@ export function attachTableOverflowObserver(tableEl: HTMLElement): () => void {
   const rt: TableOverflowRuntime = { onClick, onKeydown }
   runtimeMap.set(tableEl, rt)
 
-  tableEl.addEventListener('click', onClick)
-  tableEl.addEventListener('keydown', onKeydown)
+  // 捕获阶段先于 Element Plus 行级 @row-click 冒泡执行，仅拦截被截断的纯文本单元格
+  tableEl.addEventListener('click', onClick, true)
+  tableEl.addEventListener('keydown', onKeydown, true)
 
   if (typeof ResizeObserver !== 'undefined') {
     rt.ro = new ResizeObserver(() => scheduleScan(tableEl))
@@ -213,8 +218,14 @@ export function attachTableOverflowObserver(tableEl: HTMLElement): () => void {
   scheduleScan(tableEl)
 
   return () => {
-    tableEl.removeEventListener('click', onClick)
-    tableEl.removeEventListener('keydown', onKeydown)
+    tableEl.removeEventListener('click', onClick, true)
+    tableEl.removeEventListener('keydown', onKeydown, true)
+    if (
+      globalTableTextPopoverState.anchor &&
+      tableEl.contains(globalTableTextPopoverState.anchor)
+    ) {
+      closeGlobalTableTextPopover(false)
+    }
     rt.ro?.disconnect()
     rt.mo?.disconnect()
     if (rt.frame !== undefined && typeof cancelAnimationFrame === 'function') {

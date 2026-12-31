@@ -229,12 +229,13 @@
       ),
       'toggleLanguage',
     )
-    pinAction(
-      document.querySelector<HTMLElement>(
-        '.layout-sidebar .sidebar-toggle, .layout-sidebar [aria-label*="侧栏"], .layout-sidebar [aria-label*="sidebar" i]',
-      ),
-      'toggleSidebar',
-    )
+    const sidebarToggleEl =
+      Array.from(
+        document.querySelectorAll<HTMLElement>(
+          '.layout-sidebar .sidebar-toggle, .layout-sidebar [aria-label*="侧栏"], .layout-sidebar [aria-label*="sidebar" i]',
+        ),
+      ).find((el) => !el.closest('[inert]') && isVis(el)) ?? null
+    pinAction(sidebarToggleEl, 'toggleSidebar')
 
     // 浮层（弹窗/抽屉）打开时，仅在最顶层浮层内贴出 Tab、提交与取消键帽
     const topOverlay = findTopBlockingOverlay()

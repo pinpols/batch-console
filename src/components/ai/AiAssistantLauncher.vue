@@ -172,6 +172,7 @@
                     v-for="(item, idx) in mobileOnCallPrompts"
                     :key="item.key"
                     type="button"
+                    tabindex="-1"
                     class="ai-mobile-deck__dot"
                     :class="{ 'is-active': mobileDeckIndex === idx }"
                     @click="mobileDeckIndex = idx"

@@ -626,7 +626,7 @@
   const userMenuOpen = ref(false)
 
   function openOperationsToolkit(tab?: 'timezone' | 'cron' | 'file') {
-    if (tab) toolkitInitialTab.value = tab
+    toolkitInitialTab.value = tab
     toolkitMounted.value = true
     toolkitVisible.value = true
   }

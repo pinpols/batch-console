@@ -74,7 +74,7 @@
             <div class="tz-name-cell">
               <span class="tz-name-cell__text">{{ row.timezone }}</span>
               <el-tag
-                v-if="row.offsetVariesThisYear"
+                v-if="row.offsetVariesThisYear && row.higherSeasonalOffset"
                 size="small"
                 type="warning"
                 effect="plain"
@@ -113,6 +113,7 @@
   import { DISPLAY_TIMEZONE_OPTIONS, displayTimezone } from '@/constants/timezone'
   import { apiInstantToWallTime, fmtDatetime } from '@/utils/datetime'
   import {
+    convertInstantToTimezones,
     convertWallTime,
     listSupportedTimezones,
     parseInstantInput,
@@ -150,22 +151,32 @@
     cachedTargets.length > 0 ? cachedTargets.slice(0, 6) : fallbackTargets,
   )
 
-  const initialWallTime =
-    typeof cachedTimezone?.wallTime === 'string' && cachedTimezone.wallTime.trim()
+  const initialQuickPaste =
+    typeof cachedTimezone?.quickPasteInput === 'string' ? cachedTimezone.quickPasteInput : ''
+  const initialPastedInstant = parseInstantInput(initialQuickPaste)
+  const initialWallTime = initialPastedInstant
+    ? apiInstantToWallTime(initialPastedInstant, initialSourceTimezone)
+    : typeof cachedTimezone?.wallTime === 'string' && cachedTimezone.wallTime.trim()
       ? cachedTimezone.wallTime
       : fmtDatetime(new Date(), sourceTimezone.value)
   const wallTime = ref(initialWallTime)
 
-  const initialQuickPaste =
-    typeof cachedTimezone?.quickPasteInput === 'string' ? cachedTimezone.quickPasteInput : ''
   const quickPasteInput = ref(initialQuickPaste)
-  const quickPasteInvalid = ref(
-    Boolean(initialQuickPaste.trim()) && !parseInstantInput(initialQuickPaste),
-  )
+  const pastedInstant = ref<string | null>(initialPastedInstant)
+  const quickPasteInvalid = ref(Boolean(initialQuickPaste.trim()) && !initialPastedInstant)
 
   const conversion = computed(() =>
-    convertWallTime(wallTime.value, sourceTimezone.value, targetTimezones.value),
+    pastedInstant.value
+      ? convertInstantToTimezones(pastedInstant.value, sourceTimezone.value, targetTimezones.value)
+      : convertWallTime(wallTime.value, sourceTimezone.value, targetTimezones.value),
   )
+
+  // 粘贴了绝对时刻后切换源时区时，同步刷新展示的本地墙上时间，保持输入框与换算 UTC 一致
+  watch(sourceTimezone, (nextTimezone) => {
+    if (pastedInstant.value) {
+      wallTime.value = apiInstantToWallTime(pastedInstant.value, nextTimezone)
+    }
+  })
 
   watch(
     [sourceTimezone, targetTimezones, wallTime, quickPasteInput],
@@ -185,19 +196,23 @@
   function onQuickPasteInput(value: string) {
     const trimmed = value.trim()
     if (!trimmed) {
+      pastedInstant.value = null
       quickPasteInvalid.value = false
       return
     }
     const instant = parseInstantInput(trimmed)
     if (!instant) {
+      pastedInstant.value = null
       quickPasteInvalid.value = true
       return
     }
+    pastedInstant.value = instant
     quickPasteInvalid.value = false
     wallTime.value = apiInstantToWallTime(instant, sourceTimezone.value)
   }
 
   function clearQuickPaste() {
+    pastedInstant.value = null
     quickPasteInput.value = ''
     quickPasteInvalid.value = false
   }

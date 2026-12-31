@@ -68,7 +68,7 @@
               <LiveStatusBadge
                 v-if="schedulerState !== 'unknown' || snap.generatedAt"
                 :status="schedulerLiveStatus"
-                :label="schedulerState !== 'unknown' ? schedulerStateLabel : undefined"
+                :label="schedulerStateLabel"
                 :last-refreshed-at="snap.generatedAt"
               />
               <template

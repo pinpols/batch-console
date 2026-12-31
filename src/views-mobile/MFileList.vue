@@ -709,9 +709,9 @@
   }
 
   .m-file-trace .m-meta-copy {
-    width: 34px;
-    height: 34px;
-    margin-block: -4px;
+    width: 40px;
+    height: 40px;
+    margin-block: -6px;
   }
 
   .m-file-trace__full-value {

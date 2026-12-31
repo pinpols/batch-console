@@ -101,6 +101,7 @@
   import CopyableText from '@/components/common/CopyableText.vue'
   import {
     inspectFileSample,
+    isWebCryptoSha256Supported,
     sha256Hex,
     type FileSampleInspection,
   } from '@/utils/operationsToolkit'
@@ -114,14 +115,18 @@
   )
   const checksum = ref('')
   const hashing = ref(false)
+  let fileSeq = 0
 
   async function inspect(uploadFile: UploadFile) {
     const raw = uploadFile.raw
     if (!raw) return
+    const seq = ++fileSeq
     selectedFile.value = raw
     checksum.value = ''
+    hashing.value = false
     const sample = raw.slice(0, SAMPLE_BYTES)
     const sampleBuffer = await sample.arrayBuffer()
+    if (seq !== fileSeq || selectedFile.value !== raw) return
     const bytes = new Uint8Array(sampleBuffer)
     fileInfo.value = { name: raw.name, size: raw.size, inspection: inspectFileSample(bytes) }
   }
@@ -138,11 +143,22 @@
       ElMessage.warning(t('operationsToolkit.file.hashTooLarge'))
       return
     }
+    if (!isWebCryptoSha256Supported()) {
+      ElMessage.warning(t('operationsToolkit.file.hashUnavailable'))
+      return
+    }
+    const seq = fileSeq
     hashing.value = true
     try {
-      checksum.value = await sha256Hex(file)
+      const digest = await sha256Hex(file)
+      // 计算期间若用户已更换文件，丢弃过期的哈希结果
+      if (seq !== fileSeq || selectedFile.value !== file) return
+      checksum.value = digest
+    } catch {
+      if (seq !== fileSeq || selectedFile.value !== file) return
+      ElMessage.error(t('operationsToolkit.file.hashFailed'))
     } finally {
-      hashing.value = false
+      if (seq === fileSeq) hashing.value = false
     }
   }
 

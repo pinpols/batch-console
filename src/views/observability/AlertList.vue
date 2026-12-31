@@ -536,7 +536,8 @@
   )
 
   function captureAlertAction(row: ConsoleAlertEventResponse) {
-    const scope = actionScope.begin()
+    // 按单条告警 ID 独立作用域，避免跨卡片点击互相作废导致在途按钮永久锁死
+    const scope = actionScope.begin(String(row.id))
     const operator = auth.userInfo?.username ?? auth.userInfo?.userId
     const isCurrentTarget = () =>
       actionScope.isCurrent(scope) &&
@@ -677,10 +678,8 @@
     )
   }
 
-  // 翻页 / 改 pageSize 都触发 BE 重拉(替代旧的纯前端 slice)
-  watch([page, pageSize], () => {
-    void load()
-  })
+  // 翻页 / 改 pageSize 由 TablePagerBar 的 @update:page / @update:page-size 显式触发 load()，
+  // 不再叠加 watch([page, pageSize]) 避免单次翻页双发请求。
 
   function search() {
     return runSearch(async () => {
@@ -736,7 +735,7 @@
         /* handled */
       }
     } finally {
-      if (context.isCurrentTarget()) actingId.value = null
+      if (context.isCurrentTarget() && actingId.value === row.id) actingId.value = null
     }
   }
 
@@ -766,7 +765,7 @@
         /* handled */
       }
     } finally {
-      if (context.isCurrentTarget()) actingId.value = null
+      if (context.isCurrentTarget() && actingId.value === row.id) actingId.value = null
     }
   }
 
@@ -797,7 +796,7 @@
         /* handled */
       }
     } finally {
-      if (context.isCurrentTarget()) actingId.value = null
+      if (context.isCurrentTarget() && actingId.value === row.id) actingId.value = null
     }
   }
 

@@ -170,12 +170,13 @@
     viewMode.value = viewMode.value === 'structured' ? 'raw' : 'structured'
   }
 
-  function handleCopy() {
-    const valueToCopy =
-      viewMode.value === 'raw' && analyzed.value.formattedJson
-        ? analyzed.value.formattedJson
-        : props.text
-    void copyText(valueToCopy)
+  async function handleCopy() {
+    // 原文复制直接使用传入字符串，避免经 safeParseJson 格式化后改写大整数类型
+    const ok = await copyText(props.text)
+    if (!ok) {
+      justCopied.value = false
+      return
+    }
     justCopied.value = true
     if (copiedTimer) clearTimeout(copiedTimer)
     copiedTimer = setTimeout(() => {

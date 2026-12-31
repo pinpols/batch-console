@@ -692,4 +692,16 @@
     opacity: 0;
     transform: translateY(4px) scale(0.985);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar-status-fade-enter-active,
+    .sidebar-status-fade-leave-active {
+      transition: none;
+    }
+
+    .sidebar-status-fade-enter-from,
+    .sidebar-status-fade-leave-to {
+      transform: none;
+    }
+  }
 </style>

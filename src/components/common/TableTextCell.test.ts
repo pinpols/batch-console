@@ -110,4 +110,46 @@ describe('TableTextCell 统一表格长文本组件', () => {
     expect(wrapper.find('.stub-popover').exists()).toBe(false)
     expect(wrapper.find('[role="button"]').exists()).toBe(false)
   })
+
+  it('已完整行内展示的两键 JSON 不强制启用 @click.stop，不阻断表格行选中', () => {
+    const wrapper = mountCell({ text: '{"jobCode":"TB_IMPORT","status":"OK"}' })
+    expect(wrapper.find('.table-text-cell__summary').text()).toContain('jobCode: TB_IMPORT')
+    expect(wrapper.find('.table-text-cell__more').exists()).toBe(false)
+    expect(wrapper.find('.stub-popover').exists()).toBe(false)
+    expect(wrapper.find('[role="button"]').exists()).toBe(false)
+  })
+
+  it('原文视图复制 JSON 保留原始大整数且仅在复制返回 true 时置已复制状态', async () => {
+    const rawJson = '{"id":9007199254740993,"status":"OK","retryMax":3}'
+    const wrapper = mountCell({ text: rawJson, title: '参数' })
+    const buttons = wrapper.findAll('.text-inspect-card__btn')
+
+    // 切换到原文视图
+    await buttons[0].trigger('click')
+
+    // 模拟复制失败：不置 is-copied
+    copy.mockResolvedValueOnce(false)
+    await buttons[1].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(copy).toHaveBeenCalledWith(rawJson)
+    expect(buttons[1].classes()).not.toContain('is-copied')
+
+    // 模拟复制成功：保留大整数原文并展示 is-copied
+    copy.mockResolvedValueOnce(true)
+    await buttons[1].trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(copy).toHaveBeenLastCalledWith(rawJson)
+    expect(buttons[1].classes()).toContain('is-copied')
+  })
+
+  it('浮层 focusout 离开浮层和触发器时自动收起', async () => {
+    const json = '{"jobCode":"TB_IMPORT","status":"FAILED","retryMax":3,"queue":"q-main"}'
+    const wrapper = mountCell({ text: json, title: '执行摘要' })
+    const outside = document.createElement('button')
+    document.body.appendChild(outside)
+
+    await wrapper.get('.el-popper > div').trigger('focusout', { relatedTarget: outside })
+    expect(hide).toHaveBeenCalledTimes(1)
+    outside.remove()
+  })
 })

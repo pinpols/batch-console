@@ -23,6 +23,10 @@
         </div>
       </dl>
     </div>
+
+    <p v-if="truncationInfo" class="structured-summary__truncated">
+      {{ t('common.summaryTruncatedHint', truncationInfo) }}
+    </p>
   </div>
 </template>
 
@@ -118,21 +122,27 @@
     return null
   }
 
-  function extractEntries(obj: Record<string, unknown>, skipKeys?: Set<string>): SummaryEntry[] {
-    const result: SummaryEntry[] = []
+  function extractEntriesWithCount(
+    obj: Record<string, unknown>,
+    skipKeys?: Set<string>,
+  ): { items: SummaryEntry[]; total: number } {
+    const items: SummaryEntry[] = []
+    let total = 0
     for (const [key, rawVal] of Object.entries(obj)) {
       if (skipKeys?.has(key)) continue
-      if (result.length >= props.maxItems) break
       const formatted = formatScalar(rawVal)
       if (!formatted) continue
-      result.push({
-        key,
-        label: props.labelMap[key] ?? key,
-        value: formatted.text,
-        mono: formatted.mono,
-      })
+      total += 1
+      if (items.length < props.maxItems) {
+        items.push({
+          key,
+          label: props.labelMap[key] ?? key,
+          value: formatted.text,
+          mono: formatted.mono,
+        })
+      }
     }
-    return result
+    return { items, total }
   }
 
   function isRecordArray(val: unknown): val is Array<Record<string, unknown>> {
@@ -146,40 +156,57 @@
   const normalized = computed(() => {
     const payload = parsePayload(props.data)
     if (isRecordArray(payload)) {
+      const allRows = payload
+        .map((item) => extractEntriesWithCount(item).items)
+        .filter((row) => row.length > 0)
+      const shownRows = allRows.slice(0, props.maxItems)
       return {
         entries: [] as SummaryEntry[],
-        objectRows: payload
-          .slice(0, props.maxItems)
-          .map((item) => extractEntries(item))
-          .filter((row) => row.length > 0),
+        objectRows: shownRows,
+        truncationInfo:
+          allRows.length > shownRows.length
+            ? { shown: shownRows.length, total: allRows.length }
+            : null,
       }
     }
     if (payload !== null && typeof payload === 'object' && !Array.isArray(payload)) {
       const obj = payload as Record<string, unknown>
       const unpackedKeys = new Set<string>()
       const objectRows: SummaryEntry[][] = []
+      let totalObjectRows = 0
       for (const [key, val] of Object.entries(obj)) {
         if (COLLECTION_KEYS.has(key) && isRecordArray(val)) {
           unpackedKeys.add(key)
-          for (const item of val.slice(0, props.maxItems)) {
-            const row = extractEntries(item)
-            if (row.length > 0) objectRows.push(row)
+          for (let i = 0; i < val.length; i += 1) {
+            const row = extractEntriesWithCount(val[i]).items
+            if (row.length === 0) continue
+            totalObjectRows += 1
+            if (i < props.maxItems) objectRows.push(row)
           }
         }
       }
       if (unpackedKeys.size > 0) {
         for (const metaKey of PAGINATION_META_KEYS) unpackedKeys.add(metaKey)
       }
+      const extracted = extractEntriesWithCount(obj, unpackedKeys)
+      const totalItems = extracted.total + totalObjectRows
+      const shownItems = extracted.items.length + objectRows.length
       return {
-        entries: extractEntries(obj, unpackedKeys),
+        entries: extracted.items,
         objectRows,
+        truncationInfo: totalItems > shownItems ? { shown: shownItems, total: totalItems } : null,
       }
     }
-    return { entries: [] as SummaryEntry[], objectRows: [] as SummaryEntry[][] }
+    return {
+      entries: [] as SummaryEntry[],
+      objectRows: [] as SummaryEntry[][],
+      truncationInfo: null as { shown: number; total: number } | null,
+    }
   })
 
   const entries = computed(() => normalized.value.entries)
   const objectRows = computed(() => normalized.value.objectRows)
+  const truncationInfo = computed(() => normalized.value.truncationInfo)
 </script>
 
 <style scoped>
@@ -293,5 +320,12 @@
   .structured-summary__val.is-mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  .structured-summary__truncated {
+    margin: 0;
+    font-size: var(--font-size-xs);
+    color: var(--color-text-tertiary);
+    text-align: right;
   }
 </style>

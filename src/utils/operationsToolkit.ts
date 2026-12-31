@@ -170,7 +170,14 @@ export function inspectFileSample(bytes: Uint8Array): FileSampleInspection {
   }
 }
 
+export function isWebCryptoSha256Supported(): boolean {
+  return typeof crypto !== 'undefined' && typeof crypto.subtle?.digest === 'function'
+}
+
 export async function sha256Hex(file: File): Promise<string> {
+  if (!isWebCryptoSha256Supported()) {
+    throw new Error('WEB_CRYPTO_UNAVAILABLE')
+  }
   const fileBytes = await file.arrayBuffer()
   const digest = await crypto.subtle.digest('SHA-256', fileBytes)
   const digestByteView = new Uint8Array(digest)

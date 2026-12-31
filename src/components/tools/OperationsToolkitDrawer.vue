@@ -59,12 +59,11 @@
     set: (value) => emit('update:modelValue', value),
   })
 
-  watch(
-    () => props.initialTab,
-    (tab) => {
-      if (tab && VALID_TABS.has(tab)) activeTab.value = tab
-    },
-  )
+  watch([() => props.modelValue, () => props.initialTab], ([visible, tab]) => {
+    if (visible && tab && VALID_TABS.has(tab)) {
+      activeTab.value = tab
+    }
+  })
 
   watch(activeTab, (tab) => {
     patchOperationsToolkitState({ activeTab: tab })

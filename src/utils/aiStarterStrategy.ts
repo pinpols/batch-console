@@ -162,7 +162,7 @@ export function buildLiveStarterStrategy(
   const offlineWorkers = ops?.offlineWorkers ?? 0
   const onlineWorkers = ops?.onlineWorkers ?? 0
   const drainingWorkers = ops?.drainingWorkers ?? 0
-  if (offlineWorkers > 0 || (ops != null && onlineWorkers === 0 && drainingWorkers > 0)) {
+  if (offlineWorkers > 0) {
     liveItems.push({
       key: 'live-workers',
       priority: onlineWorkers === 0 ? 88 : 74,
@@ -177,6 +177,23 @@ export function buildLiveStarterStrategy(
       descParams: { online: onlineWorkers, offline: offlineWorkers },
       promptKey: 'aiChat.liveWorkersPrompt',
       promptParams: { online: onlineWorkers, offline: offlineWorkers },
+    })
+  } else if (ops != null && onlineWorkers === 0 && drainingWorkers > 0) {
+    // 全部执行器处于排空态且无离线执行器时，展示准确的排空文案，避免误导性的「在线 0 · 离线 0」
+    liveItems.push({
+      key: 'live-workers',
+      priority: 88,
+      severity: 'danger',
+      icon: 'worker',
+      isLive: true,
+      tagKey: 'aiChat.liveTagP0',
+      badgeKey: 'aiChat.liveBadgeWorkersDraining',
+      badgeParams: { draining: drainingWorkers },
+      titleKey: 'aiChat.liveWorkersDrainingTitle',
+      descKey: 'aiChat.liveWorkersDrainingDesc',
+      descParams: { draining: drainingWorkers },
+      promptKey: 'aiChat.liveWorkersDrainingPrompt',
+      promptParams: { draining: drainingWorkers },
     })
   }
 

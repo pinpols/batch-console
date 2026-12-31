@@ -108,7 +108,11 @@
   } from '@lucide/vue'
   import { loadMermaid } from '@/utils/mermaid'
   import { useAppStore } from '@/stores/app'
-  import { normalizeMermaidSource, quoteMermaidNodeLabels } from '@/utils/aiMarkdown'
+  import {
+    normalizeMermaidSource,
+    quoteMermaidNodeLabels,
+    softenMermaidFlowchartDiamonds,
+  } from '@/utils/aiMarkdown'
   import {
     detectMermaidDirection,
     downloadTextFile,
@@ -167,24 +171,6 @@
     return svg
   }
 
-  /**
-   * Mermaid 默认 `{...}` 菱形按外接矩形 45° 放大，中文标签稍长就会膨胀成巨型呆板菱形；
-   * 渲染前自动升级为扁平六边形 `{{...}}`（保留“条件判断”语义，尺寸紧凑且比例协调），不改原始源码。
-   */
-  function softenFlowchartDiamonds(source: string): string {
-    if (!/^\s*(?:flowchart|graph)\b/i.test(source)) return source
-    return source
-      .split('\n')
-      .map((line) => {
-        if (/^\s*(?:%%|classDef\b|style\b|linkStyle\b|subgraph\b)/i.test(line)) return line
-        return line.replace(
-          /(\b[A-Za-z_][\w-]*)\{(?!\{)([^{}\n]+?)\}(?!\})/g,
-          (_m, id: string, label: string) => `${id}{{${label}}}`,
-        )
-      })
-      .join('\n')
-  }
-
   /** 为 SVG 连线单字/短文本标签（如「是」「否」「有」「无」）补足胶囊留白与圆角。 */
   function polishRenderedSvg(host: HTMLElement | null) {
     if (!host) return
@@ -215,7 +201,7 @@
       clearTrustedSvg(svgHost.value)
       return
     }
-    const renderSource = softenFlowchartDiamonds(trimmed)
+    const renderSource = softenMermaidFlowchartDiamonds(trimmed)
     const seq = ++renderSeq
     rendering.value = true
     renderFailed.value = false

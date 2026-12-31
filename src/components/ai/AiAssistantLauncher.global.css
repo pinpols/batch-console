@@ -911,6 +911,32 @@ html.dark .ai-mobile-composer:focus-within {
   transform: translateY(100%);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .ai-mobile-sheet,
+  .ai-mobile-sheet__ai-pill,
+  .ai-mobile-sheet__icon-btn,
+  .ai-mobile-deck__card,
+  .ai-mobile-deck__card > *,
+  .ai-mobile-deck__dot,
+  .ai-mobile-msg__action-btn,
+  .ai-mobile-composer,
+  .ai-mobile-composer__plus,
+  .ai-mobile-composer__clear,
+  .ai-mobile-composer__send,
+  .ai-mobile-sheet-enter-active,
+  .ai-mobile-sheet-leave-active,
+  .ai-mobile-sheet-enter-active .ai-mobile-sheet,
+  .ai-mobile-sheet-leave-active .ai-mobile-sheet {
+    transition: none;
+  }
+
+  .ai-mobile-sheet__ai-pill:active,
+  .ai-mobile-sheet__icon-btn:active,
+  .ai-mobile-composer__send:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .ai-mobile-sheet,
   .ai-mobile-sheet__icon-btn,

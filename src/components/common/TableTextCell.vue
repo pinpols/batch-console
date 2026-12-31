@@ -41,7 +41,12 @@
         <slot v-else>{{ normalizedText }}</slot>
       </span>
     </template>
-    <div @keydown.esc="onEscape">
+    <div
+      ref="detailsRef"
+      @keydown.esc="onEscape"
+      @keydown.tab="onDetailsTab"
+      @focusout="onDetailsFocusOut"
+    >
       <TextInspectCard
         ref="cardRef"
         :text="normalizedText"
@@ -80,6 +85,7 @@
     useSlots,
     watch,
   } from 'vue'
+  import { isTabbable, tabbable } from 'tabbable'
   import type { PopoverInstance } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import TextInspectCard from './TextInspectCard.vue'
@@ -115,6 +121,7 @@
   const popoverRef = ref<PopoverInstance>()
   const triggerRef = ref<HTMLElement>()
   const plainRef = ref<HTMLElement>()
+  const detailsRef = ref<HTMLElement>()
   const middleHeadRef = ref<HTMLElement>()
   const summaryRef = ref<HTMLElement>()
   const cardRef = ref<{ focusBody: () => void }>()
@@ -157,10 +164,7 @@
   const hasHiddenStructuredDetail = computed(
     () =>
       hasInlineStructuredPreview.value &&
-      (analyzed.value.extraCount > 0 ||
-        Boolean(analyzed.value.errorInfo?.detail) ||
-        analyzed.value.entries.length > 0 ||
-        analyzed.value.items.length > 0),
+      (analyzed.value.extraCount > 0 || Boolean(analyzed.value.errorInfo?.detail)),
   )
 
   /** 文本实际溢出，或单元格内只展示结构化摘要（隐藏了完整字段/堆栈）时开放点击详情浮层 */
@@ -257,8 +261,64 @@
     if (parent && parent !== host) resizeObserver.observe(parent)
   }
 
+  const focusScopeSelector =
+    '[role="dialog"], [role="alertdialog"], .el-popper, dialog, [aria-modal]'
+
   function onPopoverOpened() {
     cardRef.value?.focusBody()
+  }
+
+  function onDetailsFocusOut(event: FocusEvent) {
+    const next = event.relatedTarget
+    if (next instanceof Node && next !== triggerRef.value && !detailsRef.value?.contains(next)) {
+      popoverRef.value?.hide()
+    }
+  }
+
+  function findFocusScope(trigger: HTMLElement): HTMLElement | null {
+    const scope = trigger.closest<HTMLElement>(focusScopeSelector)
+    if (!scope) return document.body
+    const knownModal =
+      '.el-overlay-dialog[role="dialog"][aria-modal="true"], .el-drawer[role="dialog"][aria-modal="true"]'
+    if (!scope.matches(knownModal) || scope.closest('.is-penetrable')) return null
+    return scope
+  }
+
+  function onDetailsTab(event: KeyboardEvent) {
+    const details = detailsRef.value
+    const trigger = triggerRef.value
+    if (event.altKey || event.ctrlKey || event.metaKey || !details || !trigger) return
+    const current = document.activeElement
+    const controls = tabbable(details)
+    if (event.shiftKey && current !== controls[0]) return
+    if (!event.shiftKey && current !== controls.at(-1)) return
+    const scope = findFocusScope(trigger)
+    if (!scope) return
+    let target: HTMLElement | SVGElement | undefined
+    if (event.shiftKey) {
+      if (!scope.contains(trigger) || !isTabbable(trigger)) return
+      target = trigger
+    } else {
+      const popper = details.closest('.el-popper')
+      const targets = tabbable(scope).filter((element) => !popper?.contains(element))
+      const index = targets.indexOf(trigger)
+      if (index < 0) return
+      target = targets[index + 1] ?? (scope !== document.body ? targets[0] : undefined)
+    }
+    if (!target) return
+    const targetScope = target.closest(focusScopeSelector)
+    if (scope === document.body ? !!targetScope : targetScope !== scope) return
+    event.preventDefault()
+    event.stopPropagation()
+    popoverRef.value?.hide()
+    void nextTick(() => {
+      const active = document.activeElement
+      if (active !== current && active !== trigger) return
+      if (!scope.isConnected || !scope.contains(target) || !isTabbable(target)) return
+      const currentScope = target.closest(focusScopeSelector)
+      if (scope === document.body ? !!currentScope : currentScope !== scope) return
+      target.focus()
+    })
   }
 
   function onEscape(event: KeyboardEvent) {

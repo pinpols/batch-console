@@ -393,7 +393,10 @@
   })
 
   function onManualCopyRawKey() {
-    if (rawKeyRevealed.value && createdKey.value?.rawKey) {
+    const raw = createdKey.value?.rawKey
+    if (!rawKeyRevealed.value || !raw) return
+    const selected = window.getSelection?.()?.toString().trim() ?? ''
+    if (selected === raw) {
       copied.value = true
     }
   }
@@ -537,9 +540,9 @@
   ])
 
   const { formRef: apiKeyFormRef, validate: validateApiKeyForm } = useFormValidate()
-  const apiKeyFormRules: FormRules = {
+  const apiKeyFormRules = computed<FormRules>(() => ({
     keyName: [rules.required(t('apiKeyList.nameRequired')), rules.maxLength(128)],
-  }
+  }))
 
   async function load(): Promise<boolean> {
     return loadLatest(
@@ -596,6 +599,7 @@
   const renameDraft = ref('')
   const renameInputRef = ref<{ focus?: () => void } | null>(null)
   const renamingLocks = reactive(new Set<string>())
+  let renameSessionSeq = 0
 
   function renameLockKey(row: Record<string, unknown>, tenantId = tenant.tenantId): string {
     return `${tenantId}::${String(row.id ?? '')}`
@@ -607,12 +611,14 @@
 
   function startRename(row: Record<string, unknown>) {
     if (!ensureWriteAvailable() || isRevoked(row)) return
+    renameSessionSeq += 1
     editingKeyId.value = Number(row.id)
     renameDraft.value = String(row.keyName ?? '')
     void nextTick(() => renameInputRef.value?.focus?.())
   }
 
   function cancelRename() {
+    renameSessionSeq += 1
     editingKeyId.value = null
     renameDraft.value = ''
   }
@@ -630,17 +636,26 @@
     }
     const targetTenantId = tenant.tenantId
     const keyId = Number(row.id)
+    const sessionId = renameSessionSeq
     const lockKey = renameLockKey(row, targetTenantId)
     if (renamingLocks.has(lockKey)) return
     renamingLocks.add(lockKey)
     try {
       await renameApiKey(keyId, targetTenantId, nextName)
       if (tenant.tenantId !== targetTenantId) return
-      row.keyName = nextName
-      cancelRename()
+      // 按 id 定位当前列表行，避免在途期间列表刷新后写入脱离闭包对象
+      const targetRow = allRows.value.find((item) => Number(item.id) === keyId)
+      if (targetRow) {
+        targetRow.keyName = nextName
+      }
+      if (editingKeyId.value === keyId && renameSessionSeq === sessionId) {
+        cancelRename()
+      }
       ElMessage.success(t('apiKeyList.renameSuccess'))
     } catch (error) {
-      ElMessage.error(userErrorMessage(error, t('apiKeyList.renameFailed')))
+      if (tenant.tenantId === targetTenantId) {
+        ElMessage.error(userErrorMessage(error, t('apiKeyList.renameFailed')))
+      }
     } finally {
       renamingLocks.delete(lockKey)
     }
@@ -839,8 +854,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 22px;
-    height: 22px;
+    width: 24px;
+    height: 24px;
     padding: 0;
     border: none;
     border-radius: var(--radius-sm);

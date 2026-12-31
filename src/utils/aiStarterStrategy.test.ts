@@ -109,4 +109,31 @@ describe('buildLiveStarterStrategy', () => {
     expect(afterClicked.deck[0].key).toBe('live-failed-jobs')
     expect(afterClicked.deck[1].key).toBe('live-alerts')
   })
+
+  it('全部执行器排空（online=0, offline=0, draining>0）时输出排空文案而非误导性的 0/0', () => {
+    const result = buildLiveStarterStrategy({
+      tenantId: 'ta',
+      opsSummary: {
+        ...healthyOps,
+        onlineWorkers: 0,
+        offlineWorkers: 0,
+        drainingWorkers: 3,
+      },
+    })
+
+    expect(result.statusTone).toBe('danger')
+    expect(result.deck).toHaveLength(1)
+    expect(result.deck[0]).toMatchObject({
+      key: 'live-workers',
+      severity: 'danger',
+      tagKey: 'aiChat.liveTagP0',
+      badgeKey: 'aiChat.liveBadgeWorkersDraining',
+      badgeParams: { draining: 3 },
+      titleKey: 'aiChat.liveWorkersDrainingTitle',
+      descKey: 'aiChat.liveWorkersDrainingDesc',
+      descParams: { draining: 3 },
+      promptKey: 'aiChat.liveWorkersDrainingPrompt',
+      promptParams: { draining: 3 },
+    })
+  })
 })

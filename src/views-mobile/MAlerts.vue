@@ -138,7 +138,7 @@
             </button>
           </div>
           <div
-            v-if="row.traceId || (canMutateConfig && row.status === 'OPEN')"
+            v-if="row.traceId || canShowMoreActions(row) || canShowAckButton(row)"
             class="m-card__actions m-alert-actions"
           >
             <div v-if="row.traceId" class="m-alert-actions__left">
@@ -151,11 +151,15 @@
                 <span>{{ t('mobile.alerts.viewLogs') }}</span>
               </button>
             </div>
-            <div v-if="canMutateConfig && row.status === 'OPEN'" class="m-alert-actions__right">
+            <div
+              v-if="canShowMoreActions(row) || canShowAckButton(row)"
+              class="m-alert-actions__right"
+            >
               <button
+                v-if="canShowMoreActions(row)"
                 type="button"
                 class="m-btn"
-                :disabled="writesFrozen || loading || isAlertActionBusy(row)"
+                :disabled="loading || (!canUseAi && isAlertActionBusy(row))"
                 data-track="alerts.more"
                 @click="openMoreActions(row)"
               >
@@ -163,6 +167,7 @@
                 {{ t('mobile.alerts.moreActions') }}
               </button>
               <button
+                v-if="canShowAckButton(row)"
                 type="button"
                 class="m-btn m-btn--primary"
                 :disabled="writesFrozen || loading || isAlertActionBusy(row)"
@@ -453,16 +458,31 @@
     expandedTraces.value = next
   }
 
+  function canMutateAlertRow(row: ConsoleAlertEventResponse) {
+    return canMutateConfig.value && !writesFrozen.value && row.status === 'OPEN'
+  }
+
+  function canShowMoreActions(row: ConsoleAlertEventResponse) {
+    return canUseAi.value || canMutateAlertRow(row)
+  }
+
+  function canShowAckButton(row: ConsoleAlertEventResponse) {
+    return canMutateConfig.value && row.status === 'OPEN'
+  }
+
   async function openMoreActions(row: ConsoleAlertEventResponse) {
     const items: Array<{ id: 'ai' | 'silence' | 'close'; label: string; style?: 'destructive' }> =
       []
     if (canUseAi.value) {
       items.push({ id: 'ai', label: t('mobile.alerts.askAi') })
     }
-    items.push(
-      { id: 'silence', label: t('mobile.alerts.silence') },
-      { id: 'close', label: t('mobile.alerts.close'), style: 'destructive' },
-    )
+    if (canMutateAlertRow(row)) {
+      items.push(
+        { id: 'silence', label: t('mobile.alerts.silence') },
+        { id: 'close', label: t('mobile.alerts.close'), style: 'destructive' },
+      )
+    }
+    if (items.length === 0) return
     const picked = await presentActionMenu<'ai' | 'silence' | 'close'>({
       title: t('mobile.alerts.moreActionsTitle'),
       message: alertTitle(row),

@@ -51,6 +51,8 @@ export function openGlobalTableTextPopover(payload: GlobalTableTextPopoverPayloa
 export function closeGlobalTableTextPopover(restoreFocus = false): void {
   const prevAnchor = globalTableTextPopoverState.anchor
   globalTableTextPopoverState.visible = false
+  // 关闭时立即释放 anchor 引用，避免卸载后的 .el-table 离屏 DOM 子树被全局单例长期强引用
+  globalTableTextPopoverState.anchor = null
   if (restoreFocus && prevAnchor && prevAnchor.isConnected) {
     prevAnchor.focus()
   }

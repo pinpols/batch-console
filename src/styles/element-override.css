@@ -1013,7 +1013,10 @@ html.dark .el-button--default:not(.is-link):not(.is-text):not(.is-plain):not(.is
 @media (prefers-reduced-motion: reduce) {
   .el-button,
   .el-button:hover,
-  .el-button:active {
+  .el-button:active,
+  .el-button.is-link:not(.is-disabled):active,
+  .el-button.is-text:not(.is-disabled):active,
+  .el-button:not(.is-disabled):not(.is-loading):not(.is-link):active {
     transition: none;
     transform: none;
   }
@@ -2332,6 +2335,17 @@ a:focus-visible,
 
 /* 带状态图标的确认框：将图标收进标题行左侧，正文通栏铺开消除左侧空洞 */
 .el-message-box:has(.el-message-box__status) .el-message-box__header {
+  padding-left: 52px;
+}
+
+/* 无标题确认框（省略或空 title）时 header 高度塌陷，为正文留出左侧图标位与顶部间距防止压字 */
+.el-message-box:has(.el-message-box__status):not(:has(.el-message-box__header))
+  .el-message-box__content,
+.el-message-box:has(.el-message-box__status):has(.el-message-box__title:empty)
+  .el-message-box__content,
+.el-message-box:has(.el-message-box__status):has(.el-message-box__title > span:only-child:empty)
+  .el-message-box__content {
+  padding-top: 18px;
   padding-left: 52px;
 }
 

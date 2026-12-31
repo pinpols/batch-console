@@ -102,6 +102,7 @@
   import { ElMessage } from 'element-plus'
   import { useI18n } from 'vue-i18n'
   import { Download, ExternalLink, HardDriveDownload } from '@lucide/vue'
+  import { copyText } from '@/utils/clipboard'
   import {
     detectClientOs,
     getOttokDownloadUrl,
@@ -126,6 +127,7 @@
   const clientOs = detectClientOs()
 
   let launchFallbackTimer: number | null = null
+  let copiedMacTimer: number | null = null
   let cleanupLaunchListeners: (() => void) | null = null
 
   const recommendedOsLabel = computed(() => {
@@ -190,6 +192,10 @@
 
   onBeforeUnmount(() => {
     clearLaunchWatch()
+    if (copiedMacTimer !== null) {
+      window.clearTimeout(copiedMacTimer)
+      copiedMacTimer = null
+    }
   })
 
   async function handleDownload() {
@@ -214,15 +220,17 @@
   }
 
   async function copyMacTip() {
-    try {
-      await navigator.clipboard.writeText('xattr -cr /Applications/OttoK.app')
-      copiedMac.value = true
-      window.setTimeout(() => {
-        copiedMac.value = false
-      }, 1500)
-    } catch {
-      // 忽略受限剪贴板异常
+    const ok = await copyText('xattr -cr /Applications/OttoK.app')
+    if (!ok) {
+      ElMessage.error(t('common.copyFailed'))
+      return
     }
+    copiedMac.value = true
+    if (copiedMacTimer !== null) window.clearTimeout(copiedMacTimer)
+    copiedMacTimer = window.setTimeout(() => {
+      copiedMac.value = false
+      copiedMacTimer = null
+    }, 1500)
   }
 </script>
 
@@ -285,7 +293,7 @@
     }
 
     .ottok-launcher__btn:hover .ottok-launcher__icon,
-    .ottok-launcher__btn:active {
+    .ottok-launcher__btn:not(:disabled):active {
       transform: none;
     }
   }

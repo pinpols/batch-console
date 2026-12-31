@@ -694,9 +694,14 @@
 
 @media (prefers-reduced-motion: reduce) {
   .chat-layout,
+  .conversation-list,
   .ai-sidebar-slide-enter-active,
   .ai-sidebar-slide-leave-active,
-  .conversation-list__skeleton-row {
+  .conversation-list__skeleton-row,
+  .chat-card__sidebar-dot,
+  .conversation-list__status-dot.is-streaming,
+  .chat-card__beacon-ring,
+  .chat-card__beacon-core {
     transition: none;
     animation: none;
   }

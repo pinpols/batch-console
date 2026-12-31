@@ -272,8 +272,12 @@
   const justCopied = ref(false)
   let copiedTimer: ReturnType<typeof setTimeout> | undefined
 
-  function copy() {
-    void copyText(props.text)
+  async function copy() {
+    const ok = await copyText(props.text)
+    if (!ok) {
+      justCopied.value = false
+      return
+    }
     justCopied.value = true
     if (copiedTimer) clearTimeout(copiedTimer)
     copiedTimer = setTimeout(() => {

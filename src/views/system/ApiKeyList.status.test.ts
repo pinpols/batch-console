@@ -5,7 +5,7 @@ import ElementPlus from 'element-plus'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { i18n } from '@/locales'
-import { renameApiKey } from '@/api/apiKeys'
+import { listApiKeys, renameApiKey } from '@/api/apiKeys'
 import ApiKeyList from './ApiKeyList.vue'
 
 const record = {
@@ -105,6 +105,58 @@ describe('API Key 状态展示', () => {
       await flushPromises()
       expect(renameApiKey).toHaveBeenCalledWith(1, 'sample', 'prod-worker-key')
       expect(wrapper.text()).toContain('prod-worker-key')
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
+  it('提交 A 重命名期间开始编辑 B 时，A 延迟回包不清空 B 的草稿', async () => {
+    const secondRecord = { ...record, id: 2, keyName: 'second-key', keyPrefix: 'bk_99999' }
+    vi.mocked(listApiKeys).mockResolvedValueOnce([{ ...record }, { ...secondRecord }])
+    let resolveA!: (value: Record<string, unknown>) => void
+    vi.mocked(renameApiKey).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveA = resolve
+        }),
+    )
+
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { template: '<div />' } }],
+    })
+    await router.push('/')
+    await router.isReady()
+    const wrapper = mount(ApiKeyList, {
+      attachTo: document.body,
+      global: {
+        plugins: [createPinia(), router, i18n, ElementPlus],
+        stubs: { transition: false },
+        directives: { 'track-click': () => {} },
+      },
+    })
+    try {
+      await vi.waitFor(() => expect(wrapper.text()).toContain('second-key'))
+      const triggers = wrapper.findAll('.apikey-rename-trigger')
+      await triggers[0].trigger('click')
+      const inputA = wrapper.get('.apikey-name-edit input')
+      await inputA.setValue('renamed-a')
+      await inputA.trigger('keydown.enter')
+
+      // A 仍在途时切换到编辑 B 并输入草稿
+      const triggersWhileInflight = wrapper.findAll('.apikey-rename-trigger')
+      await triggersWhileInflight[triggersWhileInflight.length - 1].trigger('click')
+      const inputB = wrapper.get('.apikey-name-edit input')
+      await inputB.setValue('draft-b')
+
+      // 释放 A 的延迟响应
+      resolveA({ ...record, keyName: 'renamed-a' })
+      await flushPromises()
+
+      expect(wrapper.text()).toContain('renamed-a')
+      expect((wrapper.get('.apikey-name-edit input').element as HTMLInputElement).value).toBe(
+        'draft-b',
+      )
     } finally {
       wrapper.unmount()
     }

@@ -76,4 +76,45 @@ describe('OperationsToolkitDrawer', () => {
     expect(wrapper.find('.tabs-stub').attributes('data-active')).toBe('cron')
     wrapper.unmount()
   })
+
+  it('指定同页签二次打开仍能切回目标页签，无参重新打开则保留上次页签', async () => {
+    const wrapper = mount(OperationsToolkitDrawer, {
+      props: { modelValue: true, initialTab: 'file' },
+      global: {
+        stubs: {
+          'el-dialog': {
+            props: ['modelValue'],
+            template: '<div v-if="modelValue"><slot /></div>',
+          },
+          'el-tabs': {
+            props: ['modelValue'],
+            emits: ['update:modelValue'],
+            template:
+              '<div class="tabs-stub" :data-active="modelValue"><button class="switch-cron" @click="$emit(\'update:modelValue\', \'cron\')" /><slot /></div>',
+          },
+          'el-tab-pane': { template: '<div />' },
+          TimezoneConverterPanel: true,
+          CronToolPanel: true,
+          FileInspectorPanel: true,
+        },
+      },
+    })
+
+    expect(wrapper.find('.tabs-stub').attributes('data-active')).toBe('file')
+    await wrapper.get('.switch-cron').trigger('click')
+    expect(wrapper.find('.tabs-stub').attributes('data-active')).toBe('cron')
+
+    // 关闭后再次以相同的 initialTab='file' 打开，应切回 'file'
+    await wrapper.setProps({ modelValue: false, initialTab: 'file' })
+    await wrapper.setProps({ modelValue: true, initialTab: 'file' })
+    expect(wrapper.find('.tabs-stub').attributes('data-active')).toBe('file')
+
+    // 切到 'cron' 关闭后，无参（initialTab: undefined）重新打开应保留 'cron'
+    await wrapper.get('.switch-cron').trigger('click')
+    await wrapper.setProps({ modelValue: false, initialTab: undefined })
+    await wrapper.setProps({ modelValue: true, initialTab: undefined })
+    expect(wrapper.find('.tabs-stub').attributes('data-active')).toBe('cron')
+
+    wrapper.unmount()
+  })
 })

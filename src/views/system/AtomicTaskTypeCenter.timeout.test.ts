@@ -50,6 +50,7 @@ const stubs = {
   ElSkeleton: true,
   ElTable: true,
   ElSelect: true,
+  ElPopover: { template: '<div><slot name="reference" /><slot /></div>' },
   ElTabs: slotStub,
   ElTabPane: slotStub,
   ElForm: slotStub,
@@ -183,5 +184,19 @@ describe('AtomicTaskTypeCenter timeout validation', () => {
     await flushPromises()
     await wrapper.get('[data-label="inParams"] input').setValue('[invalid')
     expect(wrapper.find('[data-test="preview"]').exists()).toBe(false)
+  })
+
+  it('首屏加载不重复请求已保存配置，且剪贴板失败时不误报复制成功', async () => {
+    mocks.writeText.mockRejectedValue(new Error('clipboard denied'))
+    const wrapper = mount(AtomicTaskTypeCenter, { global: { stubs } })
+    await flushPromises()
+
+    expect(mocks.listConfigs).toHaveBeenCalledTimes(1)
+
+    const copyBtn = wrapper.get('button[aria-label="atomicTaskTypeCenter.btnCopyJson"]')
+    await copyBtn.trigger('click')
+    await flushPromises()
+    expect(ElMessage.success).not.toHaveBeenCalled()
+    expect(ElMessage.error).toHaveBeenCalledWith('atomicTaskTypeCenter.copyFailed')
   })
 })

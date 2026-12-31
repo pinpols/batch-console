@@ -528,4 +528,19 @@ describe('CopyableText', () => {
     wrapper.unmount()
     outer.remove()
   })
+
+  it('only sets copied visual state when copyText resolves true', async () => {
+    const wrapper = render('trace-copy-result')
+    const btn = wrapper.get('.copyable-text__copy')
+
+    copy.mockResolvedValueOnce(false)
+    await btn.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(btn.classes()).not.toContain('is-copied')
+
+    copy.mockResolvedValueOnce(true)
+    await btn.trigger('click')
+    await wrapper.vm.$nextTick()
+    expect(btn.classes()).toContain('is-copied')
+  })
 })

@@ -117,9 +117,10 @@
   })
 
   const hasPayload = computed(() => {
+    // 显式传入字符串（包括 "null"）只要非空串即展示，避免解析为 null 后静默隐藏组件
+    if (typeof props.data === 'string') return props.data.trim().length > 0
     const v = parsedPayload.value
     if (v === null || v === undefined) return false
-    if (typeof v === 'string') return v.trim().length > 0
     return true
   })
 
@@ -131,6 +132,8 @@
   })
 
   const serializedText = computed(() => {
+    // 字符串输入直接保留原文，避免经 parseJsonSafe 解析再序列化时改写大整数类型
+    if (typeof props.data === 'string') return props.data.trim()
     const v = parsedPayload.value
     if (typeof v === 'string') return v
     try {
@@ -142,13 +145,19 @@
 
   async function onCopy() {
     try {
-      await copyText(serializedText.value)
+      const ok = await copyText(serializedText.value)
+      if (!ok) {
+        copied.value = false
+        ElMessage.error(t('common.copyFailed'))
+        return
+      }
       copied.value = true
       if (copiedTimer) clearTimeout(copiedTimer)
       copiedTimer = setTimeout(() => {
         copied.value = false
       }, 1600)
     } catch {
+      copied.value = false
       ElMessage.error(t('common.copyFailed'))
     }
   }

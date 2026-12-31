@@ -30,13 +30,14 @@
         </div>
       </router-link>
       <button
+        ref="collapseToggleBtnRef"
         class="sidebar-toggle sidebar-foot__toggle brand__collapse-btn"
         type="button"
         data-onboarding="sidebar-toggle"
         :inert="app.sidebarCollapsed"
         :aria-label="`${t('nav.collapseToggle')} (${sidebarShortcutLabel})`"
         :title="`${t('nav.collapseToggle')} (${sidebarShortcutLabel})`"
-        @click="app.toggleSidebar()"
+        @click="onToggleSidebar"
       >
         <el-icon class="sidebar-foot__chevron">
           <PanelLeftClose />
@@ -51,11 +52,12 @@
     >
       <div class="brand-expand-slot__inner">
         <button
+          ref="expandToggleBtnRef"
           class="sidebar-toggle brand__expand-btn"
           type="button"
           :aria-label="`${t('nav.collapseToggle')} (${sidebarShortcutLabel})`"
           :title="`${t('nav.collapseToggle')} (${sidebarShortcutLabel})`"
-          @click="app.toggleSidebar()"
+          @click="onToggleSidebar"
         >
           <el-icon class="sidebar-foot__chevron">
             <PanelLeftOpen />
@@ -282,9 +284,24 @@
   import { readSidebarDefault } from '@/composables/useTypographyPreference'
 
   const app = useAppStore()
+  const collapseToggleBtnRef = ref<HTMLButtonElement | null>(null)
+  const expandToggleBtnRef = ref<HTMLButtonElement | null>(null)
   const ambientCareHint = computed(() => resolveAmbientCareHint(t))
   function onBrandClick() {
     registerBrandTap(t)
+  }
+  function onToggleSidebar() {
+    // 折叠/展开按钮分置两处并切换 :inert，键盘触发后需把焦点迁到新的可见按钮
+    const activeEl = document.activeElement
+    const focusWasOnToggle =
+      activeEl === collapseToggleBtnRef.value || activeEl === expandToggleBtnRef.value
+    app.toggleSidebar()
+    if (focusWasOnToggle) {
+      void nextTick(() => {
+        const target = app.sidebarCollapsed ? expandToggleBtnRef.value : collapseToggleBtnRef.value
+        target?.focus()
+      })
+    }
   }
   const sidebarShortcutLabel = formatShortcutLabel('mod+b')
 

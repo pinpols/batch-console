@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { enableAutoUnmount, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { createI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
 import zhCN from '@/locales/zh-CN'
 import RawJsonDisclosure from './RawJsonDisclosure.vue'
 import StructuredSummaryList from './StructuredSummaryList.vue'
 
-vi.mock('@/utils/clipboard', () => ({ copyText: vi.fn().mockResolvedValue(undefined) }))
+const copyTextMock = vi.hoisted(() => vi.fn().mockResolvedValue(true))
+vi.mock('@/utils/clipboard', () => ({ copyText: copyTextMock }))
 
 enableAutoUnmount(afterEach)
 
@@ -16,27 +18,74 @@ const i18n = createI18n({
   messages: { 'zh-CN': zhCN },
 })
 
-describe('RawJsonDisclosure', () => {
-  it('默认折叠，点击展开后展示 JsonPreview 并支持一键复制', async () => {
-    const wrapper = mount(RawJsonDisclosure, {
-      props: { data: { id: 42, status: 'OK' } },
-      global: {
-        plugins: [i18n],
-        stubs: {
-          ElTooltip: { template: '<span><slot /></span>' },
-          JsonPreview: {
-            props: ['data'],
-            template: '<pre data-test="raw-json">{{ JSON.stringify(data) }}</pre>',
-          },
+function mountDisclosure(data: unknown) {
+  return mount(RawJsonDisclosure, {
+    props: { data },
+    global: {
+      plugins: [i18n],
+      stubs: {
+        ElTooltip: { template: '<span><slot /></span>' },
+        JsonPreview: {
+          props: ['data'],
+          template: '<pre data-test="raw-json">{{ JSON.stringify(data) }}</pre>',
         },
       },
-    })
+    },
+  })
+}
+
+describe('RawJsonDisclosure', () => {
+  beforeEach(() => {
+    copyTextMock.mockReset()
+    copyTextMock.mockResolvedValue(true)
+  })
+
+  it('默认折叠，点击展开后展示 JsonPreview 并支持一键复制', async () => {
+    const wrapper = mountDisclosure({ id: 42, status: 'OK' })
 
     expect(wrapper.find('[data-test="raw-json"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('2')
 
     await wrapper.get('.raw-json-disclosure__trigger').trigger('click')
     expect(wrapper.get('[data-test="raw-json"]').text()).toContain('"id":42')
+
+    await wrapper.get('.raw-json-disclosure__btn').trigger('click')
+    await flushPromises()
+    expect(copyTextMock).toHaveBeenCalledOnce()
+    expect(wrapper.find('.raw-json-disclosure__btn .is-copied').exists()).toBe(true)
+  })
+
+  it('字符串 JSON 复制时保留原文，不把大整数改写为带引号字符串', async () => {
+    const raw = '{"id":9007199254740993,"name":"demo"}'
+    const wrapper = mountDisclosure(raw)
+
+    await wrapper.get('.raw-json-disclosure__btn').trigger('click')
+    await flushPromises()
+    expect(copyTextMock).toHaveBeenCalledWith(raw)
+    expect(wrapper.find('.raw-json-disclosure__btn .is-copied').exists()).toBe(true)
+  })
+
+  it('显式传入字符串 "null" 不被 hasPayload 静默隐藏，且复制原文 "null"', async () => {
+    const wrapper = mountDisclosure('null')
+    expect(wrapper.find('.raw-json-disclosure').exists()).toBe(true)
+
+    await wrapper.get('.raw-json-disclosure__btn').trigger('click')
+    await flushPromises()
+    expect(copyTextMock).toHaveBeenCalledWith('null')
+  })
+
+  it('copyText 返回 false 时不展示成功图标并弹出失败提示', async () => {
+    const errorSpy = vi
+      .spyOn(ElMessage, 'error')
+      .mockImplementation(() => ({ close: vi.fn() }) as never)
+    copyTextMock.mockResolvedValueOnce(false)
+    const wrapper = mountDisclosure({ id: 1 })
+
+    await wrapper.get('.raw-json-disclosure__btn').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.raw-json-disclosure__btn .is-copied').exists()).toBe(false)
+    expect(errorSpy).toHaveBeenCalledOnce()
+    errorSpy.mockRestore()
   })
 })
 

@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 
-import { computeDiffCoverage, parseDiff } from '../check-diff-coverage.mjs'
+import { collectExecutableLines, computeDiffCoverage, parseDiff } from '../check-diff-coverage.mjs'
 
 const diff = [
   'diff --git a/src/a.ts b/src/a.ts',
@@ -149,5 +149,51 @@ test('TypeScript enum 走统一 AST 解析计入可执行行（不依赖 Node st
   const res = computeDiffCoverage(enumDiff, coverage, 70)
   assert.equal(res.covered, 0)
   assert.equal(res.total, 1)
+  assert.equal(res.passed, false)
+})
+
+test('未覆盖文件仅修改多行赋值/三元初始化续行时仍计入未覆盖可执行行', () => {
+  // 模拟修改真实文件 src/utils/operationsToolkit.ts 第 143 行（多行赋值续行）且无覆盖率记录
+  const continuationLineDiff = [
+    'diff --git a/src/utils/operationsToolkit.ts b/src/utils/operationsToolkit.ts',
+    '--- a/src/utils/operationsToolkit.ts',
+    '+++ b/src/utils/operationsToolkit.ts',
+    '@@ -143,1 +143,1 @@',
+    "+    lineEndingKinds > 1 ? 'MIXED' : crlf ? 'CRLF' : lf ? 'LF' : cr ? 'CR' : 'NONE'",
+  ].join('\n')
+  const res = computeDiffCoverage(continuationLineDiff, {}, 70)
+  assert.equal(res.covered, 0)
+  assert.equal(res.total, 1)
+  assert.equal(res.passed, false)
+})
+
+test('未覆盖文件的多行类型标注行不误计，而多行初始化表达式续行准确计入', () => {
+  const source = [
+    'export const config: {',
+    '  foo: string',
+    '  bar: number',
+    '} = {',
+    "  foo: 'a',",
+    '  bar: 1,',
+    '}',
+    'export const label: string =',
+    "  config.bar > 0 ? config.foo : 'fallback'",
+  ].join('\n')
+  const lines = [...collectExecutableLines('src/utils/multilineContract.ts', source)].sort(
+    (a, b) => a - b,
+  )
+  // 第 2/3 行类型标注与第 7 行闭合花括号不计入，初始化表达式起止与续行（1, 4, 5, 6, 8, 9）准确计入
+  assert.deepEqual(lines, [1, 4, 5, 6, 8, 9])
+
+  const diffWithMultilineTypeAndInit = [
+    'diff --git a/src/utils/multilineContract.ts b/src/utils/multilineContract.ts',
+    '--- /dev/null',
+    '+++ b/src/utils/multilineContract.ts',
+    '@@ -0,0 +1,9 @@',
+    ...source.split('\n').map((line) => `+${line}`),
+  ].join('\n')
+  const res = computeDiffCoverage(diffWithMultilineTypeAndInit, {}, 70)
+  assert.equal(res.covered, 0)
+  assert.equal(res.total, 6)
   assert.equal(res.passed, false)
 })

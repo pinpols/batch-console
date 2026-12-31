@@ -298,6 +298,12 @@ export default {
       '{online} workers online and {offline} offline; check heartbeats, leases, and task claiming.',
     liveWorkersPrompt:
       'This tenant has {online} online workers and {offline} offline workers. How should I check worker heartbeat and lease impact on job instances?',
+    liveBadgeWorkersDraining: '0 online · {draining} draining',
+    liveWorkersDrainingTitle: 'All workers draining & capacity check',
+    liveWorkersDrainingDesc:
+      '0 workers online and {draining} draining; new jobs and partitions cannot be claimed.',
+    liveWorkersDrainingPrompt:
+      'The tenant currently has 0 online workers and {draining} draining workers. Please diagnose the draining reason, in-flight jobs, and recovery steps.',
     liveBadgeOutbox: '{failures} failed · {backlog} backlog',
     liveOutboxTitle: 'Outbox delivery & retry backlog',
     liveOutboxDesc:
