@@ -39,7 +39,7 @@ export function isInCoverageScope(file) {
 function extractVueScriptSource(vueText) {
   const lines = vueText.split('\n')
   const output = new Array(lines.length).fill('')
-  const scriptBlockRe = /<script\b[^>]*>([\s\S]*?)<\/script>/gi
+  const scriptBlockRe = /<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi
   let match
   while ((match = scriptBlockRe.exec(vueText)) !== null) {
     const fullMatch = match[0]
@@ -90,98 +90,98 @@ export function collectExecutableLines(file, rawSource) {
     true,
     resolveScriptKind(ts, file),
   )
-    const executableLines = new Set()
-    const markStartLine = (node) => {
-      const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
-      executableLines.add(line + 1)
-    }
+  const executableLines = new Set()
+  const markStartLine = (node) => {
+    const { line } = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile))
+    executableLines.add(line + 1)
+  }
 
-    const visit = (node) => {
-      if (
-        ts.isInterfaceDeclaration(node) ||
-        ts.isTypeAliasDeclaration(node) ||
-        ts.isImportDeclaration(node) ||
-        ts.isExportDeclaration(node) ||
-        ts.isEmptyStatement(node) ||
-        hasDeclareModifier(ts, node)
-      ) {
-        return
-      }
-      if (ts.isImportEqualsDeclaration(node)) {
-        if (!node.isTypeOnly) markStartLine(node)
-        return
-      }
-      if (
-        ts.isFunctionDeclaration(node) ||
-        ts.isMethodDeclaration(node) ||
-        ts.isConstructorDeclaration(node) ||
-        ts.isGetAccessorDeclaration(node) ||
-        ts.isSetAccessorDeclaration(node)
-      ) {
-        if (!node.body) return
-        markStartLine(node)
-        visit(node.body)
-        return
-      }
-      if (ts.isPropertyDeclaration(node)) {
-        if (node.initializer) {
-          markStartLine(node)
-          visit(node.initializer)
-        }
-        return
-      }
-      if (ts.isClassStaticBlockDeclaration(node)) {
-        markStartLine(node)
-        visit(node.body)
-        return
-      }
-      if (ts.isClassDeclaration(node)) {
-        markStartLine(node)
-        for (const member of node.members) visit(member)
-        return
-      }
-      if (ts.isEnumDeclaration(node)) {
-        markStartLine(node)
-        return
-      }
-      if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
-        if (ts.isBlock(node.body)) {
-          visit(node.body)
-        } else {
-          markStartLine(node.body)
-          ts.forEachChild(node.body, visit)
-        }
-        return
-      }
-      if (
-        ts.isVariableStatement(node) ||
-        ts.isExpressionStatement(node) ||
-        ts.isReturnStatement(node) ||
-        ts.isThrowStatement(node) ||
-        ts.isIfStatement(node) ||
-        ts.isSwitchStatement(node) ||
-        ts.isForStatement(node) ||
-        ts.isForInStatement(node) ||
-        ts.isForOfStatement(node) ||
-        ts.isWhileStatement(node) ||
-        ts.isDoStatement(node) ||
-        ts.isTryStatement(node) ||
-        ts.isBreakStatement(node) ||
-        ts.isContinueStatement(node) ||
-        ts.isDebuggerStatement(node) ||
-        ts.isWithStatement(node) ||
-        ts.isLabeledStatement(node) ||
-        ts.isExportAssignment(node)
-      ) {
-        markStartLine(node)
-      }
-      ts.forEachChild(node, visit)
+  const visit = (node) => {
+    if (
+      ts.isInterfaceDeclaration(node) ||
+      ts.isTypeAliasDeclaration(node) ||
+      ts.isImportDeclaration(node) ||
+      ts.isExportDeclaration(node) ||
+      ts.isEmptyStatement(node) ||
+      hasDeclareModifier(ts, node)
+    ) {
+      return
     }
+    if (ts.isImportEqualsDeclaration(node)) {
+      if (!node.isTypeOnly) markStartLine(node)
+      return
+    }
+    if (
+      ts.isFunctionDeclaration(node) ||
+      ts.isMethodDeclaration(node) ||
+      ts.isConstructorDeclaration(node) ||
+      ts.isGetAccessorDeclaration(node) ||
+      ts.isSetAccessorDeclaration(node)
+    ) {
+      if (!node.body) return
+      markStartLine(node)
+      visit(node.body)
+      return
+    }
+    if (ts.isPropertyDeclaration(node)) {
+      if (node.initializer) {
+        markStartLine(node)
+        visit(node.initializer)
+      }
+      return
+    }
+    if (ts.isClassStaticBlockDeclaration(node)) {
+      markStartLine(node)
+      visit(node.body)
+      return
+    }
+    if (ts.isClassDeclaration(node)) {
+      markStartLine(node)
+      for (const member of node.members) visit(member)
+      return
+    }
+    if (ts.isEnumDeclaration(node)) {
+      markStartLine(node)
+      return
+    }
+    if (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) {
+      if (ts.isBlock(node.body)) {
+        visit(node.body)
+      } else {
+        markStartLine(node.body)
+        ts.forEachChild(node.body, visit)
+      }
+      return
+    }
+    if (
+      ts.isVariableStatement(node) ||
+      ts.isExpressionStatement(node) ||
+      ts.isReturnStatement(node) ||
+      ts.isThrowStatement(node) ||
+      ts.isIfStatement(node) ||
+      ts.isSwitchStatement(node) ||
+      ts.isForStatement(node) ||
+      ts.isForInStatement(node) ||
+      ts.isForOfStatement(node) ||
+      ts.isWhileStatement(node) ||
+      ts.isDoStatement(node) ||
+      ts.isTryStatement(node) ||
+      ts.isBreakStatement(node) ||
+      ts.isContinueStatement(node) ||
+      ts.isDebuggerStatement(node) ||
+      ts.isWithStatement(node) ||
+      ts.isLabeledStatement(node) ||
+      ts.isExportAssignment(node)
+    ) {
+      markStartLine(node)
+    }
+    ts.forEachChild(node, visit)
+  }
 
-    for (const stmt of sourceFile.statements) {
-      visit(stmt)
-    }
-    return executableLines
+  for (const stmt of sourceFile.statements) {
+    visit(stmt)
+  }
+  return executableLines
 }
 
 function resolveUncoveredSourceText(absolutePath, lineMap) {
