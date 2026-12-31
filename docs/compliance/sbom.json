@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:3990daa4-ce71-a566-4d14-d2cbbdbfe7ff",
+  "serialNumber": "urn:uuid:b1ff74ac-3d6d-e808-bf12-94dc44238f99",
   "version": 1,
   "metadata": {
     "component": {
@@ -12147,10 +12147,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/glob@14.0.7",
+      "bom-ref": "pkg:npm/glob@15.0.20",
       "name": "glob",
-      "version": "14.0.7",
-      "purl": "pkg:npm/glob@14.0.7",
+      "version": "15.0.20",
+      "purl": "pkg:npm/glob@15.0.20",
       "licenses": [
         {
           "license": {
@@ -12162,7 +12162,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/glob/-/glob-14.0.7.tgz"
+          "url": "https://registry.npmjs.org/glob/-/glob-15.0.20.tgz"
         }
       ]
     },
@@ -13596,10 +13596,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/js-yaml@4.3.2",
+      "bom-ref": "pkg:npm/js-yaml@4.3.3",
       "name": "js-yaml",
-      "version": "4.3.2",
-      "purl": "pkg:npm/js-yaml@4.3.2",
+      "version": "4.3.3",
+      "purl": "pkg:npm/js-yaml@4.3.3",
       "licenses": [
         {
           "license": {
@@ -13611,7 +13611,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.2.tgz"
+          "url": "https://registry.npmjs.org/js-yaml/-/js-yaml-4.3.3.tgz"
         }
       ]
     },
@@ -14772,27 +14772,6 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/minipass@7.1.3",
-      "name": "minipass",
-      "version": "7.1.3",
-      "purl": "pkg:npm/minipass@7.1.3",
-      "licenses": [
-        {
-          "license": {
-            "id": "BlueOak-1.0.0"
-          }
-        }
-      ],
-      "scope": "optional",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://registry.npmjs.org/minipass/-/minipass-7.1.3.tgz"
-        }
-      ]
-    },
-    {
-      "type": "library",
       "bom-ref": "pkg:npm/minisearch@7.2.0",
       "name": "minisearch",
       "version": "7.2.0",
@@ -15465,10 +15444,10 @@
     },
     {
       "type": "library",
-      "bom-ref": "pkg:npm/path-scurry@3.0.3",
+      "bom-ref": "pkg:npm/path-scurry@4.1.8",
       "name": "path-scurry",
-      "version": "3.0.3",
-      "purl": "pkg:npm/path-scurry@3.0.3",
+      "version": "4.1.8",
+      "purl": "pkg:npm/path-scurry@4.1.8",
       "licenses": [
         {
           "license": {
@@ -15480,7 +15459,7 @@
       "externalReferences": [
         {
           "type": "distribution",
-          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-3.0.3.tgz"
+          "url": "https://registry.npmjs.org/path-scurry/-/path-scurry-4.1.8.tgz"
         }
       ]
     },
@@ -20266,7 +20245,7 @@
         "pkg:npm/get-own-enumerable-property-symbols@3.0.2",
         "pkg:npm/get-proto@1.0.1",
         "pkg:npm/get-symbol-description@1.1.0",
-        "pkg:npm/glob@14.0.7",
+        "pkg:npm/glob@15.0.20",
         "pkg:npm/glob-parent@6.0.2",
         "pkg:npm/globals@17.13.0",
         "pkg:npm/globalthis@1.0.4",
@@ -20335,7 +20314,7 @@
         "pkg:npm/js-cookie@3.0.8",
         "pkg:npm/js-levenshtein@1.1.6",
         "pkg:npm/js-tokens@10.0.3",
-        "pkg:npm/js-yaml@4.3.2",
+        "pkg:npm/js-yaml@4.3.3",
         "pkg:npm/jsdom@30.1.3",
         "pkg:npm/jsesc@3.1.0",
         "pkg:npm/json-bigint@1.0.0",
@@ -20391,7 +20370,6 @@
         "pkg:npm/mime-db@1.52.0",
         "pkg:npm/mime-types@2.1.35",
         "pkg:npm/minimatch@11.0.31",
-        "pkg:npm/minipass@7.1.3",
         "pkg:npm/minisearch@7.2.0",
         "pkg:npm/mitt@3.0.1",
         "pkg:npm/mlly@1.8.2",
@@ -20424,7 +20402,7 @@
         "pkg:npm/path-exists@4.0.0",
         "pkg:npm/path-key@3.1.1",
         "pkg:npm/path-parse@1.0.7",
-        "pkg:npm/path-scurry@3.0.3",
+        "pkg:npm/path-scurry@4.1.8",
         "pkg:npm/pathe@2.0.3",
         "pkg:npm/perfect-debounce@1.0.0",
         "pkg:npm/picocolors@1.1.1",

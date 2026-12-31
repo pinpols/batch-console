@@ -13,7 +13,7 @@
 |---|---:|
 | Runtime direct dependencies | 37 |
 | Development direct dependencies | 38 |
-| Resolved lockfile components | 936 |
+| Resolved lockfile components | 935 |
 
 ## 许可证分布
 
@@ -23,7 +23,7 @@
 | (MPL-2.0 OR Apache-2.0) | 1 |
 | 0BSD | 1 |
 | Apache-2.0 | 28 |
-| BlueOak-1.0.0 | 6 |
+| BlueOak-1.0.0 | 5 |
 | BSD-2-Clause | 13 |
 | BSD-3-Clause | 12 |
 | CC-BY-4.0 | 1 |
