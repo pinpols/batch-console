@@ -32,6 +32,7 @@
 | `scripts/ci/merge-vitest-shards.mjs`              | 合并多片 Vitest 报告与覆盖率并校验全局覆盖率阈值。 |
 | `scripts/changelog-assemble.mjs`                  | 将 `changelog.d/*.md` 碎片汇总写入 `CHANGELOG.md`。 |
 | `scripts/ci/test-gate-result-collection.sh`       | 门禁结果与聚合模式自测。                           |
+| `scripts/ci/smoke-docker-image.sh`                | 前端 Docker 镜像非 root、只读 rootfs、响应头、缓存与缺参 fail-closed 运行态冒烟门禁。 |
 | `scripts/verify-governance.sh`                    | 本地治理门禁总入口。                               |
 
 ## 开发与文档

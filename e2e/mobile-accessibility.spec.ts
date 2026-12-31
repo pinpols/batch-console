@@ -205,7 +205,7 @@ for (const { route, initial, next } of [
 test('approval cards keep long targets, submitters, dates, and rejection reasons in aligned rows', async ({
   page,
 }) => {
-  const rows = [
+  const rows: Array<(typeof FIXTURES.approvals)[number] & { rejectionReason?: string }> = [
     {
       ...FIXTURES.approvals[0],
       approvalStatus: 'REJECTED',

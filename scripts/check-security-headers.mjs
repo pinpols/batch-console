@@ -72,12 +72,30 @@ function assertHeaders(response, path) {
   }
 }
 
-for (const path of ['/', '/login', '/healthz']) {
+for (const path of ['/', '/login', '/healthz', '/version.json', '/sw.js']) {
   const url = new URL(path, origin)
   const response = await fetch(url, {
     redirect: 'follow',
     signal: AbortSignal.timeout(10_000),
   })
   assertHeaders(response, path)
+  const cacheControl = (response.headers.get('cache-control') || '').toLowerCase()
+  if (path === '/version.json') {
+    if (!cacheControl.includes('no-store')) {
+      throw new Error(`/version.json Cache-Control must include no-store (got: ${cacheControl})`)
+    }
+    const payload = await response.json()
+    if (!payload || typeof payload !== 'object' || typeof payload.version !== 'string') {
+      throw new Error('/version.json did not return a valid version JSON object')
+    }
+  } else if (path === '/sw.js') {
+    const contentType = (response.headers.get('content-type') || '').toLowerCase()
+    if (!contentType.includes('javascript')) {
+      throw new Error(`/sw.js must return a JavaScript Content-Type (got: ${contentType})`)
+    }
+    if (!cacheControl.includes('no-cache')) {
+      throw new Error(`/sw.js Cache-Control must include no-cache (got: ${cacheControl})`)
+    }
+  }
   console.log(`[security-headers] PASS ${path} HTTP ${response.status}`)
 }

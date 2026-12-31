@@ -12,9 +12,9 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-const ROOT = process.cwd()
-const SCAN_DIRS = [path.join(ROOT, 'src/views'), path.join(ROOT, 'src/components')]
+const DEFAULT_ROOT = process.cwd()
 
 const SHORT_COLUMN_PROPS = new Set([
   'candidateCount',
@@ -45,9 +45,9 @@ const SHORT_COLUMN_PROPS = new Set([
 
 const NUMERIC_ID_PROP_RE = /^(?:id|ruleId|runId|jobId|taskId|fileId|pipelineId|instanceId|definitionId|workflowDefinitionId|relatedJobInstanceId)$/
 
-function loadColWidthMap() {
+export function loadColWidthMap(repoRoot = DEFAULT_ROOT) {
   const map = new Map()
-  const filePath = path.join(ROOT, 'src/constants/tableColumns.ts')
+  const filePath = path.join(repoRoot, 'src/constants/tableColumns.ts')
   if (!fs.existsSync(filePath)) return map
   const src = fs.readFileSync(filePath, 'utf8')
   for (const m of src.matchAll(/\b([A-Z0-9_]+)\s*:\s*(\d+)\s*,/g)) {
@@ -55,8 +55,6 @@ function loadColWidthMap() {
   }
   return map
 }
-
-const COL_WIDTH_MAP = loadColWidthMap()
 
 function walkVue(dir) {
   const out = []
@@ -141,11 +139,11 @@ function parseAttr(attrs, name) {
   return m ? m[1] : null
 }
 
-function parseNum(val) {
+function parseNum(val, colWidthMap) {
   if (!val) return null
   const colWidthMatch = val.match(/^COL_WIDTH\.([A-Z0-9_]+)$/)
   if (colWidthMatch) {
-    return COL_WIDTH_MAP.get(colWidthMatch[1]) ?? null
+    return colWidthMap.get(colWidthMatch[1]) ?? null
   }
   const n = Number(val)
   return Number.isFinite(n) ? n : null
@@ -165,16 +163,12 @@ function simulate1920(cols) {
   })
 }
 
-const files = SCAN_DIRS.flatMap(walkVue)
-let tableCount = 0
-const violations = []
-
-for (const filePath of files) {
-  const src = fs.readFileSync(filePath, 'utf8')
+export function checkTableWidthsInSource(rel, src, colWidthMap = loadColWidthMap()) {
   const tplMatch = src.match(/<template>([\s\S]*)<\/template>/)
-  if (!tplMatch) continue
+  if (!tplMatch) return { tableCount: 0, violations: [] }
   const tpl = tplMatch[1]
-  const rel = path.relative(ROOT, filePath)
+  let tableCount = 0
+  const violations = []
 
   for (const table of extractElements(tpl, ['ProTable', 'el-table'])) {
     const rawCols = extractElements(table.inner, ['el-table-column', 'DatetimeColumn'])
@@ -184,8 +178,8 @@ for (const filePath of files) {
     const cols = rawCols.map((rc) => {
       const type = parseAttr(rc.attrs, 'type')
       const prop = parseAttr(rc.attrs, 'prop') || ''
-      const width = parseNum(parseAttr(rc.attrs, 'width'))
-      const minWidth = parseNum(parseAttr(rc.attrs, 'min-width'))
+      const width = parseNum(parseAttr(rc.attrs, 'width'), colWidthMap)
+      const minWidth = parseNum(parseAttr(rc.attrs, 'min-width'), colWidthMap)
       const isDatetime = rc.tag === 'DatetimeColumn'
       const lineNo = tpl.slice(0, table.index + rc.index).split('\n').length
       const dtCount = (rc.inner.match(/<DatetimeText\b/g) || []).length
@@ -223,16 +217,28 @@ for (const filePath of files) {
         if (col.prop === 'enabled' && col.explicitWidth < 92) {
           violations.push(`${loc} 布尔状态列 [enabled] 定宽 ${col.explicitWidth}px < 92px`)
         } else if (col.prop !== 'enabled' && col.explicitWidth < 116) {
-          violations.push(`${loc} 状态列 [${col.prop || 'status'}] 定宽 ${col.explicitWidth}px < 116px`)
+          violations.push(
+            `${loc} 状态列 [${col.prop || 'status'}] 定宽 ${col.explicitWidth}px < 116px`,
+          )
         }
       }
       if (col.hasSingleLineDateRange && col.explicitWidth != null && col.explicitWidth < 240) {
         violations.push(`${loc} 单行起止时间列定宽 ${col.explicitWidth}px < 240px`)
       }
-      if (!col.hasRowActions && col.btnCount >= 2 && col.explicitWidth != null && col.explicitWidth < 156) {
+      if (
+        !col.hasRowActions &&
+        col.btnCount >= 2 &&
+        col.explicitWidth != null &&
+        col.explicitWidth < 156
+      ) {
         violations.push(`${loc} 多按钮操作列定宽 ${col.explicitWidth}px < 156px`)
       }
-      if (!col.hasRowActions && col.btnCount === 1 && col.explicitWidth != null && col.explicitWidth < 100) {
+      if (
+        !col.hasRowActions &&
+        col.btnCount === 1 &&
+        col.explicitWidth != null &&
+        col.explicitWidth < 100
+      ) {
         violations.push(`${loc} 单按钮操作列定宽 ${col.explicitWidth}px < 100px`)
       }
       if (NUMERIC_ID_PROP_RE.test(col.prop) && col.explicitWidth != null && col.explicitWidth < 80) {
@@ -245,12 +251,41 @@ for (const filePath of files) {
       }
     }
   }
+
+  return { tableCount, violations }
 }
 
-if (violations.length > 0) {
-  console.error(`[table-widths] 检出 ${violations.length} 处列宽违规：`)
-  for (const v of violations) console.error(`  - ${v}`)
-  process.exit(1)
+export function checkTableWidths(repoRoot = DEFAULT_ROOT) {
+  const scanDirs = [path.join(repoRoot, 'src/views'), path.join(repoRoot, 'src/components')]
+  const colWidthMap = loadColWidthMap(repoRoot)
+  const files = scanDirs.flatMap(walkVue)
+  let tableCount = 0
+  const violations = []
+
+  for (const filePath of files) {
+    const src = fs.readFileSync(filePath, 'utf8')
+    const rel = path.relative(repoRoot, filePath)
+    const res = checkTableWidthsInSource(rel, src, colWidthMap)
+    tableCount += res.tableCount
+    violations.push(...res.violations)
+  }
+
+  return { fileCount: files.length, tableCount, violations }
 }
 
-console.log(`[table-widths] 通过：共扫描 ${files.length} 个组件、${tableCount} 张桌面表格，零列宽违规`)
+export function main() {
+  const { fileCount, tableCount, violations } = checkTableWidths(DEFAULT_ROOT)
+  if (violations.length > 0) {
+    console.error(`[table-widths] 检出 ${violations.length} 处列宽违规：`)
+    for (const v of violations) console.error(`  - ${v}`)
+    return 1
+  }
+  console.log(
+    `[table-widths] 通过：共扫描 ${fileCount} 个组件、${tableCount} 张桌面表格，零列宽违规`,
+  )
+  return 0
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  process.exit(main())
+}

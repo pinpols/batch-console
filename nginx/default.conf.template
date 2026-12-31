@@ -31,7 +31,24 @@ server {
 
     # ────── /api 反代到 BE ──────
     # 路径透传(BE 期望 /api/console/* 完整路径),保留 Host / X-Real-IP / X-Forwarded-* 头
-    # WebSocket / SSE 升级头也带上(/api/console/ops/summary/events 走 SSE)
+    # SSE 流式接口单独走 api-proxy-sse.conf（禁缓冲 + 3600s 长超时），与常规 REST 接口 60s 超时隔离。
+    # 显式覆盖所有控制台 SSE 路由，避免误匹配 POST /api/console/telemetry/events 等常规接口。
+    location ~ ^/api/console/stream/[^/]+/events$ {
+        include /etc/nginx/snippets/api-proxy-sse.conf;
+    }
+
+    location ~ ^/api/console/(workflow-definitions|workers|alerts|workflow-runs|pipeline-progress|ops/summary|dashboard/daily-progress)/events$ {
+        include /etc/nginx/snippets/api-proxy-sse.conf;
+    }
+
+    location ~ ^/api/console/(job-instances|workflow-runs)/[^/]+/execution-progress/events$ {
+        include /etc/nginx/snippets/api-proxy-sse.conf;
+    }
+
+    location ~ ^/api/console/ai/(.+/)?(stream|chat/stream)$ {
+        include /etc/nginx/snippets/api-proxy-sse.conf;
+    }
+
     location = /api/console/ai/attachments {
         # 覆盖后端允许的 20 MiB 硬上限及 multipart 开销；实际租户限制仍由后端配置裁决。
         client_max_body_size 21m;
@@ -107,7 +124,7 @@ server {
         proxy_set_header   X-Original-URI        $request_uri;
         proxy_set_header   X-Real-IP             $remote_addr;
         proxy_set_header   X-Forwarded-For       $proxy_add_x_forwarded_for;
-        proxy_set_header   X-Forwarded-Proto     $scheme;
+        proxy_set_header   X-Forwarded-Proto     $proxy_x_forwarded_proto;
         proxy_set_header   Cookie                $http_cookie;
         proxy_set_header   Authorization         $http_authorization;
         # 鉴权 SLO:300ms 内必须出结果,超时按拒绝
@@ -151,6 +168,25 @@ server {
         try_files $uri =404;
     }
 
+    # ────── 关键脚本入口：禁止缓存且缺失时返回 404（禁止回退 200 text/html）──────
+    location = /sw.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+        try_files $uri =404;
+    }
+
+    location = /push-handler.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+        try_files $uri =404;
+    }
+
+    location = /app-bootstrap.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+        try_files $uri =404;
+    }
+
     # ────── SPA fallback:vue-router history 模式所有路由 → /index.html ──────
     location / {
         try_files $uri $uri/ /index.html;
@@ -165,4 +201,10 @@ server {
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      close;
+}
+
+# TLS 终止在前端反代（Ingress/ALB）时优先透传外层 X-Forwarded-Proto，未提供时回落容器内 $scheme
+map $http_x_forwarded_proto $proxy_x_forwarded_proto {
+    default $http_x_forwarded_proto;
+    ''      $scheme;
 }

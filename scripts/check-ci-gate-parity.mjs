@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { classifyPaths } from './ci/classify-pr-scope.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GATE_CODE = 'CI_GATE_PARITY'
@@ -106,6 +107,38 @@ export function validateParity(repoRoot) {
   for (const checkName of matrix.required_checks ?? []) {
     if (!allJobNames.has(checkName)) {
       errors.push(`Ruleset 必需检查名称 '${checkName}' 在 pr-gate.yml / full-ci-gate.yml 中缺失`)
+    }
+  }
+
+  // 校验 critical_business_journeys：声明路径须真实存在且能触发 classify-pr-scope 的 run-critical-e2e
+  if (Array.isArray(matrix.critical_business_journeys)) {
+    for (const journey of matrix.critical_business_journeys) {
+      const journeyId = String(journey?.id ?? '').trim() || '(unknown)'
+      if (!Array.isArray(journey?.paths) || journey.paths.length === 0) {
+        errors.push(`关键业务旅程 '${journeyId}' 缺少有效 paths 列表`)
+        continue
+      }
+      for (const declaredPath of journey.paths) {
+        const clean = String(declaredPath ?? '').trim()
+        if (!clean) {
+          errors.push(`关键业务旅程 '${journeyId}' 包含空路径`)
+          continue
+        }
+        const exists =
+          existsSync(join(repoRoot, clean)) ||
+          existsSync(join(repoRoot, `${clean}.ts`)) ||
+          existsSync(join(repoRoot, `${clean}.vue`))
+        if (!exists) {
+          errors.push(`关键业务旅程 '${journeyId}' 声明的路径 '${clean}' 在仓库中不存在`)
+        }
+        const probeFile = clean.endsWith('/') ? `${clean}Probe.vue` : `${clean}.ts`
+        const scope = classifyPaths([probeFile])
+        if (!scope['run-critical-e2e']) {
+          errors.push(
+            `关键业务旅程 '${journeyId}' 的路径 '${clean}' 未在 scripts/ci/classify-pr-scope.mjs 中触发 run-critical-e2e`,
+          )
+        }
+      }
     }
   }
 

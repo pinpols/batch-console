@@ -41,7 +41,9 @@ ENV VITE_TELEMETRY_ENABLED=$VITE_TELEMETRY_ENABLED
 ENV VITE_TELEMETRY_ENDPOINT=$VITE_TELEMETRY_ENDPOINT
 ENV VITE_GRAFANA_URL=$VITE_GRAFANA_URL
 ENV VITE_TEMPO_URL=$VITE_TEMPO_URL
-RUN npm run ${BUILD_MODE}
+RUN npm run ${BUILD_MODE} && \
+    find dist -type f \( -name '*.js' -o -name '*.css' -o -name '*.svg' -o -name '*.json' -o -name '*.html' -o -name '*.webmanifest' \) \
+      -size +1023c -exec gzip -9 -k -f {} +
 
 # 后端文档通过 BuildKit named context 只读注入；与本仓 docs/ 构建为一个站点。
 # backend-docs 是 BuildKit named context，不是构建阶段；hadolint 无法识别。
@@ -80,6 +82,15 @@ COPY --from=build /app/tools/docs-bridge/frontend/.vitepress/dist /var/www/batch
 
 # Nginx fails startup if deployment omits BACKEND_UPSTREAM_HOST; local Compose supplies its own default.
 ENV NGINX_PORT=8080
+
+# 启动前显式校验 BACKEND_UPSTREAM_HOST，缺失或为空时 fail-closed 退出。
+# hadolint ignore=SC2016
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    'set -eu' \
+    '[ -n "${BACKEND_UPSTREAM_HOST:-}" ] || { echo "ERROR: BACKEND_UPSTREAM_HOST is required" >&2; exit 1; }' \
+    > /docker-entrypoint.d/05-require-upstream.sh \
+    && chmod 0755 /docker-entrypoint.d/05-require-upstream.sh
 
 USER batch:batch
 

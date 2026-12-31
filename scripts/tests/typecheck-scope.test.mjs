@@ -48,6 +48,12 @@ const configurationProbe: string = ${literal('node')}
 export default defineConfig({ define: { __PROBE__: JSON.stringify(configurationProbe) } })
 `,
     )
+    writeFileSync(
+      join(fixture, 'e2e/support/probe.ts'),
+      `
+export const e2eProbe: string = ${literal('e2e')}
+`,
+    )
   }
 
   function runTypecheck() {
@@ -63,8 +69,14 @@ export default defineConfig({ define: { __PROBE__: JSON.stringify(configurationP
 
   try {
     mkdirSync(join(fixture, 'src'))
+    mkdirSync(join(fixture, 'e2e/support'), { recursive: true })
     symlinkSync(join(root, 'node_modules'), join(fixture, 'node_modules'), 'dir')
-    for (const config of ['tsconfig.json', 'tsconfig.app.json', 'tsconfig.node.json']) {
+    for (const config of [
+      'tsconfig.json',
+      'tsconfig.app.json',
+      'tsconfig.node.json',
+      'tsconfig.e2e.json',
+    ]) {
       copyFileSync(join(root, config), join(fixture, config))
     }
     writeFileSync(
@@ -86,6 +98,7 @@ export default defineConfig({ define: { __PROBE__: JSON.stringify(configurationP
       ['ts', 'src/probe.ts'],
       ['vue', 'src/Probe.vue'],
       ['node', 'vite.config.ts'],
+      ['e2e', 'e2e/support/probe.ts'],
     ]) {
       await context.test(`${source} 中的类型错误必须阻断`, () => {
         writeSources(scope)

@@ -99,8 +99,9 @@ function walkSourceFiles(dir, out = []) {
 function checkStaticReferences(validKeys) {
   const srcRoot = path.resolve('src')
   const files = walkSourceFiles(srcRoot)
+  // 允许 Prettier 多行换行（如 t(\n  'namespace.key')）与 *Key 属性值跨行
   const refRegex =
-    /(?:\bt\(|labelKey:\s*|titleKey:\s*|descriptionKey:\s*|emptyKey:\s*)['"]([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)['"]/g
+    /(?:\bt\(\s*|labelKey:\s*|titleKey:\s*|descriptionKey:\s*|emptyKey:\s*)['"]([a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+)['"]/g
   const missing = []
 
   for (const file of files) {

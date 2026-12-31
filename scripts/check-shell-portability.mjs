@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 用途：检查 Shell 脚本在 Linux CI 与 macOS 本地的跨平台兼容性。
+// 用途：检查 Shell 脚本在 Linux CI 与 macOS 本地的跨平台兼容性，以及内嵌 bash -c / sh -c 语法正确性。
 // 用法：在仓库根目录执行 node scripts/check-shell-portability.mjs。
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -12,7 +12,8 @@ const GATE_NAME = 'Shell 跨平台兼容性'
 const EXTRA_FILES = ['.husky/pre-commit', '.husky/pre-push']
 const EXEMPTION = /^#\s*shell-min-version:\s*4\b/m
 
-const LINE_RULES = [
+// Linux/macOS 命令差异规则：永远不受 # shell-min-version: 4 豁免
+const PORTABILITY_LINE_RULES = [
   {
     name: 'bsd-sed-in-place',
     pattern: /\bsed\s+-i\s+(['"]{2}|'')/,
@@ -49,6 +50,10 @@ const LINE_RULES = [
     pattern: /\bxargs\b[^|;\n]*\s-r\b/,
     message: 'BSD xargs 不支持 -r，请改用读循环。',
   },
+]
+
+// Bash 3.2 语法兼容规则：仅在文件头显式声明 # shell-min-version: 4 时豁免
+const BASH32_LINE_RULES = [
   {
     name: 'lowercase-expansion',
     pattern: /\$\{[A-Za-z_][A-Za-z0-9_]*,,}/,
@@ -69,6 +74,11 @@ const LINE_RULES = [
     name: 'associative-array',
     pattern: /\b(declare|local|typeset)\s+-[A-Za-z]*A(\s|$)/,
     message: '关联数组需要 Bash 4+，请改用索引数组或其他查表方式。',
+  },
+  {
+    name: 'bash42-var-test',
+    pattern: /\[\[\s+-v\s+[A-Za-z_][A-Za-z0-9_]*/,
+    message: '[[ -v var ]] 需要 Bash 4.2+，请改用 [[ -n "${var+x}" ]] 兼容 macOS Bash 3.2。',
   },
 ]
 
@@ -104,17 +114,82 @@ function isCommentOrBlank(line) {
   return trimmed === '' || trimmed.startsWith('#')
 }
 
-function isExempt(content) {
+function isBash4Declared(content) {
   return EXEMPTION.test(content.split('\n').slice(0, 15).join('\n'))
 }
 
+/**
+ * 提取单行内静态 `bash -c '...'` / `sh -c "..."` 字符串并用 `bash -n` / `sh -n` 校验语法，
+ * 拦截外层 `bash -n` 无法发现的内嵌脚本语法错误。
+ */
+function checkNestedShellSyntax(relativePath, lines) {
+  const errors = []
+  const nestedRe = /\b(bash|sh)\s+(?:-[a-zA-Z]+\s+)*-c\s+(['"])/g
+
+  lines.forEach((line, index) => {
+    if (isCommentOrBlank(line)) return
+    nestedRe.lastIndex = 0
+    let m
+    while ((m = nestedRe.exec(line)) !== null) {
+      const shellBin = m[1]
+      const quote = m[2]
+      const start = m.index + m[0].length
+      let end = -1
+      let script = ''
+      for (let i = start; i < line.length; i += 1) {
+        const ch = line[i]
+        if (quote === '"' && ch === '\\' && i + 1 < line.length) {
+          const next = line[i + 1]
+          if (next === '"' || next === '$' || next === '`' || next === '\\') {
+            script += next
+          } else {
+            script += ch + next
+          }
+          i += 1
+          continue
+        }
+        if (ch === quote) {
+          end = i
+          break
+        }
+        script += ch
+      }
+      if (end === -1) continue
+      const trimmed = script.trim()
+      // 跳过纯变量间接执行（如 bash -c "$CMD"）
+      if (!trimmed || /^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?$/.test(trimmed)) continue
+
+      try {
+        execFileSync(shellBin, ['-n'], {
+          input: `${trimmed}\n`,
+          stdio: ['pipe', 'pipe', 'pipe'],
+          encoding: 'utf8',
+        })
+      } catch (err) {
+        const detail = String(err.stderr || err.message || '')
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean)[0]
+        errors.push(
+          `${relativePath}:${index + 1}: nested-shell-syntax: 内嵌 ${shellBin} -c 语法错误: ${detail || 'syntax error'}`,
+        )
+      }
+    }
+  })
+
+  return errors
+}
+
 export function scanContent(relativePath, content) {
-  if (isExempt(content)) return []
+  const bash4Only = isBash4Declared(content)
+  const activeLineRules = bash4Only
+    ? PORTABILITY_LINE_RULES
+    : [...PORTABILITY_LINE_RULES, ...BASH32_LINE_RULES]
   const errors = []
   const lines = content.split('\n')
   lines.forEach((line, index) => {
     if (isCommentOrBlank(line)) return
-    for (const rule of LINE_RULES) {
+    for (const rule of activeLineRules) {
       if (!rule.pattern.test(line)) continue
       if (rule.allow?.test(line)) continue
       errors.push(`${relativePath}:${index + 1}: ${rule.name}: ${rule.message}`)
@@ -125,6 +200,7 @@ export function scanContent(relativePath, content) {
     const line = lines.findIndex((candidate) => rule.usage.test(candidate))
     errors.push(`${relativePath}:${line + 1}: ${rule.name}: ${rule.message}`)
   }
+  errors.push(...checkNestedShellSyntax(relativePath, lines))
   return errors
 }
 

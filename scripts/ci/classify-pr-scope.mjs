@@ -12,8 +12,14 @@ const DOCKER_RELEVANT_EXACT = new Set([
   'package-lock.json',
   'index.html',
   '.github/workflows/full-ci-gate.yml',
+  '.github/workflows/build-image.yml',
   'scripts/ci/classify-pr-scope.sh',
   'scripts/ci/classify-pr-scope.mjs',
+  'scripts/ci/smoke-docker-image.sh',
+  'scripts/check-security-headers.mjs',
+  'scripts/check-container-governance.mjs',
+  'scripts/tests/nginx-routing.test.mjs',
+  'scripts/tests/dockerfile-healthcheck.test.mjs',
 ])
 
 const DEPS_FILES = new Set([
@@ -93,6 +99,7 @@ function isDockerRelevantPath(p) {
   if (DOCKER_RELEVANT_EXACT.has(p)) return true
   if (
     p.startsWith('Dockerfile') ||
+    p.startsWith('docker-compose') ||
     p.startsWith('docker/') ||
     p.startsWith('nginx') ||
     p.startsWith('deploy/') ||
@@ -238,10 +245,12 @@ function isCriticalE2eSelfPath(p) {
 }
 
 function isL3CriticalPath(p) {
+  if (isUnitTestPath(p)) return false
   return L3_CRITICAL_PATH_PREFIXES.some((prefix) => p.startsWith(prefix))
 }
 
 function isL2SharedPath(p) {
+  if (isUnitTestPath(p)) return false
   return L2_SHARED_PATH_PREFIXES.some((prefix) => p.startsWith(prefix))
 }
 

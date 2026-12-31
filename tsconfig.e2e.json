@@ -1,0 +1,25 @@
+{
+  "extends": "@vue/tsconfig/tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": [
+    "e2e/support/**/*.ts",
+    "e2e/critical-business-mock.spec.ts",
+    "e2e/ui-invariant-harness.spec.ts",
+    "e2e/visual-regression.spec.ts",
+    "e2e/mobile-smoke.spec.ts",
+    "e2e/mobile-accessibility.spec.ts",
+    "e2e/performance-*.spec.ts"
+  ]
+}

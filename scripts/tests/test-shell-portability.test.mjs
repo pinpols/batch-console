@@ -45,6 +45,28 @@ test('注释和索引数组不误报', () => {
   assert.equal(find('# mapfile 只在说明里出现\nlocal -a rows=()\n'), '')
 })
 
-test('显式 Bash 4 声明允许豁免', () => {
+test('显式 Bash 4 声明仅豁免 Bash 3.2 语法，不豁免跨平台命令差异', () => {
   assert.equal(find('#!/usr/bin/env bash\n# shell-min-version: 4\ndeclare -A lookup=()\n'), '')
+  assert.match(find('[[ -v MY_VAR ]] && echo ok\n'), /bash42-var-test/)
+  assert.equal(
+    find('#!/usr/bin/env bash\n# shell-min-version: 4\n[[ -v MY_VAR ]] && echo ok\n'),
+    '',
+  )
+  assert.match(
+    find("#!/usr/bin/env bash\n# shell-min-version: 4\nsed -i '' 's/a/b/' file\n"),
+    /bsd-sed-in-place/,
+  )
+  assert.match(
+    find('#!/usr/bin/env bash\n# shell-min-version: 4\nshasum -a 256 file\n'),
+    /shasum-sha256-without-fallback/,
+  )
+})
+
+test('内嵌 bash -c / sh -c 静态脚本语法错误被拦截，合法脚本放行', () => {
+  assert.match(
+    find('bash -c \'[[ "$x" == "1" ]]; then echo ok; fi\'\n'),
+    /nested-shell-syntax/,
+  )
+  assert.equal(find('bash -c \'if [[ "$x" == "1" ]]; then echo ok; fi\'\n'), '')
+  assert.equal(find('bash -c "$DYNAMIC_CMD"\n'), '')
 })

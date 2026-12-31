@@ -93,6 +93,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_TITLE: ${{ github.event.pull_request.title }}
+          CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
         run: |
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             bash scripts/ci/run-gate.sh --group hygiene FE_PR_TITLE "PR 标题规范" -- node scripts/ci/check-pr-title.mjs
@@ -187,7 +188,9 @@ jobs:
         shell: bash
         run: |
           GITLEAKS_VERSION=8.30.1
+          GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
           curl -fsSL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
           bash scripts/ci/run-gate.sh --group security FE_SECRET_SCAN "密钥泄漏扫描" -- bash scripts/ci/gitleaks-scan.sh
@@ -211,18 +214,25 @@ jobs:
       - name: Documentation governance (docs-only)
         if: needs.changes.outputs.docs-only == 'true'
         shell: bash
+        env:
+          CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
         run: |
           bash scripts/ci/run-gate.sh --group governance FE_DOCS "文档治理" -- npm run check:docs
           bash scripts/ci/run-gate.sh --group governance FE_DOCS_FRESHNESS "文档索引与状态新鲜度" -- npm run check:docs-freshness
           bash scripts/ci/run-gate.sh --group governance FE_GO_LIVE_READINESS "上线准入文档治理" -- npm run check:go-live-readiness
           bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
 
-      # 纯 Workflow PR 无需安装依赖，直接执行 workflow 治理与 Changelog 同步检查（配对 actionlint）。
+      # 纯 Workflow PR 无需安装依赖，执行 workflow 治理、CI 覆盖差异矩阵、环境变量治理、workflow 回归单测与 Changelog 同步检查（配对 actionlint）。
       - name: Workflow governance (workflow-only)
         if: needs.changes.outputs.workflow-only == 'true'
         shell: bash
+        env:
+          CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
         run: |
           bash scripts/ci/run-gate.sh --group governance FE_WORKFLOWS "Workflow 治理" -- npm run check:workflows
+          bash scripts/ci/run-gate.sh --group governance FE_CI_PARITY "PR 与 Full Gate 覆盖差异治理" -- npm run check:ci-parity
+          bash scripts/ci/run-gate.sh --group configuration FE_ENV "环境变量治理" -- npm run check:env
+          bash scripts/ci/run-gate.sh --group testing FE_WORKFLOW_TESTS "Workflow 与路由治理单测" -- node --test scripts/tests/ci-gate-parity.test.mjs scripts/tests/automerge-workflow.test.mjs scripts/tests/main-health-watchdog.test.mjs scripts/tests/classify-pr-scope.test.mjs scripts/tests/compute-pr-shard-hash.test.mjs
           bash scripts/ci/run-gate.sh FE_CHANGELOG "Changelog 同步" -- npm run check:changelog
 
       - name: Check Chinese explanatory comments
@@ -254,6 +264,7 @@ jobs:
         if: needs.changes.outputs.docs-only != 'true' && needs.changes.outputs.workflow-only != 'true'
         env:
           BASELINE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || 'origin/main' }}
+          CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || '' }}
         run: bash scripts/verify-governance.sh
 
       # zh-CN ↔ en-US 1:1 对齐检查 — build 隐含会跑,这里前置以便快失败
@@ -398,9 +409,7 @@ jobs:
         if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: bash scripts/ci/run-gate.sh --group testing FE_RELEASE_COMPAT "发布兼容与回滚制品" -- npm run check:release-compat
 
-      # Bundle size budget — vendor-element-plus 340KB / vendor-vue 60KB / index 200KB
-      # (brotli;实测 247/40/139KB,约 30% headroom)。超阈值 PR 直接 fail,
-      # 防 vendor 渐进膨胀。配置在 package.json#size-limit。
+      # Bundle size budget（gzip）— 防主入口、核心 vendor 与主样式渐进膨胀。预算阈值统一维护在 scripts/check-bundle-size.mjs。
       - name: Bundle size budget
         if: steps.shard-reuse.outputs.cache-hit != 'true'
         run: bash scripts/ci/run-gate.sh FE_BUNDLE_SIZE "Bundle 体积预算" -- npm run size
@@ -452,7 +461,9 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node scripts/ci/compute-pr-shard-hash.mjs --shard "reliability-s${{ matrix.shard }}" --event-name "$EVENT_NAME" --pr-number "$PR_NUMBER" --base-sha "$BASE_SHA" --github-output "$GITHUB_OUTPUT"
+          RUN_RELIABILITY: ${{ needs.changes.outputs.run-reliability }}
+          RUN_CRITICAL_E2E: ${{ needs.changes.outputs.run-critical-e2e }}
+        run: node scripts/ci/compute-pr-shard-hash.mjs --shard "reliability-s${{ matrix.shard }}" --event-name "$EVENT_NAME" --pr-number "$PR_NUMBER" --base-sha "$BASE_SHA" --run-reliability "$RUN_RELIABILITY" --run-critical-e2e "$RUN_CRITICAL_E2E" --github-output "$GITHUB_OUTPUT"
 
       - name: Restore verified reliability shard cache (same PR & exact input hash)
         id: shard-reuse
@@ -491,7 +502,7 @@ jobs:
           fi
 
       - name: Reliability and task performance regression (shard ${{ matrix.shard }}/2)
-        if: steps.shard-reuse.outputs.cache-hit != 'true'
+        if: steps.shard-reuse.outputs.cache-hit != 'true' && needs.changes.outputs.run-reliability == 'true'
         env:
           PERF_RELIABILITY_REPORT: build/ci-test-reports/reliability-results-shard-${{ matrix.shard }}.json
           TASK_PERFORMANCE_OUTPUT_DIR: build/ci-test-reports/task-performance
@@ -553,14 +564,14 @@ jobs:
       BATCH_GATE_COLLECT: '1'
     steps:
       - name: Checkout repository for diff coverage
-        if: needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true'
+        if: needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true' || needs.changes.outputs.run-critical-e2e == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node
-        if: needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true'
+        if: needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true' || needs.changes.outputs.run-critical-e2e == 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: '.node-version'
@@ -575,7 +586,7 @@ jobs:
           merge-multiple: true
 
       - name: Download reliability shard reports
-        if: needs.changes.outputs.run-reliability == 'true'
+        if: needs.changes.outputs.run-reliability == 'true' || needs.changes.outputs.run-critical-e2e == 'true'
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
@@ -600,8 +611,20 @@ jobs:
           fi
           node scripts/ci/balance-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --shards 4 --budget-profile "$profile" --out-json build/ci-test-reports/vitest-shard-balance.json --summary "$GITHUB_STEP_SUMMARY"
 
+      - name: Install pinned TypeScript for diff coverage AST
+        if: needs.changes.outputs.run-unit == 'true'
+        shell: bash
+        run: |
+          TS_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/typescript'].version")"
+          TS_DIR="${RUNNER_TEMP}/diff-cov-ts"
+          mkdir -p "${TS_DIR}"
+          npm install --prefix "${TS_DIR}" --no-package-lock --no-audit --no-fund "typescript@${TS_VERSION}"
+          echo "DIFF_COV_NODE_PATH=${TS_DIR}/node_modules" >> "${GITHUB_ENV}"
+
       - name: Diff coverage (changed lines)
         if: needs.changes.outputs.run-unit == 'true'
+        env:
+          NODE_PATH: ${{ env.DIFF_COV_NODE_PATH }}
         run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
 
       - name: Task performance baseline report
@@ -615,7 +638,7 @@ jobs:
         run: node scripts/ci/report-test-summary.mjs vitest
 
       - name: Upload PR test report
-        if: always() && (needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true')
+        if: always() && (needs.changes.outputs.run-unit == 'true' || needs.changes.outputs.run-reliability == 'true' || needs.changes.outputs.run-critical-e2e == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: frontend-pr-test-report
@@ -660,7 +683,7 @@ jobs:
           else
             [[ "$RELIABILITY_RESULT" == "skipped" || "$RELIABILITY_RESULT" == "success" ]]
           fi
-          if [[ "$RUN_UNIT" == "true" || "$RUN_RELIABILITY" == "true" ]]; then
+          if [[ "$RUN_UNIT" == "true" || "$RUN_RELIABILITY" == "true" || "$RUN_CRITICAL_E2E" == "true" ]]; then
             source scripts/lib/gate-result.sh
             gate_assert_collected
           fi

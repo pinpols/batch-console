@@ -107,6 +107,7 @@ jobs:
       - name: Architecture, environment and documentation governance
         env:
           BASELINE_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || 'origin/main' }}
+          CHANGELOG_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
         run: bash scripts/verify-governance.sh
 
       - name: Report all static failures
@@ -321,8 +322,52 @@ jobs:
         continue-on-error: true
         run: node scripts/ci/balance-vitest-shards.mjs --shards-dir build/ci-test-reports/shards --shards 4 --budget-profile full --out-json build/ci-test-reports/vitest-shard-balance.json --summary "$GITHUB_STEP_SUMMARY"
 
+      - name: Install pinned TypeScript for diff coverage AST
+        if: github.event_name == 'push'
+        shell: bash
+        run: |
+          TS_VERSION="$(node -p "require('./package-lock.json').packages['node_modules/typescript'].version")"
+          TS_DIR="${RUNNER_TEMP}/diff-cov-ts"
+          mkdir -p "${TS_DIR}"
+          npm install --prefix "${TS_DIR}" --no-package-lock --no-audit --no-fund "typescript@${TS_VERSION}"
+          echo "DIFF_COV_NODE_PATH=${TS_DIR}/node_modules" >> "${GITHUB_ENV}"
+
       - name: Diff coverage (changed lines)
-        run: bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --coverage build/ci-test-reports/coverage/coverage-final.json
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          NODE_PATH: ${{ env.DIFF_COV_NODE_PATH }}
+        shell: bash
+        run: |
+          if [[ "$EVENT_NAME" == "schedule" || "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            source scripts/lib/gate-result.sh
+            gate_skip FE_DIFF_COVERAGE "增量覆盖率" "非变更事件（${EVENT_NAME}）无有效基线 diff，由全局覆盖率阈值守护"
+          elif [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ -z "$BEFORE_SHA" || "$BEFORE_SHA" == "0000000000000000000000000000000000000000" ]]; then
+              echo "::error::push 事件缺少有效的 github.event.before（${BEFORE_SHA:-empty}），拒绝跳过增量覆盖率门禁"
+              source scripts/lib/gate-result.sh
+              gate_result FAIL FE_DIFF_COVERAGE "增量覆盖率" 1 testing enforce "push 事件缺少有效基线提交"
+              gate_record_failure FE_DIFF_COVERAGE "增量覆盖率" 1 testing enforce
+              exit 1
+            fi
+            if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              git fetch --no-tags --depth=50 origin "$BEFORE_SHA" 2>/dev/null || git fetch --no-tags --deepen=200 origin 2>/dev/null || true
+            fi
+            if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              echo "::error::push 事件基线提交 ${BEFORE_SHA} 不可读（fetch 后仍缺失），拒绝假绿跳过增量覆盖率门禁"
+              source scripts/lib/gate-result.sh
+              gate_result FAIL FE_DIFF_COVERAGE "增量覆盖率" 1 testing enforce "push 基线提交不可读"
+              gate_record_failure FE_DIFF_COVERAGE "增量覆盖率" 1 testing enforce
+              exit 1
+            fi
+            bash scripts/ci/run-gate.sh --group testing FE_DIFF_COVERAGE "增量覆盖率" -- node scripts/check-diff-coverage.mjs --base "$BEFORE_SHA" --coverage build/ci-test-reports/coverage/coverage-final.json
+          else
+            echo "::error::未预期的事件类型 ${EVENT_NAME}，拒绝跳过增量覆盖率门禁"
+            source scripts/lib/gate-result.sh
+            gate_result FAIL FE_DIFF_COVERAGE "增量覆盖率" 1 testing enforce "未预期事件类型"
+            gate_record_failure FE_DIFF_COVERAGE "增量覆盖率" 1 testing enforce
+            exit 1
+          fi
 
       - name: Task performance baseline report
         run: bash scripts/ci/run-gate.sh --group testing FE_TASK_PERFORMANCE "任务性能基线与报告" -- node scripts/report-task-performance.mjs --input build/ci-test-reports/task-performance --out build/ci-test-reports/task-performance-summary.json --markdown build/ci-test-reports/task-performance-summary.md
@@ -396,7 +441,18 @@ jobs:
           failure-threshold: warning
 
       - name: Build Docker image
-        run: docker build --build-context backend-docs=./backend-docs-source/docs -t batch-console:ci-${{ github.sha }} .
+        run: docker build --build-arg VITE_GIT_SHA=${{ github.sha }} --build-context backend-docs=./backend-docs-source/docs -t batch-console:ci-${{ github.sha }} .
+
+      - name: Setup Node for Nginx routing & container smoke
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: '.node-version'
+
+      - name: Smoke test built Docker image (FE-REL-1231)
+        run: bash scripts/ci/run-gate.sh --group testing FE_DOCKER_SMOKE "前端容器运行态冒烟" -- bash scripts/ci/smoke-docker-image.sh "batch-console:ci-${{ github.sha }}" "${{ github.sha }}"
+
+      - name: Test Nginx routing and cache headers
+        run: bash scripts/ci/run-gate.sh --group testing FE_NGINX_ROUTING "Nginx 路由与缓存头回归" -- npm run test:nginx-routing
 
       # Trivy 镜像漏洞扫:只挡 CRITICAL(HIGH 警告但不挡,zero-day 噪音降级)
       - name: Trivy scan (CRITICAL only)
@@ -449,12 +505,22 @@ jobs:
 
       # 起 vite preview 后台跑 Lighthouse,首页 + login 两路径
       - name: Start preview server
+        shell: bash
         run: |
           npx vite preview --port 4173 > /tmp/preview.log 2>&1 &
+          ready=false
           for _ in {1..30}; do
-            curl -sf http://localhost:4173/ > /dev/null && break
+            if curl -sf http://localhost:4173/ > /dev/null; then
+              ready=true
+              break
+            fi
             sleep 1
           done
+          if [[ "$ready" != "true" ]]; then
+            echo "::error::Vite preview server failed to respond on http://localhost:4173/ within 30s"
+            tail -n 80 /tmp/preview.log || true
+            exit 1
+          fi
 
       # Lighthouse 只测 /login(/ 走 auth redirect 没初始 FCP,Lighthouse 报 NO_FCP);
       # continue-on-error:Lighthouse 是性能 informational,不挡 build(失败仍有 report 可看)
@@ -492,17 +558,34 @@ jobs:
         shell: bash
         run: |
           GITLEAKS_VERSION=8.30.1
+          GITLEAKS_SHA256=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
           curl -fsSL -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  /tmp/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           sudo mv /tmp/gitleaks /usr/local/bin/gitleaks
           bash scripts/ci/run-gate.sh --group security FE_SECRET_SCAN "密钥泄漏扫描" -- bash scripts/ci/gitleaks-scan.sh
 
-      # 全量 audit(含 dev),CRITICAL 挡 build,其他 report-only
+      # 全量 audit(含 dev),CRITICAL 挡 build,其他 report-only；解析失败或注册表报错 fail-closed 阻断
       - name: npm audit (all deps, critical only blocks)
+        shell: bash
         run: |
-          npm audit --json > /tmp/audit.json || true
-          critical=$(jq '.metadata.vulnerabilities.critical // 0' /tmp/audit.json)
-          high=$(jq '.metadata.vulnerabilities.high // 0' /tmp/audit.json)
+          set +e
+          npm audit --json > /tmp/audit.json 2> /tmp/audit.err
+          audit_exit=$?
+          set -e
+          if [[ ! -s /tmp/audit.json ]]; then
+            echo "::error::npm audit 未输出 JSON 报告（exit=${audit_exit}），拒绝假绿放行"
+            cat /tmp/audit.err >&2 || true
+            exit 1
+          fi
+          if ! jq -e '(.error == null) and (.metadata.vulnerabilities.critical | type == "number") and (.metadata.vulnerabilities.high | type == "number")' /tmp/audit.json > /dev/null 2>&1; then
+            echo "::error::npm audit 返回异常或非法 JSON（exit=${audit_exit}），拒绝假绿放行"
+            head -c 2000 /tmp/audit.json >&2 || true
+            cat /tmp/audit.err >&2 || true
+            exit 1
+          fi
+          critical=$(jq -r '.metadata.vulnerabilities.critical' /tmp/audit.json)
+          high=$(jq -r '.metadata.vulnerabilities.high' /tmp/audit.json)
           echo "Critical: $critical, High: $high"
           if [ "$critical" -gt 0 ]; then
             echo "::error::Critical vulnerabilities detected"
