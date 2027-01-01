@@ -1,31 +1,13 @@
 {
   "src/components/ai/AiAssistantLauncher.vue": {
     "fixedPx": 2,
-    "lines": 1984,
+    "lines": 1678,
     "overlays": 1,
-    "tableTags": 0
-  },
-  "src/components/ai/AiComposer.vue": {
-    "fixedPx": 135,
-    "lines": 1117,
-    "overlays": 0,
-    "tableTags": 0
-  },
-  "src/views/login/Login.vue": {
-    "fixedPx": 149,
-    "lines": 966,
-    "overlays": 0,
     "tableTags": 0
   },
   "src/views/system/AiChat.vue": {
     "fixedPx": 1,
-    "lines": 1936,
-    "overlays": 0,
-    "tableTags": 0
-  },
-  "src/views/system/SystemStatusPage.vue": {
-    "fixedPx": 133,
-    "lines": 1410,
+    "lines": 1854,
     "overlays": 0,
     "tableTags": 0
   }
