@@ -13,6 +13,8 @@ import {
   todayBusinessDate,
   wallTimeToApiInstant,
 } from './datetime'
+import { computed } from 'vue'
+import { displayTimezone } from '@/constants/timezone'
 import { setI18nLocale } from '@/locales'
 
 afterEach(() => {
@@ -21,6 +23,36 @@ afterEach(() => {
 })
 
 describe('fmtDatetime', () => {
+  it('复用同一时区的格式化器，跨夏令时仍按传入的瞬时计算', () => {
+    const zone = 'America/New_York'
+    expect(fmtDatetime('2026-03-08T06:59:59Z', zone)).toBe('2026-03-08 01:59:59')
+    const constructor = vi.spyOn(Intl, 'DateTimeFormat')
+    try {
+      expect(fmtDatetime('2026-03-08T07:00:00Z', zone)).toBe('2026-03-08 03:00:00')
+      expect(constructor).not.toHaveBeenCalled()
+    } finally {
+      constructor.mockRestore()
+    }
+  })
+
+  it('隐式时区和非法时区回退都跟踪当前展示时区', () => {
+    const original = displayTimezone.value
+    try {
+      displayTimezone.value = 'UTC'
+      expect(fmtDatetime(0, 'UTC')).toBe('1970-01-01 00:00:00')
+      const implicit = computed(() => fmtDatetime(0))
+      const fallback = computed(() => fmtDatetime(0, 'Invalid/Timezone'))
+      expect(implicit.value).toBe('1970-01-01 00:00:00')
+      expect(fallback.value).toBe('1970-01-01 00:00:00')
+      displayTimezone.value = 'Asia/Shanghai'
+      expect(implicit.value).toBe('1970-01-01 08:00:00')
+      expect(fallback.value).toBe('1970-01-01 08:00:00')
+      expect(fmtDatetime(0, 'UTC')).toBe('1970-01-01 00:00:00')
+    } finally {
+      displayTimezone.value = original
+    }
+  })
+
   it('formats ISO string in the requested IANA timezone', () => {
     expect(fmtDatetime('2026-04-12T05:12:18.905Z', 'Asia/Shanghai')).toBe('2026-04-12 13:12:18')
     expect(fmtDatetime('2026-04-12T05:12:18.905Z', 'America/New_York')).toBe('2026-04-12 01:12:18')
