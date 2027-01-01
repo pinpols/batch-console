@@ -19,6 +19,35 @@ function exactId(value: unknown): string | null {
   return typeof value === 'string' && /^\d+$/.test(value) ? value : null
 }
 
+// 一条边仅依赖源节点、同类型同 ID 的重复源和目标候选。小图直接沿用全表扫描。
+function indexCandidates(all: LineageNode[]) {
+  if (all.length < 64) return () => all
+  const byKey = new Map<string, LineageNode>()
+  const byIdentity = new Map<string, LineageNode[]>()
+  for (const node of all) {
+    byKey.set(node.key, node)
+    if (node.id === null) continue
+    const identity = `${node.type}:${node.id}`
+    const group = byIdentity.get(identity)
+    // 只需区分缺失、唯一和歧义，重复 ID 再多也只保留两个样本。
+    if (!group) byIdentity.set(identity, [node])
+    else if (group.length === 1) group.push(node)
+  }
+  return (from: string, targetType: NodeType, rawId: unknown) => {
+    const source = byKey.get(from)
+    if (!source) return []
+    const sourceKey = `${source.type}:${source.id}`
+    const sources = byIdentity.get(sourceKey)
+    if (sources?.length === 2) {
+      // 第三个及后续重复源也要保留实际来源，供下游按 key 查找。
+      return [source, sources[0] === source ? sources[1] : sources[0]]
+    }
+    const targetKey = `${targetType}:${exactId(rawId)}`
+    const targets = byIdentity.get(targetKey)
+    return targets && targetKey !== sourceKey ? [source, ...targets] : [source]
+  }
+}
+
 export function buildLineageRelations(evidence: LineageEvidence) {
   const nodes: LineageNode[] = []
   const relations: LineageRelation[] = []
@@ -38,7 +67,9 @@ export function buildLineageRelations(evidence: LineageEvidence) {
   ;(evidence.fileRecords ?? []).forEach((item, index) => add('file', item, index))
   ;(evidence.dispatchRecords ?? []).forEach((item, index) => add('dispatch', item, index))
 
+  const candidates = indexCandidates(nodes)
   function connect(from: string, targetType: NodeType, field: string, rawId: unknown) {
+    const nodes = candidates(from, targetType, rawId)
     const source = nodes.find((node) => node.key === from)
     if (!source) return
     const id = exactId(rawId)
