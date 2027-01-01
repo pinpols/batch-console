@@ -104,6 +104,11 @@ export function useProgressSnapshot<T extends { tenantId: string; generatedAt: s
     clearTimeout(fallbackTimer)
     fallbackTimer = setTimeout(async () => {
       if (!valid(g, tenant, id) || status.value === 'live') return
+      // 重连退避最多 30 秒，待触发的重连会负责本轮读取。保留下一轮以防重连挂起。
+      if (reconnectTimer !== undefined) {
+        fallback(g, tenant, id)
+        return
+      }
       await read(g, tenant, id)
       if (valid(g, tenant, id) && !isLive()) fallback(g, tenant, id)
     }, 30_000)
@@ -130,6 +135,7 @@ export function useProgressSnapshot<T extends { tenantId: string; generatedAt: s
       reconnectTimer = setTimeout(
         async () => {
           if (!valid(g, tenant, id)) return
+          reconnectTimer = undefined
           await read(g, tenant, id)
           if (valid(g, tenant, id)) void connect(g, tenant, id)
         },
