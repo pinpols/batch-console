@@ -579,7 +579,10 @@
     stopOfflinePolling,
   })
 
+  let initialLoadStarted = false
+
   async function loadStatus(forceRefresh = false) {
+    initialLoadStarted = true
     loading.value = true
     loadError.value = false
     try {
@@ -630,6 +633,8 @@
   }
 
   onMounted(() => {
+    // 租户就绪时 useTenantReload 已发起首屏请求，挂载时仅补齐未触发的情况。
+    if (initialLoadStarted) return
     void loadStatus(false)
   })
   onUnmounted(() => {

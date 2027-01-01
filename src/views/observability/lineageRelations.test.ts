@@ -25,6 +25,42 @@ describe('buildLineageRelations', () => {
     ])
   })
 
+  it('preserves ordered relations and uncertainty reasons when unrelated files enlarge the graph', () => {
+    const precise = '9007199254740993'
+    const files = [{ id: precise }, { id: 88 }, { id: '88' }, { id: 88 }]
+    const input = {
+      ...evidence,
+      fileRecords: files,
+      pipelineInstances: [
+        { id: 12, relatedJobInstanceId: 42, fileId: 88 },
+        { id: '12', relatedJobInstanceId: null, fileId: precise },
+        { id: 12, relatedJobInstanceId: 42, fileId: 9007199254740992 },
+        { id: 42, relatedJobInstanceId: 42, fileId: precise },
+      ],
+      dispatchRecords: [{ id: 42, pipelineInstanceId: 12, fileId: 0 }],
+    }
+    const padding = Array.from({ length: 500 }, (_, i) => ({ id: i + 1000 }))
+    const large = { ...input, fileRecords: [...files, ...padding] }
+    const smallGraph = buildLineageRelations(input as unknown as LineageEvidence)
+    const graph = buildLineageRelations(large as unknown as LineageEvidence)
+    expect(graph.relations).toEqual(smallGraph.relations)
+    expect(graph.unresolved).toEqual(smallGraph.unresolved)
+    expect(graph.nodes).toHaveLength(smallGraph.nodes.length + padding.length)
+    expect(graph.relations).toContainEqual({ from: 'pipeline:3', to: 'file:0', field: 'fileId' })
+    expect(graph.unresolved.map((item) => item.reason)).toEqual([
+      'ambiguous',
+      'ambiguous',
+      'sourceUncertain',
+      'sourceUncertain',
+      'missingField',
+      'sourceUncertain',
+      'sourceUncertain',
+      'invalidId',
+      'ambiguous',
+      'targetMissing',
+    ])
+  })
+
   it('does not attach payload coverage to a different result version', () => {
     const changed = {
       ...evidence,
