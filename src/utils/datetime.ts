@@ -30,8 +30,12 @@ function parseDate(value: unknown): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
+// 只保留最近一次构造成功的时区，避免任意输入导致缓存增长。
+let lastFormatter: { timezone: string; formatter: Intl.DateTimeFormat } | undefined
+
 function safeTimezone(timezone?: string): string {
   if (timezone) {
+    if (lastFormatter?.timezone === timezone) return timezone
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format()
       return timezone
@@ -44,6 +48,11 @@ function safeTimezone(timezone?: string): string {
 
 function partsOf(date: Date, timezone?: string): CalendarParts {
   const resolvedTimezone = safeTimezone(timezone)
+  return calendarParts(date, formatterFor(resolvedTimezone))
+}
+
+function formatterFor(resolvedTimezone: string): Intl.DateTimeFormat {
+  if (lastFormatter?.timezone === resolvedTimezone) return lastFormatter.formatter
   const formatter = new Intl.DateTimeFormat('en-CA', {
     timeZone: resolvedTimezone,
     year: 'numeric',
@@ -54,6 +63,11 @@ function partsOf(date: Date, timezone?: string): CalendarParts {
     second: '2-digit',
     hourCycle: 'h23',
   })
+  lastFormatter = { timezone: resolvedTimezone, formatter }
+  return formatter
+}
+
+function calendarParts(date: Date, formatter: Intl.DateTimeFormat): CalendarParts {
   const parts = formatter.formatToParts(date)
 
   const value = (type: Intl.DateTimeFormatPartTypes) => {
