@@ -252,15 +252,13 @@ jobs:
         run: bash scripts/ci/run-gate.sh --group testing FE_CRITICAL_MOCK_E2E "关键业务路径 Mock E2E 回归" -- npm run test:e2e:critical:mock
 
       - name: Build dist for UI Invariant Harness
-        if: matrix.shard == 2
         run: npm run build:fast
 
-      - name: UI Invariant Harness regression (representative desktop, mobile & no-tenant)
-        if: matrix.shard == 2
+      - name: UI Invariant Harness regression (representative desktop, mobile & no-tenant, shard ${{ matrix.shard }}/2)
         env:
           UI_HARNESS_USE_PREVIEW: '1'
-          UI_HARNESS_REPORT: build/ci-test-reports/ui-harness-results.json
-        run: bash scripts/ci/run-gate.sh --group testing FE_UI_HARNESS "UI 几何、主题与无租户不变量巡检" -- npm run check:ui-harness
+          UI_HARNESS_REPORT: build/ci-test-reports/ui-harness-results-shard-${{ matrix.shard }}.json
+        run: bash scripts/ci/run-gate.sh --group testing FE_UI_HARNESS "UI 几何、主题与无租户不变量巡检（分片 ${{ matrix.shard }}/2）" -- npm run check:ui-harness -- --shard=${{ matrix.shard }}/2
 
       - name: Upload reliability shard report
         if: always()

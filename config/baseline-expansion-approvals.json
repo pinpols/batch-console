@@ -4,182 +4,38 @@
     {
       "baseline": "config/maintainability-baseline.json",
       "item": "src/components/ai/AiAssistantLauncher.vue",
-      "value": 1680,
+      "value": 1678,
       "owner": "frontend",
-      "reason": "AI 组件迁出 common 并拆分移动端手势 composable，收紧基线",
+      "reason": "AI 组件迁出 common 并拆分移动端手势 composable 后收紧行数基线（1680 -> 1678），待继续拆分至 1200 行阈值以内",
       "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
+      "reviewBy": "2027-03-31"
     },
     {
       "baseline": "config/maintainability-baseline.json",
       "item": "src/views/system/AiChat.vue",
-      "value": 1936,
+      "value": 1854,
       "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面，先登记行数基线",
+      "reason": "本地 AI 对话页收紧行数基线（1936 -> 1854），待继续拆分至 1200 行阈值以内",
       "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/components/ai/AiAssistantLauncher.vue#fixedPx",
-      "value": 2,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
+      "reviewBy": "2027-03-31"
     },
     {
       "baseline": "config/ui-complexity-baseline.json",
       "item": "src/components/ai/AiAssistantLauncher.vue#lines",
-      "value": 1984,
+      "value": 1678,
       "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
+      "reason": "AI 助手入口组件收紧 UI 复杂度行数基线（1984 -> 1678），待继续拆分至 1200 行阈值以内",
       "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/components/ai/AiAssistantLauncher.vue#overlays",
-      "value": 1,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/components/ai/AiAssistantLauncher.vue#tableTags",
-      "value": 0,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/components/ai/AiComposer.vue#fixedPx",
-      "value": 135,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/components/ai/AiComposer.vue#lines",
-      "value": 1117,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/components/ai/AiComposer.vue#overlays",
-      "value": 0,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/components/ai/AiComposer.vue#tableTags",
-      "value": 0,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/system/AiChat.vue#fixedPx",
-      "value": 1,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
+      "reviewBy": "2027-03-31"
     },
     {
       "baseline": "config/ui-complexity-baseline.json",
       "item": "src/views/system/AiChat.vue#lines",
-      "value": 1936,
+      "value": 1854,
       "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
+      "reason": "本地 AI 对话页收紧 UI 复杂度行数基线（1936 -> 1854），待继续拆分至 1200 行阈值以内",
       "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/system/AiChat.vue#overlays",
-      "value": 0,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/system/AiChat.vue#tableTags",
-      "value": 0,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/system/SystemStatusPage.vue#fixedPx",
-      "value": 133,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/system/SystemStatusPage.vue#lines",
-      "value": 1410,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/system/SystemStatusPage.vue#overlays",
-      "value": 0,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/system/SystemStatusPage.vue#tableTags",
-      "value": 0,
-      "owner": "frontend",
-      "reason": "本地 AI/系统状态交付新增页面指标基线",
-      "removalCondition": "拆分组件或指标降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/login/Login.vue#fixedPx",
-      "value": 149,
-      "owner": "frontend",
-      "reason": "登录页视觉重做使用固定 px 间距与字号，先登记复杂度基线",
-      "removalCondition": "改用 design token/rem 后移除该登记",
-      "reviewBy": "2026-12-31"
-    },
-    {
-      "baseline": "config/ui-complexity-baseline.json",
-      "item": "src/views/login/Login.vue#lines",
-      "value": 966,
-      "owner": "frontend",
-      "reason": "登录页视觉重做后行数登记",
-      "removalCondition": "拆分组件或降至阈值后移除该登记",
-      "reviewBy": "2026-12-31"
+      "reviewBy": "2027-03-31"
     }
   ]
 }
