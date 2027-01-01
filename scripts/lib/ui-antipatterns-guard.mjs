@@ -1074,5 +1074,52 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
     }
   }
 
+  // 28 & 29. 全量：桌面浮层（弹窗/抽屉）底栏按钮尺寸统一与禁止正文内套 .form-panel 双层卡片框
+  const isDesktopOverlayFile =
+    (file.startsWith('src/views/') || file.startsWith('src/components/')) &&
+    !file.startsWith('src/views-mobile/') &&
+    file.endsWith('.vue')
+  if (isDesktopOverlayFile && templateSection) {
+    const tpl = stripHtmlCommentsPreserveLines(templateSection.content)
+
+    // 28. overlay-footer-small-button: 浮层 #footer 内禁止按钮混用 size="small"
+    for (const footerMatch of tpl.matchAll(/<template\b[^>]*#footer\b[^>]*>([\s\S]*?)<\/template>/g)) {
+      const footerBody = footerMatch[1] ?? ''
+      const bodyOffset = footerMatch.index + footerMatch[0].indexOf(footerBody)
+      for (const btnMatch of footerBody.matchAll(/<el-button\b[^>]*\bsize\s*=\s*["']small["'][^>]*>/g)) {
+        const line = lineNumberAt(tpl, bodyOffset + btnMatch.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'overlay-footer-size-ok:')) continue
+        findings.push({
+          rule: 'overlay-footer-small-button',
+          file,
+          line,
+          detail:
+            '浮层（弹窗/抽屉）#footer 底栏按钮必须使用默认高度（--control-height-md），禁止混用 size="small"（确需例外请加 <!-- overlay-footer-size-ok: 原因 -->）',
+        })
+      }
+    }
+
+    // 29. overlay-body-form-panel: FormDialog / FormDrawer / DetailDrawer 正文内禁止再套 .form-panel 灰卡片框
+    for (const overlayMatch of tpl.matchAll(
+      /<(FormDialog|FormDrawer|DetailDrawer)\b[^>]*>([\s\S]*?)<\/\1>/g,
+    )) {
+      const overlayBody = overlayMatch[2] ?? ''
+      const bodyOffset = overlayMatch.index + overlayMatch[0].indexOf(overlayBody)
+      for (const panelMatch of overlayBody.matchAll(/\bclass\s*=\s*["'][^"']*\bform-panel\b[^"']*["']/g)) {
+        const line = lineNumberAt(tpl, bodyOffset + panelMatch.index, templateSection.startLine)
+        if (changedLineRanges && !isLineInRanges(line, changedLineRanges)) continue
+        if (hasExemptionComment(allLines, line - 1, 'overlay-form-panel-ok:')) continue
+        findings.push({
+          rule: 'overlay-body-form-panel',
+          file,
+          line,
+          detail:
+            '禁止在 FormDialog / FormDrawer / DetailDrawer 正文内再套 .form-panel 卡片框（会产生双层边框与额外留白；确需例外请加 <!-- overlay-form-panel-ok: 原因 -->）',
+        })
+      }
+    }
+  }
+
   return findings
 }

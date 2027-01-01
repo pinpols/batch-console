@@ -1,5 +1,5 @@
 <template>
-  <div class="form-panel">
+  <div class="self-service-form-body">
     <el-alert
       v-if="receipt"
       :title="t('selfServiceCommon.receipt', receipt)"
@@ -11,6 +11,7 @@
       }}</el-button>
     </el-alert>
     <el-form
+      :id="formId || undefined"
       ref="rerunFormRef"
       :model="rerunForm"
       :rules="rerunFormRules"
@@ -81,13 +82,13 @@
           <el-input
             v-model="rerunForm.reason"
             type="textarea"
-            :rows="3"
+            :autosize="{ minRows: 6, maxRows: 14 }"
             :placeholder="t('selfServiceRerunTab.reasonPlaceholder')"
           />
           <div class="field-hint">{{ t('selfServiceRerunTab.reasonHint') }}</div>
         </el-form-item>
       </FormSection>
-      <el-form-item class="form-actions">
+      <el-form-item v-if="!hideActions" class="form-actions">
         <el-button native-type="button" :disabled="rerunLoading" @click="resetRerunForm">
           {{ t('common.reset') }}
         </el-button>
@@ -120,10 +121,19 @@
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import StatusTag from '@/components/common/StatusTag.vue'
 
-  defineEmits<{ viewApprovals: [] }>()
+  defineProps<{
+    formId?: string
+    hideActions?: boolean
+  }>()
+
+  const emit = defineEmits<{
+    viewApprovals: []
+    submittingChange: [value: boolean]
+  }>()
   const receipt = ref<{ no: string; job: string; date: string; instance: string } | null>(null)
   const tenant = useTenantStore()
   const rerunLoading = ref(false)
+  watch(rerunLoading, (val) => emit('submittingChange', val))
   const rerunForm = reactive({ jobCode: '', bizDate: '', targetInstanceNo: '', reason: '' })
 
   const { jobCodeLoading, jobCodeOptions, loadDefaultJobCodes, queryJobCodes, clearOptions } =
@@ -200,6 +210,8 @@
     clearOptions()
     clearInstanceOptions()
   })
+
+  defineExpose({ reset: resetRerunForm, submitting: rerunLoading })
 </script>
 
 <style scoped></style>

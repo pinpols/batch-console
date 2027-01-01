@@ -4,18 +4,23 @@
       v-if="myRequestsOpen"
       v-model:visible="myRequestsOpen"
       :title="t('selfServicePanel.headerMyApprovals')"
+      size="md"
+      fill-body
       destroy-on-close
     >
       <SelfServiceMyRequests />
+      <template #footer>
+        <el-button @click="myRequestsOpen = false">{{ t('common.close') }}</el-button>
+      </template>
     </DetailDrawer>
     <div class="workspace-card workspace-card--flat-body">
       <div class="workspace-card__bar">
         <div class="workspace-card__bar-left">
           <StatusSegment
-            :model-value="cardKindFilter"
-            :items="cardKindItems"
-            :aria-label="t('common.type')"
-            @update:model-value="onCardKindFilterChange"
+            :model-value="serviceGroupFilter"
+            :items="serviceGroupItems"
+            :aria-label="t('selfServicePanel.navAria')"
+            @update:model-value="onServiceGroupFilterChange"
           />
         </div>
         <div class="workspace-card__bar-right">
@@ -25,95 +30,199 @@
         </div>
       </div>
 
-      <div class="workspace-card__body">
-        <div class="service-catalog">
-          <!-- 照设计 proto-selfservice dump:卡片整卡可点,tone 图标块 + 标题/描述 + 底部「发起 →」式链接 -->
-          <article
-            v-for="(card, idx) in visibleCards"
-            :key="card.key"
-            class="service-card"
-            :class="[`service-card--${toneOf(idx)}`, { 'is-active': expandedKey === card.key }]"
-            role="button"
-            tabindex="0"
-            @click="onCardClick(card)"
-            @keydown.enter.prevent="onCardClick(card)"
-            @keydown.space.prevent="onCardClick(card)"
+      <div class="workspace-card__body service-sections">
+        <section
+          v-if="serviceGroupFilter !== 'SHORTCUT'"
+          class="service-group"
+          :aria-label="t('selfServicePanel.groupLocalTitle')"
+        >
+          <header class="service-group__head">
+            <h2 class="service-group__title">{{ t('selfServicePanel.groupLocalTitle') }}</h2>
+          </header>
+          <div
+            class="service-catalog"
+            :class="{ 'service-catalog--even': localCards.length === 4 }"
           >
-            <div class="service-card__head">
-              <span class="service-card__icon">
-                <el-icon><component :is="card.icon" /></el-icon>
-              </span>
-              <h3 class="service-card__title">{{ card.title }}</h3>
-              <div class="service-card__meta">
-                <el-tag size="small" effect="plain" :type="kindTagType(card.kind)">
-                  {{ kindLabel(card.kind) }}
-                </el-tag>
-                <el-tag
-                  v-if="card.kind === 'request' && card.selfServiceAction"
-                  size="small"
-                  effect="plain"
-                  :type="pendingCount(card.selfServiceAction) > 0 ? 'warning' : 'info'"
+            <article
+              v-for="(card, idx) in localCards"
+              :key="card.key"
+              class="service-card"
+              :class="[
+                `service-card--${toneOf(idx)}`,
+                {
+                  'is-active':
+                    (drawerOpen && drawerKey === card.key) ||
+                    (requestDialogOpen && requestDialogKey === card.key),
+                },
+              ]"
+              role="button"
+              tabindex="0"
+              @click="onCardClick(card)"
+              @keydown.enter.prevent="onCardClick(card)"
+              @keydown.space.prevent="onCardClick(card)"
+            >
+              <div class="service-card__head">
+                <span class="service-card__icon">
+                  <el-icon><component :is="card.icon" /></el-icon>
+                </span>
+                <h3 class="service-card__title">{{ card.title }}</h3>
+                <div
+                  v-if="
+                    card.kind === 'request' &&
+                    card.selfServiceAction &&
+                    pendingCount(card.selfServiceAction) > 0
+                  "
+                  class="service-card__meta"
                 >
-                  {{ pendingBadge(card.selfServiceAction) }}
-                </el-tag>
+                  <el-tag size="small" effect="plain" type="warning">
+                    {{ pendingBadge(card.selfServiceAction) }}
+                  </el-tag>
+                </div>
               </div>
-            </div>
 
-            <p class="service-card__desc">{{ card.desc }}</p>
+              <p class="service-card__desc">{{ card.desc }}</p>
 
-            <footer class="service-card__go">{{ ctaLabel(card) }} →</footer>
-          </article>
-        </div>
-
-        <!-- 内联展开:仅 quota(read-only)-->
-        <el-collapse-transition>
-          <div v-if="expandedKey === 'quota'" class="service-catalog__inline">
-            <SelfServiceQuotaTab />
+              <footer class="service-card__go">
+                <span>{{ ctaLabel(card) }}</span>
+                <PanelRightOpen :size="13" class="service-card__go-icon" aria-hidden="true" />
+              </footer>
+            </article>
           </div>
-        </el-collapse-transition>
+        </section>
+
+        <section
+          v-if="serviceGroupFilter !== 'LOCAL'"
+          class="service-group"
+          :aria-label="t('selfServicePanel.groupShortcutTitle')"
+        >
+          <header class="service-group__head">
+            <h2 class="service-group__title">{{ t('selfServicePanel.groupShortcutTitle') }}</h2>
+          </header>
+          <div class="service-shortcuts">
+            <article
+              v-for="(card, idx) in shortcutCards"
+              :key="card.key"
+              class="service-shortcut-card"
+              :class="`service-card--${toneOf(idx + 3)}`"
+              role="button"
+              tabindex="0"
+              @click="onCardClick(card)"
+              @keydown.enter.prevent="onCardClick(card)"
+              @keydown.space.prevent="onCardClick(card)"
+            >
+              <div class="service-card__head">
+                <span class="service-card__icon">
+                  <el-icon><component :is="card.icon" /></el-icon>
+                </span>
+                <div class="service-shortcut-card__titles">
+                  <h3 class="service-card__title">{{ card.title }}</h3>
+                  <p class="service-card__desc">{{ card.desc }}</p>
+                </div>
+              </div>
+              <footer class="service-shortcut-card__go">
+                <span>{{ card.targetLabel }}</span>
+                <ArrowUpRight :size="14" class="service-shortcut-card__arrow" aria-hidden="true" />
+              </footer>
+            </article>
+          </div>
+        </section>
       </div>
     </div>
 
-    <!-- Drawer:全部 view-drawer + request 类用同一个抽屉,destroy-on-close 确保数据/表单重置 -->
+    <!-- 只读查看类抽屉：统一 DetailDrawer 语义档位 + 单表格抽屉 fill-body 撑满高度 + 标准底栏 -->
     <DetailDrawer
       v-model:visible="drawerOpen"
       :title="drawerTitle"
-      size="600px"
+      :size="drawerSize"
+      :fill-body="drawerFillBody"
       destroy-on-close
       @closed="onDrawerClosed"
     >
-      <SelfServiceQuotaChangeTab v-if="drawerKey === 'quotaChange'" />
-      <SelfServiceRerunTab v-else-if="drawerKey === 'rerun'" @view-approvals="goMyApprovals" />
-      <SelfServiceCompensationTab
-        v-else-if="drawerKey === 'compensation'"
+      <SelfServiceQuotaTab v-if="drawerKey === 'quota'" hide-footer-hint />
+      <SelfServiceNotifSubsTab v-else-if="drawerKey === 'notifSubs'" hide-footer-cta />
+      <SelfServiceMyAuditsTab v-else-if="drawerKey === 'myAudits'" hide-header-link />
+      <template #footer>
+        <div v-if="drawerFooterLink" class="overlay-footer-extra">
+          <span v-if="drawerFooterLink.hint">{{ drawerFooterLink.hint }}</span>
+          <el-button link type="primary" @click="navigateFromDrawer(drawerFooterLink.path)">
+            {{ drawerFooterLink.label }}
+          </el-button>
+        </div>
+        <el-button
+          v-if="drawerKey === 'quota'"
+          type="primary"
+          plain
+          @click="openQuotaChangeFromDrawer"
+        >
+          {{ t('selfServicePanel.actionRequestQuotaChange') }}
+        </el-button>
+        <el-button @click="drawerOpen = false">{{ t('common.close') }}</el-button>
+      </template>
+    </DetailDrawer>
+
+    <!-- 申请表单类：统一右侧 FormDrawer，与只读查看抽屉保持一致的侧滑办理心智 -->
+    <FormDrawer
+      v-model:visible="requestDialogOpen"
+      :title="requestDialogTitle"
+      size="md"
+      :saving="requestSubmitting"
+      :submit-form="requestFormId"
+      :submit-text="requestSubmitText"
+      @closed="onRequestDialogClosed"
+    >
+      <SelfServiceQuotaChangeTab
+        v-if="requestDialogKey === 'quotaChange'"
+        ref="requestFormComponentRef"
+        :form-id="requestFormId"
+        hide-actions
+        @submitting-change="requestSubmitting = $event"
+      />
+      <SelfServiceRerunTab
+        v-else-if="requestDialogKey === 'rerun'"
+        ref="requestFormComponentRef"
+        :form-id="requestFormId"
+        hide-actions
+        @submitting-change="requestSubmitting = $event"
         @view-approvals="goMyApprovals"
       />
-      <SelfServiceNotifSubsTab v-else-if="drawerKey === 'notifSubs'" />
-      <SelfServiceMyAuditsTab v-else-if="drawerKey === 'myAudits'" />
-      <SelfServiceTriggerPauseTab v-else-if="drawerKey === 'triggerPause'" />
-    </DetailDrawer>
+      <SelfServiceCompensationTab
+        v-else-if="requestDialogKey === 'compensation'"
+        ref="requestFormComponentRef"
+        :form-id="requestFormId"
+        hide-actions
+        @submitting-change="requestSubmitting = $event"
+        @view-approvals="goMyApprovals"
+      />
+      <template #footer-extra>
+        <el-button :disabled="requestSubmitting" @click="resetActiveRequestForm">
+          {{ t('common.reset') }}
+        </el-button>
+      </template>
+    </FormDrawer>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
   import { ROUTE_PATHS } from '@/constants/routes'
   import DetailDrawer from '@/components/common/DetailDrawer.vue'
+  import FormDrawer from '@/components/common/FormDrawer.vue'
   import StatusSegment, { type StatusSegmentItem } from '@/components/table/StatusSegment.vue'
   import { AUTHORITY_ROLES } from '@/constants/role'
   import { computed, onMounted, ref, watch, type Component } from 'vue'
   import { useRoute, useRouter } from 'vue-router'
   import { useI18n } from 'vue-i18n'
   import {
-    ChevronDown as ArrowDown,
+    ArrowUpRight,
     Bell,
     BarChart3 as DataAnalysis,
     FileText as Document,
     PencilLine as EditPen,
     KeyRound as Key,
     ClipboardList as Memo,
+    PanelRightOpen,
     RotateCw as RefreshRight,
     Settings2 as SetUp,
-    Timer,
+    ShieldCheck,
     TriangleAlert as Warning,
   } from '@lucide/vue'
   import PageContainer from '@/components/common/PageContainer.vue'
@@ -124,12 +233,12 @@
   import SelfServiceCompensationTab from './components/SelfServiceCompensationTab.vue'
   import SelfServiceNotifSubsTab from './components/SelfServiceNotifSubsTab.vue'
   import SelfServiceMyAuditsTab from './components/SelfServiceMyAuditsTab.vue'
-  import SelfServiceTriggerPauseTab from './components/SelfServiceTriggerPauseTab.vue'
   import { useTenantStore } from '@/stores/tenant'
   import { useAuthStore } from '@/stores/auth'
   import { usePermission } from '@/composables/usePermission'
   import { useTenantReload } from '@/composables/useTenantReload'
   import { useRouteOwnership } from '@/composables/useRouteOwnership'
+  import { useRouteAccess } from '@/composables/useRouteAccess'
   import { useDrawerAutoClose } from '@/composables/useDrawerAutoClose'
   import { queryApprovalsPage } from '@/api/approvals'
 
@@ -137,9 +246,12 @@
   const route = useRoute()
   const router = useRouter()
   const { isOwnedRouteActive, isOwnedActive } = useRouteOwnership(route, '/self-service')
+  const { canOpenPath } = useRouteAccess()
   const tenant = useTenantStore()
   const auth = useAuthStore()
   const { canManageSystem } = usePermission()
+  const canManageQuotaPolicy = computed(() => auth.canAccess('ADMIN'))
+  const canViewAllAudits = computed(() => canOpenPath('/observability/audit'))
   // 平台管理员和租户管理员拥有直接操作权限，重跑/补偿/暂停卡片直达操作页，仅租户用户走申请
   const canOperateDirectly = computed(
     () =>
@@ -148,12 +260,11 @@
 
   /**
    * 卡片类型:
-   * - view:点击 inline expand,只有 quota 用这个
-   * - view-drawer:点击打开 drawer 显示只读列表(failedJobs / myAudits / notifSubs)
-   * - request:点击打开 drawer 提交申请表单(quotaChange / rerun / compensation / triggerPause)
-   * - link-out:点击 router.push 到其他路由(apiKey)
+   * - view-drawer: 点击打开右侧抽屉查看只读信息（quota / notifSubs / myAudits）
+   * - request: 点击打开居中 FormDialog 提交申请（quotaChange / rerun / compensation）
+   * - link-out: 快捷直达独立业务页（failedJobs / apiKey / accountSecurity）
    */
-  type CardKind = 'view' | 'view-drawer' | 'request' | 'link-out'
+  type CardKind = 'view-drawer' | 'request' | 'link-out'
   type CardKey =
     | 'quota'
     | 'quotaChange'
@@ -163,6 +274,7 @@
     | 'failedJobs'
     | 'notifSubs'
     | 'myAudits'
+    | 'accountSecurity'
     | 'triggerPause'
 
   interface ServiceCard {
@@ -177,19 +289,20 @@
      */
     selfServiceAction?: 'RERUN' | 'COMPENSATION'
     cta: { icon: Component; label: string }
+    targetLabel?: string
     linkTo?: string
     linkQuery?: Record<string, string>
   }
 
   const cards = computed<ServiceCard[]>(() => [
-    // --- 原 4 张 ---
+    // --- 本页办理（抽屉查看 / 弹窗申请） ---
     {
       key: 'quota',
       icon: DataAnalysis,
       title: t('selfServicePanel.tabQuota'),
       desc: t('selfServicePanel.descQuota'),
-      kind: 'view',
-      cta: { icon: ArrowDown, label: t('selfServicePanel.cardCtaView') },
+      kind: 'view-drawer',
+      cta: { icon: DataAnalysis, label: t('selfServicePanel.cardCtaView') },
     },
     {
       key: 'quotaChange',
@@ -199,64 +312,29 @@
       kind: 'request',
       cta: { icon: EditPen, label: t('selfServicePanel.cardCtaRequest') },
     },
-    canOperateDirectly.value
-      ? {
-          key: 'rerun',
-          icon: RefreshRight,
-          title: t('selfServicePanel.tabRerun'),
-          desc: t('selfServicePanel.descRerun'),
-          kind: 'link-out',
-          cta: { icon: RefreshRight, label: t('selfServicePanel.cardCtaDirectOperate') },
-          linkTo: ROUTE_PATHS.jobInstances,
-        }
-      : {
-          key: 'rerun',
-          icon: RefreshRight,
-          title: t('selfServicePanel.tabRerun'),
-          desc: t('selfServicePanel.descRerun'),
-          kind: 'request',
-          selfServiceAction: 'RERUN',
-          cta: { icon: RefreshRight, label: t('selfServicePanel.cardCtaRequest') },
-        },
-    canOperateDirectly.value
-      ? {
-          key: 'compensation',
-          icon: SetUp,
-          title: t('selfServicePanel.tabCompensation'),
-          desc: t('selfServicePanel.descCompensation'),
-          kind: 'link-out',
-          cta: { icon: SetUp, label: t('selfServicePanel.cardCtaDirectOperate') },
-          linkTo: ROUTE_PATHS.jobInstances,
-        }
-      : {
-          key: 'compensation',
-          icon: SetUp,
-          title: t('selfServicePanel.tabCompensation'),
-          desc: t('selfServicePanel.descCompensation'),
-          kind: 'request',
-          selfServiceAction: 'COMPENSATION',
-          cta: { icon: SetUp, label: t('selfServicePanel.cardCtaRequest') },
-        },
-    // --- 第二批 5 张 ---
-    {
-      key: 'apiKey',
-      icon: Key,
-      title: t('selfServicePanel.tabApiKey'),
-      desc: t('selfServicePanel.descApiKey'),
-      kind: 'link-out',
-      cta: { icon: Key, label: t('selfServicePanel.cardCtaApiKey') },
-      linkTo: '/system/api-keys',
-    },
-    {
-      key: 'failedJobs',
-      icon: Warning,
-      title: t('selfServicePanel.tabFailedJobs'),
-      desc: t('selfServicePanel.descFailedJobs'),
-      kind: 'link-out',
-      cta: { icon: Warning, label: t('selfServicePanel.cardCtaFailedJobs') },
-      linkTo: ROUTE_PATHS.jobInstances,
-      linkQuery: { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' },
-    },
+    // 仅普通租户用户（无直接操作权限）展示重跑/补偿审批申请卡；管理员已有「我的近期失败作业」直达作业运行页，避免同页重复入口
+    ...(!canOperateDirectly.value
+      ? [
+          {
+            key: 'rerun' as const,
+            icon: RefreshRight,
+            title: t('selfServicePanel.tabRerun'),
+            desc: t('selfServicePanel.descRerun'),
+            kind: 'request' as const,
+            selfServiceAction: 'RERUN' as const,
+            cta: { icon: RefreshRight, label: t('selfServicePanel.cardCtaRequest') },
+          },
+          {
+            key: 'compensation' as const,
+            icon: SetUp,
+            title: t('selfServicePanel.tabCompensation'),
+            desc: t('selfServicePanel.descCompensation'),
+            kind: 'request' as const,
+            selfServiceAction: 'COMPENSATION' as const,
+            cta: { icon: SetUp, label: t('selfServicePanel.cardCtaRequest') },
+          },
+        ]
+      : []),
     {
       key: 'notifSubs',
       icon: Bell,
@@ -273,65 +351,66 @@
       kind: 'view-drawer',
       cta: { icon: Memo, label: t('selfServicePanel.cardCtaMyAudits') },
     },
-    // 触发器暂停 / 恢复接口仅平台管理员可用，直接跳转到触发器页操作
-    ...(canManageSystem.value
-      ? [
-          {
-            key: 'triggerPause' as const,
-            icon: Timer,
-            title: t('selfServicePanel.tabTriggerPause'),
-            desc: t('selfServicePanel.descTriggerPause'),
-            kind: 'link-out' as const,
-            cta: { icon: Timer, label: t('selfServicePanel.cardCtaDirectOperate') },
-            linkTo: '/system/triggers',
-          },
-        ]
-      : []),
+    // --- 快捷直达（独立业务页，使用 ↗ 明确告知跳页） ---
+    {
+      key: 'failedJobs',
+      icon: Warning,
+      title: t('selfServicePanel.tabFailedJobs'),
+      desc: t('selfServicePanel.descFailedJobs'),
+      kind: 'link-out',
+      cta: { icon: Warning, label: t('selfServicePanel.cardCtaFailedJobs') },
+      targetLabel: t('selfServicePanel.targetJobInstances'),
+      linkTo: ROUTE_PATHS.jobInstances,
+      linkQuery: { statuses: 'FAILED,PARTIAL_FAILED', range: 'all' },
+    },
+    {
+      key: 'apiKey',
+      icon: Key,
+      title: t('selfServicePanel.tabApiKey'),
+      desc: t('selfServicePanel.descApiKey'),
+      kind: 'link-out',
+      cta: { icon: Key, label: t('selfServicePanel.cardCtaApiKey') },
+      targetLabel: t('selfServicePanel.targetApiKeys'),
+      linkTo: '/system/api-keys',
+    },
+    {
+      key: 'accountSecurity',
+      icon: ShieldCheck,
+      title: t('selfServicePanel.tabAccountSecurity'),
+      desc: t('selfServicePanel.descAccountSecurity'),
+      kind: 'link-out',
+      cta: { icon: ShieldCheck, label: t('selfServicePanel.targetAccountSecurity') },
+      targetLabel: t('selfServicePanel.targetAccountSecurity'),
+      linkTo: '/system/me',
+    },
   ])
 
-  const cardKindFilter = ref<'ALL' | 'REQUEST' | 'VIEW'>('ALL')
-  const cardKindItems = computed<StatusSegmentItem[]>(() => {
-    const requestCount = cards.value.filter((c) => c.kind === 'request').length
-    const viewCount = cards.value.length - requestCount
-    return [
-      { value: 'ALL', label: t('common.all'), count: cards.value.length, tone: 'neutral' },
-      {
-        value: 'REQUEST',
-        label: t('selfServicePanel.badgeRequest'),
-        count: requestCount,
-        tone: 'info',
-      },
-      {
-        value: 'VIEW',
-        label: t('selfServicePanel.badgeView'),
-        count: viewCount,
-        tone: 'success',
-      },
-    ]
-  })
-  const visibleCards = computed(() => {
-    if (cardKindFilter.value === 'REQUEST') {
-      return cards.value.filter((c) => c.kind === 'request')
-    }
-    if (cardKindFilter.value === 'VIEW') {
-      return cards.value.filter((c) => c.kind !== 'request')
-    }
-    return cards.value
-  })
-  function onCardKindFilterChange(next: string) {
-    cardKindFilter.value = next as 'ALL' | 'REQUEST' | 'VIEW'
-  }
+  const localCards = computed(() => cards.value.filter((c) => c.kind !== 'link-out'))
+  const shortcutCards = computed(() => cards.value.filter((c) => c.kind === 'link-out'))
 
-  function kindTagType(kind: CardKind): 'info' | 'primary' | 'success' | 'warning' {
-    if (kind === 'view' || kind === 'view-drawer') return 'info'
-    if (kind === 'link-out') return 'success'
-    return 'primary'
-  }
-
-  function kindLabel(kind: CardKind): string {
-    if (kind === 'view' || kind === 'view-drawer') return t('selfServicePanel.badgeView')
-    if (kind === 'link-out') return t('selfServicePanel.badgeView')
-    return t('selfServicePanel.badgeRequest')
+  const serviceGroupFilter = ref<'ALL' | 'LOCAL' | 'SHORTCUT'>('ALL')
+  const serviceGroupItems = computed<StatusSegmentItem[]>(() => [
+    {
+      value: 'ALL',
+      label: t('common.all'),
+      count: localCards.value.length + shortcutCards.value.length,
+      tone: 'neutral',
+    },
+    {
+      value: 'LOCAL',
+      label: t('selfServicePanel.groupLocalTitle'),
+      count: localCards.value.length,
+      tone: 'info',
+    },
+    {
+      value: 'SHORTCUT',
+      label: t('selfServicePanel.groupShortcutTitle'),
+      count: shortcutCards.value.length,
+      tone: 'success',
+    },
+  ])
+  function onServiceGroupFilterChange(next: string) {
+    serviceGroupFilter.value = next as 'ALL' | 'LOCAL' | 'SHORTCUT'
   }
 
   // dump 图标块四色轮转(accent/warning/success/danger),纯视觉
@@ -341,27 +420,23 @@
   }
 
   function ctaLabel(card: ServiceCard): string {
-    if (card.kind === 'view') {
-      return expandedKey.value === card.key ? t('selfServicePanel.cardCtaCollapse') : card.cta.label
-    }
     return card.cta.label
   }
 
-  // 内联展开(只有 quota 用)
-  const expandedKey = ref<CardKey | null>(null)
-
-  // 抽屉
+  // 只读查看类抽屉
   const drawerOpen = ref(false)
   useDrawerAutoClose(drawerOpen)
   const drawerKey = ref<CardKey | null>(null)
+  const drawerSize = computed<'md' | 'lg'>(() =>
+    drawerKey.value === 'myAudits' || drawerKey.value === 'notifSubs' ? 'lg' : 'md',
+  )
+  const drawerFillBody = computed(
+    () => drawerKey.value === 'myAudits' || drawerKey.value === 'notifSubs',
+  )
   const drawerTitle = computed(() => {
     switch (drawerKey.value) {
-      case 'quotaChange':
-        return t('selfServicePanel.drawerTitleQuotaChange')
-      case 'rerun':
-        return t('selfServicePanel.drawerTitleRerun')
-      case 'compensation':
-        return t('selfServicePanel.drawerTitleCompensation')
+      case 'quota':
+        return t('selfServicePanel.tabQuota')
       case 'failedJobs':
         return t('selfServicePanel.drawerTitleFailedJobs')
       case 'notifSubs':
@@ -375,16 +450,103 @@
     }
   })
 
-  function onCardClick(card: ServiceCard) {
-    if (card.kind === 'view') {
-      expandedKey.value = expandedKey.value === card.key ? null : card.key
-      return
+  const drawerFooterLink = computed<{ path: string; label: string; hint?: string } | null>(() => {
+    if (drawerKey.value === 'quota' && canManageQuotaPolicy.value) {
+      return {
+        path: '/governance/quota',
+        label: t('selfServiceQuotaTab.adminLink'),
+        hint: t('selfServiceQuotaTab.adminHint'),
+      }
     }
+    if (drawerKey.value === 'notifSubs') {
+      return {
+        path: '/system/notifications',
+        label: t('selfServicePanel.actionGoNotifications'),
+      }
+    }
+    if (drawerKey.value === 'myAudits' && canViewAllAudits.value) {
+      return {
+        path: '/observability/audit',
+        label: t('selfServicePanel.viewAllInAudit'),
+      }
+    }
+    return null
+  })
+
+  function navigateFromDrawer(path: string) {
+    drawerOpen.value = false
+    void router.push({ path })
+  }
+
+  function openQuotaChangeFromDrawer() {
+    drawerOpen.value = false
+    drawerKey.value = null
+    requestDialogKey.value = 'quotaChange'
+    requestSubmitting.value = false
+    requestDialogOpen.value = true
+    void router.replace({ query: { ...route.query, action: 'quotaChange' } })
+  }
+
+  // 短申请表单弹窗（配额变更 / 重跑申请 / 补偿申请）
+  type RequestDialogKey = 'quotaChange' | 'rerun' | 'compensation'
+  const requestDialogOpen = ref(false)
+  useDrawerAutoClose(requestDialogOpen)
+  const requestDialogKey = ref<RequestDialogKey | null>(null)
+  const requestSubmitting = ref(false)
+  const requestFormComponentRef = ref<{ reset?: () => void } | null>(null)
+
+  const requestFormId = computed(() =>
+    requestDialogKey.value ? `self-service-${requestDialogKey.value}-form` : '',
+  )
+  const requestDialogTitle = computed(() => {
+    switch (requestDialogKey.value) {
+      case 'quotaChange':
+        return t('selfServicePanel.drawerTitleQuotaChange')
+      case 'rerun':
+        return t('selfServicePanel.drawerTitleRerun')
+      case 'compensation':
+        return t('selfServicePanel.drawerTitleCompensation')
+      default:
+        return ''
+    }
+  })
+  const requestSubmitText = computed(() => {
+    switch (requestDialogKey.value) {
+      case 'quotaChange':
+        return t('selfServiceQuotaChangeTab.btnSubmit')
+      case 'rerun':
+        return t('selfServiceRerunTab.btnSubmit')
+      case 'compensation':
+        return t('selfServiceCompensationTab.btnSubmit')
+      default:
+        return t('common.submit')
+    }
+  })
+
+  function resetActiveRequestForm() {
+    requestFormComponentRef.value?.reset?.()
+  }
+
+  function clearActionQuery() {
+    const q = { ...route.query }
+    delete q.action
+    delete q.jobCode
+    delete q.bizDate
+    void router.replace({ query: q })
+  }
+
+  function onCardClick(card: ServiceCard) {
     if (card.kind === 'link-out' && card.linkTo) {
       void router.push({ path: card.linkTo, ...(card.linkQuery ? { query: card.linkQuery } : {}) })
       return
     }
-    // request 或 view-drawer
+    if (card.kind === 'request') {
+      requestDialogKey.value = card.key as RequestDialogKey
+      requestSubmitting.value = false
+      requestDialogOpen.value = true
+      void router.replace({ query: { ...route.query, action: card.key } })
+      return
+    }
     drawerKey.value = card.key
     drawerOpen.value = true
     void router.replace({ query: { ...route.query, action: card.key } })
@@ -392,12 +554,14 @@
 
   function onDrawerClosed() {
     drawerKey.value = null
-    const q = { ...route.query }
-    delete q.action
-    delete q.jobCode
-    delete q.bizDate
-    void router.replace({ query: q })
-    // 关闭 drawer 后顺手刷新一次徽章(用户可能刚提交单)
+    clearActionQuery()
+    void loadPendingCounts()
+  }
+
+  function onRequestDialogClosed() {
+    requestDialogKey.value = null
+    requestSubmitting.value = false
+    clearActionQuery()
     void loadPendingCounts()
   }
 
@@ -406,6 +570,7 @@
   function goMyApprovals() {
     if (!canOperateDirectly.value) {
       drawerOpen.value = false
+      requestDialogOpen.value = false
       myRequestsOpen.value = true
       return
     }
@@ -466,6 +631,16 @@
       })
       return
     }
+    if (a === 'triggerPause' && canManageSystem.value) {
+      void router.replace({ path: '/system/triggers' })
+      return
+    }
+    if (canOperateDirectly.value && (a === 'rerun' || a === 'compensation')) {
+      void router.replace({
+        path: a === 'compensation' ? '/ops/batch-day-replay' : ROUTE_PATHS.jobInstances,
+      })
+      return
+    }
     const targetCard = a ? cards.value.find((card) => card.key === a) : undefined
     if (targetCard?.kind === 'link-out' && targetCard.linkTo) {
       void router.replace({
@@ -474,7 +649,13 @@
       })
       return
     }
-    const drawerCards: CardKey[] = ['quotaChange', 'rerun', 'compensation', 'notifSubs', 'myAudits']
+    const requestCards: RequestDialogKey[] = ['quotaChange', 'rerun', 'compensation']
+    if (a && requestCards.includes(a as RequestDialogKey) && targetCard) {
+      requestDialogKey.value = a as RequestDialogKey
+      requestDialogOpen.value = true
+      return
+    }
+    const drawerCards: CardKey[] = ['quota', 'notifSubs', 'myAudits']
     // 深链只打开当前角色看得到的抽屉卡片
     if (a && drawerCards.includes(a) && targetCard) {
       drawerKey.value = a
@@ -496,18 +677,54 @@
 </script>
 
 <style scoped>
-  /* 自助服务卡流体多列网格：笔电 2~3 列，2K/4K 宽屏平滑扩展至 4 列，避免卡片过宽空洞 */
-  .service-catalog {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(clamp(280px, 24vw, 380px), 1fr));
-    gap: var(--ops-section-gap);
+  .service-sections {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
   }
 
-  .service-card {
+  .service-group {
     display: flex;
     flex-direction: column;
     gap: var(--space-sm);
-    min-height: var(--service-card-min-h);
+  }
+
+  .service-group__head {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+
+  .service-group__title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 650;
+    color: var(--color-text-primary);
+  }
+
+  /* 本页办理卡网格：管理员 4 张时 2×2 工整对齐，普通租户 6 张时 3×2 均衡铺开 */
+  .service-catalog {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ops-section-gap);
+  }
+
+  .service-catalog--even {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .service-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ops-section-gap);
+  }
+
+  .service-card,
+  .service-shortcut-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
     padding: var(--ops-card-py) var(--ops-card-px);
     border: 1px solid var(--color-border-light);
     border-radius: var(--radius-content);
@@ -520,10 +737,53 @@
       background var(--motion-duration-sm) var(--motion-ease-standard);
   }
 
-  .service-card:hover {
+  .service-card {
+    min-height: 112px;
+  }
+
+  .service-shortcut-card {
+    justify-content: space-between;
+    background: color-mix(in srgb, var(--surface-recessed) 48%, var(--color-bg-card) 52%);
+  }
+
+  .service-card:hover,
+  .service-shortcut-card:hover {
     border-color: color-mix(in srgb, var(--color-border) 68%, var(--color-primary) 32%);
     background: var(--color-bg-card);
     box-shadow: var(--shadow-surface-hover);
+  }
+
+  .service-shortcut-card__titles {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .service-shortcut-card__go {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
+    padding-top: var(--space-xs);
+    border-top: 1px solid var(--color-border-light);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    transition: color var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .service-shortcut-card:hover .service-shortcut-card__go {
+    color: var(--color-primary-text);
+  }
+
+  .service-shortcut-card__arrow {
+    flex: none;
+    transition: transform var(--motion-duration-fast) var(--motion-ease-standard);
+  }
+
+  .service-shortcut-card:hover .service-shortcut-card__arrow {
+    transform: translate(1.5px, -1.5px);
   }
 
   .service-card.is-active {
@@ -597,36 +857,47 @@
     margin-left: auto;
   }
 
-  /* 底部 accent 文本链接 */
+  /* 底部 accent 操作入口 */
   .service-card__go {
     margin-top: auto;
     padding-top: var(--space-xs);
     border-top: 1px solid var(--color-border-light);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-xs);
     font-size: var(--font-size-xs);
     font-weight: 500;
     color: var(--color-primary-text);
   }
 
-  .service-catalog__inline {
-    margin-top: var(--page-section-gap);
-    padding-top: var(--page-section-gap);
-    border-top: 1px dashed var(--color-border-light);
+  .service-card__go-icon {
+    flex: none;
+    opacity: 0.78;
   }
 
   @media (max-width: 1080px) {
-    .service-catalog {
+    .service-catalog,
+    .service-shortcuts {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 640px) {
-    .service-catalog {
+    .service-catalog,
+    .service-catalog--even,
+    .service-shortcuts {
       grid-template-columns: 1fr;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .service-card {
+    .service-card,
+    .service-shortcut-card,
+    .service-shortcut-card__arrow {
       transition: none;
+    }
+    .service-shortcut-card:hover .service-shortcut-card__arrow {
+      transform: none;
     }
   }
 </style>

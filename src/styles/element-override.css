@@ -1691,6 +1691,43 @@ html.dark .el-drawer {
   display: contents;
 }
 
+/* 浮层底栏左侧辅助信息 / 跳转链接容器（与右侧主次操作按钮对称分布） */
+.el-dialog__footer .overlay-footer-extra,
+.el-drawer__footer .overlay-footer-extra {
+  margin-right: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
+}
+
+/* 表格/列表型详情抽屉满高舞台：桌面端撑满剩余高度，消除空态或少行时的下半屏大块空白 */
+.el-drawer.detail-drawer--fill .el-drawer__body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.el-drawer.detail-drawer--fill .el-drawer__body > * {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* 短视口 / 小屏回退自然纵滚，避免锁高挤压裁切 */
+@media (max-width: 40rem), (max-height: 540px) {
+  .el-drawer.detail-drawer--fill .el-drawer__body {
+    overflow-y: auto;
+  }
+
+  .el-drawer.detail-drawer--fill .el-drawer__body > * {
+    flex: 0 0 auto;
+    min-height: auto;
+  }
+}
+
 @media (max-width: 40rem) {
   .el-drawer.rtl,
   .el-drawer.ltr {
@@ -1703,6 +1740,13 @@ html.dark .el-drawer {
   .el-dialog__footer .dialog-footer,
   .el-drawer__footer {
     align-items: stretch;
+  }
+
+  .el-dialog__footer .overlay-footer-extra,
+  .el-drawer__footer .overlay-footer-extra {
+    flex: 1 1 100%;
+    margin-right: 0;
+    justify-content: flex-start;
   }
 
   .el-dialog__footer > .el-button,

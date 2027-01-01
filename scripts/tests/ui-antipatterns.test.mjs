@@ -589,3 +589,46 @@ test('拦截移动端页面平铺非 mobile-pill 的 AiTroubleshootButton，放�
     0,
   )
 })
+
+test('拦截桌面浮层 #footer 按钮混用 size="small" 与浮层正文内套 .form-panel，放行合规用法与显式豁免', () => {
+  const blocked = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoOverlay.vue',
+    text: `<template>
+  <DetailDrawer v-model:visible="open" title="Demo" size="md">
+    <div class="form-panel">content</div>
+    <template #footer>
+      <el-button size="small" @click="open = false">关闭</el-button>
+    </template>
+  </DetailDrawer>
+</template>`,
+  })
+  assert.equal(
+    blocked.some((f) => f.rule === 'overlay-footer-small-button'),
+    true,
+  )
+  assert.equal(
+    blocked.some((f) => f.rule === 'overlay-body-form-panel'),
+    true,
+  )
+
+  const allowed = inspectUiAntipatternsInFile({
+    file: 'src/views/system/DemoOverlayOk.vue',
+    text: `<template>
+  <DetailDrawer v-model:visible="open" title="Demo" size="md" fill-body>
+    <!-- overlay-form-panel-ok: 历史多步骤对比区 -->
+    <div class="form-panel">content</div>
+    <template #footer>
+      <el-button @click="open = false">关闭</el-button>
+      <!-- overlay-footer-size-ok: 紧凑调试工具栏 -->
+      <el-button size="small">调试</el-button>
+    </template>
+  </DetailDrawer>
+</template>`,
+  })
+  assert.equal(
+    allowed.filter(
+      (f) => f.rule === 'overlay-footer-small-button' || f.rule === 'overlay-body-form-panel',
+    ).length,
+    0,
+  )
+})

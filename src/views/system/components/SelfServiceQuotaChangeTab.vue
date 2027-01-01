@@ -1,62 +1,59 @@
 <template>
-  <div class="form-panel">
-    <el-form
-      ref="quotaFormRef"
-      :model="quotaForm"
-      :rules="quotaFormRules"
-      label-position="top"
-      class="form-section"
-      @submit.prevent="submitQuotaChange"
-    >
-      <FormSection :columns="2">
-        <el-form-item :label="t('selfServiceQuotaChangeTab.keyLabel')" prop="quotaKey">
-          <el-select
-            v-model="quotaForm.quotaKey"
-            filterable
-            :placeholder="t('selfServiceQuotaChangeTab.keyPlaceholder')"
-            class="query-w-full"
-            :loading="quotaKeysLoading"
-          >
-            <el-option v-for="k in quotaKeys" :key="k" :label="k" :value="k" />
-          </el-select>
-          <div class="field-hint">{{ t('selfServiceQuotaChangeTab.keyHint') }}</div>
-        </el-form-item>
-        <el-form-item :label="t('selfServiceQuotaChangeTab.valueLabel')" prop="requestedValue">
-          <el-input
-            v-model="quotaForm.requestedValue"
-            :placeholder="t('selfServiceQuotaChangeTab.valuePlaceholder')"
-          />
-          <div class="field-hint">{{ t('selfServiceQuotaChangeTab.valueHint') }}</div>
-        </el-form-item>
-        <el-form-item
-          class="form-block__full"
-          :label="t('selfServiceQuotaChangeTab.reasonLabel')"
-          prop="reason"
+  <el-form
+    :id="formId || undefined"
+    ref="quotaFormRef"
+    :model="quotaForm"
+    :rules="quotaFormRules"
+    label-position="top"
+    class="form-section"
+    @submit.prevent="submitQuotaChange"
+  >
+    <FormSection :columns="2">
+      <el-form-item :label="t('selfServiceQuotaChangeTab.keyLabel')" prop="quotaKey">
+        <el-select
+          v-model="quotaForm.quotaKey"
+          filterable
+          :placeholder="t('selfServiceQuotaChangeTab.keyPlaceholder')"
+          class="query-w-full"
+          :loading="quotaKeysLoading"
         >
-          <el-input
-            v-model="quotaForm.reason"
-            type="textarea"
-            :rows="3"
-            :placeholder="t('selfServiceQuotaChangeTab.reasonPlaceholder')"
-          />
-          <div class="field-hint">{{ t('selfServiceQuotaChangeTab.reasonHint') }}</div>
-        </el-form-item>
-      </FormSection>
-      <el-form-item class="form-actions">
-        <el-button native-type="button" :disabled="submittingQuota" @click="resetQuotaForm">
-          {{ t('common.reset') }}
-        </el-button>
-        <el-button
-          type="primary"
-          native-type="submit"
-          :loading="submittingQuota"
-          v-track-click="t('selfServiceQuotaChangeTab.trackSubmit')"
-        >
-          {{ t('selfServiceQuotaChangeTab.btnSubmit') }}
-        </el-button>
+          <el-option v-for="k in quotaKeys" :key="k" :label="k" :value="k" />
+        </el-select>
       </el-form-item>
-    </el-form>
-  </div>
+      <el-form-item :label="t('selfServiceQuotaChangeTab.valueLabel')" prop="requestedValue">
+        <el-input
+          v-model="quotaForm.requestedValue"
+          :placeholder="t('selfServiceQuotaChangeTab.valuePlaceholder')"
+        />
+      </el-form-item>
+      <el-form-item
+        class="form-block__full"
+        :label="t('selfServiceQuotaChangeTab.reasonLabel')"
+        prop="reason"
+      >
+        <el-input
+          v-model="quotaForm.reason"
+          type="textarea"
+          :rows="8"
+          :autosize="{ minRows: 8, maxRows: 16 }"
+          :placeholder="t('selfServiceQuotaChangeTab.reasonPlaceholder')"
+        />
+      </el-form-item>
+    </FormSection>
+    <el-form-item v-if="!hideActions" class="form-actions">
+      <el-button native-type="button" :disabled="submittingQuota" @click="resetQuotaForm">
+        {{ t('common.reset') }}
+      </el-button>
+      <el-button
+        type="primary"
+        native-type="submit"
+        :loading="submittingQuota"
+        v-track-click="t('selfServiceQuotaChangeTab.trackSubmit')"
+      >
+        {{ t('selfServiceQuotaChangeTab.btnSubmit') }}
+      </el-button>
+    </el-form-item>
+  </el-form>
 </template>
 
 <script setup lang="ts">
@@ -72,8 +69,18 @@
   import { useTenantRequestScope } from '@/composables/useTenantRequestScope'
   import { useFormValidate, rules } from '@/composables/useFormValidate'
 
+  defineProps<{
+    formId?: string
+    hideActions?: boolean
+  }>()
+
+  const emit = defineEmits<{
+    submittingChange: [value: boolean]
+  }>()
+
   const tenant = useTenantStore()
   const submittingQuota = ref(false)
+  watch(submittingQuota, (val) => emit('submittingChange', val))
   const quotaForm = reactive({ quotaKey: '', requestedValue: '', reason: '' })
   const quotaKeysLoading = ref(false)
   const quotaKeys = ref<string[]>([])
@@ -166,6 +173,8 @@
       if (submitScope.isCurrent(request)) submittingQuota.value = false
     }
   }
+
+  defineExpose({ reset: resetQuotaForm, submitting: submittingQuota })
 
   watch(
     () => tenant.tenantId,

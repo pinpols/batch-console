@@ -1,7 +1,13 @@
 /**
- * 将抽屉/弹窗传入的固定像素尺寸（如 720px、800px、min(1080px, 92vw)）统一转为视口流体宽度，
- * 使 13" 笔电、半屏分栏与浏览器缩放场景下浮层按比例平滑收敛，同时保证不超出安全可视宽度。
+ * 将抽屉/弹窗传入的语义档位（sm/md/lg/xl）或固定像素尺寸（如 720px、800px、min(1080px, 92vw)）
+ * 统一转为视口流体宽度，使 13" 笔电、半屏分栏与超宽屏场景下浮层按比例平滑收敛，同时保证不超出安全可视宽度。
  */
+const SEMANTIC_DRAWER_SIZES: Record<string, string> = {
+  sm: 'var(--drawer-w-sm)',
+  md: 'var(--drawer-w-md)',
+  lg: 'var(--drawer-w-lg)',
+  xl: 'var(--drawer-w-xl)',
+}
 const PIXEL_SIZE_PATTERN = /^(\d+(?:\.\d+)?)px$/i
 const MIN_LENGTH_SIZE_PATTERN = /^min\(\s*(\d+(?:\.\d+)?)(px|rem)\s*,\s*([^)]+)\)$/i
 
@@ -18,6 +24,10 @@ export function resolveFluidDrawerSize(size: string | number): string {
   }
 
   const trimmed = String(size).trim()
+  const semanticSize = SEMANTIC_DRAWER_SIZES[trimmed]
+  if (semanticSize) {
+    return semanticSize
+  }
   const pxMatch = PIXEL_SIZE_PATTERN.exec(trimmed)
   if (pxMatch) {
     const px = Number(pxMatch[1])

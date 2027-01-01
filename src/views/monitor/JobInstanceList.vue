@@ -175,7 +175,7 @@
                         },
                       ]
                     : []),
-                  ...(query.instanceStatuses
+                  ...(showMultiStatusChip
                     ? [
                         {
                           key: 'instanceStatuses',
@@ -812,6 +812,17 @@
         : !query.instanceStatus && !query.instanceStatuses,
     })),
   )
+
+  // 仅当多状态组合无法由顶部状态分段（如「失败」已覆盖 FAILED / PARTIAL_FAILED）完整表达时，才额外展示 ActiveFilterBar 状态标签
+  const showMultiStatusChip = computed(() => {
+    if (!query.instanceStatuses) return false
+    const tokens = query.instanceStatuses
+      .split(',')
+      .map((s) => s.trim().toUpperCase())
+      .filter(Boolean)
+    if (tokens.length === 0) return false
+    return !tokens.every((s) => s === 'FAILED' || s === 'PARTIAL_FAILED')
+  })
 
   // el-tabs 的 name 传空串会被 Element Plus 视为未命名而回落下标，统一用 'ALL' 映射空状态
   const statusSegmentValue = computed({

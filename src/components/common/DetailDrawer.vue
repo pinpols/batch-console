@@ -4,6 +4,7 @@
     v-model="visible"
     :title="title"
     :size="resolvedSize"
+    :class="{ 'detail-drawer--fill': fillBody }"
     :destroy-on-close="destroyOnClose"
     v-bind="$attrs"
     @closed="onClosed"
@@ -46,14 +47,17 @@
   const props = withDefaults(
     defineProps<{
       title: string
-      size?: string | number
+      /** 优先使用语义档位 sm(480)/md(640)/lg(880)/xl(1120)，兼容历史像素值 */
+      size?: 'sm' | 'md' | 'lg' | 'xl' | string | number
+      /** 单表格/列表型抽屉开启，使正文容器撑满抽屉剩余高度，消除下半屏留白 */
+      fillBody?: boolean
       destroyOnClose?: boolean
       /** 顶部 label/value 元信息行;默认 slot 优先 */
       metaRows?: Array<{ label: string; value: string }>
       /** 底部原始 JSON 区(传则展示);与默认 slot 可共存 */
       raw?: unknown
     }>(),
-    { size: '720px', destroyOnClose: false },
+    { size: '720px', fillBody: false, destroyOnClose: false },
   )
 
   const resolvedSize = computed(() => resolveFluidDrawerSize(props.size))

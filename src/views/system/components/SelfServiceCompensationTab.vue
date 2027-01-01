@@ -1,5 +1,5 @@
 <template>
-  <div class="form-panel">
+  <div class="self-service-form-body">
     <el-alert
       v-if="receipt"
       :title="t('selfServiceCommon.receipt', receipt)"
@@ -11,6 +11,7 @@
       }}</el-button>
     </el-alert>
     <el-form
+      :id="formId || undefined"
       ref="compFormRef"
       :model="compForm"
       :rules="compFormRules"
@@ -84,13 +85,13 @@
           <el-input
             v-model="compForm.reason"
             type="textarea"
-            :rows="3"
+            :autosize="{ minRows: 6, maxRows: 14 }"
             :placeholder="t('selfServiceCompensationTab.reasonPlaceholder')"
           />
           <div class="field-hint">{{ t('selfServiceCompensationTab.reasonHint') }}</div>
         </el-form-item>
       </FormSection>
-      <el-form-item class="form-actions">
+      <el-form-item v-if="!hideActions" class="form-actions">
         <el-button native-type="button" :disabled="compLoading" @click="resetCompForm">
           {{ t('common.reset') }}
         </el-button>
@@ -123,10 +124,19 @@
   import { useFormValidate, rules } from '@/composables/useFormValidate'
   import StatusTag from '@/components/common/StatusTag.vue'
 
-  defineEmits<{ viewApprovals: [] }>()
+  defineProps<{
+    formId?: string
+    hideActions?: boolean
+  }>()
+
+  const emit = defineEmits<{
+    viewApprovals: []
+    submittingChange: [value: boolean]
+  }>()
   const receipt = ref<{ no: string; job: string; date: string; instance: string } | null>(null)
   const tenant = useTenantStore()
   const compLoading = ref(false)
+  watch(compLoading, (val) => emit('submittingChange', val))
   const compForm = reactive({
     jobCode: '',
     bizDate: '',
@@ -208,6 +218,8 @@
   )
   useTenantReload(clearOptions)
   useTenantReload(clearInstanceOptions)
+
+  defineExpose({ reset: resetCompForm, submitting: compLoading })
 </script>
 
 <style scoped></style>

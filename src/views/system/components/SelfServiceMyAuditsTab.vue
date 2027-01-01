@@ -1,6 +1,6 @@
 <template>
   <div class="my-audits">
-    <div v-if="canViewAllAudits" class="my-audits__toolbar">
+    <div v-if="canViewAllAudits && !hideHeaderLink" class="my-audits__toolbar">
       <router-link to="/observability/audit" class="my-audits__link">
         {{ t('selfServicePanel.viewAllInAudit') }} →
       </router-link>
@@ -16,6 +16,7 @@
       :page-size="20"
       :show-pager="false"
       :persist-page-size="false"
+      auto-fill-height
       :empty-text="t('selfServicePanel.listEmpty')"
       :skeleton-rows="5"
     >
@@ -23,10 +24,10 @@
         <EmptyState :description="t('selfServicePanel.listEmpty')" :image-size="72" />
       </template>
 
-      <el-table-column :label="t('selfServicePanel.colTime')" width="160">
+      <el-table-column :label="t('selfServicePanel.colTime')" width="150">
         <template #default="{ row }">{{ fmtDatetime(row.createdAt) }}</template>
       </el-table-column>
-      <el-table-column prop="operationType" :label="t('selfServicePanel.colAction')" width="172">
+      <el-table-column prop="operationType" :label="t('selfServicePanel.colAction')" width="136">
         <template #default="{ row }">
           <CopyableText
             v-if="row.operationType"
@@ -36,7 +37,7 @@
           <span v-else class="cell-empty">—</span>
         </template>
       </el-table-column>
-      <el-table-column prop="targetType" :label="t('selfServicePanel.colTarget')" min-width="140">
+      <el-table-column prop="targetType" :label="t('selfServicePanel.colTarget')" min-width="120">
         <template #default="{ row }">
           <CopyableText
             :text="`${row.targetType ?? ''}/${row.targetId ?? '—'}`"
@@ -44,7 +45,7 @@
           />
         </template>
       </el-table-column>
-      <el-table-column :label="t('selfServicePanel.colResult')" width="100">
+      <el-table-column :label="t('selfServicePanel.colResult')" width="88">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -55,7 +56,7 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="traceId" :label="t('selfServicePanel.colTrace')" width="110">
+      <el-table-column prop="traceId" :label="t('selfServicePanel.colTrace')" width="96">
         <template #default="{ row }">
           <CopyableText
             v-if="row.traceId != null && String(row.traceId) !== ''"
@@ -85,6 +86,10 @@
   import { useRouteAccess } from '@/composables/useRouteAccess'
   import { queryAuditsPage } from '@/api/observabilityQueries'
   import type { ConsoleAuditLogResponse } from '@/types/console-api'
+
+  defineProps<{
+    hideHeaderLink?: boolean
+  }>()
 
   const { t } = useI18n({ useScope: 'global' })
   const tenant = useTenantStore()
@@ -122,6 +127,13 @@
 </script>
 
 <style scoped>
+  .my-audits {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
   .my-audits__toolbar {
     display: flex;
     justify-content: flex-end;
