@@ -30,6 +30,7 @@
   import { workflowRunVisualCssVars } from '@/constants/workflowStatusTheme'
   import {
     buildExecutionFlowGraph,
+    createExecutionLayoutCache,
     estimateExecutionFitZoom,
     executionCanvasHeight,
     pickExecutionFocusNode,
@@ -110,9 +111,11 @@
 
   const zoomPercent = computed(() => Math.round((viewport.value.zoom || 1) * 100))
 
+  const layoutCache = createExecutionLayoutCache()
   const flowGraph = computed(() =>
     buildExecutionFlowGraph(props.nodes, props.edges, layoutDirection.value, {
       compact: props.compact,
+      layoutCache,
     }),
   )
 

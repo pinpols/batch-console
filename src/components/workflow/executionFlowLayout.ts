@@ -191,6 +191,30 @@ function pillArcInset(
   return r - Math.sqrt(Math.max(0, r * r - clamped * clamped)) + 1.5
 }
 
+interface ExecutionLayout {
+  node: (code: string) => { x: number; y: number } | undefined
+}
+
+interface ExecutionLayoutOptions {
+  compact?: boolean
+  layoutCache?: ReturnType<typeof createExecutionLayoutCache>
+}
+
+/** 每个画布只保留最近一次几何布局，不持有运行快照或 Dagre 图。 */
+export function createExecutionLayoutCache() {
+  let last: { key: string; layout: ExecutionLayout } | undefined
+  return (key: string, compute: () => ExecutionLayout) => {
+    if (last?.key !== key) last = { key, layout: compute() }
+    return last.layout
+  }
+}
+
+export function buildExecutionFlowGraph(
+  rawNodes: readonly DeepReadonly<ExecutionProgressNode>[],
+  rawEdges: readonly Readonly<ExecutionProgressEdge>[],
+  direction?: ExecutionFlowDirection,
+  options?: ExecutionLayoutOptions,
+): { nodes: ExecutionFlowNodeModel[]; edges: ExecutionFlowEdgeModel[] }
 export function buildExecutionFlowGraph(
   rawNodes: readonly DeepReadonly<ExecutionProgressNode>[],
   rawEdges: readonly Readonly<ExecutionProgressEdge>[],
@@ -210,6 +234,33 @@ export function buildExecutionFlowGraph(
     inDegree.set(edge.toNodeCode, (inDegree.get(edge.toNodeCode) ?? 0) + 1)
   }
 
+  const { layoutCache }: ExecutionLayoutOptions = options
+  const compute = () => computeExecutionLayout(rawNodes, validEdges, direction, compact)
+  let layout: ExecutionLayout
+  if (layoutCache) {
+    // 有序元组避免分隔符碰撞，原地编辑也能失效。边类型只影响绘制，不参与布局。
+    const nodeKeys = rawNodes.map((node) => [node.nodeCode, node.nodeType])
+    const edgeKeys = validEdges.map((edge) => [edge.fromNodeCode, edge.toNodeCode])
+    const key = JSON.stringify([direction, compact, nodeKeys, edgeKeys])
+    layout = layoutCache(key, compute)
+  } else {
+    layout = compute()
+  }
+  return projectExecutionGraph(rawNodes, validEdges, {
+    direction,
+    compact,
+    g: layout,
+    inDegree,
+    outDegree,
+  })
+}
+
+function computeExecutionLayout(
+  rawNodes: readonly DeepReadonly<ExecutionProgressNode>[],
+  validEdges: readonly Readonly<ExecutionProgressEdge>[],
+  direction: ExecutionFlowDirection,
+  compact: boolean,
+): ExecutionLayout {
   const g = new dagre.graphlib.Graph()
   g.setGraph({
     rankdir: direction,
@@ -232,6 +283,26 @@ export function buildExecutionFlowGraph(
   }
   dagre.layout(g)
 
+  const positions = new Map<string, { x: number; y: number }>()
+  for (const node of rawNodes) {
+    const pos = g.node(node.nodeCode)
+    if (pos) positions.set(node.nodeCode, { x: pos.x, y: pos.y })
+  }
+  return { node: (code) => positions.get(code) }
+}
+
+function projectExecutionGraph(
+  rawNodes: readonly DeepReadonly<ExecutionProgressNode>[],
+  validEdges: readonly Readonly<ExecutionProgressEdge>[],
+  context: {
+    direction: ExecutionFlowDirection
+    compact: boolean
+    g: ExecutionLayout
+    inDegree: ReadonlyMap<string, number>
+    outDegree: ReadonlyMap<string, number>
+  },
+) {
+  const { direction, compact, g, inDegree, outDegree } = context
   const positionedNodes: ExecutionFlowNodeModel[] = rawNodes.map((node) => {
     const normalizedType = normalizeExecutionNodeType(node.nodeType)
     const size = executionNodeSize(normalizedType, compact)
