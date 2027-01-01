@@ -6,6 +6,12 @@
 >
 > 按日期倒序,使用绝对日期(`YYYY-MM-DD`)。
 
+### 2027-01-01
+
+- **浮层分组视觉基线、满高表格抽屉与底栏按钮三层防线对齐**：
+  - 在 [`docs/engineering/ui-interaction-conventions.md`](engineering/ui-interaction-conventions.md) 明确桌面端四类浮层视觉与高度基准：短申请表单统一用居中 `FormDialog` 自适应高度、单表格查看抽屉统一用 `DetailDrawer` 语义档位（`sm`/`md`/`lg`/`xl`）+ `fill-body` 撑满剩余高度（窄屏 `<= 640px` / 短视口 `<= 540px` 自动回退自然纵滚），所有浮层操作按钮统一锚定在 `#footer`（左侧 `.overlay-footer-extra` 放辅助说明/跳转/重置，右侧固定次操作在左、主操作在右，统一默认高度 `--control-height-md`）。
+  - 在 `scripts/lib/ui-antipatterns-guard.mjs` 新增两项全仓零存量守卫：`overlay-footer-small-button`（拦截浮层 `#footer` 按钮混用 `size="small"`，例外 `overlay-footer-size-ok:`）与 `overlay-body-form-panel`（拦截在 `FormDialog` / `FormDrawer` / `DetailDrawer` 正文内嵌套 `.form-panel` 灰卡片框，例外 `overlay-form-panel-ok:`），同步补齐 `scripts/tests/ui-antipatterns.test.mjs`、[`AGENTS.md`](../AGENTS.md)、[frontend-ui-ia-review](../.agents/skills/frontend-ui-ia-review/SKILL.md) 与 [`docs/runbook/ci.md`](runbook/ci.md)。
+
 ### 2026-12-31
 
 - **桌面端三层纵向间距分组与移动端三层 AI 入口三层防线对齐**：

@@ -17,7 +17,7 @@
       :total="rules.length"
       v-model:page="page"
       v-model:page-size="pageSize"
-      :auto-fill-height="false"
+      auto-fill-height
       :persist-page-size="false"
       :empty-text="t('selfServicePanel.listEmpty')"
       :skeleton-rows="4"
@@ -62,7 +62,7 @@
       </el-table-column>
     </ProTable>
 
-    <div class="notif-subs__cta">
+    <div v-if="!hideFooterCta" class="notif-subs__cta">
       <el-button type="primary" :icon="TopRight" @click="goNotifications">
         {{ t('selfServicePanel.actionGoNotifications') }}
       </el-button>
@@ -85,6 +85,10 @@
   import { listNotificationRules } from '@/api/notifications'
 
   type NotificationRule = Awaited<ReturnType<typeof listNotificationRules>>[number]
+
+  defineProps<{
+    hideFooterCta?: boolean
+  }>()
 
   const { t } = useI18n({ useScope: 'global' })
   const router = useRouter()
@@ -129,12 +133,20 @@
 </script>
 
 <style scoped>
+  .notif-subs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--page-block-gap);
+    height: 100%;
+    min-height: 0;
+  }
+
   .notif-subs__intro {
-    margin-bottom: 16px;
+    flex: 0 0 auto;
   }
 
   .notif-subs__cta {
-    margin-top: 16px;
+    flex: 0 0 auto;
     display: flex;
     justify-content: flex-end;
   }

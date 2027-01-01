@@ -25,7 +25,11 @@ vi.mock('@/stores/auth', () => ({
   useAuthStore: () => ({
     userInfo: { userId: 'u1' },
     hasPermission: (perm: string) => state.permissions.has(perm),
+    canAccess: (role: string) => state.permissions.has(`ROLE_${role}`),
   }),
+}))
+vi.mock('@/composables/useRouteAccess', () => ({
+  useRouteAccess: () => ({ canOpenPath: () => true }),
 }))
 vi.mock('@/composables/usePermission', () => ({
   usePermission: () => ({ canManageSystem: ref(state.canManageSystem) }),
@@ -51,7 +55,13 @@ function mountPanel() {
         ElCollapseTransition: slot,
         ElDrawer: {
           props: ['modelValue'],
-          template: '<div class="drawer" :data-open="modelValue"><slot /></div>',
+          template:
+            '<div class="drawer" :data-open="modelValue"><slot /><slot name="footer" /></div>',
+        },
+        ElDialog: {
+          props: ['modelValue'],
+          template:
+            '<div class="dialog" :data-open="modelValue"><slot /><slot name="footer" /></div>',
         },
         SelfServiceQuotaTab: true,
         SelfServiceQuotaChangeTab: true,
@@ -74,11 +84,11 @@ describe('SelfServicePanel 失败作业卡片跳转', () => {
     state.canManageSystem = false
   })
 
-  it('点击失败作业卡片直接跳转到带失败筛选的作业运行列表', async () => {
+  it('点击失败作业快捷直达卡片跳转到带失败筛选的作业运行列表', async () => {
     const wrapper = mountPanel()
     await flushPromises()
     const failedCard = wrapper
-      .findAll('.service-card')
+      .findAll('.service-shortcut-card')
       .find((card) => card.text().includes('selfServicePanel.tabFailedJobs'))!
 
     await failedCard.trigger('click')
@@ -99,30 +109,64 @@ describe('SelfServicePanel 失败作业卡片跳转', () => {
     })
   })
 
-  it('租户用户点击重跑/补偿仍打开申请抽屉，平台/租户管理员直达操作页', async () => {
+  it('租户用户点击重跑/补偿在右侧抽屉打开申请表单；管理员不展示重跑/补偿与触发器卡片，快捷直达包含账号与安全', async () => {
     const tenantUserWrapper = mountPanel()
     await flushPromises()
     const rerunCard = tenantUserWrapper
       .findAll('.service-card')
       .find((card) => card.text().includes('selfServicePanel.tabRerun'))!
     await rerunCard.trigger('click')
-    expect(tenantUserWrapper.get('.drawer').attributes('data-open')).toBe('true')
+    const drawers = tenantUserWrapper.findAll('.drawer')
+    expect(drawers[0].attributes('data-open')).toBe('false')
+    expect(drawers[1].attributes('data-open')).toBe('true')
 
     state.permissions = new Set(['ROLE_ADMIN'])
     state.canManageSystem = true
     state.push.mockReset()
     const adminWrapper = mountPanel()
     await flushPromises()
-    const adminRerun = adminWrapper
-      .findAll('.service-card')
-      .find((card) => card.text().includes('selfServicePanel.tabRerun'))!
-    await adminRerun.trigger('click')
-    expect(state.push).toHaveBeenCalledWith({ path: '/monitor/job-instances' })
+    expect(
+      adminWrapper
+        .findAll('.service-card, .service-shortcut-card')
+        .some((card) => card.text().includes('selfServicePanel.tabRerun')),
+    ).toBe(false)
+    expect(
+      adminWrapper
+        .findAll('.service-card, .service-shortcut-card')
+        .some((card) => card.text().includes('selfServicePanel.tabCompensation')),
+    ).toBe(false)
+    expect(
+      adminWrapper
+        .findAll('.service-card, .service-shortcut-card')
+        .some((card) => card.text().includes('selfServicePanel.tabTriggerPause')),
+    ).toBe(false)
 
-    const triggerCard = adminWrapper
+    const accountCard = adminWrapper
+      .findAll('.service-shortcut-card')
+      .find((card) => card.text().includes('selfServicePanel.tabAccountSecurity'))!
+    await accountCard.trigger('click')
+    expect(state.push).toHaveBeenCalledWith({ path: '/system/me' })
+  })
+
+  it('点击我的配额用量卡片在右侧抽屉打开配额面板并同步 action 深链', async () => {
+    const wrapper = mountPanel()
+    await flushPromises()
+    const quotaCard = wrapper
       .findAll('.service-card')
-      .find((card) => card.text().includes('selfServicePanel.tabTriggerPause'))!
-    await triggerCard.trigger('click')
-    expect(state.push).toHaveBeenCalledWith({ path: '/system/triggers' })
+      .find((card) => card.text().includes('selfServicePanel.tabQuota'))!
+
+    await quotaCard.trigger('click')
+    expect(wrapper.get('.drawer').attributes('data-open')).toBe('true')
+    expect(wrapper.find('self-service-quota-tab-stub').exists()).toBe(true)
+    expect(wrapper.find('.service-catalog__inline').exists()).toBe(false)
+    expect(state.replace).toHaveBeenCalledWith({ query: { action: 'quota' } })
+  })
+
+  it('深链 ?action=quota 直接打开配额用量抽屉', async () => {
+    state.query = { action: 'quota' }
+    const wrapper = mountPanel()
+    await flushPromises()
+    expect(wrapper.get('.drawer').attributes('data-open')).toBe('true')
+    expect(wrapper.find('self-service-quota-tab-stub').exists()).toBe(true)
   })
 })

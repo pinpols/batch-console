@@ -39,31 +39,49 @@
 </script>
 
 <template>
-  <el-alert v-if="requests.isError.value" type="error" :title="t('selfServicePanel.listError')" />
-  <el-table
-    v-else
-    v-loading="requests.isFetching.value"
-    :data="requests.data.value?.items ?? []"
-    stripe
-    border
-    size="small"
-    class="console-table"
-  >
-    <template #empty>
-      <EmptyState :description="t('selfServicePanel.listEmpty')" :image-size="72" />
-    </template>
-    <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" />
-    <el-table-column :label="t('approvals.colStatus')">
-      <template #default="{ row }"
-        ><StatusTag :value="row.approvalStatus" category="approval"
-      /></template>
-    </el-table-column>
-  </el-table>
-  <TablePagerBar
-    v-model:page="page"
-    :page-size="pageSize"
-    :page-sizes="[pageSize]"
-    :total="requests.data.value?.total ?? 0"
-    hide-when-single-page
-  />
+  <div class="my-requests">
+    <el-alert v-if="requests.isError.value" type="error" :title="t('selfServicePanel.listError')" />
+    <el-table
+      v-else
+      v-loading="requests.isFetching.value"
+      :data="requests.data.value?.items ?? []"
+      stripe
+      border
+      size="small"
+      height="100%"
+      class="console-table my-requests__table"
+    >
+      <template #empty>
+        <EmptyState :description="t('selfServicePanel.listEmpty')" :image-size="72" />
+      </template>
+      <el-table-column prop="approvalNo" :label="t('approvals.colApprovalNo')" />
+      <el-table-column :label="t('approvals.colStatus')">
+        <template #default="{ row }"
+          ><StatusTag :value="row.approvalStatus" category="approval"
+        /></template>
+      </el-table-column>
+    </el-table>
+    <TablePagerBar
+      v-model:page="page"
+      :page-size="pageSize"
+      :page-sizes="[pageSize]"
+      :total="requests.data.value?.total ?? 0"
+      hide-when-single-page
+    />
+  </div>
 </template>
+
+<style scoped>
+  .my-requests {
+    display: flex;
+    flex-direction: column;
+    gap: var(--page-block-gap);
+    height: 100%;
+    min-height: 0;
+  }
+
+  .my-requests__table {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+</style>

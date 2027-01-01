@@ -213,6 +213,8 @@ describe('作业实例列表的读取与批量操作上下文', () => {
     expect(mocks.replace).toHaveBeenLastCalledWith({
       query: { ...expected, statuses: 'FAILED,PARTIAL_FAILED' },
     })
+    const activeFilterBar = wrapper.getComponent({ name: 'ActiveFilterBar' })
+    expect(activeFilterBar.props('items')).toEqual([])
   })
 
   it('队列和 Worker 组可分别查看完整值，空值仍显示占位符', async () => {

@@ -59,7 +59,7 @@
     </div>
 
     <!-- admin / operator 角色才看得到「去配额策略」入口,tenant 用户看不到避免误导 -->
-    <div v-if="canManagePolicy" class="quota-admin-hint">
+    <div v-if="canManagePolicy && !hideFooterHint" class="quota-admin-hint">
       <span class="quota-admin-hint__text">{{ t('selfServiceQuotaTab.adminHint') }}</span>
       <el-button type="primary" plain size="small" :icon="TopRight" @click="goPolicy">
         {{ t('selfServiceQuotaTab.adminLink') }}
@@ -80,6 +80,10 @@
   const refreshUsageAction = useRefreshAction()
   import { useAuthStore } from '@/stores/auth'
   import { getTenantQuota, getTenantUsage } from '@/api/tenantSelfService'
+
+  defineProps<{
+    hideFooterHint?: boolean
+  }>()
 
   const { t } = useI18n({ useScope: 'global' })
   import { useTenantStore } from '@/stores/tenant'
@@ -217,6 +221,10 @@
 
   .quota-data-panel {
     min-height: 150px;
+  }
+
+  .quota-data-panel + .quota-data-panel {
+    margin-top: var(--page-block-gap);
   }
 
   .quota-admin-hint {

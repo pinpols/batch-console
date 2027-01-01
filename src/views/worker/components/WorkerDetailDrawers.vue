@@ -2,69 +2,86 @@
   <DetailDrawer
     :visible="claimedTasksVisible"
     :title="t('workerManagement.claimedTasksTitle')"
-    size="920px"
+    size="lg"
+    fill-body
     @update:visible="emit('update:claimedTasksVisible', $event)"
   >
-    <div v-if="claimedTasksWorker" class="claimed-tasks-context">
-      {{ t('workerManagement.claimedTasksWorker', { code: claimedTasksWorker }) }}
-      <span v-if="!claimedTasksLoading">
-        · {{ t('workerManagement.claimedTasksCount', { n: claimedTaskRows.length }) }}
-      </span>
-    </div>
-    <el-alert
-      v-if="claimedTasksError"
-      type="error"
-      :closable="false"
-      show-icon
-      :title="t('workerManagement.claimedTasksLoadFailed')"
-    />
-    <el-table v-else v-loading="claimedTasksLoading" :data="claimedTaskRows" size="small" stripe>
-      <el-table-column :label="t('workerManagement.claimedTaskId')" width="144">
-        <template #default="{ row }">
-          <div class="cell-stack mono">
-            <span>#{{ row.id }}</span>
-            <span class="cell-sub"
-              >J:{{ row.jobInstanceId ?? '—' }} · P:{{ row.jobPartitionId ?? '—' }}</span
-            >
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('workerManagement.claimedTaskTypeSeq')" min-width="144">
-        <template #default="{ row }">{{ row.taskType }} / {{ row.taskSeq }}</template>
-      </el-table-column>
-      <el-table-column
-        prop="taskStatus"
-        :label="t('workerManagement.claimedTaskStatus')"
-        width="118"
+    <div class="claimed-tasks-stage">
+      <div v-if="claimedTasksWorker" class="claimed-tasks-context">
+        {{ t('workerManagement.claimedTasksWorker', { code: claimedTasksWorker }) }}
+        <span v-if="!claimedTasksLoading">
+          · {{ t('workerManagement.claimedTasksCount', { n: claimedTaskRows.length }) }}
+        </span>
+      </div>
+      <el-alert
+        v-if="claimedTasksError"
+        type="error"
+        :closable="false"
+        show-icon
+        :title="t('workerManagement.claimedTasksLoadFailed')"
+      />
+      <el-table
+        v-else
+        v-loading="claimedTasksLoading"
+        :data="claimedTaskRows"
+        size="small"
+        stripe
+        border
+        height="100%"
+        class="claimed-tasks-stage__table"
       >
-        <template #default="{ row }">
-          <StatusTag :value="String(row.taskStatus ?? '')" category="task" />
-        </template>
-      </el-table-column>
-      <el-table-column
-        prop="errorCode"
-        :label="t('workerManagement.claimedTaskErrorCode')"
-        min-width="148"
-      >
-        <template #default="{ row }"
-          ><CopyableText v-if="row.errorCode" :text="row.errorCode" /><span v-else
-            >—</span
-          ></template
+        <el-table-column :label="t('workerManagement.claimedTaskId')" width="124">
+          <template #default="{ row }">
+            <div class="cell-stack mono">
+              <span>#{{ row.id }}</span>
+              <span class="cell-sub"
+                >J:{{ row.jobInstanceId ?? '—' }} · P:{{ row.jobPartitionId ?? '—' }}</span
+              >
+            </div>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('workerManagement.claimedTaskTypeSeq')" min-width="120">
+          <template #default="{ row }">{{ row.taskType }} / {{ row.taskSeq }}</template>
+        </el-table-column>
+        <el-table-column
+          prop="taskStatus"
+          :label="t('workerManagement.claimedTaskStatus')"
+          width="116"
         >
-      </el-table-column>
-      <el-table-column :label="t('workerManagement.claimedTaskStarted')" width="164">
-        <template #default="{ row }">{{ fmtDatetime(row.startedAt) }}</template>
-      </el-table-column>
-      <template #empty>
-        {{ t('workerManagement.claimedTasksEmpty') }}
-      </template>
-    </el-table>
+          <template #default="{ row }">
+            <StatusTag :value="String(row.taskStatus ?? '')" category="task" />
+          </template>
+        </el-table-column>
+        <el-table-column
+          prop="errorCode"
+          :label="t('workerManagement.claimedTaskErrorCode')"
+          min-width="120"
+        >
+          <template #default="{ row }"
+            ><CopyableText v-if="row.errorCode" :text="row.errorCode" /><span v-else
+              >—</span
+            ></template
+          >
+        </el-table-column>
+        <el-table-column :label="t('workerManagement.claimedTaskStarted')" width="152">
+          <template #default="{ row }">{{ fmtDatetime(row.startedAt) }}</template>
+        </el-table-column>
+        <template #empty>
+          {{ t('workerManagement.claimedTasksEmpty') }}
+        </template>
+      </el-table>
+    </div>
+    <template #footer>
+      <el-button @click="emit('update:claimedTasksVisible', false)">
+        {{ t('common.close') }}
+      </el-button>
+    </template>
   </DetailDrawer>
 
   <DetailDrawer
     :visible="channelDetailVisible"
     :title="t('workerManagement.channelDetailTitle')"
-    size="640px"
+    size="md"
     @update:visible="emit('update:channelDetailVisible', $event)"
   >
     <el-descriptions v-if="channelDetailRow" :column="isMobile ? 1 : 2" border size="small">
@@ -125,3 +142,18 @@
 
   const { t } = useI18n({ useScope: 'global' })
 </script>
+
+<style scoped>
+  .claimed-tasks-stage {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+    height: 100%;
+    min-height: 0;
+  }
+
+  .claimed-tasks-stage__table {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+</style>
