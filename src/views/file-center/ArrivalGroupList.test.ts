@@ -233,4 +233,26 @@ describe('ArrivalGroupList 人工处置契约', () => {
 
     expect(mocks.messageError).toHaveBeenCalledWith(expect.stringContaining('TERMINAL_BATCH_DAY'))
   })
+
+  it('终态到达组（TRIGGERED / TIMEOUT）禁用人工处置按钮且不弹出处置弹窗', async () => {
+    mocks.listArrivalGroups.mockResolvedValue([
+      arrivalGroup({ bizDate: '2026-06-21', arrivalState: 'TRIGGERED' }),
+      arrivalGroup({ bizDate: '2026-06-22', arrivalState: 'TIMEOUT' }),
+      arrivalGroup({ bizDate: '2026-06-23', arrivalState: 'WAITING_MANUAL_CONFIRM' }),
+    ])
+
+    const wrapper = mountList()
+    await flushPromises()
+
+    const buttons = wrapper.findAll('.table-actions button')
+    expect(buttons).toHaveLength(3)
+    expect(buttons[0].attributes('disabled')).toBeDefined()
+    expect(buttons[1].attributes('disabled')).toBeDefined()
+    expect(buttons[2].attributes('disabled')).toBeUndefined()
+
+    await buttons[0].trigger('click')
+    await buttons[1].trigger('click')
+    expect(wrapper.find('.el-dialog-stub').exists()).toBe(false)
+    expect(mocks.operateArrivalGroup).not.toHaveBeenCalled()
+  })
 })

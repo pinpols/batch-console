@@ -1,0 +1,1 @@
+- 文件到达组列表与人工处置弹窗统一按业务日（`bizDate`）维度区分，改用显式动作枚举（`CONTINUE_WAITING` / `TRIGGER_NOW` / `EMPTY_RUN` / `SKIP_BATCH`）并展示启动回执，终态到达组（`TRIGGERED` / `TIMEOUT`）禁用人工操作入口（BE-FILE-0101）。

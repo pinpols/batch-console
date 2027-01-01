@@ -190,6 +190,7 @@
                     plain
                     type="primary"
                     :icon="CircleCheck"
+                    :disabled="!isOperableArrivalGroup(row as ConsoleFileArrivalGroupResponse)"
                     @click="openActionDialog(row as ConsoleFileArrivalGroupResponse)"
                   >
                     {{ t('arrivalGroupList.actionOperate') }}
@@ -431,8 +432,17 @@
   const extendWaitSeconds = ref(1800)
   const actionSubmitting = ref(false)
 
+  const TERMINAL_ARRIVAL_STATES = new Set(['TRIGGERED', 'TIMEOUT'])
+
+  function isOperableArrivalGroup(row: ConsoleFileArrivalGroupResponse): boolean {
+    const state = String(row.arrivalState ?? '')
+      .trim()
+      .toUpperCase()
+    return !TERMINAL_ARRIVAL_STATES.has(state)
+  }
+
   function openActionDialog(row: ConsoleFileArrivalGroupResponse) {
-    if (!canMutateConfig.value) return
+    if (!canMutateConfig.value || !isOperableArrivalGroup(row)) return
     activeRow.value = row
     selectedAction.value = 'CONTINUE_WAITING'
     actionReason.value = ''
@@ -479,7 +489,13 @@
   }
 
   async function submitArrivalAction() {
-    if (!canMutateConfig.value || !activeRow.value || actionSubmitting.value) return
+    if (
+      !canMutateConfig.value ||
+      !activeRow.value ||
+      !isOperableArrivalGroup(activeRow.value) ||
+      actionSubmitting.value
+    )
+      return
     actionSubmitting.value = true
     try {
       const receipt = await fileApi.operateArrivalGroup({
