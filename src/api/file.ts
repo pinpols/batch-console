@@ -4,7 +4,9 @@ import { readActiveTenantId } from '@/utils/tenantContext'
 import type { PageResponse, PageResult } from '@/types'
 import type {
   ConsoleAuditLogResponse,
+  ConsoleFileArrivalGroupActionResponse,
   ConsoleFileArrivalGroupResponse,
+  FileArrivalGroupActionRequest,
   ConsoleFileChunkUploadResponse,
   ConsoleFileChunksStatusResponse,
   ConsoleFileCompleteChunksRequest,
@@ -132,12 +134,11 @@ export const fileApi = {
       tenantId,
     }),
 
-  confirmArrival: (fileGroupCode: string, tenantId: string) =>
-    post('/api/console/files/arrival-groups/action', {
-      tenantId,
-      fileGroupCode,
-      action: 'CONFIRM',
-    }),
+  operateArrivalGroup: (payload: FileArrivalGroupActionRequest) =>
+    post<ConsoleFileArrivalGroupActionResponse>(
+      '/api/console/files/arrival-groups/action',
+      payload,
+    ),
 
   /** POST /api/console/files/presign-upload */
   presignUpload: (

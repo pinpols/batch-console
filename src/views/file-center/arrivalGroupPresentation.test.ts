@@ -24,27 +24,55 @@ function group(
 }
 
 describe('summarizeArrivalGroups', () => {
-  it('按租户和组编码统计组，并按实际记录状态汇总文件数', () => {
+  it('按租户、组编码和业务日统计组，并按实际记录状态汇总文件数', () => {
     expect(
       summarizeArrivalGroups([
-        group({ arrivalState: 'WAITING_ARRIVAL', arrivedCount: 2, waitingCount: 2 }),
-        group({ arrivalState: 'TRIGGERED', arrivedCount: 1, triggeredCount: 1 }),
-        group({ fileGroupCode: 'g2', arrivalState: 'TIMEOUT', arrivedCount: 1, timeoutCount: 1 }),
         group({
-          tenantId: 'tb',
+          bizDate: '2026-09-21',
+          arrivalState: 'WAITING_ARRIVAL',
+          arrivedCount: 2,
+          waitingCount: 2,
+        }),
+        group({
+          bizDate: '2026-09-21',
+          arrivalState: 'TRIGGERED',
+          arrivedCount: 1,
+          triggeredCount: 1,
+        }),
+        group({
+          bizDate: '2026-09-22',
           arrivalState: 'WAITING_ARRIVAL',
           arrivedCount: 1,
           waitingCount: 1,
         }),
-        group({ fileGroupCode: 'g3', arrivalState: 'UNKNOWN', arrivedCount: 1 }),
+        group({
+          bizDate: '2026-09-21',
+          fileGroupCode: 'g2',
+          arrivalState: 'TIMEOUT',
+          arrivedCount: 1,
+          timeoutCount: 1,
+        }),
+        group({
+          tenantId: 'tb',
+          bizDate: '2026-09-21',
+          arrivalState: 'WAITING_ARRIVAL',
+          arrivedCount: 1,
+          waitingCount: 1,
+        }),
+        group({
+          bizDate: '2026-09-21',
+          fileGroupCode: 'g3',
+          arrivalState: 'UNKNOWN',
+          arrivedCount: 1,
+        }),
       ]),
     ).toEqual({
-      totalGroups: 4,
+      totalGroups: 5,
       readyGroups: 1,
-      waitingGroups: 2,
+      waitingGroups: 3,
       timeoutGroups: 1,
-      arrivedFiles: 6,
-      waitingFiles: 3,
+      arrivedFiles: 7,
+      waitingFiles: 4,
       timeoutFiles: 1,
       triggeredFiles: 1,
     })

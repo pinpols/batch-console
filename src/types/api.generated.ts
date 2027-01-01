@@ -8837,6 +8837,9 @@ export interface components {
     CommonResponseConsoleFileOperationResponse: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsoleFileOperationResponse']
     }
+    CommonResponseConsoleFileArrivalGroupActionResponse: components['schemas']['CommonResponseBase'] & {
+      data?: components['schemas']['ConsoleFileArrivalGroupActionResponse']
+    }
     CommonResponseConsolePresignDownloadResponse: components['schemas']['CommonResponseBase'] & {
       data?: components['schemas']['ConsolePresignDownloadResponse']
     }
@@ -10814,7 +10817,16 @@ export interface components {
     FileArrivalGroupActionRequest: {
       tenantId: string
       fileGroupCode: string
-      action: string
+      /**
+       * Format: date
+       * @description 目标业务日期（yyyy-MM-dd）；同组跨日时必填，确保仅作用于所选业务日。
+       */
+      bizDate?: string
+      /**
+       * @description 显式到达组人工处置动作；拒绝模糊的 CONFIRM。
+       * @enum {string}
+       */
+      action: 'CONTINUE_WAITING' | 'SKIP_BATCH' | 'EMPTY_RUN' | 'TRIGGER_NOW'
       reason?: string
       /** Format: int64 */
       extendWaitSeconds?: number
@@ -12498,11 +12510,15 @@ export interface components {
     }
     ConsoleFileArrivalGroupResponse: {
       tenantId: string
+      /** Format: date */
+      bizDate?: string
       fileGroupCode: string
       waitFileGroupMode: string
       requiredFileSet: string
       arrivalTimeoutAction: string
       arrivalState: string
+      allowEmptyRun?: boolean
+      allowSkipBizDate?: boolean
       /** Format: date-time */
       expectedArrivalTime: string
       /** Format: date-time */
@@ -12517,6 +12533,31 @@ export interface components {
       waitingCount: number
       /** Format: date-time */
       lastUpdatedAt: string
+    }
+    ConsoleFileArrivalGroupActionResponse: {
+      /** @description 处置后的到达组状态（TRIGGERED / WAITING_ARRIVAL / TIMEOUT / WAITING_MANUAL_CONFIRM）。 */
+      status: string
+      /** @enum {string} */
+      action: 'CONTINUE_WAITING' | 'SKIP_BATCH' | 'EMPTY_RUN' | 'TRIGGER_NOW'
+      fileGroupCode: string
+      /** Format: date */
+      bizDate?: string
+      /** Format: int32 */
+      affectedFileCount: number
+      /**
+       * @description 工作流束触发结果（仅 TRIGGER_NOW 时返回）。
+       * @enum {string}
+       */
+      launchStatus?: 'NOT_BUNDLE' | 'LAUNCHED' | 'WAITING' | 'REJECTED'
+      /** @description 工作流束幂等触发请求 ID。 */
+      triggerRequestId?: string
+      /**
+       * Format: int64
+       * @description 已创建的根 WorkflowRun ID（已启动时返回）。
+       */
+      workflowRunId?: number
+      /** @description 处置、等待或拒绝原因码。 */
+      reason?: string
     }
     ConsoleFileErrorRecordResponse: {
       /** Format: int64 */
@@ -21086,13 +21127,13 @@ export interface operations {
       }
     }
     responses: {
-      /** @description Operation result */
+      /** @description Operation receipt */
       200: {
         headers: {
           [name: string]: unknown
         }
         content: {
-          'application/json': components['schemas']['CommonResponseConsoleFileOperationResponse']
+          'application/json': components['schemas']['CommonResponseConsoleFileArrivalGroupActionResponse']
         }
       }
     }
@@ -22625,6 +22666,9 @@ export interface operations {
         /** @description 深翻页上限 10000;超深页请改用 cursor 分页(ADR-031) */
         pageNo?: components['parameters']['PageNoQuery']
         pageSize?: components['parameters']['PageSizeQuery']
+        fileGroupCode?: string
+        bizDate?: string
+        arrivalState?: string
       }
       header?: never
       path?: never

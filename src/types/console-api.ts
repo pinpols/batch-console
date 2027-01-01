@@ -19,6 +19,10 @@ export type ConsoleFileRecordDetailResponse =
 export type ConsoleFileSummaryResponse = components['schemas']['ConsoleFileSummaryResponse']
 export type ConsoleFileArrivalGroupResponse =
   components['schemas']['ConsoleFileArrivalGroupResponse']
+export type ConsoleFileArrivalGroupActionResponse =
+  components['schemas']['ConsoleFileArrivalGroupActionResponse']
+export type FileArrivalGroupActionRequest = components['schemas']['FileArrivalGroupActionRequest']
+export type ArrivalGroupAction = FileArrivalGroupActionRequest['action']
 export type ConsoleFileUploadBindingRequest =
   components['schemas']['ConsoleFileUploadBindingRequest']
 export type ConsoleFileUploadTargetResponse =
