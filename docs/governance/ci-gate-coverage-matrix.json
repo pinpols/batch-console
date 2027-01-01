@@ -40,7 +40,7 @@
       "pr_coverage": "risk-tiered",
       "pr_jobs": ["pr-reliability"],
       "trigger": "应用代码、API、可靠性测试、高风险关键流程或未知路径变更触发",
-      "rationale": "与 Full CI 一致的 2 分片确定性 Mock Playwright 性能与故障注入回归（分片 1 附 L3 关键业务 Mock E2E，分片 2 附代表集 UI 不变量与无租户巡检 FE_UI_HARNESS）。"
+      "rationale": "与 Full CI 一致的 2 分片确定性 Mock Playwright 性能与故障注入回归（分片 1 附 L3 关键业务 Mock E2E，双分片均分代表集 UI 不变量与无租户巡检 FE_UI_HARNESS）。"
     },
     "static-and-unit": {
       "pr_coverage": "required",
