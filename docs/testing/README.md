@@ -101,6 +101,16 @@ scripts/
 
 ### 类型检查覆盖
 
+三个子项目分别在工作树根目录生成 `tsconfig.app.tsbuildinfo`、`tsconfig.node.tsbuildinfo` 和 `tsconfig.e2e.tsbuildinfo`。重复执行 `npm run typecheck` 时由 TypeScript 判定需要重新检查的文件，仍依次调用三个检查器。E2E 的检查范围见 `tsconfig.e2e.json`。这些缓存不提交，也不进入 Docker 构建上下文。
+
+怀疑缓存影响诊断时，在仓库根目录执行以下命令复核，保留现有缓存。
+
+```bash
+npx --no-install vue-tsc --noEmit --incremental false -p tsconfig.app.json
+npx --no-install tsc --noEmit --incremental false -p tsconfig.node.json
+npx --no-install tsc --noEmit --incremental false -p tsconfig.e2e.json
+```
+
 `npm run typecheck` 分别检查 `tsconfig.app.json` 的应用 TS/Vue 源码与测试，以及
 `tsconfig.node.json` 的 Vite 配置；`npm run build` 复用相同入口。根 `tsconfig.json`
 只有 project references，不能直接用默认的 `vue-tsc --noEmit` 证明源码已被检查。

@@ -1,6 +1,7 @@
 {
   "extends": "@vue/tsconfig/tsconfig.dom.json",
   "compilerOptions": {
+    "incremental": true,
     "target": "ES2022",
     "useDefineForClassFields": true,
     "module": "ESNext",
