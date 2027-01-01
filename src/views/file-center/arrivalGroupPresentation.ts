@@ -7,7 +7,7 @@ export function summarizeArrivalGroups(rows: ConsoleFileArrivalGroupResponse[]) 
   const timeoutGroups = new Set<string>()
   const result = rows.reduce(
     (summary, row) => {
-      const group = JSON.stringify([row.tenantId, row.fileGroupCode])
+      const group = JSON.stringify([row.tenantId, row.fileGroupCode, row.bizDate ?? ''])
       groups.add(group)
       const arrivalStateText = String(row.arrivalState ?? '')
       const state = arrivalStateText.toUpperCase()

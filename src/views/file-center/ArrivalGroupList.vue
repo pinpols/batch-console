@@ -98,6 +98,11 @@
                 <CopyableText v-if="row.fileGroupCode" :text="row.fileGroupCode" />
               </template>
             </el-table-column>
+            <el-table-column prop="bizDate" :label="t('arrivalGroupList.colBizDate')" width="116">
+              <template #default="{ row }">
+                <span>{{ row.bizDate || '-' }}</span>
+              </template>
+            </el-table-column>
             <el-table-column
               prop="arrivalState"
               :label="t('arrivalGroupList.colState')"
@@ -185,9 +190,9 @@
                     plain
                     type="primary"
                     :icon="CircleCheck"
-                    @click="confirm(row as ConsoleFileArrivalGroupResponse)"
+                    @click="openActionDialog(row as ConsoleFileArrivalGroupResponse)"
                   >
-                    {{ t('arrivalGroupList.actionConfirm') }}
+                    {{ t('arrivalGroupList.actionOperate') }}
                   </el-button>
                 </div>
               </template>
@@ -196,6 +201,78 @@
         </ProTable>
       </div>
     </div>
+
+    <el-dialog
+      v-model="actionDialogVisible"
+      :title="t('arrivalGroupList.dialogTitle')"
+      width="520px"
+      destroy-on-close
+    >
+      <template v-if="activeRow">
+        <p class="arrival-action-target">
+          {{
+            t('arrivalGroupList.dialogTarget', {
+              code: activeRow.fileGroupCode,
+              bizDate: activeRow.bizDate || '-',
+            })
+          }}
+        </p>
+        <el-form label-position="top">
+          <el-form-item :label="t('arrivalGroupList.fieldAction')">
+            <el-radio-group v-model="selectedAction" class="arrival-action-options">
+              <el-radio value="CONTINUE_WAITING">
+                {{ t('arrivalGroupList.actionContinueWaiting') }}
+              </el-radio>
+              <el-radio value="TRIGGER_NOW">
+                {{ t('arrivalGroupList.actionTriggerNow') }}
+              </el-radio>
+              <el-radio value="EMPTY_RUN" :disabled="!activeRow.allowEmptyRun">
+                {{ t('arrivalGroupList.actionEmptyRun') }}
+                <span v-if="!activeRow.allowEmptyRun" class="arrival-action-hint">
+                  ({{ t('arrivalGroupList.actionDisabledByPolicy') }})
+                </span>
+              </el-radio>
+              <el-radio value="SKIP_BATCH" :disabled="!activeRow.allowSkipBizDate">
+                {{ t('arrivalGroupList.actionSkipBatch') }}
+                <span v-if="!activeRow.allowSkipBizDate" class="arrival-action-hint">
+                  ({{ t('arrivalGroupList.actionDisabledByPolicy') }})
+                </span>
+              </el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item
+            v-if="selectedAction === 'CONTINUE_WAITING'"
+            :label="t('arrivalGroupList.fieldExtendWaitSeconds')"
+          >
+            <el-input-number
+              v-model="extendWaitSeconds"
+              controls-position="right"
+              :min="60"
+              :max="86400"
+              :step="300"
+            />
+          </el-form-item>
+          <el-form-item :label="t('arrivalGroupList.fieldReason')">
+            <el-input
+              v-model="actionReason"
+              type="textarea"
+              :rows="2"
+              maxlength="512"
+              show-word-limit
+              :placeholder="t('arrivalGroupList.reasonPlaceholder')"
+            />
+          </el-form-item>
+        </el-form>
+      </template>
+      <template #footer>
+        <el-button :disabled="actionSubmitting" @click="actionDialogVisible = false">
+          {{ t('common.cancel') }}
+        </el-button>
+        <el-button type="primary" :loading="actionSubmitting" @click="submitArrivalAction">
+          {{ t('arrivalGroupList.submitAction') }}
+        </el-button>
+      </template>
+    </el-dialog>
   </component>
 </template>
 
@@ -203,12 +280,13 @@
   import { CircleCheck } from '@lucide/vue'
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { ElMessageBox } from 'element-plus'
+  import { ElMessage } from 'element-plus'
 
   const { t, te } = useI18n({ useScope: 'global' })
   const ARRIVAL_STATES = [
     'WAITING',
     'WAITING_ARRIVAL',
+    'WAITING_MANUAL_CONFIRM',
     'PARTIAL',
     'COMPLETED',
     'TIMEOUT',
@@ -267,7 +345,11 @@
   import ProTable from '@/components/table/ProTable.vue'
   import StatusTag from '@/components/common/StatusTag.vue'
   import MetricCard from '@/components/common/MetricCard.vue'
-  import type { ConsoleFileArrivalGroupResponse } from '@/types/console-api'
+  import type {
+    ArrivalGroupAction,
+    ConsoleFileArrivalGroupActionResponse,
+    ConsoleFileArrivalGroupResponse,
+  } from '@/types/console-api'
   import { summarizeArrivalGroups } from './arrivalGroupPresentation'
 
   withDefaults(defineProps<{ embedded?: boolean }>(), { embedded: false })
@@ -342,23 +424,79 @@
     )
   }
 
-  async function confirm(row: ConsoleFileArrivalGroupResponse) {
+  const actionDialogVisible = ref(false)
+  const activeRow = ref<ConsoleFileArrivalGroupResponse | null>(null)
+  const selectedAction = ref<ArrivalGroupAction>('CONTINUE_WAITING')
+  const actionReason = ref('')
+  const extendWaitSeconds = ref(1800)
+  const actionSubmitting = ref(false)
+
+  function openActionDialog(row: ConsoleFileArrivalGroupResponse) {
     if (!canMutateConfig.value) return
-    try {
-      await ElMessageBox.confirm(
-        t('arrivalGroupList.confirmText', { code: row.fileGroupCode }),
-        t('arrivalGroupList.confirmTitle'),
-        {
-          type: 'warning',
-          confirmButtonText: t('common.confirm'),
-          cancelButtonText: t('common.cancel'),
-        },
+    activeRow.value = row
+    selectedAction.value = 'CONTINUE_WAITING'
+    actionReason.value = ''
+    extendWaitSeconds.value = 1800
+    actionDialogVisible.value = true
+  }
+
+  function showActionReceipt(receipt: ConsoleFileArrivalGroupActionResponse) {
+    if (receipt.launchStatus === 'LAUNCHED') {
+      const msg = receipt.workflowRunId
+        ? t('arrivalGroupList.receiptLaunched', {
+            requestId: receipt.triggerRequestId || '-',
+            runId: receipt.workflowRunId,
+          })
+        : t('arrivalGroupList.receiptLaunchedNoRun', {
+            requestId: receipt.triggerRequestId || '-',
+          })
+      ElMessage.success(msg)
+      return
+    }
+    if (receipt.launchStatus === 'WAITING') {
+      ElMessage.warning(
+        t('arrivalGroupList.receiptWaiting', {
+          requestId: receipt.triggerRequestId || '-',
+          reason: receipt.reason || 'WAITING',
+        }),
       )
-      await fileApi.confirmArrival(row.fileGroupCode, tenant.tenantId)
+      return
+    }
+    if (receipt.launchStatus === 'REJECTED') {
+      ElMessage.error(
+        t('arrivalGroupList.receiptRejected', {
+          reason: receipt.reason || 'REJECTED',
+        }),
+      )
+      return
+    }
+    ElMessage.success(
+      t('arrivalGroupList.receiptUpdated', {
+        status: receipt.status,
+        count: receipt.affectedFileCount,
+      }),
+    )
+  }
+
+  async function submitArrivalAction() {
+    if (!canMutateConfig.value || !activeRow.value || actionSubmitting.value) return
+    actionSubmitting.value = true
+    try {
+      const receipt = await fileApi.operateArrivalGroup({
+        tenantId: tenant.tenantId,
+        fileGroupCode: activeRow.value.fileGroupCode,
+        bizDate: activeRow.value.bizDate,
+        action: selectedAction.value,
+        reason: actionReason.value.trim() || undefined,
+        extendWaitSeconds:
+          selectedAction.value === 'CONTINUE_WAITING' ? extendWaitSeconds.value : undefined,
+      })
+      actionDialogVisible.value = false
+      showActionReceipt(receipt)
       await load()
       emit('changed')
-    } catch {
-      /* cancel */
+    } finally {
+      actionSubmitting.value = false
     }
   }
 
@@ -389,6 +527,23 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: clamp(8px, 1vw, 12px);
     margin-bottom: clamp(8px, 1dvh, 14px);
+  }
+
+  .arrival-action-target {
+    margin: 0 0 var(--space-md);
+    font-weight: 500;
+  }
+
+  .arrival-action-options {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+  }
+
+  .arrival-action-hint {
+    color: var(--el-text-color-secondary);
+    font-size: var(--el-font-size-extra-small);
   }
 
   @media (max-width: 1080px) {
