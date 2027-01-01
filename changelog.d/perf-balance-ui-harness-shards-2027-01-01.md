@@ -1,0 +1,1 @@
+- 均衡前端 PR Gate 与 Full CI Gate 的 `FE_UI_HARNESS` 执行负载：将 `ui-invariant-harness.spec.ts` 通过 Playwright 原生 `--shard=1/2`、`--shard=2/2` 均分至两个可靠性分片并行执行，避免 11 条 UI 不变量用例全部集中在分片 2 形成长尾瓶颈。
