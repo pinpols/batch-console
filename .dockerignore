@@ -6,6 +6,7 @@ dist-ssr
 .vscode
 .idea
 *.log
+*.tsbuildinfo
 .vite-dev.log
 
 # tests / e2e 不进构建镜像
