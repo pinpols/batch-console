@@ -345,9 +345,9 @@ describe('AiObjectReferencePicker', () => {
         instanceStatus: 'FAILED',
         jobCode: 'JOB_IMPORT',
       })
-      expect(
-        mockDeadLetters.mock.calls.some((call) => call[3]?.keyword === 'JOB_IMPORT'),
-      ).toBe(false)
+      expect(mockDeadLetters.mock.calls.some((call) => call[3]?.keyword === 'JOB_IMPORT')).toBe(
+        false,
+      )
 
       // 清空搜索词并切到死信 Tab，原死信候选 #88 仍完整保留
       await searchInput.setValue('')
