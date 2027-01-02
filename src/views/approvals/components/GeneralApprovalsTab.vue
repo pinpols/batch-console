@@ -716,17 +716,9 @@
         },
       )
       if (!context.isCurrent()) return
-      // 补偿类审批:从审批单 payloadJson 取出 compensationType 一并提交,
-      // 否则 BE 执行补偿时拒为 400「必须指定补偿类型」。非补偿单解析不到则为 undefined,不影响。
-      let compensationType: string | undefined
-      const parsedPayload = safeParseJson(row.payloadJson || '{}')
-      if (parsedPayload && typeof parsedPayload === 'object') {
-        compensationType = (parsedPayload as { compensationType?: string }).compensationType
-      }
       await approveOne(row.approvalNo, {
         tenantId: context.tenantId,
         reason: reason || undefined,
-        compensationType,
       })
       if (!context.isCurrentContext()) return
       ElMessage.success(t('approvals.approvedToast', { no: row.approvalNo }))

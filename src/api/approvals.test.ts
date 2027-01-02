@@ -75,12 +75,12 @@ describe('approvalsApi', () => {
 
   it('batchReject POST', async () => {
     mockedPost.mockResolvedValue([])
-    const body = { tenantId: 'ta', approvalNos: ['A1'], operatorId: 'u1' }
+    const body = { tenantId: 'ta', approvalNos: ['A1'], reason: 'reject bulk' }
     await batchReject(body)
     expect(mockedPost).toHaveBeenCalledWith('/api/console/approvals/batch-reject', body)
   })
 
-  it('approveOne optional operatorId/reason omittable', async () => {
+  it('approveOne optional reason omittable without redundant keys', async () => {
     mockedPost.mockResolvedValue('ok')
     await approveOne('A1', { tenantId: 'ta' })
     expect(mockedPost).toHaveBeenCalledWith('/api/console/approvals/A1/approve', { tenantId: 'ta' })

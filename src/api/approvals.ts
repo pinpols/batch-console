@@ -63,40 +63,22 @@ export function queryCatchUpApprovalsPage(
   )
 }
 
-export function approveOne(
-  approvalNo: string,
-  // compensationType:补偿类审批(SELF_SERVICE / COMPENSATION)BE 执行时必填,
-  // 取自审批单 payloadJson;漏传会被拒为 400「必须指定补偿类型」。
-  body: { tenantId: string; operatorId?: string; reason?: string; compensationType?: string },
-) {
+export function approveOne(approvalNo: string, body: { tenantId: string; reason?: string }) {
   return post<string>(`/api/console/approvals/${encodeURIComponent(approvalNo)}/approve`, body)
 }
 
-export function rejectOne(
-  approvalNo: string,
-  body: { tenantId: string; operatorId?: string; reason?: string },
-) {
+export function rejectOne(approvalNo: string, body: { tenantId: string; reason?: string }) {
   return post<string>(`/api/console/approvals/${encodeURIComponent(approvalNo)}/reject`, body)
 }
 
-export function batchApprove(body: {
-  tenantId: string
-  approvalNos: string[]
-  operatorId?: string
-  reason?: string
-}) {
+export function batchApprove(body: { tenantId: string; approvalNos: string[]; reason?: string }) {
   return post<{ approvalNo: string; success: boolean; message: string }[]>(
     '/api/console/approvals/batch-approve',
     body,
   )
 }
 
-export function batchReject(body: {
-  tenantId: string
-  approvalNos: string[]
-  operatorId?: string
-  reason?: string
-}) {
+export function batchReject(body: { tenantId: string; approvalNos: string[]; reason?: string }) {
   return post<{ approvalNo: string; success: boolean; message: string }[]>(
     '/api/console/approvals/batch-reject',
     body,

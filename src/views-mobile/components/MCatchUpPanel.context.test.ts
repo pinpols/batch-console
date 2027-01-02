@@ -129,10 +129,8 @@ describe('移动补跑审批上下文', () => {
     const wrapper = render()
     await flushPromises()
     await wrapper.get('.m-card__actions .m-btn--primary').trigger('click')
-    expect(mocks.approve).toHaveBeenCalledWith(
-      'approval-a',
-      expect.objectContaining({ tenantId: 'tenant-a' }),
-    )
+    expect(mocks.approve).toHaveBeenCalledWith('approval-a', { tenantId: 'tenant-a' })
+    expect(mocks.approve.mock.calls[0]?.[1]).not.toHaveProperty('operatorId')
     mocks.tenant.tenantId = 'tenant-b'
     await flushPromises()
     const callsAfterSwitch = mocks.query.mock.calls.length
@@ -140,6 +138,37 @@ describe('移动补跑审批上下文', () => {
     await flushPromises()
     expect(mocks.success).not.toHaveBeenCalled()
     expect(mocks.query).toHaveBeenCalledTimes(callsAfterSwitch)
+  })
+
+  it('拒绝补跑审批仅传租户，不附带冗余 operatorId', async () => {
+    const wrapper = render()
+    await flushPromises()
+    const buttons = wrapper.findAll('.m-card__actions button')
+    const rejectBtn = buttons.find((b) => !b.classes().includes('m-btn--primary'))
+    expect(rejectBtn).toBeDefined()
+    await rejectBtn!.trigger('click')
+    await flushPromises()
+    expect(mocks.reject).toHaveBeenCalledWith('approval-a', { tenantId: 'tenant-a' })
+    expect(mocks.reject.mock.calls[0]?.[1]).not.toHaveProperty('operatorId')
+  })
+
+  it('确认弹窗期间切换账号时取消审批写入', async () => {
+    const { confirmActionSheet } = await import('@/layout-mobile/MActionSheet')
+    let resolveConfirm!: (value: string) => void
+    vi.mocked(confirmActionSheet).mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        resolveConfirm = resolve
+      }) as never,
+    )
+    const wrapper = render()
+    await flushPromises()
+    const clickPromise = wrapper.get('.m-card__actions .m-btn--primary').trigger('click')
+    mocks.auth.userInfo.username = 'operator-b'
+    resolveConfirm('confirm')
+    await clickPromise
+    await flushPromises()
+    expect(mocks.approve).not.toHaveBeenCalled()
+    expect(mocks.reject).not.toHaveBeenCalled()
   })
 
   it('身份未确认或无操作权限时不展示审批操作', async () => {

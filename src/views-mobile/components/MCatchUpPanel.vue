@@ -282,8 +282,7 @@
     )
       return
     const scope = actionScope.begin()
-    const operatorId = auth.userInfo?.username
-    const actor = operatorId ?? auth.userInfo?.userId
+    const actor = auth.userInfo?.username ?? auth.userInfo?.userId
     const isCurrent = () =>
       actionScope.isCurrent(scope) &&
       canOperate.value &&
@@ -313,7 +312,7 @@
       return
     busyKey.value = approvalNo
     try {
-      const request = { tenantId: scope.tenantId, operatorId }
+      const request = { tenantId: scope.tenantId }
       if (decision === 'approve') await approveOne(approvalNo, request)
       else await rejectOne(approvalNo, request)
       if (!isCurrent()) return
