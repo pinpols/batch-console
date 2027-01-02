@@ -1,0 +1,1 @@
+- 修复 AI 对象引用选择器（`AiObjectReferencePicker`）在作业 Tab 搜索时误将作业关键词透传给死信查询并清空死信候选的问题，同时补齐死信 Tab 远端关键词搜索与候选合并能力，并同步清理 `ui-antipatterns-guard` 中对已删除 `useConsoleQuery` 的过期提示文案。
