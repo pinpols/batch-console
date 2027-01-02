@@ -21,6 +21,7 @@ export default {
     ANY: 'Trigger downstream after any upstream dependency is satisfied.',
     N_OF: 'Trigger downstream after the configured number of dependencies is satisfied.',
   },
+  joinModeUnsetHint: 'No join mode is configured yet; select All, Any, or At least N.',
   approvalTemplateUnset: 'no template',
   inspectorTitle: 'Properties',
   sectionExecutionPolicy: 'Execution policy',
