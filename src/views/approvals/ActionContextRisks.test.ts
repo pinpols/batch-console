@@ -626,7 +626,10 @@ describe('审批和分区的可用性反例', () => {
     )
   })
   it.each([
-    ['普通单', { approvalNo: 'AP-41', approvalStatus: 'PENDING', approvalType: 'MANUAL', payloadJson: '{}' }],
+    [
+      '普通单',
+      { approvalNo: 'AP-41', approvalStatus: 'PENDING', approvalType: 'MANUAL', payloadJson: '{}' },
+    ],
     [
       '载荷已有补偿类型的补偿单',
       {
@@ -645,21 +648,24 @@ describe('审批和分区的可用性反例', () => {
         payloadJson: JSON.stringify({ targetId: 11 }),
       },
     ],
-  ])('桌面单条审批（%s）仅传租户和原因，不回传冗余 compensationType/operatorId', async (_label, row) => {
-    mocks.approvals.mockResolvedValueOnce({ items: [row], total: 1 })
-    const wrapper = renderApprovals()
-    await flushPromises()
-    await wrapper.find('.action-approve').trigger('click')
-    await flushPromises()
-    expect(mocks.approve).toHaveBeenCalledTimes(1)
-    expect(mocks.approve).toHaveBeenCalledWith(row.approvalNo, {
-      tenantId: 'tenant-a',
-      reason: '复核原因',
-    })
-    const sentBody = mocks.approve.mock.calls[0]?.[1] as Record<string, unknown>
-    expect(sentBody).not.toHaveProperty('compensationType')
-    expect(sentBody).not.toHaveProperty('operatorId')
-  })
+  ])(
+    '桌面单条审批（%s）仅传租户和原因，不回传冗余 compensationType/operatorId',
+    async (_label, row) => {
+      mocks.approvals.mockResolvedValueOnce({ items: [row], total: 1 })
+      const wrapper = renderApprovals()
+      await flushPromises()
+      await wrapper.find('.action-approve').trigger('click')
+      await flushPromises()
+      expect(mocks.approve).toHaveBeenCalledTimes(1)
+      expect(mocks.approve).toHaveBeenCalledWith(row.approvalNo, {
+        tenantId: 'tenant-a',
+        reason: '复核原因',
+      })
+      const sentBody = mocks.approve.mock.calls[0]?.[1] as Record<string, unknown>
+      expect(sentBody).not.toHaveProperty('compensationType')
+      expect(sentBody).not.toHaveProperty('operatorId')
+    },
+  )
   it('审批原因输入期间写权限失效，不提交写入', async () => {
     const reason = pending<{ value: string }>()
     mocks.prompt.mockReturnValueOnce(reason.promise)
