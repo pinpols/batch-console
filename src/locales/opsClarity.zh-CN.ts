@@ -83,17 +83,10 @@ const opsClarity = {
     batchDayClosedImpact: '涉及已归档或已对账业务日，须保留完整审计轨迹与版本隔离。',
   },
   bizDayOps: {
-    ariaLabel: '业务日全局运营视图',
     title: '业务日全局运营视图',
     subtitle: '聚合义务、等待、SLA、生效与待回执状态（只读）',
     readinessBadge: '日结就绪度 {pct}%',
-    planned: '今日应办',
-    notStarted: '今日未启动',
-    waitingFiles: '今日等待中',
-    slaAlert: 'SLA 预警',
-    pendingEffective: '已成功未生效',
     pendingReceipt: '已发未回执',
-    readiness: '日结就绪度',
   },
   intakeDigest: {
     level: {

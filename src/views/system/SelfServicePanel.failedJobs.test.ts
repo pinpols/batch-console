@@ -69,7 +69,6 @@ function mountPanel() {
         SelfServiceCompensationTab: true,
         SelfServiceNotifSubsTab: true,
         SelfServiceMyAuditsTab: true,
-        SelfServiceTriggerPauseTab: true,
       },
     },
   })

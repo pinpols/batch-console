@@ -29,18 +29,3 @@ export interface PagedResult<T> {
   /** 是否还有下一页 */
   hasMore: boolean
 }
-
-/** 类型守卫:cursor 模式响应 */
-export function isCursorResult<T>(r: PagedResult<T>): boolean {
-  return r.nextCursor !== null || r.total === null
-}
-
-/** 把 PageParams 序列化成 axios params 对象 */
-export function toApiParams(p: PageParams): Record<string, string | number> {
-  if ('cursor' in p) {
-    const out: Record<string, string | number> = { pageSize: p.pageSize }
-    if (p.cursor) out.cursor = p.cursor
-    return out
-  }
-  return { pageNo: p.pageNo, pageSize: p.pageSize }
-}

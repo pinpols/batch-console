@@ -100,17 +100,10 @@ const opsClarity = {
       'Affects closed/reconciled business days and requires full audit & version isolation.',
   },
   bizDayOps: {
-    ariaLabel: 'Business-day global operations overview',
     title: 'Business-day operations overview',
     subtitle: 'Read-only aggregation of obligations, waits, SLA, effectiveness & pending receipts',
     readinessBadge: 'Settlement readiness {pct}%',
-    planned: 'Planned today',
-    notStarted: 'Not started today',
-    waitingFiles: 'Waiting today',
-    slaAlert: 'SLA alerts',
-    pendingEffective: 'Succeeded (pending effective)',
     pendingReceipt: 'Sent (awaiting receipt)',
-    readiness: 'Settlement readiness',
   },
   intakeDigest: {
     level: {

@@ -21,13 +21,6 @@ export type ArrivalState = components['schemas']['ArrivalState']
 
 export type StatusTagType = 'primary' | 'success' | 'warning' | 'danger' | 'info'
 
-/** 把有限状态色表安全地按任意后端字符串键查询（导出表仍保留枚举键约束）。 */
-export function asStatusColor<K extends string>(
-  map: Record<K, StatusTagType>,
-): Record<string, StatusTagType> {
-  return map
-}
-
 // =====================================================================
 // 颜色映射 — 前端专属(UI 决策,后端无关)
 //
@@ -304,13 +297,6 @@ export const executionModeColor: Record<'FULL' | 'INCREMENTAL' | 'CDC', StatusTa
 export interface LocalStatusMeta {
   label: string
   type: StatusTagType
-}
-
-/** 把有限本地状态表安全地按任意后端字符串键查询。 */
-export function asLocalStatusMeta<K extends string>(
-  map: Record<K, LocalStatusMeta>,
-): Record<string, LocalStatusMeta> {
-  return map
 }
 
 /** 布尔 true/false 专用(UI 概念) */
