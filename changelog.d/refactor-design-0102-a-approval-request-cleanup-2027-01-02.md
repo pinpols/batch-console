@@ -1,0 +1,1 @@
+- **DESIGN-0102-A（审批请求冗余参数清理）**：收窄 `src/api/approvals.ts` 审批请求入参，移除 `GeneralApprovalsTab.vue` 审批时解析并回传 `compensationType` 的冗余逻辑与 `MCatchUpPanel.vue` 冗余 `operatorId` 传参，保留账号/租户/写入权限与账号切换保护并补齐回归测试。
