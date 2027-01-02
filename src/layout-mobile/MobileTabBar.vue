@@ -51,6 +51,7 @@
   import { Activity, BarChart3, ClipboardCheck, TriangleAlert } from '@lucide/vue'
   import { useMobileBadgesStore } from '@/stores/mobileBadges'
   import { usePermissionStore } from '@/stores/permission'
+  import { collectCanonicalMenuPaths } from '@/utils/menuPaths'
   import { mobileMenuAccess } from '@/router/mobileMenuAccess'
 
   withDefaults(defineProps<{ compact?: boolean }>(), { compact: false })
@@ -96,11 +97,7 @@
   ]
 
   const tabs = computed(() => {
-    const visiblePaths = new Set(
-      permission.visibleGroups.flatMap((group) =>
-        group.children.map((item) => item.path.split('?')[0]),
-      ),
-    )
+    const visiblePaths = collectCanonicalMenuPaths(permission.visibleGroups)
     return allTabs.filter((tab) => visiblePaths.has(mobileMenuAccess[tab.routeName]))
   })
 

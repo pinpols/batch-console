@@ -51,13 +51,7 @@
             }}<span v-if="item.referenceNo"> · {{ item.referenceNo }}</span>
             <el-button
               v-if="['UNKNOWN', 'IN_FLIGHT'].includes(item.status)"
-              :disabled="
-                writesFrozen ||
-                recoveryLoading ||
-                reconcileLoading ||
-                continueLoading ||
-                abandonLoading
-              "
+              :disabled="writesFrozen || anyCatchUpActionBusy"
               @click="reconcileCatchUp(item.jobCode)"
               >{{
                 t(
@@ -75,18 +69,14 @@
         }}</el-button>
         <el-button
           v-if="recoveryStatus && !recoveryStatus.found"
-          :disabled="
-            writesFrozen || recoveryLoading || reconcileLoading || continueLoading || abandonLoading
-          "
+          :disabled="writesFrozen || anyCatchUpActionBusy"
           :loading="abandonLoading"
           @click="abandonUnpreparedCatchUp"
           >{{ t('batchDayWindow.recoveryAbandon') }}</el-button
         >
         <el-button
           v-if="canContinueCatchUp"
-          :disabled="
-            writesFrozen || recoveryLoading || reconcileLoading || continueLoading || abandonLoading
-          "
+          :disabled="writesFrozen || anyCatchUpActionBusy"
           :loading="continueLoading"
           @click="continueCatchUp"
           >{{ t('batchDayWindow.recoveryContinue') }}</el-button
@@ -736,6 +726,13 @@
   const reconcileLoading = ref(false)
   const continueLoading = ref(false)
   const abandonLoading = ref(false)
+  const anyCatchUpActionBusy = computed(
+    () =>
+      recoveryLoading.value ||
+      reconcileLoading.value ||
+      continueLoading.value ||
+      abandonLoading.value,
+  )
   const canContinueCatchUp = computed(() => {
     const status = recoveryStatus.value
     return Boolean(
@@ -790,16 +787,7 @@
     const scope = recoveryScope.value
     const key = recoveryKey.value
     const tenantId = tenant.tenantId
-    if (
-      writesFrozen.value ||
-      reconcileLoading.value ||
-      continueLoading.value ||
-      abandonLoading.value ||
-      !scope ||
-      !key ||
-      !tenantId
-    )
-      return
+    if (writesFrozen.value || anyCatchUpActionBusy.value || !scope || !key || !tenantId) return
     reconcileLoading.value = true
     try {
       await reconcileBatchDayCatchUpRequest(tenantId, key, jobCode)
@@ -817,9 +805,7 @@
     const tenantId = tenant.tenantId
     if (
       writesFrozen.value ||
-      reconcileLoading.value ||
-      continueLoading.value ||
-      abandonLoading.value ||
+      anyCatchUpActionBusy.value ||
       !canContinueCatchUp.value ||
       !scope ||
       !key ||
@@ -863,10 +849,7 @@
     const calendar = calendarCode.value.trim()
     if (
       writesFrozen.value ||
-      abandonLoading.value ||
-      recoveryLoading.value ||
-      reconcileLoading.value ||
-      continueLoading.value ||
+      anyCatchUpActionBusy.value ||
       !scope ||
       !key ||
       !recoveryStatus.value ||

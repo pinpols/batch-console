@@ -46,6 +46,47 @@ interface ParsedLine {
   error?: 'unclosedQuote' | 'invalidQuote'
 }
 
+type QuotedFieldResult =
+  | { value: string; nextIndex: number; error?: undefined }
+  | { error: 'unclosedQuote' | 'invalidQuote' }
+
+function readQuotedField(
+  line: string,
+  startIndex: number,
+  delimiter: ',' | '\t',
+): QuotedFieldResult {
+  const len = line.length
+  let i = startIndex + 1
+  let value = ''
+  let closed = false
+
+  while (i < len) {
+    const ch = line[i]
+    if (ch !== '"') {
+      value += ch
+      i += 1
+      continue
+    }
+    if (line[i + 1] === '"') {
+      value += '"'
+      i += 2
+      continue
+    }
+    closed = true
+    i += 1
+    break
+  }
+
+  if (!closed) {
+    return { error: 'unclosedQuote' }
+  }
+  while (i < len && line[i] === ' ') i += 1
+  if (i < len && line[i] !== delimiter) {
+    return { error: 'invalidQuote' }
+  }
+  return { value, nextIndex: i }
+}
+
 function parseCsvLine(line: string, delimiter: ',' | '\t'): ParsedLine {
   const fields: Array<{ value: string; quoted: boolean }> = []
   let i = 0
@@ -56,42 +97,12 @@ function parseCsvLine(line: string, delimiter: ',' | '\t'): ParsedLine {
     while (i < len && line[i] === ' ') i += 1
 
     if (i < len && line[i] === '"') {
-      i += 1
-      let value = ''
-      let closed = false
-      while (i < len) {
-        const ch = line[i]
-        if (ch === '"') {
-          if (line[i + 1] === '"') {
-            value += '"'
-            i += 2
-          } else {
-            closed = true
-            i += 1
-            break
-          }
-        } else {
-          value += ch
-          i += 1
-        }
+      const quoted = readQuotedField(line, i, delimiter)
+      if (quoted.error) {
+        return { error: quoted.error }
       }
-      if (!closed) {
-        return { error: 'unclosedQuote' }
-      }
-      while (i < len && line[i] === ' ') i += 1
-      if (i < len && line[i] !== delimiter) {
-        return { error: 'invalidQuote' }
-      }
-      fields.push({ value, quoted: true })
-      if (i < len && line[i] === delimiter) {
-        i += 1
-        if (i === len) {
-          fields.push({ value: '', quoted: false })
-          break
-        }
-      } else {
-        break
-      }
+      fields.push({ value: quoted.value, quoted: true })
+      i = quoted.nextIndex
     } else {
       let value = ''
       while (i < len && line[i] !== delimiter) {
@@ -102,15 +113,15 @@ function parseCsvLine(line: string, delimiter: ',' | '\t'): ParsedLine {
         i += 1
       }
       fields.push({ value: value.trim(), quoted: false })
-      if (i < len && line[i] === delimiter) {
-        i += 1
-        if (i === len) {
-          fields.push({ value: '', quoted: false })
-          break
-        }
-      } else {
-        break
-      }
+    }
+
+    if (i >= len || line[i] !== delimiter) {
+      break
+    }
+    i += 1
+    if (i === len) {
+      fields.push({ value: '', quoted: false })
+      break
     }
   }
 

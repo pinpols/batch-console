@@ -214,6 +214,7 @@
   const { t } = useI18n({ useScope: 'global' })
   import { useTenantStore } from '@/stores/tenant'
   import { usePermissionStore } from '@/stores/permission'
+  import { collectCanonicalMenuPaths } from '@/utils/menuPaths'
   import { useMobileBadgesStore } from '@/stores/mobileBadges'
   import { mobileMenuAccess } from '@/router/mobileMenuAccess'
   import { useAutoRefresh } from '@/composables/useAutoRefresh'
@@ -229,14 +230,7 @@
   const tenant = useTenantStore()
   const permission = usePermissionStore()
   const badgesStore = getActivePinia() ? useMobileBadgesStore() : null
-  const visiblePaths = computed(
-    () =>
-      new Set(
-        permission.visibleGroups.flatMap((group) =>
-          group.children.map((item) => item.path.split('?')[0]),
-        ),
-      ),
-  )
+  const visiblePaths = computed(() => collectCanonicalMenuPaths(permission.visibleGroups))
   function canOpenMobile(routeName: string) {
     return visiblePaths.value.has(mobileMenuAccess[routeName])
   }

@@ -124,6 +124,7 @@
   import { useShellKeyboardActions } from '@/composables/useShellKeyboardActions'
   import { getKeyboardAction } from '@/constants/keyboardActions'
   import { useRouteAccess } from '@/composables/useRouteAccess'
+  import { canonicalMenuPath, collectCanonicalMenuPaths } from '@/utils/menuPaths'
   import { useAuthStore } from '@/stores/auth'
   import { useAiAssistantStore } from '@/stores/aiAssistant'
   import { COMMAND_SUB_ENTRIES } from '@/constants/commandSubEntries'
@@ -152,10 +153,8 @@
     return te(key) ? t(key) : fallback
   }
 
-  const sidebarHiddenPaths = new Set(
-    navigationGroups.flatMap((group) =>
-      group.children.filter((item) => item.hidden).map((item) => item.path.split('?')[0]),
-    ),
+  const sidebarHiddenPaths = collectCanonicalMenuPaths(navigationGroups, (item) =>
+    Boolean(item.hidden),
   )
 
   function isSidebarHiddenPath(path: string): boolean {
@@ -164,7 +163,7 @@
   }
 
   function displayPath(path: string): string {
-    return path.split(/[?#]/, 1)[0] || path
+    return canonicalMenuPath(path)
   }
 
   type PaletteSource = 'recent' | 'menu' | 'subentry' | 'jump' | 'entity' | 'action'

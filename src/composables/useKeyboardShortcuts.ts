@@ -41,6 +41,18 @@ export function formatShortcutLabel(combo: string, mac = isMacPlatform()): strin
   return mac ? tokens.join('') : tokens.join('+')
 }
 
+const KEY_LABELS: Record<string, { mac: string; other: string }> = {
+  mod: { mac: '⌘', other: 'Ctrl' },
+  alt: { mac: '⌥', other: 'Alt' },
+  shift: { mac: '⇧', other: 'Shift' },
+  enter: { mac: '↵', other: 'Enter' },
+  escape: { mac: 'Esc', other: 'Esc' },
+  esc: { mac: 'Esc', other: 'Esc' },
+  backspace: { mac: '⌫', other: 'Backspace' },
+  arrowup: { mac: '↑', other: '↑' },
+  arrowdown: { mac: '↓', other: '↓' },
+}
+
 /** 将内部快捷键表达式拆分为独立按键胶囊数组，供速查弹窗渲染多个 <kbd> */
 export function formatShortcutTokens(combo: string, mac = isMacPlatform()): string[] {
   const parts = combo
@@ -50,27 +62,14 @@ export function formatShortcutTokens(combo: string, mac = isMacPlatform()): stri
     .filter(Boolean)
   const out: string[] = []
   for (const part of parts) {
-    if (part === 'mod') {
-      out.push(mac ? '⌘' : 'Ctrl')
-    } else if (part === 'alt') {
-      out.push(mac ? '⌥' : 'Alt')
-    } else if (part === 'shift') {
-      out.push(mac ? '⇧' : 'Shift')
-    } else if (part === 'enter') {
-      out.push(mac ? '↵' : 'Enter')
-    } else if (part === 'escape' || part === 'esc') {
-      out.push('Esc')
-    } else if (part === 'backspace') {
-      out.push(mac ? '⌫' : 'Backspace')
-    } else if (part === 'arrowup') {
-      out.push('↑')
-    } else if (part === 'arrowdown') {
-      out.push('↓')
-    } else if (part.length === 1) {
-      out.push(part.toUpperCase())
-    } else {
-      out.push(part)
+    const label = Object.prototype.hasOwnProperty.call(KEY_LABELS, part)
+      ? KEY_LABELS[part]
+      : undefined
+    if (label) {
+      out.push(mac ? label.mac : label.other)
+      continue
     }
+    out.push(part.length === 1 ? part.toUpperCase() : part)
   }
   return out
 }
