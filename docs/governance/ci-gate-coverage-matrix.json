@@ -92,7 +92,7 @@
     {
       "id": "instance-rerun",
       "name": "实例重跑与操作回执",
-      "paths": ["src/views/monitor/", "src/views/log/", "src/views/ops/"]
+      "paths": ["src/views/monitor/", "src/views/ops/"]
     },
     {
       "id": "workflow-designer",

@@ -95,7 +95,10 @@ export function listConfigDependencies(tenantId: string, configType: string, con
 
 /** GET /api/console/config/releases/diff?tenantId=&releaseIdA=&releaseIdB= */
 export function diffConfigReleases(tenantId: string, releaseIdA: number, releaseIdB: number) {
-  return get<components['schemas']['ConfigReleaseDiffResponse']>('/api/console/config/releases/diff', { tenantId, releaseIdA, releaseIdB })
+  return get<components['schemas']['ConfigReleaseDiffResponse']>(
+    '/api/console/config/releases/diff',
+    { tenantId, releaseIdA, releaseIdB },
+  )
 }
 
 /** POST /api/console/config/releases/{releaseId}/submit-approval — 提交审批 */
@@ -104,22 +107,6 @@ export function submitReleaseApproval(
   body: { tenantId: string; reason?: string },
 ) {
   return post<string>(`/api/console/config/releases/${releaseId}/submit-approval`, body)
-}
-
-/** POST /api/console/config/approvals/{approvalId}/approve */
-export function approveConfigApproval(
-  approvalId: number,
-  body: { tenantId: string; reason?: string },
-) {
-  return post<string>(`/api/console/config/approvals/${approvalId}/approve`, body)
-}
-
-/** POST /api/console/config/approvals/{approvalId}/reject */
-export function rejectConfigApproval(
-  approvalId: number,
-  body: { tenantId: string; reason?: string },
-) {
-  return post<string>(`/api/console/config/approvals/${approvalId}/reject`, body)
 }
 
 /**

@@ -1,4 +1,3 @@
-import { fetchAllPageItems } from '@/api/adapters'
 import { get, patch, post, put } from '@/api/client'
 import type {
   ConsoleWorkflowDefinitionResponse,
@@ -91,23 +90,6 @@ export const workflowApi = {
       page: query.page,
       pageSize: query.pageSize,
     }
-  },
-
-  /**
-   * 按编码查询单个 workflow 定义。该点查入口仍兼容同编码的历史版本，
-   * 因而保留有上限的定义聚合；主列表不再依赖该方法。
-   */
-  detail: async (
-    workflowCode: string,
-    tenantId: string,
-  ): Promise<ConsoleWorkflowDefinitionResponse> => {
-    const items = await fetchAllPageItems<ConsoleWorkflowDefinitionResponse>(
-      '/api/console/queries/workflow-definitions',
-      { tenantId },
-    )
-    const row = items.find((x) => x.workflowCode === workflowCode)
-    if (!row) throw new Error('Workflow 不存在')
-    return row
   },
 
   /**

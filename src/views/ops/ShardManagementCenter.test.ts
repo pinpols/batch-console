@@ -2,7 +2,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { ElInput } from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import ShardCatalogList from './ShardCatalogList.vue'
+import ShardManagementCenter from './ShardManagementCenter.vue'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), save: vi.fn(), remove: vi.fn() }))
 vi.mock('@/api/opsManagement', () => ({
@@ -12,6 +12,7 @@ vi.mock('@/api/opsManagement', () => ({
   PLACEMENT_KEY_PATTERN: /^[a-z0-9-]{1,64}$/,
 }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ hasPermission: () => true }) }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }) }))
 vi.mock('@/composables/useWriteAvailability', async () => {
   const { ref } = await import('vue')
   return {
@@ -27,7 +28,7 @@ vi.mock('element-plus', async () => {
   return { ...actual, ElMessage: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }
 })
 
-describe('ShardCatalogList', () => {
+describe('ShardManagementCenter', () => {
   beforeEach(() => {
     api.list.mockReset().mockResolvedValue([])
     api.save.mockReset().mockResolvedValue(undefined)
@@ -35,19 +36,22 @@ describe('ShardCatalogList', () => {
   })
 
   it('exposes the backend length limits and submits values at those limits', async () => {
-    const wrapper = mount(ShardCatalogList, {
+    const wrapper = mount(ShardManagementCenter, {
       global: {
         components: { ElInput },
         stubs: {
           PageContainer: { template: '<main><slot /></main>' },
-          PageHeader: { template: '<header><slot name="actions" /></header>' },
-          SectionCard: { template: '<section><slot name="header" /><slot /></section>' },
-          ProTable: true,
-          HelpLabel: { template: '<span><slot /></span>' },
-          ElDrawer: {
-            props: ['modelValue'],
-            template: '<aside v-if="modelValue"><slot /><slot name="footer" /></aside>',
+          SplitPaneCard: {
+            template: '<section><slot name="actions" /><slot name="subhead" /><slot /></section>',
           },
+          TenantPlacementList: true,
+          FormDrawer: {
+            props: ['visible'],
+            emits: ['update:visible', 'submit'],
+            template:
+              '<aside v-if="visible"><slot /><button type="button" @click="$emit(\'submit\')">common.save</button></aside>',
+          },
+          FormSection: { template: '<div><slot /></div>' },
           ElForm: { template: '<form><slot /></form>' },
           ElFormItem: {
             props: ['label', 'error'],
@@ -55,7 +59,12 @@ describe('ShardCatalogList', () => {
           },
           ElInputNumber: true,
           ElSwitch: true,
-          ElButton: { template: '<button type="button"><slot /></button>' },
+          ElTooltip: { template: '<span><slot /></span>' },
+          ElSkeleton: true,
+          ElButton: {
+            emits: ['click'],
+            template: '<button type="button" @click="$emit(\'click\')"><slot /></button>',
+          },
           ElTag: true,
         },
       },
@@ -63,11 +72,11 @@ describe('ShardCatalogList', () => {
     await flushPromises()
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'common.create')!
+      .find((button) => button.text().trim() === 'common.create')!
       .trigger('click')
     const key = wrapper.get('[data-label="shardCatalogList.colKey"] input')
     const host = wrapper.get('[data-label="shardCatalogList.fieldHost"] input')
-    const save = wrapper.findAll('button').find((button) => button.text() === 'common.save')!
+    const save = wrapper.findAll('button').find((button) => button.text().trim() === 'common.save')!
     await save.trigger('click')
     expect(api.save).not.toHaveBeenCalled()
     expect(wrapper.get('[data-label="shardCatalogList.colKey"]').attributes('data-error')).toBe(
@@ -104,7 +113,7 @@ describe('ShardCatalogList', () => {
     await secretRef.setValue('s'.repeat(128))
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'common.save')!
+      .find((button) => button.text().trim() === 'common.save')!
       .trigger('click')
     await flushPromises()
     expect(api.save).toHaveBeenCalledWith(
@@ -112,7 +121,7 @@ describe('ShardCatalogList', () => {
     )
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'common.create')!
+      .find((button) => button.text().trim() === 'common.create')!
       .trigger('click')
     expect(wrapper.get('[data-label="shardCatalogList.colKey"]').attributes('data-error')).toBe('')
     expect(wrapper.get('[data-label="shardCatalogList.fieldHost"]').attributes('data-error')).toBe(
@@ -126,7 +135,7 @@ describe('ShardCatalogList', () => {
     await wrapper.get('[data-label="shardCatalogList.fieldDbName"] input').setValue('database')
     await wrapper
       .findAll('button')
-      .find((button) => button.text() === 'common.save')!
+      .find((button) => button.text().trim() === 'common.save')!
       .trigger('click')
     await flushPromises()
     expect(api.save).toHaveBeenCalledWith(

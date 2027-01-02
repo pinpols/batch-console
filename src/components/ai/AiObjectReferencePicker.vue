@@ -168,7 +168,7 @@
   import { fileApi } from '@/api/file'
   import { instanceApi } from '@/api/instance'
   import { jobApi } from '@/api/job'
-  import { queryDeadLetters, queryOutboxDeliveriesPage } from '@/api/observabilityQueries'
+  import { queryDeadLettersPage, queryOutboxDeliveriesPage } from '@/api/observabilityQueries'
   import { getSchedulerSnapshot } from '@/api/scheduler'
   import { queryFileTemplates } from '@/api/system'
   import { useTenantStore } from '@/stores/tenant'
@@ -359,7 +359,12 @@
         instanceStatus: 'FAILED',
         ...(trimmed ? { jobCode: trimmed } : {}),
       }),
-      queryDeadLetters(tenantId),
+      queryDeadLettersPage(
+        tenantId,
+        1,
+        PICKER_FETCH_LIMIT,
+        trimmed ? { keyword: trimmed } : undefined,
+      ),
     ])
     if (seq !== loadSeq || tenant.tenantId !== tenantId) return false
     const allRejected =
@@ -404,7 +409,7 @@
     }))
     jobItems.value = mergeCandidates(mappedJobs, jobItems.value, Boolean(trimmed))
 
-    const deadLetters = dlRes.status === 'fulfilled' ? dlRes.value : []
+    const deadLetters = dlRes.status === 'fulfilled' ? (dlRes.value.items ?? []) : []
     deadLetterItems.value = deadLetters.slice(0, PICKER_FETCH_LIMIT).map((dl) => ({
       key: `dl-${dl.id}`,
       objectType: 'DEAD_LETTER',

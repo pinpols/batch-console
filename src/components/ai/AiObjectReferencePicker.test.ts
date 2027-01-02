@@ -21,7 +21,7 @@ vi.mock('@/api/instance', () => ({
 }))
 
 vi.mock('@/api/observabilityQueries', () => ({
-  queryDeadLetters: (...args: unknown[]) => mockDeadLetters(...args),
+  queryDeadLettersPage: (...args: unknown[]) => mockDeadLetters(...args),
   queryOutboxDeliveriesPage: (...args: unknown[]) => mockOutboxDeliveriesPage(...args),
 }))
 
@@ -58,9 +58,12 @@ describe('AiObjectReferencePicker', () => {
         { id: 2048, jobCode: 'JOB_IMPORT', bizDate: '2026-12-11', instanceStatus: 'FAILED' },
       ],
     })
-    mockDeadLetters.mockResolvedValue([
-      { id: 88, sourceType: 'DISPATCH', deadLetterReason: 'E_TIMEOUT', replayStatus: 'PENDING' },
-    ])
+    mockDeadLetters.mockResolvedValue({
+      items: [
+        { id: 88, sourceType: 'DISPATCH', deadLetterReason: 'E_TIMEOUT', replayStatus: 'PENDING' },
+      ],
+      total: 1,
+    })
     mockAlertsPage.mockResolvedValue({
       items: [
         {
@@ -143,7 +146,7 @@ describe('AiObjectReferencePicker', () => {
       pageSize: 30,
       instanceStatus: 'FAILED',
     })
-    expect(mockDeadLetters).toHaveBeenCalledWith('TENANT_A')
+    expect(mockDeadLetters).toHaveBeenCalledWith('TENANT_A', 1, 30, undefined)
 
     await wrapper.find('.ai-object-picker__item').trigger('click')
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({

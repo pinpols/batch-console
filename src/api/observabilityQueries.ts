@@ -3,24 +3,15 @@ import { get, post } from '@/api/client'
 import type { PageResponse } from '@/types'
 import type { operations } from '@/types/api.generated'
 import type {
+  AiAuditLogResponse,
   ConsoleAuditLogResponse,
   ConsoleDeadLetterTaskResponse,
-  ConsoleAlertEventResponse,
-  ConsoleFilePipelineResponse,
-  ConsoleFileRecordResponse,
-  ConsoleJobExecutionLogResponse,
-  ConsoleJobInstanceResponse,
-  ConsoleOperationAuditResponse,
-  DeadLetterReplayRequest,
   ConsoleOutboxDeliveryLogResponse,
   ConsoleOutboxEventResponse,
   ConsoleOutboxRetryLogResponse,
   ConsoleRetryScheduleResponse,
-  ConsoleWorkflowNodeRunResponse,
-  ConsoleWorkflowRunResponse,
-  ConsoleTraceTimelineItem,
   ConsoleTraceSnapshotResponse,
-  AiAuditLogResponse,
+  DeadLetterReplayRequest,
 } from '@/types/console-api'
 
 type AuditQuery = NonNullable<operations['queryAuditLogs']['parameters']['query']>
@@ -165,21 +156,6 @@ export function queryOutboxEventsPage(
   })
 }
 
-export function queryOutboxRetries(tenantId: string, filters?: OutboxRetryFilters) {
-  return fetchAllPageItems<ConsoleOutboxRetryLogResponse>('/api/console/queries/outbox-retries', {
-    tenantId,
-    ...(filters?.outboxEventId != null && filters.outboxEventId !== ''
-      ? { outboxEventId: filters.outboxEventId }
-      : {}),
-    ...(filters?.eventType ? { eventType: filters.eventType } : {}),
-    ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
-    ...(filters?.traceId ? { traceId: filters.traceId } : {}),
-    ...(filters?.keyword ? { keyword: filters.keyword } : {}),
-    ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
-    ...(filters?.retryStatuses ? { retryStatuses: filters.retryStatuses } : {}),
-  })
-}
-
 export function queryOutboxRetriesPage(
   tenantId: string,
   pageNo: number,
@@ -200,25 +176,6 @@ export function queryOutboxRetriesPage(
     ...(filters?.retryStatus ? { retryStatus: filters.retryStatus } : {}),
     ...(filters?.retryStatuses ? { retryStatuses: filters.retryStatuses } : {}),
   })
-}
-
-export function queryOutboxDeliveries(tenantId: string, filters?: OutboxDeliveryFilters) {
-  return fetchAllPageItems<ConsoleOutboxDeliveryLogResponse>(
-    '/api/console/queries/outbox-deliveries',
-    {
-      tenantId,
-      ...(filters?.outboxEventId != null && filters.outboxEventId !== ''
-        ? { outboxEventId: filters.outboxEventId }
-        : {}),
-      ...(filters?.eventType ? { eventType: filters.eventType } : {}),
-      ...(filters?.eventKey ? { eventKey: filters.eventKey } : {}),
-      ...(filters?.deliveryStatus ? { deliveryStatus: filters.deliveryStatus } : {}),
-      ...(filters?.deliveryStatuses ? { deliveryStatuses: filters.deliveryStatuses } : {}),
-      ...(filters?.targetTopic ? { targetTopic: filters.targetTopic } : {}),
-      ...(filters?.traceId ? { traceId: filters.traceId } : {}),
-      ...(filters?.keyword ? { keyword: filters.keyword } : {}),
-    },
-  )
 }
 
 export function queryOutboxDeliveriesPage(
@@ -290,18 +247,6 @@ export function queryDeadLettersPage(
   })
 }
 
-/** GET /api/console/queries/dead-letters */
-export function queryDeadLetters(tenantId: string, filters?: { traceId?: string }) {
-  return fetchAllPageItems<ConsoleDeadLetterTaskResponse>(
-    '/api/console/queries/dead-letters',
-    {
-      tenantId,
-      ...(filters?.traceId ? { traceId: filters.traceId } : {}),
-    },
-    { devWarnThreshold: 5000 },
-  )
-}
-
 /** POST /api/console/jobs/dead-letters/replay — 重放单条死信 */
 export function replayDeadLetter(
   tenantId: string,
@@ -345,13 +290,6 @@ export function queryRetriesPage(
   })
 }
 
-/** GET /api/console/queries/retries */
-export function queryRetries(tenantId: string) {
-  return fetchAllPageItems<ConsoleRetryScheduleResponse>('/api/console/queries/retries', {
-    tenantId,
-  })
-}
-
 /** GET /api/console/queries/execution-logs（服务端分页 + 筛选） */
 export function queryExecutionLogsPage(
   tenantId: string,
@@ -367,20 +305,6 @@ export function queryExecutionLogsPage(
     ...(filters?.operationType ? { operationType: filters.operationType } : {}),
     ...(filters?.operationResult ? { operationResult: filters.operationResult } : {}),
   })
-}
-
-/** GET /api/console/queries/execution-logs */
-export function queryExecutionLogs(tenantId: string, filters?: ExecutionLogFilters) {
-  return fetchAllPageItems<Record<string, unknown>>(
-    '/api/console/queries/execution-logs',
-    {
-      tenantId,
-      ...(filters?.traceId ? { traceId: filters.traceId } : {}),
-      ...(filters?.operationType ? { operationType: filters.operationType } : {}),
-      ...(filters?.operationResult ? { operationResult: filters.operationResult } : {}),
-    },
-    { devWarnThreshold: 5000 },
-  )
 }
 
 /** GET /api/console/queries/channel-receipts */
