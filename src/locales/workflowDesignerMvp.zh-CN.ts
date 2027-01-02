@@ -20,6 +20,7 @@ export default {
     ANY: '任一上游满足依赖后即可触发下游。',
     N_OF: '达到指定数量的上游依赖后触发下游。',
   },
+  joinModeUnsetHint: '当前汇聚网关尚未配置汇聚模式，请选择全部、任一或指定数量。',
   approvalTemplateUnset: '未配置审批模板',
   inspectorTitle: '属性',
   sectionExecutionPolicy: '执行策略',

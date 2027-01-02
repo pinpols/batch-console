@@ -15,7 +15,7 @@
   type JoinMode = 'ALL' | 'ANY' | 'N_OF'
 
   interface GatewayAttrs {
-    joinMode?: JoinMode
+    joinMode: JoinMode | ''
     joinThreshold?: number
   }
 
@@ -25,7 +25,7 @@
     const mode = rawMode.toUpperCase()
     const threshold = Number(attrs.joinThreshold)
     return {
-      joinMode: ['ALL', 'ANY', 'N_OF'].includes(mode) ? (mode as JoinMode) : undefined,
+      joinMode: ['ALL', 'ANY', 'N_OF'].includes(mode) ? (mode as JoinMode) : '',
       joinThreshold: Number.isInteger(threshold) && threshold > 0 ? threshold : undefined,
     }
   }
@@ -82,12 +82,8 @@
       isJoin.value,
     ],
     () => {
-      const attrs = readAttrs(props.node)
-      if (isJoin.value && !attrs.joinMode) {
-        // 仅在表单本地默认预选 ALL，避免被动选中时调用 store.updateNode 污染 dirty/undoStack
-        attrs.joinMode = 'ALL'
-      }
-      local.value = attrs
+      // 保持与 store 真实值一致：未配置 joinMode 时不假选 ALL，避免首击 ALL 无响应或被动污染 dirty/undoStack
+      local.value = readAttrs(props.node)
       const draft = store.getInspectorDraft('gatewayThreshold', props.node.id)
       if (draft && /^\d+$/.test(draft.value)) local.value.joinThreshold = Number(draft.value)
     },
@@ -229,7 +225,11 @@
           }}</el-radio-button>
         </el-radio-group>
         <div class="gateway-inspector__hint">
-          {{ t(`workflowDesignerMvp.joinModeDescription.${local.joinMode ?? 'ALL'}`) }}
+          {{
+            local.joinMode
+              ? t(`workflowDesignerMvp.joinModeDescription.${local.joinMode}`)
+              : t('workflowDesignerMvp.joinModeUnsetHint')
+          }}
         </div>
       </el-form-item>
       <div

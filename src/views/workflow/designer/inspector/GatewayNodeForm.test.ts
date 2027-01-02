@@ -6,6 +6,7 @@ import ElementPlus, { ElMessageBox } from 'element-plus'
 import { i18n } from '@/locales'
 import GatewayNodeForm from './GatewayNodeForm.vue'
 import { useDesignerStore } from '../store/useDesignerStore'
+import { validateDag } from '../validators/dagValidators'
 
 describe('GatewayNodeForm', () => {
   it('阈值草稿未处理时阻止切换汇聚方式，应用后可继续切换', async () => {
@@ -121,33 +122,65 @@ describe('GatewayNodeForm', () => {
     }
   })
 
-  it('汇聚网关缺省 joinMode 时仅表单本地预选 ALL，被动选中不污染 dirty 与 undoStack', () => {
+  it('汇聚网关缺省 joinMode 时保持未选且不污染 dirty/undoStack，首次点击 ALL 即可写入并消除校验错误', async () => {
     const pinia = createPinia()
     setActivePinia(pinia)
     const store = useDesignerStore()
     store.setLock({ isMine: true, lockedBy: 'test', expiresAt: '2099-01-01' })
     store.reset({
       nodes: [
-        { id: 'a', nodeCode: 'A', nodeName: 'A', nodeType: 'JOB', x: 0, y: 0 },
-        { id: 'b', nodeCode: 'B', nodeName: 'B', nodeType: 'JOB', x: 0, y: 0 },
-        { id: 'g', nodeCode: 'G', nodeName: 'G', nodeType: 'GATEWAY', x: 0, y: 0, attrs: {} },
+        { id: 'START', nodeCode: 'START', nodeName: 'START', nodeType: 'START', x: 0, y: 0 },
+        { id: 'fork', nodeCode: 'fork', nodeName: 'fork', nodeType: 'GATEWAY', x: 100, y: 0 },
+        {
+          id: 'a',
+          nodeCode: 'A',
+          nodeName: 'A',
+          nodeType: 'JOB',
+          x: 200,
+          y: 0,
+          attrs: { jobCode: 'JOB_A' },
+        },
+        {
+          id: 'b',
+          nodeCode: 'B',
+          nodeName: 'B',
+          nodeType: 'JOB',
+          x: 200,
+          y: 100,
+          attrs: { jobCode: 'JOB_B' },
+        },
+        { id: 'g', nodeCode: 'G', nodeName: 'G', nodeType: 'GATEWAY', x: 300, y: 50, attrs: {} },
+        { id: 'END', nodeCode: 'END', nodeName: 'END', nodeType: 'END', x: 400, y: 50 },
       ],
       edges: [
+        { id: 's-f', source: 'START', target: 'fork' },
+        { id: 'f-a', source: 'fork', target: 'a' },
+        { id: 'f-b', source: 'fork', target: 'b' },
         { id: 'a-g', source: 'a', target: 'g' },
         { id: 'b-g', source: 'b', target: 'g' },
+        { id: 'g-e', source: 'g', target: 'END' },
       ],
     })
+    const joinGateway = store.nodes.find((n) => n.id === 'g')!
     const wrapper = mount(GatewayNodeForm, {
-      props: { node: store.nodes[2]!, readonly: false },
+      props: { node: joinGateway, readonly: false },
       global: { plugins: [pinia, i18n, ElementPlus] },
     })
     try {
       expect(store.dirty).toBe(false)
       expect(store.canUndo).toBe(false)
-      expect(store.nodes[2]!.attrs?.joinMode).toBeUndefined()
-      const allRadio = wrapper.findAll('.el-radio-button')[0]!.get('input')
-        .element as HTMLInputElement
-      expect(allRadio.checked).toBe(true)
+      expect(joinGateway.attrs?.joinMode).toBeUndefined()
+      const radios = wrapper.findAll('.el-radio-button')
+      expect(radios.every((r) => !(r.get('input').element as HTMLInputElement).checked)).toBe(true)
+      expect(wrapper.text()).toContain(i18n.global.t('workflowDesignerMvp.joinModeUnsetHint'))
+      expect(
+        validateDag(store.snapshot).some((err) => err.nodeId === 'g' && err.field === 'joinMode'),
+      ).toBe(true)
+
+      await radios[0]!.get('input').setValue()
+      expect(joinGateway.attrs?.joinMode).toBe('ALL')
+      expect(store.dirty).toBe(true)
+      expect(validateDag(store.snapshot)).toEqual([])
     } finally {
       wrapper.unmount()
     }
