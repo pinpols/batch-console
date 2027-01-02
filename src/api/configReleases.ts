@@ -106,22 +106,6 @@ export function submitReleaseApproval(
   return post<string>(`/api/console/config/releases/${releaseId}/submit-approval`, body)
 }
 
-/** POST /api/console/config/approvals/{approvalId}/approve */
-export function approveConfigApproval(
-  approvalId: number,
-  body: { tenantId: string; reason?: string },
-) {
-  return post<string>(`/api/console/config/approvals/${approvalId}/approve`, body)
-}
-
-/** POST /api/console/config/approvals/{approvalId}/reject */
-export function rejectConfigApproval(
-  approvalId: number,
-  body: { tenantId: string; reason?: string },
-) {
-  return post<string>(`/api/console/config/approvals/${approvalId}/reject`, body)
-}
-
 /**
  * POST /api/console/config/sync/export
  *

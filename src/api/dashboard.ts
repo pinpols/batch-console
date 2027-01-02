@@ -373,19 +373,6 @@ export function getDashboardSlaReport(tenantId: string, days?: number) {
   return get<DashboardPayload>('/api/console/dashboard/sla-report', { tenantId, days })
 }
 
-/** GET /api/console/dashboard/execution-progress */
-export function getDashboardExecutionProgress(
-  tenantId: string,
-  jobCode?: string,
-  bizDate?: string,
-) {
-  return get<DashboardPayload>('/api/console/dashboard/execution-progress', {
-    tenantId,
-    ...(jobCode ? { jobCode } : {}),
-    ...(bizDate ? { bizDate } : {}),
-  })
-}
-
 /** GET /api/console/dashboard/tenant-usage */
 export function getDashboardTenantUsage(tenantId: string, days?: number) {
   return get<DashboardPayload>('/api/console/dashboard/tenant-usage', {

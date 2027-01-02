@@ -1,4 +1,4 @@
-import { apiClient, get, post, put } from '@/api/client'
+import { apiClient, get, post } from '@/api/client'
 import type { AxiosRequestConfig } from 'axios'
 import type { components } from '@/types/api.generated'
 import { positiveLongId } from '@/utils/positiveLongId'
@@ -43,41 +43,6 @@ export function getPlatformOverview(silent = false) {
     undefined,
     silent ? ({ _silent: true } as AxiosRequestConfig) : undefined,
   )
-}
-
-/** GET /api/console/ops/governance */
-export function listGovernanceParams(tenantId: string) {
-  return get<unknown>('/api/console/ops/governance', { tenantId })
-}
-
-/** POST /api/console/ops/governance — 更新参数 */
-export function updateGovernanceParam(tenantId: string, body: { key: string; value: string }) {
-  return post<void>('/api/console/ops/governance', body, { params: { tenantId } })
-}
-
-/** POST /api/console/ops/governance/reset — 恢复默认值 */
-export function resetGovernanceParam(tenantId: string, body: { key: string }) {
-  return post<void>('/api/console/ops/governance/reset', body, { params: { tenantId } })
-}
-
-/** GET /api/console/ops/archive-policies */
-export function listArchivePolicies(tenantId: string) {
-  return get<unknown>('/api/console/ops/archive-policies', { tenantId })
-}
-
-/** PUT /api/console/ops/archive-policies */
-export function upsertArchivePolicy(
-  tenantId: string,
-  body: {
-    targetTable: string
-    retentionDays: number
-    archiveEnabled: boolean
-    cleanupEnabled: boolean
-    batchSize: number
-    description?: string
-  },
-) {
-  return put<void>('/api/console/ops/archive-policies', body, { params: { tenantId } })
 }
 
 /** ConfigType 枚举 → BE TenantConfigBatchInitRequest 顶层 List 字段名 */

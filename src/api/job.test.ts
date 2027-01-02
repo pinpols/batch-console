@@ -7,9 +7,6 @@ vi.mock('./client', () => ({
   put: vi.fn(),
   patch: vi.fn(),
 }))
-vi.mock('./adapters', () => ({
-  fetchAllPageItems: vi.fn(),
-}))
 vi.mock('./batchDays', () => ({
   launchBatchDayCatchUp: vi.fn(),
 }))
@@ -26,14 +23,12 @@ vi.mock('./queries/instances', () => ({
 }))
 
 import { get, post, put, patch } from './client'
-import { fetchAllPageItems } from './adapters'
 import { launchBatchDayCatchUp } from './batchDays'
 
 const mg = vi.mocked(get)
 const mp = vi.mocked(post)
 const mput = vi.mocked(put)
 const mpatch = vi.mocked(patch)
-const mall = vi.mocked(fetchAllPageItems)
 const mbd = vi.mocked(launchBatchDayCatchUp)
 
 describe('jobApi', () => {
@@ -42,7 +37,6 @@ describe('jobApi', () => {
     mp.mockReset()
     mput.mockReset()
     mpatch.mockReset()
-    mall.mockReset()
     mbd.mockReset()
   })
 
@@ -206,13 +200,16 @@ describe('jobApi', () => {
     expect(mp).toHaveBeenCalledWith('/api/console/jobs/workflow-node/replay-preview', body)
   })
 
-  it('toggleEnabled resolves jobCode → id then PATCH', async () => {
-    mall.mockResolvedValue([{ id: 99, jobCode: 'JOB_A' } as never])
+  it('toggleEnabled resolves jobCode → id via exactJobCode query then PATCH', async () => {
+    mg.mockResolvedValue({ items: [{ id: 99, jobCode: 'JOB_A' } as never], total: 1 })
     mpatch.mockResolvedValue(undefined)
     await jobApi.toggleEnabled('JOB_A', 'ta', true)
-    expect(mall).toHaveBeenCalledWith('/api/console/queries/job-definitions', {
+    expect(mg).toHaveBeenCalledWith('/api/console/queries/job-definitions', {
       tenantId: 'ta',
-      jobCode: 'JOB_A',
+      exactJobCode: 'JOB_A',
+      includeDisabled: true,
+      pageNo: 1,
+      pageSize: 10,
     })
     expect(mpatch).toHaveBeenCalledWith('/api/console/job-definitions/99', {
       tenantId: 'ta',
@@ -221,7 +218,7 @@ describe('jobApi', () => {
   })
 
   it('toggleEnabled throws when jobCode not found', async () => {
-    mall.mockResolvedValue([{ id: 1, jobCode: 'OTHER' } as never])
+    mg.mockResolvedValue({ items: [{ id: 1, jobCode: 'OTHER' } as never], total: 1 })
     await expect(jobApi.toggleEnabled('JOB_X', 'ta', false)).rejects.toThrow(/JOB_X/)
   })
 

@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./client', () => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn(), put: vi.fn() }))
-vi.mock('./adapters', () => ({ fetchAllPageItems: vi.fn() }))
 
 import { get, patch, post, put } from './client'
 import { workflowApi } from './workflow'

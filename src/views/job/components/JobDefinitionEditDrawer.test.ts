@@ -193,8 +193,6 @@ describe('JobDefinitionEditDrawer', () => {
           ElInputNumber: { template: '<input type="number" />' },
           MetaSelect: { template: '<select />' },
           JsonTextareaInput: { template: '<textarea />' },
-          CalendarMiniCreateDrawer: true,
-          WindowMiniCreateDrawer: true,
           ElAlert: { template: '<div><slot /></div>' },
           ElButton: { template: '<button><slot /></button>' },
         },

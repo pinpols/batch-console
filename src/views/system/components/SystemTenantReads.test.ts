@@ -3,7 +3,6 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { nextTick, reactive, provide, toRef, inject, h, ref, type Ref } from 'vue'
 import { defineComponent, type PropType } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import SelfServiceFailedJobsTab from './SelfServiceFailedJobsTab.vue'
 import SelfServiceNotifSubsTab from './SelfServiceNotifSubsTab.vue'
 import SelfServiceMyAuditsTab from './SelfServiceMyAuditsTab.vue'
 import CopyableText from '@/components/common/CopyableText.vue'
@@ -14,7 +13,6 @@ import NotificationDeliveryLogsTab from './NotificationDeliveryLogsTab.vue'
 
 const state = vi.hoisted(() => ({
   tenant: null as unknown as { tenantId: string },
-  jobs: vi.fn(),
   rules: vi.fn(),
   audits: vi.fn(),
   quota: vi.fn(),
@@ -36,7 +34,6 @@ vi.mock('vue-i18n', async (original) => ({
   ...(await original<typeof import('vue-i18n')>()),
   useI18n: () => ({ t: (key: string) => key }),
 }))
-vi.mock('@/api/queries/instances', () => ({ queryJobInstances: state.jobs }))
 vi.mock('@/api/notifications', () => ({
   listNotificationRules: state.rules,
   listNotificationDeliveryLogs: state.deliveryLogs,
@@ -103,12 +100,6 @@ const stubs = {
 }
 const cases = [
   {
-    name: 'failed jobs',
-    component: SelfServiceFailedJobsTab,
-    api: state.jobs,
-    payload: (name: string) => ({ records: [{ jobCode: name }] }),
-  },
-  {
     name: 'notification subscriptions',
     component: SelfServiceNotifSubsTab,
     api: state.rules,
@@ -156,7 +147,6 @@ describe('system tenant response isolation', () => {
   beforeEach(() => {
     state.tenant = reactive({ tenantId: 'tenant-a' })
     for (const api of [
-      state.jobs,
       state.rules,
       state.audits,
       state.quota,
