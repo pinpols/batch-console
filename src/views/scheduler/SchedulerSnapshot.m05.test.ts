@@ -94,7 +94,6 @@ function mountSnapshot() {
         ElTableColumn: true,
         CopyableText: true,
         CopyButton: true,
-        FreshnessBadge: true,
         ExportCenterLink: true,
         JumpLinkChip: true,
         TablePagerBar: true,

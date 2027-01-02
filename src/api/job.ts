@@ -1,5 +1,4 @@
 import { get, post, put, patch } from '@/api/client'
-import { fetchAllPageItems } from '@/api/adapters'
 import { launchBatchDayCatchUp } from '@/api/batchDays'
 import { instanceApi } from '@/api/instance'
 import { queryJobInstances, type InstanceQueryParams } from '@/api/queries/instances'
@@ -83,12 +82,11 @@ export interface JobDefinitionVersionDiff {
 }
 
 async function resolveJobDefinitionId(jobCode: string, tenantId: string) {
-  // 传入 jobCode 让后端过滤（后端不支持时忽略该参数，回退到全量）
-  const rows = await fetchAllPageItems<ConsoleJobDefinitionResponse>(
+  const res = await get<{ items?: ConsoleJobDefinitionResponse[] }>(
     '/api/console/queries/job-definitions',
-    { tenantId, jobCode },
+    { tenantId, exactJobCode: jobCode, includeDisabled: true, pageNo: 1, pageSize: 10 },
   )
-  const matched = rows.find((row) => row.jobCode === jobCode)
+  const matched = (res.items ?? []).find((row) => row.jobCode === jobCode)
   if (!matched) throw new Error(i18n.global.t('jobApi.definitionNotFound', { code: jobCode }))
   return matched.id
 }
@@ -116,16 +114,6 @@ export const jobApi = {
   /** 设计器 JOB 节点使用的轻量编码列表。 */
   listCodes: (tenantId: string) =>
     get<CodeNameOption[]>('/api/console/queries/job-definitions/codes', { tenantId }),
-
-  /**
-   * @deprecated 仅限需要全量聚合的特殊场景（如 meta 下拉）。列表页请改用
-   * {@link jobApi.listDefinitionsPaged}，避免 fetchAllPageItems 最大 20000 条的客户端聚合。
-   */
-  listDefinitions: (tenantId?: string, jobCode?: string) =>
-    fetchAllPageItems<ConsoleJobDefinitionResponse>('/api/console/queries/job-definitions', {
-      tenantId,
-      ...(jobCode ? { jobCode } : {}),
-    }),
 
   /**
    * 服务端分页版本。后端 OpenAPI `queryJobDefinitions` 支持作业编码、名称、Worker 组、队列、调度类型、启停状态等全量服务端筛选。

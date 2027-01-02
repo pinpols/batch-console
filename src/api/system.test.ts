@@ -9,9 +9,11 @@ vi.mock('./client', () => ({
 
 vi.mock('./adapters', () => ({ fetchAllPageItems: vi.fn() }))
 
+import { fetchAllPageItems } from './adapters'
 import { post } from './client'
-import { previewFileTemplateName } from './system'
+import { listFileChannels, previewFileTemplateName } from './system'
 
+const mockedFetchAllPageItems = vi.mocked(fetchAllPageItems)
 const mockedPost = vi.mocked(post)
 
 describe('previewFileTemplateName', () => {
@@ -32,5 +34,30 @@ describe('previewFileTemplateName', () => {
       fileName: 'PAYMENT_20260927_001.csv',
     })
     expect(mockedPost).toHaveBeenCalledWith('/api/console/file-templates/naming-preview', body)
+  })
+})
+
+describe('listFileChannels', () => {
+  beforeEach(() => mockedFetchAllPageItems.mockReset())
+
+  it('returns backend camelCase channel rows directly without client key remapping', async () => {
+    const rows = [
+      {
+        id: 11,
+        tenantId: 'tenant-a',
+        channelCode: 'SFTP_MAIN',
+        channelName: 'Main SFTP',
+        channelType: 'SFTP',
+        enabled: true,
+      },
+    ]
+    mockedFetchAllPageItems.mockResolvedValue(rows as never)
+
+    const result = await listFileChannels('tenant-a')
+
+    expect(mockedFetchAllPageItems).toHaveBeenCalledWith('/api/console/file-channels', {
+      tenantId: 'tenant-a',
+    })
+    expect(result).toBe(rows)
   })
 })

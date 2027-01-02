@@ -33,7 +33,7 @@ describe('AiComposer', () => {
     const chat = createMockChat()
     const wrapper = mount(AiComposer, {
       props: { chat: chat as never },
-      global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
+      global: { stubs: { AiTextAttachmentPicker: true } },
     })
     const textarea = wrapper.get('textarea')
 
@@ -56,7 +56,7 @@ describe('AiComposer', () => {
     const chat = createMockChat()
     const wrapper = mount(AiComposer, {
       props: { chat: chat as never, compact: true, mobile: true },
-      global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
+      global: { stubs: { AiTextAttachmentPicker: true } },
     })
     expect(wrapper.get('form').classes()).toContain('composer--mobile')
     const textarea = wrapper.get('textarea')
@@ -82,7 +82,7 @@ describe('AiComposer', () => {
     })
     const wrapper = mount(AiComposer, {
       props: { chat: chat as never },
-      global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
+      global: { stubs: { AiTextAttachmentPicker: true } },
     })
 
     expect(wrapper.find('.composer__counter.is-over').exists()).toBe(true)
@@ -96,7 +96,7 @@ describe('AiComposer', () => {
     const chat = createMockChat({ prompt: ref('') })
     const wrapper = mount(AiComposer, {
       props: { chat: chat as never },
-      global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
+      global: { stubs: { AiTextAttachmentPicker: true } },
     })
     const textarea = wrapper.get('textarea')
 
@@ -133,7 +133,7 @@ describe('AiComposer', () => {
         },
         referenceRoute: '/monitor/workflow-runs/991209',
       },
-      global: { stubs: { AiTextAttachmentPicker: true, AiImageAttachmentPicker: true } },
+      global: { stubs: { AiTextAttachmentPicker: true } },
     })
 
     expect(wrapper.get('.composer__ref-chip').text()).toContain('工作流运行 #991209')

@@ -81,7 +81,6 @@ const commonStubs = {
   AssetFreshnessPolicies: { template: '<div class="freshness" />' },
   UsageSummary: { template: '<div class="usage-summary" />' },
   CapacityProfile: { template: '<div class="capacity-profile" />' },
-  ShardCatalogList: { template: '<div class="shard-catalog" />' },
   TenantPlacementList: { template: '<div class="tenant-placements" />' },
 }
 
