@@ -1067,7 +1067,7 @@ export function inspectUiAntipatternsInFile({ file, text, changedLineRanges = nu
             rule: 'vue-query-raw-is-pending',
             file,
             line,
-            detail: `脚本中禁止直接使用 TanStack Query 的 ${id}.value 而不叠加租户/enabled 守卫（enabled=false 时仍为 true，会引发无租户态无限骨架屏）；请使用 hasTenant && ${id}.value 或 useConsoleQuery（确需例外请加 /* query-pending-ok: 原因 */）`,
+            detail: `脚本中禁止直接使用 TanStack Query 的 ${id}.value 而不叠加租户/enabled 守卫（enabled=false 时仍为 true，会引发无租户态无限骨架屏）；请使用 hasTenant && ${id}.value 等租户/enabled 守卫（确需例外请加 /* query-pending-ok: 原因 */）`,
           })
         }
       }

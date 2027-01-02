@@ -307,7 +307,7 @@
   })
 
   function supportsRemoteKeyword(tab: PickerTab): boolean {
-    return tab === 'jobDef' || tab === 'file' || tab === 'job'
+    return tab === 'jobDef' || tab === 'file' || tab === 'job' || tab === 'deadLetter'
   }
 
   // 远端按编码/文件名查询时保留已加载候选并去重合并，避免按中文名称、状态或 ID 搜索时被清空
@@ -348,8 +348,15 @@
     return tab === 'workflow' || tab === 'job' || tab === 'deadLetter'
   }
 
-  async function loadCoreTabs(tenantId: string, seq: number, keyword = ''): Promise<boolean> {
+  async function loadCoreTabs(
+    tenantId: string,
+    seq: number,
+    activeCoreTab: PickerTab,
+    keyword = '',
+  ): Promise<boolean> {
     const trimmed = keyword.trim()
+    const jobKeyword = activeCoreTab === 'job' ? trimmed : ''
+    const deadLetterKeyword = activeCoreTab === 'deadLetter' ? trimmed : ''
     const [runsRes, jobsRes, dlRes] = await Promise.allSettled([
       instanceApi.workflowRuns({ tenantId, page: 1, pageSize: PICKER_FETCH_LIMIT }),
       instanceApi.list({
@@ -357,13 +364,13 @@
         page: 1,
         pageSize: PICKER_FETCH_LIMIT,
         instanceStatus: 'FAILED',
-        ...(trimmed ? { jobCode: trimmed } : {}),
+        ...(jobKeyword ? { jobCode: jobKeyword } : {}),
       }),
       queryDeadLettersPage(
         tenantId,
         1,
         PICKER_FETCH_LIMIT,
-        trimmed ? { keyword: trimmed } : undefined,
+        deadLetterKeyword ? { keyword: deadLetterKeyword } : undefined,
       ),
     ])
     if (seq !== loadSeq || tenant.tenantId !== tenantId) return false
@@ -392,40 +399,52 @@
       }),
     }))
 
-    const jobs = jobsRes.status === 'fulfilled' ? jobsRes.value.records : []
-    const mappedJobs: PickerCandidate[] = jobs.slice(0, PICKER_FETCH_LIMIT).map((job) => ({
-      key: `job-${job.id}`,
-      objectType: 'JOB_INSTANCE',
-      objectId: String(job.id),
-      pageType: 'job-instance',
-      label: t('aiPanel.entityJobInstance', { id: job.id }),
-      meta: [job.jobCode, job.bizDate].filter(Boolean).join(' · '),
-      status: job.instanceStatus ?? '',
-      tone: statusTone(job.instanceStatus),
-      prompt: t('aiPanel.promptJobInstance', {
-        id: job.id,
-        code: job.jobCode ?? `#${job.id}`,
-      }),
-    }))
-    jobItems.value = mergeCandidates(mappedJobs, jobItems.value, Boolean(trimmed))
+    if (jobsRes.status === 'fulfilled') {
+      const jobs = jobsRes.value.records
+      const mappedJobs: PickerCandidate[] = jobs.slice(0, PICKER_FETCH_LIMIT).map((job) => ({
+        key: `job-${job.id}`,
+        objectType: 'JOB_INSTANCE',
+        objectId: String(job.id),
+        pageType: 'job-instance',
+        label: t('aiPanel.entityJobInstance', { id: job.id }),
+        meta: [job.jobCode, job.bizDate].filter(Boolean).join(' · '),
+        status: job.instanceStatus ?? '',
+        tone: statusTone(job.instanceStatus),
+        prompt: t('aiPanel.promptJobInstance', {
+          id: job.id,
+          code: job.jobCode ?? `#${job.id}`,
+        }),
+      }))
+      jobItems.value = mergeCandidates(mappedJobs, jobItems.value, Boolean(jobKeyword))
+      lastRemoteQueryByTab.set('job', jobKeyword)
+    }
 
-    const deadLetters = dlRes.status === 'fulfilled' ? (dlRes.value.items ?? []) : []
-    deadLetterItems.value = deadLetters.slice(0, PICKER_FETCH_LIMIT).map((dl) => ({
-      key: `dl-${dl.id}`,
-      objectType: 'DEAD_LETTER',
-      objectId: String(dl.id),
-      pageType: 'trace',
-      label: t('aiPanel.entityDeadLetter', { id: dl.id }),
-      meta: [dl.sourceType, dl.deadLetterReason].filter(Boolean).join(' · '),
-      status: dl.replayStatus || 'DEAD_LETTER',
-      tone: 'danger',
-      prompt: t('aiPanel.promptDeadLetter', { id: dl.id }),
-    }))
+    if (dlRes.status === 'fulfilled') {
+      const deadLetters = dlRes.value.items ?? []
+      const mappedDeadLetters: PickerCandidate[] = deadLetters
+        .slice(0, PICKER_FETCH_LIMIT)
+        .map((dl) => ({
+          key: `dl-${dl.id}`,
+          objectType: 'DEAD_LETTER',
+          objectId: String(dl.id),
+          pageType: 'trace',
+          label: t('aiPanel.entityDeadLetter', { id: dl.id }),
+          meta: [dl.sourceType, dl.deadLetterReason].filter(Boolean).join(' · '),
+          status: dl.replayStatus || 'DEAD_LETTER',
+          tone: 'danger',
+          prompt: t('aiPanel.promptDeadLetter', { id: dl.id }),
+        }))
+      deadLetterItems.value = mergeCandidates(
+        mappedDeadLetters,
+        deadLetterItems.value,
+        Boolean(deadLetterKeyword),
+      )
+      lastRemoteQueryByTab.set('deadLetter', deadLetterKeyword)
+    }
 
     loadedTabs.value.add('workflow')
     loadedTabs.value.add('job')
     loadedTabs.value.add('deadLetter')
-    lastRemoteQueryByTab.set('job', trimmed)
     return true
   }
 
@@ -658,7 +677,7 @@
     loadError.value = false
     try {
       if (isCoreTab(tab)) {
-        await loadCoreTabs(tenantId, seq, tab === 'job' ? keyword : '')
+        await loadCoreTabs(tenantId, seq, tab, keyword)
       } else {
         await loadExtendedTab(tab, tenantId, seq, keyword)
       }

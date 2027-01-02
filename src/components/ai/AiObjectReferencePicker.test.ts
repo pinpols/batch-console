@@ -278,4 +278,197 @@ describe('AiObjectReferencePicker', () => {
     expect(wrapper.find('.ai-object-picker__capability').classes()).toContain('is-text-only')
     expect(wrapper.find('.ai-object-picker__capability-badge').text()).toBe('仅文本引用')
   })
+
+  it('在作业 Tab 远端搜索时不会把关键词透传给死信查询，也不会清空已加载死信候选', async () => {
+    vi.useFakeTimers()
+    try {
+      mockDeadLetters.mockImplementation(
+        (_tenantId: string, _page: number, _pageSize: number, params?: { keyword?: string }) =>
+          Promise.resolve(
+            params?.keyword
+              ? { items: [], total: 0 }
+              : {
+                  items: [
+                    {
+                      id: 88,
+                      sourceType: 'DISPATCH',
+                      deadLetterReason: 'E_TIMEOUT',
+                      replayStatus: 'PENDING',
+                    },
+                  ],
+                  total: 1,
+                },
+          ),
+      )
+
+      const i18n = createI18n({
+        legacy: false,
+        locale: 'zh-CN',
+        messages: { 'zh-CN': { ...aiZh, common: { refresh: '刷新', close: '关闭' } } },
+      })
+      const wrapper = mount(AiObjectReferencePicker, {
+        global: {
+          plugins: [i18n],
+          directives: { loading: () => undefined },
+          stubs: {
+            ElButton: {
+              template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>',
+              emits: ['click'],
+            },
+            ElInput: {
+              props: ['modelValue'],
+              emits: ['update:modelValue'],
+              template:
+                '<input class="ai-object-picker__search-input" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+            },
+          },
+        },
+      })
+
+      await wrapper.find('.ai-object-picker__trigger').trigger('click')
+      await flushPromises()
+
+      // 切到作业 Tab 并输入作业编码关键词触发远端搜索
+      const tabs = wrapper.findAll('.ai-object-picker__tab')
+      await tabs[1].trigger('click')
+      await flushPromises()
+
+      const searchInput = wrapper.find('.ai-object-picker__search-input')
+      await searchInput.setValue('JOB_IMPORT')
+      await vi.advanceTimersByTimeAsync(250)
+      await flushPromises()
+
+      expect(mockJobInstances).toHaveBeenLastCalledWith({
+        tenantId: 'TENANT_A',
+        page: 1,
+        pageSize: 30,
+        instanceStatus: 'FAILED',
+        jobCode: 'JOB_IMPORT',
+      })
+      expect(
+        mockDeadLetters.mock.calls.some((call) => call[3]?.keyword === 'JOB_IMPORT'),
+      ).toBe(false)
+
+      // 清空搜索词并切到死信 Tab，原死信候选 #88 仍完整保留
+      await searchInput.setValue('')
+      await vi.advanceTimersByTimeAsync(250)
+      await flushPromises()
+      await tabs[2].trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.ai-object-picker__item').exists()).toBe(true)
+      await wrapper.find('.ai-object-picker__item').trigger('click')
+      expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({
+        objectType: 'DEAD_LETTER',
+        objectId: '88',
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('在死信 Tab 搜索时触发带关键词的远端死信查询并合并保留已加载候选', async () => {
+    vi.useFakeTimers()
+    try {
+      mockDeadLetters.mockImplementation(
+        (_tenantId: string, _page: number, _pageSize: number, params?: { keyword?: string }) => {
+          if (params?.keyword === 'E_REMOTE') {
+            return Promise.resolve({
+              items: [
+                {
+                  id: 99,
+                  sourceType: 'CALLBACK',
+                  deadLetterReason: 'E_REMOTE',
+                  replayStatus: 'PENDING',
+                },
+              ],
+              total: 1,
+            })
+          }
+          if (params?.keyword === 'E_TIMEOUT') {
+            return Promise.resolve({ items: [], total: 0 })
+          }
+          return Promise.resolve({
+            items: [
+              {
+                id: 88,
+                sourceType: 'DISPATCH',
+                deadLetterReason: 'E_TIMEOUT',
+                replayStatus: 'PENDING',
+              },
+            ],
+            total: 1,
+          })
+        },
+      )
+
+      const i18n = createI18n({
+        legacy: false,
+        locale: 'zh-CN',
+        messages: { 'zh-CN': { ...aiZh, common: { refresh: '刷新', close: '关闭' } } },
+      })
+      const wrapper = mount(AiObjectReferencePicker, {
+        global: {
+          plugins: [i18n],
+          directives: { loading: () => undefined },
+          stubs: {
+            ElButton: {
+              template: '<button type="button" @click="$emit(\'click\', $event)"><slot /></button>',
+              emits: ['click'],
+            },
+            ElInput: {
+              props: ['modelValue'],
+              emits: ['update:modelValue'],
+              template:
+                '<input class="ai-object-picker__search-input" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" />',
+            },
+          },
+        },
+      })
+
+      await wrapper.find('.ai-object-picker__trigger').trigger('click')
+      await flushPromises()
+
+      const tabs = wrapper.findAll('.ai-object-picker__tab')
+      await tabs[2].trigger('click')
+      await flushPromises()
+
+      // 输入关键词触发死信远端搜索，且不透传给作业实例查询
+      const searchInput = wrapper.find('.ai-object-picker__search-input')
+      await searchInput.setValue('E_REMOTE')
+      await vi.advanceTimersByTimeAsync(250)
+      await flushPromises()
+
+      expect(mockDeadLetters).toHaveBeenLastCalledWith('TENANT_A', 1, 30, { keyword: 'E_REMOTE' })
+      expect(mockJobInstances.mock.calls.some((call) => call[0]?.jobCode === 'E_REMOTE')).toBe(
+        false,
+      )
+
+      await wrapper.find('.ai-object-picker__item').trigger('click')
+      expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({
+        objectType: 'DEAD_LETTER',
+        objectId: '99',
+      })
+
+      // 再次打开并在死信 Tab 搜索仅命中本地已有候选的关键词（远端返回空），mergeCandidates 保留 #88
+      await wrapper.find('.ai-object-picker__trigger').trigger('click')
+      await flushPromises()
+      await wrapper.findAll('.ai-object-picker__tab')[2].trigger('click')
+      await flushPromises()
+
+      const searchInputAgain = wrapper.find('.ai-object-picker__search-input')
+      await searchInputAgain.setValue('E_TIMEOUT')
+      await vi.advanceTimersByTimeAsync(250)
+      await flushPromises()
+
+      expect(mockDeadLetters).toHaveBeenLastCalledWith('TENANT_A', 1, 30, { keyword: 'E_TIMEOUT' })
+      await wrapper.find('.ai-object-picker__item').trigger('click')
+      expect(wrapper.emitted('select')?.[1]?.[0]).toMatchObject({
+        objectType: 'DEAD_LETTER',
+        objectId: '88',
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
