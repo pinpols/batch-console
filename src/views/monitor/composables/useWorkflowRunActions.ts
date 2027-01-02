@@ -42,6 +42,7 @@ export interface UseWorkflowRunActionsOptions {
 }
 
 export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
+  const { t, te } = opts
   const actionScope = useTenantRequestScope()
   const actionLoading = ref(false)
   const wholeReplayLoading = ref(false)
@@ -92,7 +93,7 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
       url: typeof window !== 'undefined' ? window.location.href : undefined,
     })
     if (await copyText(text)) {
-      ElMessage.success(opts.t('monitor.troubleshootSummaryCopied'))
+      ElMessage.success(t('monitor.troubleshootSummaryCopied'))
     }
   }
 
@@ -105,9 +106,9 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
     if (!context.isCurrent()) return
     try {
       await confirmDanger({
-        verb: opts.t(`runControl.${action}`),
-        target: opts.t('monitor.runCancelTarget', { id: targetId }),
-        consequence: opts.t(`runControl.${action}Hint`),
+        verb: t(`runControl.${action}`),
+        target: t('monitor.runCancelTarget', { id: targetId }),
+        consequence: t(`runControl.${action}Hint`),
       })
       if (!context.isCurrent()) return
       if (
@@ -140,10 +141,10 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
     if (!context.isCurrent()) return
     try {
       await confirmDanger({
-        verb: opts.t('monitor.runCancelVerb'),
-        target: opts.t('monitor.runCancelTarget', { id: requestedRunId }),
-        consequence: opts.t('monitor.runCancelConsequence'),
-        confirmButtonText: opts.t('monitor.runCancelButton'),
+        verb: t('monitor.runCancelVerb'),
+        target: t('monitor.runCancelTarget', { id: requestedRunId }),
+        consequence: t('monitor.runCancelConsequence'),
+        confirmButtonText: t('monitor.runCancelButton'),
       })
       if (!context.isCurrent()) return
       if (
@@ -156,7 +157,7 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
       await cancelWorkflowRun(requestedRunId, requestedTenantId)
       if (!context.isCurrent()) return
       if (requestedTenantId !== opts.tenantId() || requestedRunId !== opts.runId.value) return
-      ElMessage.success(opts.t('monitor.runCanceled'))
+      ElMessage.success(t('monitor.runCanceled'))
       await opts.reloadRun()
     } catch {
       /* cancel */
@@ -177,9 +178,9 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
     if (!context.isCurrent()) return
     try {
       await confirmDanger({
-        verb: opts.t('monitor.runTerminateVerb'),
-        target: opts.t('monitor.runTerminateTarget', { id: requestedRunId }),
-        consequence: opts.t('monitor.runTerminateConsequence'),
+        verb: t('monitor.runTerminateVerb'),
+        target: t('monitor.runTerminateTarget', { id: requestedRunId }),
+        consequence: t('monitor.runTerminateConsequence'),
         irreversible: true,
       })
       if (!context.isCurrent()) return
@@ -193,7 +194,7 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
       await terminateWorkflowRun(requestedRunId, requestedTenantId)
       if (!context.isCurrent()) return
       if (requestedTenantId !== opts.tenantId() || requestedRunId !== opts.runId.value) return
-      ElMessage.success(opts.t('monitor.runTerminated'))
+      ElMessage.success(t('monitor.runTerminated'))
       await opts.reloadRun()
     } catch {
       /* cancel */
@@ -217,22 +218,22 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
     const context = captureRunAction()
     if (!context.isCurrent()) return
     try {
-      const skipTarget = opts.t('monitor.skipNodeTarget', { code: requestedNodeCode })
-      const promptTitle = `${opts.t('monitor.skipNodeVerb')} ${skipTarget}`
+      const skipTarget = t('monitor.skipNodeTarget', { code: requestedNodeCode })
+      const promptTitle = `${t('monitor.skipNodeVerb')} ${skipTarget}`
       const { value: enteredReason } = await ElMessageBox.prompt(
-        opts.t('monitor.skipNodeConsequence'),
+        t('monitor.skipNodeConsequence'),
         promptTitle,
         {
           inputType: 'textarea',
-          inputPlaceholder: opts.t('monitor.skipNodeReasonPlaceholder'),
+          inputPlaceholder: t('monitor.skipNodeReasonPlaceholder'),
           inputValidator: (value: string) => {
             const normalizedReason = value.trim()
-            if (!normalizedReason) return opts.t('monitor.skipNodeReasonRequired')
-            if (normalizedReason.length > 1024) return opts.t('monitor.skipNodeReasonTooLong')
+            if (!normalizedReason) return t('monitor.skipNodeReasonRequired')
+            if (normalizedReason.length > 1024) return t('monitor.skipNodeReasonTooLong')
             return true
           },
-          confirmButtonText: opts.t('monitor.skipNodeButton'),
-          cancelButtonText: opts.t('common.cancel'),
+          confirmButtonText: t('monitor.skipNodeButton'),
+          cancelButtonText: t('common.cancel'),
         },
       )
       if (!context.isCurrent()) return
@@ -251,7 +252,7 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
       await skipWorkflowRunNode(requestedRunId, requestedTenantId, requestedNodeCode, reason)
       if (!context.isCurrent()) return
       if (requestedTenantId !== opts.tenantId() || requestedRunId !== opts.runId.value) return
-      ElMessage.success(opts.t('monitor.skipNodeSuccess'))
+      ElMessage.success(t('monitor.skipNodeSuccess'))
       await opts.reloadRun()
     } catch {
       /* cancel */
@@ -276,7 +277,7 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
     if (!context.isCurrent()) return
     try {
       replayNodeLoadingId.value = row.id
-      const reason = opts.t('monitor.replayNodeAuditReason', {
+      const reason = t('monitor.replayNodeAuditReason', {
         runId: sourceRun.id,
         code: row.nodeCode,
       })
@@ -287,24 +288,24 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
         reason,
       })
       if (!context.isCurrent()) return
-      const previewDetails = opts.t('monitor.replayNodePreviewDetails', {
+      const previewDetails = t('monitor.replayNodePreviewDetails', {
         jobCode: preview.jobCode,
         bizDate: preview.bizDate,
         sourceRunId: preview.sourceWorkflowRunId,
         sourceNodeRunId: preview.sourceWorkflowNodeRunId,
         sourceJobInstanceId: preview.sourceJobInstanceId,
-        sourceNodeRunSeq: preview.sourceNodeRunSeq ?? opts.t('monitor.replayNodeUnknownValue'),
-        configVersion: preview.sourceConfigVersion ?? opts.t('monitor.replayNodeUnknownValue'),
+        sourceNodeRunSeq: preview.sourceNodeRunSeq ?? t('monitor.replayNodeUnknownValue'),
+        configVersion: preview.sourceConfigVersion ?? t('monitor.replayNodeUnknownValue'),
         configVersionPolicy: preview.configVersionPolicy,
         resultPolicy: preview.resultPolicy,
         warnings: preview.warnings.join(' '),
       })
       await confirmDanger({
-        verb: opts.t('monitor.replayNodeVerb'),
-        target: opts.t('monitor.replayNodeTarget', { code: preview.sourceNodeCode }),
-        consequence: `${opts.t('monitor.replayNodeConsequence')} ${previewDetails}`,
+        verb: t('monitor.replayNodeVerb'),
+        target: t('monitor.replayNodeTarget', { code: preview.sourceNodeCode }),
+        consequence: `${t('monitor.replayNodeConsequence')} ${previewDetails}`,
         irreversible: true,
-        confirmButtonText: opts.t('monitor.nodeActionReplayJob'),
+        confirmButtonText: t('monitor.nodeActionReplayJob'),
       })
       if (!context.isCurrent()) return
       const currentNode = opts.nodeRuns.value.find((node) => node.id === row.id)
@@ -338,7 +339,7 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
         ...(preview.configVersion == null ? {} : { configVersion: preview.configVersion }),
       })
       if (!context.isCurrent()) return
-      ElMessage.success(opts.t('monitor.replayNodeSuccess'))
+      ElMessage.success(t('monitor.replayNodeSuccess'))
       await opts.reloadRun()
     } catch {
       /* replay */
@@ -361,16 +362,16 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
     if (!context.isCurrent()) return
     try {
       wholeReplayLoading.value = true
-      const reason = opts.t('monitor.replayWholeWorkflowAuditReason', { runId: sourceRun.id })
+      const reason = t('monitor.replayWholeWorkflowAuditReason', { runId: sourceRun.id })
       const preview = await previewWholeWorkflowReplay({
         tenantId: requestedTenantId,
         workflowRunId: sourceRun.id,
         reason,
       })
       if (!context.isCurrent()) return
-      const previewText = describeWholeWorkflowReplay(preview, opts.t, opts.te)
+      const previewText = describeWholeWorkflowReplay(preview, t, te)
       if (previewText.blocked) {
-        const blockedIntro = opts.t('monitor.replayWholeWorkflowBlockedIntro')
+        const blockedIntro = t('monitor.replayWholeWorkflowBlockedIntro')
         const blockedNodeItems = previewText.items.map((item) => h('li', item))
         const blockedMessage = h('div', { class: 'replay-preview' }, [
           h('p', previewText.header),
@@ -379,21 +380,21 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
         ])
         await ElMessageBox.alert(
           blockedMessage,
-          opts.t('monitor.replayWholeWorkflowBlockedTitle'),
+          t('monitor.replayWholeWorkflowBlockedTitle'),
           {
             type: 'warning',
-            confirmButtonText: opts.t('common.close'),
+            confirmButtonText: t('common.close'),
           },
         )
         return
       }
       const previewDetails = [previewText.header, ...previewText.items].join('\n')
       await confirmDanger({
-        verb: opts.t('monitor.replayWholeWorkflowVerb'),
-        target: opts.t('monitor.replayWholeWorkflowTarget', { runId: sourceRun.id }),
-        consequence: `${opts.t('monitor.replayWholeWorkflowConsequence')}\n${previewDetails}`,
+        verb: t('monitor.replayWholeWorkflowVerb'),
+        target: t('monitor.replayWholeWorkflowTarget', { runId: sourceRun.id }),
+        consequence: `${t('monitor.replayWholeWorkflowConsequence')}\n${previewDetails}`,
         irreversible: true,
-        confirmButtonText: opts.t('monitor.replayWholeWorkflowButton'),
+        confirmButtonText: t('monitor.replayWholeWorkflowButton'),
       })
       if (!context.isCurrent()) return
       if (
@@ -417,7 +418,7 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
       const submission = await submitWholeWorkflowReplay(request, preview.operationKey)
       if (!context.isCurrent()) return
       ElMessage.success(
-        opts.t('monitor.replayWholeWorkflowSuccess', { approvalNo: submission.approvalNo }),
+        t('monitor.replayWholeWorkflowSuccess', { approvalNo: submission.approvalNo }),
       )
       await opts.reloadRun()
     } catch {

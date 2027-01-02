@@ -35,6 +35,7 @@ export interface UseJobInstanceActionsOptions {
 }
 
 export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
+  const { t, router } = opts
   const actionScope = useTenantRequestScope()
 
   const rerunLoading = ref(false)
@@ -84,7 +85,7 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
       url: typeof window !== 'undefined' ? window.location.href : undefined,
     })
     if (await copyText(text)) {
-      ElMessage.success(opts.t('monitor.troubleshootSummaryCopied'))
+      ElMessage.success(t('monitor.troubleshootSummaryCopied'))
     }
   }
 
@@ -95,10 +96,10 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     const action = captureInstanceAction(r)
     try {
       await confirmDanger({
-        verb: opts.t('monitor.rerunConfirmVerb'),
-        target: opts.t('monitor.confirmInstanceTarget', { no: r.instanceNo }),
-        consequence: opts.t('monitor.rerunConfirmConsequence'),
-        confirmButtonText: opts.t('monitor.rerunConfirmButton'),
+        verb: t('monitor.rerunConfirmVerb'),
+        target: t('monitor.confirmInstanceTarget', { no: r.instanceNo }),
+        consequence: t('monitor.rerunConfirmConsequence'),
+        confirmButtonText: t('monitor.rerunConfirmButton'),
       })
     } catch {
       return
@@ -116,7 +117,7 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
       })
       if (!receipt || !action.isCurrent()) return
       const openBizDateList = () => {
-        void opts.router.push({
+        void router.push({
           path: ROUTE_PATHS.jobInstances,
           query: { exactJobCode: r.jobCode, bizDate: r.bizDate, range: 'all' },
         })
@@ -124,19 +125,19 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
       if (receipt.kind === 'materialized') {
         const instanceLabel = receipt.newInstanceNo || `#${receipt.newJobInstanceId}`
         showCreateSuccess({
-          title: opts.t('monitor.rerunMaterializedTitle'),
-          message: opts.t('monitor.rerunMaterializedMessage', {
+          title: t('monitor.rerunMaterializedTitle'),
+          message: t('monitor.rerunMaterializedMessage', {
             code: r.jobCode,
             newInstance: instanceLabel,
             commandNo: receipt.commandNo,
           }),
           primary: {
-            label: opts.t('monitor.rerunGoNewInstance'),
+            label: t('monitor.rerunGoNewInstance'),
             onClick: () => {
-              void opts.router.push(`/monitor/job-instances/${receipt.newJobInstanceId}`)
+              void router.push(`/monitor/job-instances/${receipt.newJobInstanceId}`)
             },
           },
-          secondary: { label: opts.t('monitor.rerunGoList'), onClick: openBizDateList },
+          secondary: { label: t('monitor.rerunGoList'), onClick: openBizDateList },
         })
         return
       }
@@ -144,7 +145,7 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
         const reason =
           receipt.errorMessage?.trim() || receipt.errorCode?.trim() || receipt.commandStatus
         ElMessage.error(
-          opts.t('monitor.rerunCommandFailed', {
+          t('monitor.rerunCommandFailed', {
             commandNo: receipt.commandNo,
             reason,
           }),
@@ -153,17 +154,17 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
       }
       const pendingMessage =
         receipt.kind === 'pending'
-          ? opts.t('monitor.rerunPendingMessage', {
+          ? t('monitor.rerunPendingMessage', {
               no: r.instanceNo,
               code: r.jobCode,
               commandNo: receipt.commandNo,
             })
-          : opts.t('monitor.rerunSuccessMessage', { no: r.instanceNo, code: r.jobCode })
+          : t('monitor.rerunSuccessMessage', { no: r.instanceNo, code: r.jobCode })
       showCreateSuccess({
-        title: opts.t('monitor.rerunSuccessTitle'),
+        title: t('monitor.rerunSuccessTitle'),
         message: pendingMessage,
-        primary: { label: opts.t('monitor.rerunGoList'), onClick: openBizDateList },
-        secondary: { label: opts.t('monitor.rerunStay'), onClick: () => opts.reloadAll() },
+        primary: { label: t('monitor.rerunGoList'), onClick: openBizDateList },
+        secondary: { label: t('monitor.rerunStay'), onClick: () => opts.reloadAll() },
       })
     } finally {
       if (action.isCurrentTarget()) rerunLoading.value = false
@@ -177,10 +178,10 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     const action = captureInstanceAction(r)
     try {
       await confirmDanger({
-        verb: opts.t('monitor.detailRetryFailedPartitions'),
-        target: opts.t('monitor.detailRetryFailedPartitionsTarget', { no: r.instanceNo }),
-        consequence: opts.t('monitor.detailRetryFailedPartitionsConsequence'),
-        confirmButtonText: opts.t('common.confirm'),
+        verb: t('monitor.detailRetryFailedPartitions'),
+        target: t('monitor.detailRetryFailedPartitionsTarget', { no: r.instanceNo }),
+        consequence: t('monitor.detailRetryFailedPartitionsConsequence'),
+        confirmButtonText: t('common.confirm'),
       })
     } catch {
       return
@@ -190,7 +191,7 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     try {
       await instanceApi.retryFailedPartitions(r.id, action.tenantId)
       if (!action.isCurrent()) return
-      ElMessage.success(opts.t('monitor.detailRetryFailedPartitionsOk'))
+      ElMessage.success(t('monitor.detailRetryFailedPartitionsOk'))
       await Promise.all([opts.reloadAll(), opts.reloadSteps()])
     } finally {
       if (action.isCurrentTarget()) retryFailedPartitionsLoading.value = false
@@ -204,9 +205,9 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     const context = captureInstanceAction(target)
     try {
       await confirmDanger({
-        verb: opts.t(`runControl.${action}`),
+        verb: t(`runControl.${action}`),
         target: target.instanceNo,
-        consequence: opts.t(`runControl.${action}Hint`),
+        consequence: t(`runControl.${action}Hint`),
       })
       if (!context.isCurrent() || action !== opts.lifecycleAction.value) return
       lifecycleLoading.value = true
@@ -227,13 +228,13 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     const isRunning = r.instanceStatus === 'RUNNING'
     try {
       await confirmDanger({
-        verb: opts.t(isRunning ? 'monitor.cancelConfirmRequestVerb' : 'monitor.cancelConfirmVerb'),
-        target: opts.t('monitor.confirmInstanceTarget', { no: r.instanceNo }),
-        consequence: opts.t(
+        verb: t(isRunning ? 'monitor.cancelConfirmRequestVerb' : 'monitor.cancelConfirmVerb'),
+        target: t('monitor.confirmInstanceTarget', { no: r.instanceNo }),
+        consequence: t(
           isRunning ? 'monitor.cancelRunningConsequence' : 'monitor.cancelQueuedConsequence',
         ),
         irreversible: true,
-        confirmButtonText: opts.t(
+        confirmButtonText: t(
           isRunning ? 'monitor.cancelConfirmButton' : 'monitor.cancelConfirmQueuedButton',
         ),
       })
@@ -248,16 +249,16 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
       const outcome = resolveInstanceCancelOutcome(result.status)
       if (outcome === 'requested') {
         ElMessage.success(
-          opts.t('monitor.instanceCancelRequested', {
+          t('monitor.instanceCancelRequested', {
             no: r.instanceNo,
             count: result.cancelRequestedTasks ?? 0,
           }),
         )
       } else if (outcome === 'completed') {
-        ElMessage.success(opts.t('monitor.instanceCanceled', { no: r.instanceNo }))
+        ElMessage.success(t('monitor.instanceCanceled', { no: r.instanceNo }))
       } else {
         ElMessage.success(
-          opts.t('monitor.instanceCancelAccepted', { no: r.instanceNo, status: result.status }),
+          t('monitor.instanceCancelAccepted', { no: r.instanceNo, status: result.status }),
         )
       }
       await opts.reloadAll()
@@ -273,9 +274,9 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     const action = captureInstanceAction(r)
     try {
       await confirmDanger({
-        verb: opts.t('monitor.terminateVerb'),
-        target: opts.t('monitor.terminateTarget', { no: r.instanceNo }),
-        consequence: opts.t('monitor.terminateConsequence'),
+        verb: t('monitor.terminateVerb'),
+        target: t('monitor.terminateTarget', { no: r.instanceNo }),
+        consequence: t('monitor.terminateConsequence'),
         irreversible: true,
       })
     } catch {
@@ -286,7 +287,7 @@ export function useJobInstanceActions(opts: UseJobInstanceActionsOptions) {
     try {
       await instanceApi.terminate(r.id, action.tenantId)
       if (!action.isCurrent()) return
-      ElMessage.success(opts.t('monitor.terminateSuccess', { no: r.instanceNo }))
+      ElMessage.success(t('monitor.terminateSuccess', { no: r.instanceNo }))
       await opts.reloadAll()
     } finally {
       if (action.isCurrentTarget()) terminateLoading.value = false

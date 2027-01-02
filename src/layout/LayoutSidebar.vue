@@ -278,6 +278,7 @@
   import { subEntriesForSidebarPath, type CommandSubEntry } from '@/constants/commandSubEntries'
   import { useResponsive } from '@/composables/useResponsive'
   import { formatShortcutLabel } from '@/composables/useKeyboardShortcuts'
+  import { collectCanonicalMenuPaths } from '@/utils/menuPaths'
   import { resolveSidebarOperationalStatus } from './sidebarOperationalStatus'
   import { resolveSidebarActiveMenu } from './sidebarActiveMenu'
   import { STORAGE_KEYS } from '@/constants/storageKeys'
@@ -338,14 +339,7 @@
     return te(key) ? t(key) : item.title
   }
 
-  const accessibleNavPaths = computed(
-    () =>
-      new Set(
-        permission.visibleGroups.flatMap((group) =>
-          group.children.map((item) => item.path.split(/[?#]/, 1)[0] || item.path),
-        ),
-      ),
-  )
+  const accessibleNavPaths = computed(() => collectCanonicalMenuPaths(permission.visibleGroups))
 
   const openFlyoutPath = ref<string | null>(null)
   let flyoutTimer: ReturnType<typeof setTimeout> | null = null

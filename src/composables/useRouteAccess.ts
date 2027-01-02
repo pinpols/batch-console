@@ -3,11 +3,10 @@ import { useRouter } from 'vue-router'
 import type { NavigationGroup } from '@/constants/navigation'
 import { useAuthStore } from '@/stores/auth'
 import { usePermissionStore } from '@/stores/permission'
+import { canonicalMenuPath, collectCanonicalMenuPaths } from '@/utils/menuPaths'
 import type { Role } from '@/types'
 
-function pathOnly(path: string): string {
-  return path.split(/[?#]/, 1)[0] || path
-}
+export { canonicalMenuPath, collectCanonicalMenuPaths }
 
 /**
  * 无 Pinia 上下文（页面挂载前的单测、初始化阶段）不应因 useRouteAccess 崩溃；
@@ -30,13 +29,8 @@ export function useRouteAccess(groups?: () => readonly NavigationGroup[]) {
   const stores = readRouteAccessStores()
   const auth = stores.auth
   const permission = stores.permission
-  const permittedPaths = computed(
-    () =>
-      new Set(
-        (groups ? groups() : (permission?.visibleGroups ?? [])).flatMap((group) =>
-          group.children.map((item) => pathOnly(item.path)),
-        ),
-      ),
+  const permittedPaths = computed(() =>
+    collectCanonicalMenuPaths(groups ? groups() : (permission?.visibleGroups ?? [])),
   )
 
   function canOpenPath(path: string): boolean {
@@ -66,7 +60,7 @@ export function useRouteAccess(groups?: () => readonly NavigationGroup[]) {
       String(meta.activeMenu || target.path),
       ...((meta.menuAccessFallbacks as string[] | undefined) ?? []),
     ]
-    return candidates.some((candidate) => permittedPaths.value.has(pathOnly(candidate)))
+    return candidates.some((candidate) => permittedPaths.value.has(canonicalMenuPath(candidate)))
   }
 
   return { canOpenPath, permittedPaths }

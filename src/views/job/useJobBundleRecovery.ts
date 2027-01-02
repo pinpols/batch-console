@@ -154,17 +154,22 @@ export function useJobBundleRecovery() {
     )
   }
 
+  function canMutateRecoveryInCurrentTenant(
+    command: ConfigBatchRecovery,
+    header: string | null,
+  ): boolean {
+    return (
+      canManageSystem.value &&
+      header !== null &&
+      header === tenant.tenantId &&
+      canReadConfigBatchRecovery(command, recoveryActor.value, header) &&
+      isSharedAuthRevisionCurrent()
+    )
+  }
+
   async function stopTrackingRecovery(command: ConfigBatchRecovery) {
     const header = readActiveTenantIdOrNull()
-    if (
-      !canManageSystem.value ||
-      header === null ||
-      header !== tenant.tenantId ||
-      !canReadConfigBatchRecovery(command, recoveryActor.value, header) ||
-      !canStopRecovery(command) ||
-      !isSharedAuthRevisionCurrent()
-    )
-      return
+    if (!canMutateRecoveryInCurrentTenant(command, header) || !canStopRecovery(command)) return
     const scope = recoveryScope.begin()
     const revision = recoveryRevision
     const authSession = currentAuthSession()
@@ -185,13 +190,9 @@ export function useJobBundleRecovery() {
     if (
       !recoveryScope.isCurrent(scope) ||
       revision !== recoveryRevision ||
-      !canManageSystem.value ||
-      currentHeader === null ||
-      currentHeader !== tenant.tenantId ||
-      !canReadConfigBatchRecovery(command, recoveryActor.value, currentHeader) ||
+      !canMutateRecoveryInCurrentTenant(command, currentHeader) ||
       !canStopRecovery(command) ||
-      currentAuthSession() !== authSession ||
-      !isSharedAuthRevisionCurrent()
+      currentAuthSession() !== authSession
     )
       return
     if (!clearConfigBatchRecovery(command)) {
@@ -203,16 +204,10 @@ export function useJobBundleRecovery() {
 
   function acknowledgeRecovery(command: ConfigBatchRecovery) {
     const header = readActiveTenantIdOrNull()
-    if (
-      !canManageSystem.value ||
-      header === null ||
-      header !== tenant.tenantId ||
-      !canReadConfigBatchRecovery(command, recoveryActor.value, header) ||
-      recoveryCurrent.value?.key !== command.key ||
-      recoveryCurrent.value.result?.status !== 'COMPLETE' ||
-      !isSharedAuthRevisionCurrent()
-    )
-      return
+    const isCompletedCurrentRecovery =
+      recoveryCurrent.value?.key === command.key &&
+      recoveryCurrent.value.result?.status === 'COMPLETE'
+    if (!canMutateRecoveryInCurrentTenant(command, header) || !isCompletedCurrentRecovery) return
     if (!clearConfigBatchRecovery(command)) {
       ElMessage.error(t('configBatchRecovery.storageUnavailable'))
       return
