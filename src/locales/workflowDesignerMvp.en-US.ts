@@ -8,6 +8,10 @@ export default {
   unsupportedNodeTypesReadonly:
     'This workflow contains node types not yet editable in the designer ({types}); switched to the read-only DAG viewer.',
   nodeGateway: 'GATEWAY',
+  passthroughReadonlyBadge: 'Read-only passthrough',
+  passthroughNodeNotice:
+    'This {type} node is displayed in read-only passthrough mode; all persisted configuration fields are preserved losslessly on save.',
+  passthroughPreservedFields: 'Preserved fields',
   gatewayTopology: 'Gateway dependency topology',
   gatewayBranchHint:
     'This is a branch gateway; each outgoing edge type and condition controls its downstream trigger.',
@@ -143,22 +147,45 @@ export default {
     missingStart: 'Missing START node',
     multipleStart: 'Found {count} START nodes, only one is allowed',
     extraStart: 'Duplicate START node',
-    missingEnd: 'At least one END node is required',
+    missingEnd: 'Missing END node (exactly one is required)',
+    multipleEnd: 'Found {count} END nodes, only one is allowed',
+    extraEnd: 'Duplicate END node',
+    boundaryNodeDisabled: '{type} boundary node cannot be disabled',
+    missingExecutableNode: 'At least one enabled executable node (JOB / WAIT / TASK) is required',
+    duplicateNodeCode: 'Duplicate node code "{code}"',
+    enabledEdgeDisabledNode: 'Enabled edge {source} → {target} cannot connect to a disabled node',
     unreachable: 'Node is unreachable from START',
+    cannotReachEnd: 'Node cannot reach the unique END node',
     cycle: 'DAG contains a cycle and must be broken',
     cycleNode: 'Node participates in a cycle',
-    joinModeRequired: 'Join mode must be ALL, ANY, or N_OF',
+    joinModeRequired: 'Join gateway requires joinMode to be ALL, ANY, or N_OF',
+    joinModeNotAllowed: 'Non-join nodes cannot configure joinMode or joinThreshold',
+    forkGatewayJoinModeForbidden: 'Fork gateways cannot configure joinMode or joinThreshold',
+    gatewayHybridNotAllowed:
+      'Gateway cannot both join and fork (in {inCount} / out {outCount}); split into two gateways',
+    gatewayPassThroughNotAllowed:
+      'Pass-through gateway (in 1 / out 1) is forbidden; make it a fork/join or remove it',
+    gatewayInvalidDegree: 'Gateway has invalid degree (in {inCount} / out {outCount})',
+    implicitJoinNotAllowed:
+      'Executable nodes cannot implicitly join multiple incoming edges ({count}); insert a join GATEWAY',
+    nodeInDegree: 'Executable node must have exactly 1 enabled incoming edge (currently {count})',
     joinThresholdRange: 'Required count must be an integer from 1 to {count}',
     jobCodeRequired: 'Select or enter a job code',
     nodeNameTooLong: 'Node name must be at most 256 characters',
     conditionExprTooLong: 'Edge expression must be at most 1024 characters',
     startInDegree: 'START node should have no incoming edges (currently {count})',
+    startOutDegree:
+      'START node must have exactly 1 outgoing edge (currently {count}); use a fork GATEWAY for parallel start',
+    endInDegree:
+      'END node must have exactly 1 incoming edge (currently {count}); converge branches with a join GATEWAY first',
     endOutDegree: 'END node should have no outgoing edges (currently {count})',
     noOutEdge: 'This node has no outgoing edge and cannot reach downstream',
     danglingEdge: 'Dangling edge: source "{source}" or target "{target}" node does not exist',
     conditionExprRequired: 'Condition edge {source} → {target} requires an expression',
     conditionExprTemplateWrapper:
       'Template wrapping is unsupported; enter a field condition directly, such as bizDate != null',
+    nonConditionEdgeExprForbidden:
+      'Non-CONDITION edge ({edgeType}) cannot carry a condition expression',
   },
   lock: {
     readonlyBanner: '{who} is editing; you are in read-only mode',

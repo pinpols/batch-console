@@ -20,6 +20,8 @@ const KNOWN_NODE_TYPES: ReadonlySet<DesignerNodeType> = new Set<DesignerNodeType
   'END',
   'JOB',
   'GATEWAY',
+  'WAIT',
+  'TASK',
 ])
 
 function normalizeNodeType(raw: string): DesignerNodeType {

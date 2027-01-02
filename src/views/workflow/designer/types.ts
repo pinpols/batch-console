@@ -5,7 +5,7 @@
  * 起止、作业、网关节点由 codec 统一保真，未展示字段透传。
  */
 
-export type DesignerNodeType = 'START' | 'END' | 'JOB' | 'GATEWAY'
+export type DesignerNodeType = 'START' | 'END' | 'JOB' | 'GATEWAY' | 'WAIT' | 'TASK'
 
 export interface DesignerNode {
   id: string

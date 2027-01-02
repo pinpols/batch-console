@@ -318,9 +318,21 @@ describe('Workflow 设计器加载目标与生命周期', () => {
     store.reset({
       nodes: [
         { id: 'start', nodeCode: 'start', nodeName: '开始', nodeType: 'START', x: 0, y: 0 },
+        {
+          id: 'job_1',
+          nodeCode: 'job_1',
+          nodeName: '作业',
+          nodeType: 'JOB',
+          x: 50,
+          y: 0,
+          attrs: { jobCode: 'JOB_1' },
+        },
         { id: 'end', nodeCode: 'end', nodeName: '结束', nodeType: 'END', x: 100, y: 0 },
       ],
-      edges: [{ id: 'edge', source: 'start', target: 'end' }],
+      edges: [
+        { id: 'e1', source: 'start', target: 'job_1' },
+        { id: 'e2', source: 'job_1', target: 'end' },
+      ],
     })
     wrapper.findComponent(DesignerToolbar).vm.$emit('save')
     await flushPromises()
@@ -352,9 +364,21 @@ describe('Workflow 设计器加载目标与生命周期', () => {
     store.reset({
       nodes: [
         { id: 'start', nodeCode: 'start', nodeName: '开始', nodeType: 'START', x: 0, y: 0 },
+        {
+          id: 'job_1',
+          nodeCode: 'job_1',
+          nodeName: '作业',
+          nodeType: 'JOB',
+          x: 50,
+          y: 0,
+          attrs: { jobCode: 'JOB_1' },
+        },
         { id: 'end', nodeCode: 'end', nodeName: '结束', nodeType: 'END', x: 100, y: 0 },
       ],
-      edges: [{ id: 'edge', source: 'start', target: 'end' }],
+      edges: [
+        { id: 'e1', source: 'start', target: 'job_1' },
+        { id: 'e2', source: 'job_1', target: 'end' },
+      ],
     })
     wrapper.findComponent(DesignerToolbar).vm.$emit('save')
     await flushPromises()
@@ -390,9 +414,21 @@ describe('Workflow 设计器加载目标与生命周期', () => {
     store.reset({
       nodes: [
         { id: 'start', nodeCode: 'start', nodeName: '开始', nodeType: 'START', x: 0, y: 0 },
+        {
+          id: 'job_1',
+          nodeCode: 'job_1',
+          nodeName: '作业',
+          nodeType: 'JOB',
+          x: 50,
+          y: 0,
+          attrs: { jobCode: 'JOB_1' },
+        },
         { id: 'end', nodeCode: 'end', nodeName: '结束', nodeType: 'END', x: 100, y: 0 },
       ],
-      edges: [{ id: 'edge', source: 'start', target: 'end' }],
+      edges: [
+        { id: 'e1', source: 'start', target: 'job_1' },
+        { id: 'e2', source: 'job_1', target: 'end' },
+      ],
     })
     store.updateNode('end', { nodeName: '已提交名称' })
     let finishSave!: (value: unknown) => void
@@ -472,9 +508,21 @@ describe('Workflow 设计器加载目标与生命周期', () => {
     store.reset({
       nodes: [
         { id: 's', nodeCode: 's', nodeName: 's', nodeType: 'START', x: 0, y: 0 },
-        { id: 'e', nodeCode: 'e', nodeName: 'e', nodeType: 'END', x: 0, y: 0 },
+        {
+          id: 'j',
+          nodeCode: 'j',
+          nodeName: 'j',
+          nodeType: 'JOB',
+          x: 50,
+          y: 0,
+          attrs: { jobCode: 'J1' },
+        },
+        { id: 'e', nodeCode: 'e', nodeName: 'e', nodeType: 'END', x: 100, y: 0 },
       ],
-      edges: [{ id: 'edge', source: 's', target: 'e' }],
+      edges: [
+        { id: 'e1', source: 's', target: 'j' },
+        { id: 'e2', source: 'j', target: 'e' },
+      ],
     })
     window.dispatchEvent(new CompositionEvent('compositionstart'))
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
@@ -497,9 +545,21 @@ describe('Workflow 设计器加载目标与生命周期', () => {
     store.reset({
       nodes: [
         { id: 's', nodeCode: 's', nodeName: 's', nodeType: 'START', x: 0, y: 0 },
-        { id: 'e', nodeCode: 'e', nodeName: 'e', nodeType: 'END', x: 0, y: 0 },
+        {
+          id: 'j',
+          nodeCode: 'j',
+          nodeName: 'j',
+          nodeType: 'JOB',
+          x: 50,
+          y: 0,
+          attrs: { jobCode: 'J1' },
+        },
+        { id: 'e', nodeCode: 'e', nodeName: 'e', nodeType: 'END', x: 100, y: 0 },
       ],
-      edges: [{ id: 'edge', source: 's', target: 'e' }],
+      edges: [
+        { id: 'e1', source: 's', target: 'j' },
+        { id: 'e2', source: 'j', target: 'e' },
+      ],
     })
     await nextTick()
     const palette = () => wrapper.findComponent(QuickPalette)
@@ -587,6 +647,87 @@ describe('Workflow 设计器加载目标与生命周期', () => {
     expect(store.nodes[0].nodeName).toBe('saved')
     expect(await state.leave()).toBe(true)
     expect(ElMessageBox.confirm).toHaveBeenCalledTimes(2)
+    wrapper.unmount()
+  })
+
+  it('新建空白画布默认预置大写 START 与 END，且禁止 Ctrl+D 复制边界与 WAIT/TASK 透传节点', async () => {
+    state.route.params.id = undefined
+    const wrapper = mountDesigner()
+    await flushPromises()
+    const store = useDesignerStore()
+    expect(store.nodes.map((n) => ({ code: n.nodeCode, type: n.nodeType }))).toEqual([
+      { code: 'START', type: 'START' },
+      { code: 'END', type: 'END' },
+    ])
+    store.addNode({ nodeCode: 'wait_1', nodeName: 'Wait', nodeType: 'WAIT', x: 200, y: 160 })
+    store.addNode({ nodeCode: 'task_1', nodeName: 'Task', nodeType: 'TASK', x: 340, y: 160 })
+    store.setSelection(['START', 'END', 'wait_1', 'task_1'])
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'd', ctrlKey: true, cancelable: true }),
+    )
+    await nextTick()
+    expect(store.nodes).toHaveLength(4)
+    wrapper.unmount()
+  })
+
+  it('打开含 WAIT 与历史 TASK 节点的定义时无损透传并可正常回存', async () => {
+    state.getFull.mockResolvedValue({
+      ...detail(1),
+      nodes: [
+        { nodeCode: 'START', nodeName: 'START', nodeType: 'START', enabled: true },
+        {
+          nodeCode: 'wait_1',
+          nodeName: 'Wait Sensor',
+          nodeType: 'WAIT',
+          timeoutSeconds: 600,
+          nodeParams: JSON.stringify({ sensorType: 'FILE', pollIntervalSeconds: 15 }),
+          enabled: true,
+        },
+        {
+          nodeCode: 'task_1',
+          nodeName: 'Legacy Task',
+          nodeType: 'TASK',
+          timeoutSeconds: 120,
+          nodeParams: JSON.stringify({ legacyMode: 'V1' }),
+          enabled: true,
+        },
+        { nodeCode: 'END', nodeName: 'END', nodeType: 'END', enabled: true },
+      ],
+      edges: [
+        { fromNodeCode: 'START', toNodeCode: 'wait_1', edgeType: 'SUCCESS', enabled: true },
+        { fromNodeCode: 'wait_1', toNodeCode: 'task_1', edgeType: 'SUCCESS', enabled: true },
+        { fromNodeCode: 'task_1', toNodeCode: 'END', edgeType: 'SUCCESS', enabled: true },
+      ],
+    })
+    state.putFull.mockResolvedValue({ version: 2 })
+    const wrapper = mountDesigner()
+    await flushPromises()
+    const store = useDesignerStore()
+    store.setLock({ isMine: true, lockedBy: 'admin', expiresAt: '' })
+    expect(store.nodes.map((n) => n.nodeType)).toEqual(['START', 'WAIT', 'TASK', 'END'])
+
+    wrapper.findComponent(DesignerToolbar).vm.$emit('save')
+    await flushPromises()
+    expect(state.putFull).toHaveBeenCalledOnce()
+    const payload = state.putFull.mock.calls[0][1] as {
+      definition: {
+        nodes: Array<{
+          nodeCode: string
+          nodeType: string
+          timeoutSeconds?: number
+          nodeParams: string
+        }>
+      }
+    }
+    const savedWait = payload.definition.nodes.find((n) => n.nodeCode === 'wait_1')
+    const savedTask = payload.definition.nodes.find((n) => n.nodeCode === 'task_1')
+    expect(savedWait).toMatchObject({ nodeType: 'WAIT', timeoutSeconds: 600 })
+    expect(JSON.parse(savedWait!.nodeParams)).toMatchObject({
+      sensorType: 'FILE',
+      pollIntervalSeconds: 15,
+    })
+    expect(savedTask).toMatchObject({ nodeType: 'TASK', timeoutSeconds: 120 })
+    expect(JSON.parse(savedTask!.nodeParams)).toMatchObject({ legacyMode: 'V1' })
     wrapper.unmount()
   })
 })

@@ -357,6 +357,35 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
     dirty.value = true
   }
 
+  /**
+   * 同步汇聚网关的 joinMode/joinThreshold：
+   * - 有效入边 ≥ 2 且缺省 joinMode 时，默认预选 ALL
+   * - 有效入边 < 2（退化为分叉/单入边）时，自动清理残留 joinMode 与 joinThreshold
+   */
+  function syncGatewayJoinMode(nodeId: string) {
+    const node = nodes.value.find((item) => item.id === nodeId)
+    if (!node || node.nodeType !== 'GATEWAY') return
+    const enabledIncoming = edges.value.filter(
+      (edge) => edge.target === nodeId && edge.attrs?.enabled !== false,
+    ).length
+    if (enabledIncoming >= 2) {
+      const currentMode = node.attrs?.joinMode
+      if (currentMode === undefined || currentMode === null || String(currentMode).trim() === '') {
+        node.attrs = { ...(node.attrs ?? {}), joinMode: 'ALL' }
+      }
+      return
+    }
+    if (
+      node.attrs &&
+      (Object.hasOwn(node.attrs, 'joinMode') || Object.hasOwn(node.attrs, 'joinThreshold'))
+    ) {
+      const nextAttrs = { ...node.attrs }
+      delete nextAttrs.joinMode
+      delete nextAttrs.joinThreshold
+      node.attrs = nextAttrs
+    }
+  }
+
   function addEdge(input: { source: string; target: string; label?: string }) {
     // 平凡校验:同节点 / 已存在 → 静默忽略(不污染 undoStack)
     if (input.source === input.target) return
@@ -370,6 +399,7 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
       label: input.label,
       attrs: { edgeType: 'SUCCESS', enabled: true },
     })
+    syncGatewayJoinMode(input.target)
     dirty.value = true
   }
 
@@ -456,6 +486,7 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
       attrs: input.attrs ?? { edgeType: 'SUCCESS', enabled: true },
     })
     dependencyEdges.push(dependency)
+    syncGatewayJoinMode(input.target)
     dirty.value = true
     return { ok: true }
   }
@@ -471,8 +502,11 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
     const validation = validateDependency(source, target, edgeId)
     if (!validation.ok) return validation
     pushUndo()
+    const prevTarget = edge.target
     edge.source = source
     edge.target = target
+    syncGatewayJoinMode(prevTarget)
+    syncGatewayJoinMode(target)
     dirty.value = true
     return { ok: true }
   }
@@ -544,9 +578,13 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
     const idx = nodes.value.findIndex((n) => n.id === id)
     if (idx < 0) return
     pushUndo()
+    const affectedTargets = new Set(edges.value.filter((e) => e.source === id).map((e) => e.target))
     nodes.value.splice(idx, 1)
     // 级联删除关联边
     edges.value = edges.value.filter((e) => e.source !== id && e.target !== id)
+    for (const targetId of affectedTargets) {
+      syncGatewayJoinMode(targetId)
+    }
     selectedIds.value.delete(id)
     dirty.value = true
   }
@@ -555,7 +593,9 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
     const idx = edges.value.findIndex((e) => e.id === id)
     if (idx < 0) return
     pushUndo()
+    const removed = edges.value[idx]
     edges.value.splice(idx, 1)
+    if (removed) syncGatewayJoinMode(removed.target)
     selectedIds.value.delete(id)
     dirty.value = true
   }
@@ -567,6 +607,9 @@ export const useDesignerStore = defineStore('workflowDesigner', () => {
     if (Object.hasOwn(patch, 'label')) edge.label = patch.label
     if (patch.attrs) {
       edge.attrs = { ...(edge.attrs ?? {}), ...patch.attrs }
+      if (Object.hasOwn(patch.attrs, 'enabled')) {
+        syncGatewayJoinMode(edge.target)
+      }
     }
     dirty.value = true
   }

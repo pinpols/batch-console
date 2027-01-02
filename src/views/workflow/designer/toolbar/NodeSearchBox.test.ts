@@ -86,4 +86,47 @@ describe('NodeSearchBox', () => {
       wrapper.findAll('.option-stub').map((option) => option.attributes('data-value')),
     ).toEqual(['start', 'job', 'end', 'end-2'])
   })
+
+  it('renders and locates WAIT and legacy TASK passthrough nodes with shared icons', async () => {
+    setActivePinia(createPinia())
+    const store = useDesignerStore()
+    store.nodes.push(
+      {
+        id: 'wait-1',
+        nodeCode: 'wait-1',
+        nodeName: 'Wait File Arrival',
+        nodeType: 'WAIT',
+        x: 0,
+        y: 0,
+        attrs: {},
+      },
+      {
+        id: 'task-1',
+        nodeCode: 'task-1',
+        nodeName: 'Legacy Task Step',
+        nodeType: 'TASK',
+        x: 100,
+        y: 0,
+        attrs: {},
+      },
+    )
+    const OptionWithSlotStub = defineComponent({
+      name: 'ElOption',
+      props: ['value', 'label'],
+      template: '<div class="option-stub" :data-value="value"><slot /></div>',
+    })
+    const wrapper = mount(NodeSearchBox, {
+      global: { plugins: [i18n], stubs: { ElSelect: SelectStub, ElOption: OptionWithSlotStub } },
+    })
+
+    const options = wrapper.findAll('.option-stub')
+    expect(options.map((option) => option.attributes('data-value'))).toEqual(['wait-1', 'task-1'])
+    expect(wrapper.findAll('.node-search__icon')).toHaveLength(2)
+
+    const select = wrapper.findComponent(SelectStub)
+    select.vm.$emit('change', 'wait-1')
+    select.vm.$emit('change', 'task-1')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.emitted('focus')).toEqual([['wait-1'], ['task-1']])
+  })
 })

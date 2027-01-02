@@ -45,10 +45,14 @@
     () => props.readonly,
   )
   const incomingCount = computed(
-    () => store.edges.filter((edge) => edge.target === props.node.id).length,
+    () =>
+      store.edges.filter((edge) => edge.target === props.node.id && edge.attrs?.enabled !== false)
+        .length,
   )
   const outgoingCount = computed(
-    () => store.edges.filter((edge) => edge.source === props.node.id).length,
+    () =>
+      store.edges.filter((edge) => edge.source === props.node.id && edge.attrs?.enabled !== false)
+        .length,
   )
   const isJoin = computed(() => incomingCount.value >= 2)
   const isBranch = computed(() => outgoingCount.value >= 2)
@@ -71,9 +75,19 @@
   }
 
   watch(
-    () => [props.node.id, props.node.nodeName, JSON.stringify(props.node.attrs ?? {})],
+    () => [
+      props.node.id,
+      props.node.nodeName,
+      JSON.stringify(props.node.attrs ?? {}),
+      isJoin.value,
+    ],
     () => {
-      local.value = readAttrs(props.node)
+      const attrs = readAttrs(props.node)
+      if (isJoin.value && !attrs.joinMode) {
+        // 仅在表单本地默认预选 ALL，避免被动选中时调用 store.updateNode 污染 dirty/undoStack
+        attrs.joinMode = 'ALL'
+      }
+      local.value = attrs
       const draft = store.getInspectorDraft('gatewayThreshold', props.node.id)
       if (draft && /^\d+$/.test(draft.value)) local.value.joinThreshold = Number(draft.value)
     },

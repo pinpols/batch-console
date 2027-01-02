@@ -46,6 +46,7 @@
   import EndNode from './nodes/EndNode.vue'
   import JobNode from './nodes/JobNode.vue'
   import GatewayNode from './nodes/GatewayNode.vue'
+  import PassthroughNode from './nodes/PassthroughNode.vue'
   import DesignerEdgeComponent from './DesignerEdge.vue'
   import FlowMinimap from './FlowMinimap.vue'
 
@@ -134,6 +135,7 @@
     'designer-end': markRaw(EndNode),
     'designer-job': markRaw(JobNode),
     'designer-gateway': markRaw(GatewayNode),
+    'designer-passthrough': markRaw(PassthroughNode),
   }
 
   const edgeTypes = {
@@ -173,6 +175,9 @@
         return 'designer-end'
       case 'GATEWAY':
         return 'designer-gateway'
+      case 'WAIT':
+      case 'TASK':
+        return 'designer-passthrough'
       default:
         return 'designer-job'
     }
@@ -312,10 +317,26 @@
     ElMessage.success(t('workflowDesignerMvp.dependency.deleted'))
   }
 
+  function isUniqueBoundaryNode(nodeId: string): DesignerNode | null {
+    const node = store.nodes.find((item) => item.id === nodeId)
+    if (!node || (node.nodeType !== 'START' && node.nodeType !== 'END')) return null
+    const sameTypeCount = store.nodes.filter((item) => item.nodeType === node.nodeType).length
+    return sameTypeCount <= 1 ? node : null
+  }
+
   function deleteNodeQuick(nodeId: string, ev: MouseEvent) {
     ev.stopPropagation()
     if (!store.editable) return
     quickAddMenu.value = null
+    const boundary = isUniqueBoundaryNode(nodeId)
+    if (boundary) {
+      ElMessage.warning(
+        t('workflowDesignerMvp.autoConnect.cannotDeleteUniqueBoundary', {
+          type: boundary.nodeType,
+        }),
+      )
+      return
+    }
     const count = store.edges.filter((e) => e.source === nodeId || e.target === nodeId).length
     store.deleteNode(nodeId)
     store.setSelection([])
@@ -333,6 +354,7 @@
   const canQuickAddEnd = computed(() => {
     const menu = quickAddMenu.value
     if (!menu || menu.mode === 'insert') return false
+    if (store.nodes.some((n) => n.nodeType === 'END')) return false
     const src = menu.sourceId ? store.nodes.find((n) => n.id === menu.sourceId) : undefined
     return src?.nodeType !== 'START'
   })
@@ -341,6 +363,10 @@
     const menu = quickAddMenu.value
     quickAddMenu.value = null
     if (!menu || !store.editable) return
+    if (type === 'END' && store.nodes.some((n) => n.nodeType === 'END')) {
+      ElMessage.warning(t('workflowDesignerMvp.autoConnect.duplicateEnd'))
+      return
+    }
     const code = createUniqueNodeCode(type, store.nodes)
     const size = designerNodeSize(type)
     if (menu.mode === 'insert' && menu.edgeId) {
@@ -536,6 +562,10 @@
       ElMessage.warning(t('workflowDesignerMvp.autoConnect.duplicateStart'))
       return
     }
+    if (rawType === 'END' && store.nodes.some((n) => n.nodeType === 'END')) {
+      ElMessage.warning(t('workflowDesignerMvp.autoConnect.duplicateEnd'))
+      return
+    }
     const local = screenToFlowCoordinate({ x: ev.clientX, y: ev.clientY })
     const size = designerNodeSize(rawType)
     const code = createUniqueNodeCode(rawType, store.nodes)
@@ -672,10 +702,26 @@
     }
     if (ev.key === 'Delete' || ev.key === 'Backspace') {
       const ids = Array.from(store.selectedIds)
+      let blockedBoundaryType: DesignerNodeType | null = null
       for (const id of ids) {
         const wasNode = store.nodes.some((n) => n.id === id)
-        if (wasNode) store.deleteNode(id)
-        else store.deleteEdge(id)
+        if (wasNode) {
+          const boundary = isUniqueBoundaryNode(id)
+          if (boundary) {
+            blockedBoundaryType ??= boundary.nodeType
+            continue
+          }
+          store.deleteNode(id)
+        } else {
+          store.deleteEdge(id)
+        }
+      }
+      if (blockedBoundaryType) {
+        ElMessage.warning(
+          t('workflowDesignerMvp.autoConnect.cannotDeleteUniqueBoundary', {
+            type: blockedBoundaryType,
+          }),
+        )
       }
       return
     }

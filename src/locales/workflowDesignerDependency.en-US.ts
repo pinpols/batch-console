@@ -3,6 +3,10 @@ export default {
   autoConnect: {
     connected: 'Node added; dependencies and layout updated automatically',
     duplicateStart: 'A workflow can have only one START node',
+    duplicateEnd: 'A workflow can have only one END node',
+    cannotDuplicateBoundary: 'START and END boundary nodes cannot be duplicated',
+    cannotDuplicatePassthrough: 'Read-only passthrough nodes (WAIT / TASK) cannot be duplicated',
+    cannotDeleteUniqueBoundary: 'The unique {type} boundary node cannot be deleted',
     multipleSelection: 'Select only one node or edge as the insertion point',
     selectInsertionPoint: 'Select an upstream node or the edge where this node should be inserted',
     cannotAppendAfterEnd: 'END is terminal and cannot have downstream nodes',

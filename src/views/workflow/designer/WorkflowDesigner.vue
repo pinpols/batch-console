@@ -430,6 +430,14 @@
         })
         void nextTick(() => canvasRef.value?.autoLayout?.(layoutDirection.value, false))
       } else {
+        // 新建空白画布默认预置唯一大写 START 与 END 边界节点
+        store.reset({
+          nodes: [
+            { id: 'START', nodeCode: 'START', nodeName: 'START', nodeType: 'START', x: 80, y: 160 },
+            { id: 'END', nodeCode: 'END', nodeName: 'END', nodeType: 'END', x: 560, y: 160 },
+          ],
+          edges: [],
+        })
         localDraft.checkPendingDraft()
       }
       logRoute('[designer] mounted (new)', { tenantId: tenantStore.tenantId, fromJobCode })
@@ -444,7 +452,7 @@
         await router.replace(`/workflow/viewer/${id}`)
         return
       }
-      const supportedTypes = new Set(['START', 'END', 'JOB', 'GATEWAY'])
+      const supportedTypes = new Set(['START', 'END', 'JOB', 'GATEWAY', 'WAIT', 'TASK'])
       const unsupportedTypes = Array.from(
         new Set(
           (detail.nodes ?? [])
@@ -628,9 +636,19 @@
     const newIds: string[] = []
     const suffixBase = String(Date.now()).slice(-4)
     const nodeById = new Map(store.nodes.map((node) => [node.id, node]))
+    let skippedBoundary = false
+    let skippedPassthrough = false
     for (const id of ids) {
       const n = nodeById.get(id)
       if (!n) continue
+      if (n.nodeType === 'START' || n.nodeType === 'END') {
+        skippedBoundary = true
+        continue
+      }
+      if (n.nodeType === 'WAIT' || n.nodeType === 'TASK') {
+        skippedPassthrough = true
+        continue
+      }
       const newCode = `${n.nodeCode}_dup_${suffixBase}`
       const sizeCenter = { x: n.x + 110, y: n.y + 90 }
       const position = findVacantNodePosition(n.nodeType, sizeCenter, store.nodes)
@@ -643,6 +661,12 @@
         attrs: { ...(n.attrs ?? {}) },
       })
       newIds.push(newCode)
+    }
+    if (skippedBoundary) {
+      ElMessage.warning(t('workflowDesignerMvp.autoConnect.cannotDuplicateBoundary'))
+    }
+    if (skippedPassthrough) {
+      ElMessage.warning(t('workflowDesignerMvp.autoConnect.cannotDuplicatePassthrough'))
     }
     if (newIds.length > 0) store.setSelection(newIds)
   }
@@ -745,7 +769,7 @@
       workflowName,
       workflowType: store.meta.workflowType || 'DAG',
       enabled: store.meta.enabled,
-      nodes: toWorkflowSaveNodes(def.nodes),
+      nodes: toWorkflowSaveNodes(def.nodes, def.edges),
       edges: toWorkflowSaveEdges(def.edges),
     }
     const created = await workflowApi.create(body)
@@ -815,7 +839,7 @@
           workflowName: store.meta.workflowName,
           workflowType: store.meta.workflowType,
           enabled: store.meta.enabled,
-          nodes: toWorkflowSaveNodes(def.nodes),
+          nodes: toWorkflowSaveNodes(def.nodes, def.edges),
           edges: toWorkflowSaveEdges(def.edges),
         },
         expectedVersion: store.meta.version,

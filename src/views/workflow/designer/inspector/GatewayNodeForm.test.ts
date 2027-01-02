@@ -120,4 +120,36 @@ describe('GatewayNodeForm', () => {
       i18n.global.locale.value = previousLocale
     }
   })
+
+  it('汇聚网关缺省 joinMode 时仅表单本地预选 ALL，被动选中不污染 dirty 与 undoStack', () => {
+    const pinia = createPinia()
+    setActivePinia(pinia)
+    const store = useDesignerStore()
+    store.setLock({ isMine: true, lockedBy: 'test', expiresAt: '2099-01-01' })
+    store.reset({
+      nodes: [
+        { id: 'a', nodeCode: 'A', nodeName: 'A', nodeType: 'JOB', x: 0, y: 0 },
+        { id: 'b', nodeCode: 'B', nodeName: 'B', nodeType: 'JOB', x: 0, y: 0 },
+        { id: 'g', nodeCode: 'G', nodeName: 'G', nodeType: 'GATEWAY', x: 0, y: 0, attrs: {} },
+      ],
+      edges: [
+        { id: 'a-g', source: 'a', target: 'g' },
+        { id: 'b-g', source: 'b', target: 'g' },
+      ],
+    })
+    const wrapper = mount(GatewayNodeForm, {
+      props: { node: store.nodes[2]!, readonly: false },
+      global: { plugins: [pinia, i18n, ElementPlus] },
+    })
+    try {
+      expect(store.dirty).toBe(false)
+      expect(store.canUndo).toBe(false)
+      expect(store.nodes[2]!.attrs?.joinMode).toBeUndefined()
+      const allRadio = wrapper.findAll('.el-radio-button')[0]!.get('input')
+        .element as HTMLInputElement
+      expect(allRadio.checked).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
+  })
 })

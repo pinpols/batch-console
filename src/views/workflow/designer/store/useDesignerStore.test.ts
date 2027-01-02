@@ -283,4 +283,58 @@ describe('useDesignerStore', () => {
     s.replaceGraphFromJson(baseline)
     expect(s.dirty).toBe(false)
   })
+
+  it('GATEWAY 角色切换（删边/删上游节点/重连/禁用边）使有效入度 < 2 时自动清理 joinMode 与 joinThreshold', () => {
+    const s = useDesignerStore()
+    const setupJoinGateway = () => {
+      s.reset({
+        nodes: [
+          { id: 'a', nodeCode: 'a', nodeName: 'a', nodeType: 'JOB', x: 0, y: 0 },
+          { id: 'b', nodeCode: 'b', nodeName: 'b', nodeType: 'JOB', x: 0, y: 100 },
+          { id: 'c', nodeCode: 'c', nodeName: 'c', nodeType: 'JOB', x: 300, y: 50 },
+          {
+            id: 'g',
+            nodeCode: 'g',
+            nodeName: 'g',
+            nodeType: 'GATEWAY',
+            x: 150,
+            y: 50,
+            attrs: { joinMode: 'N_OF', joinThreshold: 2 },
+          },
+        ],
+        edges: [
+          { id: 'e1', source: 'a', target: 'g', attrs: { edgeType: 'SUCCESS', enabled: true } },
+          { id: 'e2', source: 'b', target: 'g', attrs: { edgeType: 'SUCCESS', enabled: true } },
+        ],
+      })
+    }
+
+    // 1. 删边
+    setupJoinGateway()
+    s.deleteEdge('e2')
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinMode).toBeUndefined()
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinThreshold).toBeUndefined()
+
+    // 2. 删上游节点
+    setupJoinGateway()
+    s.deleteNode('b')
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinMode).toBeUndefined()
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinThreshold).toBeUndefined()
+
+    // 3. 重连边离开原汇聚网关
+    setupJoinGateway()
+    expect(s.rewireDependency('e2', 'b', 'c')).toEqual({ ok: true })
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinMode).toBeUndefined()
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinThreshold).toBeUndefined()
+
+    // 4. 禁用入边
+    setupJoinGateway()
+    s.updateEdge('e2', { attrs: { enabled: false } })
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinMode).toBeUndefined()
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinThreshold).toBeUndefined()
+
+    // 5. 重新启用入边恢复 ≥ 2 条有效入边时自动预选 ALL
+    s.updateEdge('e2', { attrs: { enabled: true } })
+    expect(s.nodes.find((n) => n.id === 'g')?.attrs?.joinMode).toBe('ALL')
+  })
 })

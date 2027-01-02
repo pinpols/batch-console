@@ -9,6 +9,7 @@ export type AutomaticPlacementResult =
       ok: false
       reason:
         | 'duplicateStart'
+        | 'duplicateEnd'
         | 'multipleSelection'
         | 'selectInsertionPoint'
         | 'cannotAppendAfterEnd'
@@ -21,11 +22,14 @@ export function createUniqueNodeCode(
   nodes: DesignerNode[],
   related?: string,
 ): string {
+  const existing = new Set(nodes.map((node) => node.nodeCode))
+  if ((nodeType === 'START' || nodeType === 'END') && !existing.has(nodeType)) {
+    return nodeType
+  }
   const prefix = related ? `${nodeType.toLowerCase()}_${related}` : nodeType.toLowerCase()
   const timestamp = Date.now()
   const timestampText = timestamp.toString(36)
   const base = `${prefix}_${timestampText}`
-  const existing = new Set(nodes.map((node) => node.nodeCode))
   let candidate = base
   let suffix = 2
   while (existing.has(candidate)) {
@@ -52,6 +56,10 @@ export function resolveAutomaticPlacement(
       return { ok: false, reason: 'duplicateStart' }
     }
     return { ok: true, placement: { kind: 'standalone' } }
+  }
+
+  if (nodeType === 'END' && nodes.some((node) => node.nodeType === 'END')) {
+    return { ok: false, reason: 'duplicateEnd' }
   }
 
   if (selectedIds.size > 1) return { ok: false, reason: 'multipleSelection' }

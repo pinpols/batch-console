@@ -26,7 +26,7 @@
     >
       <div class="node-search__row" :title="n.label" :aria-label="n.label">
         <component
-          :is="icons[n.nodeType]"
+          :is="WORKFLOW_NODE_ICONS[n.nodeType]"
           :size="15"
           class="node-search__icon"
           aria-hidden="true"
@@ -42,8 +42,9 @@
 
 <script setup lang="ts">
   import { computed, inject, ref } from 'vue'
-  import { Play, Flag, Cpu, GitBranch, Search } from '@lucide/vue'
+  import { Search } from '@lucide/vue'
   import { useI18n } from 'vue-i18n'
+  import { WORKFLOW_NODE_ICONS } from '@/constants/workflowDagVisual'
   import { designerJobNames, linkedJobCode, nodeDisplayName } from '../nodeDisplay'
   import { useDesignerStore } from '../store/useDesignerStore'
 
@@ -51,7 +52,6 @@
   const store = useDesignerStore()
   const select = ref<{ focus(): void }>()
   defineExpose({ focus: () => select.value?.focus() })
-  const icons = { START: Play, END: Flag, JOB: Cpu, GATEWAY: GitBranch }
   const jobNames = inject(designerJobNames, undefined)
   const picked = computed(() => {
     const selected = Array.from(store.selectedIds)
