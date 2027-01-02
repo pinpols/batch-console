@@ -1,0 +1,1 @@
+- **SIMP-VER-03（配对 OpenAPI 类型同步）**：同步后端 `#1776` 对 `/api/console/file-pipeline-observability` 兼容别名接口的 `@deprecated` OpenAPI 标记至 `src/types/api.generated.ts`。
