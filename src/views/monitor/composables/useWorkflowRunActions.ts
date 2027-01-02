@@ -378,14 +378,10 @@ export function useWorkflowRunActions(opts: UseWorkflowRunActionsOptions) {
           h('p', blockedIntro),
           h('ul', blockedNodeItems),
         ])
-        await ElMessageBox.alert(
-          blockedMessage,
-          t('monitor.replayWholeWorkflowBlockedTitle'),
-          {
-            type: 'warning',
-            confirmButtonText: t('common.close'),
-          },
-        )
+        await ElMessageBox.alert(blockedMessage, t('monitor.replayWholeWorkflowBlockedTitle'), {
+          type: 'warning',
+          confirmButtonText: t('common.close'),
+        })
         return
       }
       const previewDetails = [previewText.header, ...previewText.items].join('\n')

@@ -35,8 +35,9 @@ describe('canonicalMenuPath & collectCanonicalMenuPaths', () => {
       '/ops/summary',
     ])
 
-    expect(
-      Array.from(collectCanonicalMenuPaths(groups, (item) => item.hidden)).sort(),
-    ).toEqual(['/approvals', '/observability/outbox'])
+    expect(Array.from(collectCanonicalMenuPaths(groups, (item) => item.hidden)).sort()).toEqual([
+      '/approvals',
+      '/observability/outbox',
+    ])
   })
 })

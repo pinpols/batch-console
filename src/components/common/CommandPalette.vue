@@ -153,9 +153,8 @@
     return te(key) ? t(key) : fallback
   }
 
-  const sidebarHiddenPaths = collectCanonicalMenuPaths(
-    navigationGroups,
-    (item) => Boolean(item.hidden),
+  const sidebarHiddenPaths = collectCanonicalMenuPaths(navigationGroups, (item) =>
+    Boolean(item.hidden),
   )
 
   function isSidebarHiddenPath(path: string): boolean {
