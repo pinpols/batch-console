@@ -60,16 +60,23 @@ describe('definitionToGraph', () => {
     })
   })
 
-  it('rejects unsupported node types and preserves valid passthrough attrs', () => {
+  it('accepts WAIT and legacy TASK passthrough nodes while rejecting unknown node types', () => {
     const snap = definitionToGraph({
       nodes: [
         { nodeCode: 'g', nodeType: 'GATEWAY', gatewayStrategy: 'XOR' },
+        { nodeCode: 'w', nodeType: 'WAIT', timeoutSeconds: 300, sensorType: 'FILE' },
+        { nodeCode: 't', nodeType: 'TASK', legacyFlag: true },
       ],
       edges: [],
     })
     expect(snap.nodes[0].nodeType).toBe('GATEWAY')
     expect(snap.nodes[0].attrs?.gatewayStrategy).toBe('XOR')
-    expect(() => definitionToGraph({ nodes: [{ nodeCode: 'x', nodeType: 'FILE_STEP' }], edges: [] }))
-      .toThrow('Unsupported Workflow node type: FILE_STEP')
+    expect(snap.nodes[1].nodeType).toBe('WAIT')
+    expect(snap.nodes[1].attrs).toMatchObject({ timeoutSeconds: 300, sensorType: 'FILE' })
+    expect(snap.nodes[2].nodeType).toBe('TASK')
+    expect(snap.nodes[2].attrs).toMatchObject({ legacyFlag: true })
+    expect(() =>
+      definitionToGraph({ nodes: [{ nodeCode: 'x', nodeType: 'FILE_STEP' }], edges: [] }),
+    ).toThrow('Unsupported Workflow node type: FILE_STEP')
   })
 })

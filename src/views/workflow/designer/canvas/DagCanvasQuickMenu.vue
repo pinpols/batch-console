@@ -52,7 +52,7 @@
   }>()
 
   const emit = defineEmits<{
-    select: [type: Exclude<DesignerNodeType, 'START'>]
+    select: [type: Exclude<DesignerNodeType, 'START' | 'WAIT' | 'TASK'>]
   }>()
 
   const { t } = useI18n({ useScope: 'global' })

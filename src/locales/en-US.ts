@@ -344,15 +344,18 @@ const messages: Messages = {
     templateLibraryTitle: 'Template library',
     templateLinear3: 'Linear 3-Job',
     templateLinear3Desc: 'START → JOB_A → JOB_B → JOB_C → END, simple serial flow',
-    templateFanOut: 'Fan-out GATEWAY',
-    templateFanOutDesc: 'GATEWAY dispatches to 3 independent ENDs',
-    templateFanIn: 'Fan-out + merge',
-    templateFanInDesc: 'Two JOB paths from GATEWAY merge into a shared END',
+    templateFanOut: '3-way parallel fork & join',
+    templateFanOutDesc:
+      'FORK gateway fans out to 3 parallel jobs and converges via an ALL join gateway to END',
+    templateFanIn: '2-way parallel fork & join',
+    templateFanInDesc:
+      'FORK gateway fans out to 2 jobs and converges via an ALL join gateway to END',
     templateConditionalBranch: 'Conditional branch',
-    templateConditionalBranchDesc: 'GATEWAY routes by CONDITION expressions to jobs then merges',
+    templateConditionalBranchDesc:
+      'ROUTER gateway routes via CONDITION edges to jobs and converges via an ANY join gateway',
     templateFailureCompensation: 'Failure fallback',
     templateFailureCompensationDesc:
-      'Primary job exits on SUCCESS or routes via FAILURE edge to compensation',
+      'Primary job or FAILURE compensation converges at an ANY gateway on SUCCESS; if primary fails and compensation succeeds, the WorkflowRun terminal status remains FAILED',
     templateNOfJoin: 'N-of-M join gateway',
     templateNOfJoinDesc: '3 parallel jobs converge at an N_OF (2/3) gateway before summary job',
     templateStats: '{nodes} nodes · {edges} edges',

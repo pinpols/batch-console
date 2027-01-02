@@ -1,7 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
   import type { Component } from 'vue'
-  import { Cpu, Flag, GitFork, PanelLeftClose, PanelLeftOpen, Play } from '@lucide/vue'
+  import { Cpu, GitFork, PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
   import type { DesignerNodeType } from '../types'
   import { useDesignerStore } from '../store/useDesignerStore'
 
@@ -26,12 +26,6 @@
 
   const items: PaletteItem[] = [
     {
-      type: 'START',
-      labelKey: 'workflowDesignerSpike.nodeStart',
-      styleClass: 'palette-item--start',
-      icon: Play,
-    },
-    {
       type: 'JOB',
       labelKey: 'workflowDesignerSpike.nodeJob',
       styleClass: 'palette-item--job',
@@ -42,12 +36,6 @@
       labelKey: 'workflowDesignerMvp.nodeGateway',
       styleClass: 'palette-item--gateway',
       icon: GitFork,
-    },
-    {
-      type: 'END',
-      labelKey: 'workflowDesignerSpike.nodeEnd',
-      styleClass: 'palette-item--end',
-      icon: Flag,
     },
   ]
 

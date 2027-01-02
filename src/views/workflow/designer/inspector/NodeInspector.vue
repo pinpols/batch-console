@@ -9,7 +9,7 @@
    */
   import { computed, ref } from 'vue'
   import { useI18n } from 'vue-i18n'
-  import { ArrowRightLeft, Cpu, Flag, GitFork, Play, X } from '@lucide/vue'
+  import { ArrowRightLeft, Clock, Cpu, Flag, GitFork, Layers, Play, X } from '@lucide/vue'
   import { ElMessageBox } from 'element-plus'
   import CopyableText from '@/components/common/CopyableText.vue'
   import { useDesignerStore, type InspectorDraft } from '../store/useDesignerStore'
@@ -18,6 +18,7 @@
   import EndNodeForm from './EndNodeForm.vue'
   import JobNodeForm from './JobNodeForm.vue'
   import GatewayNodeForm from './GatewayNodeForm.vue'
+  import PassthroughNodeForm from './PassthroughNodeForm.vue'
   import EdgeInspector from './EdgeInspector.vue'
   import { edgeTypeOf, isEdgeEnabled } from '../canvas/edgePresentation'
 
@@ -129,6 +130,14 @@
         label: t('workflowDesignerMvp.nodeGateway'),
         tone: 'gateway',
         icon: GitFork,
+        filled: false,
+      }
+    }
+    if (node.nodeType === 'WAIT' || node.nodeType === 'TASK') {
+      return {
+        label: `${node.nodeType} · ${t('workflowDesignerMvp.passthroughReadonlyBadge')}`,
+        tone: 'disabled',
+        icon: node.nodeType === 'WAIT' ? Clock : Layers,
         filled: false,
       }
     }
@@ -289,6 +298,13 @@
         ref="formRef"
         :node="selectedNode"
         :readonly="readonly"
+      />
+      <PassthroughNodeForm
+        v-else-if="selectedNode.nodeType === 'WAIT' || selectedNode.nodeType === 'TASK'"
+        :key="selectedNode.id"
+        ref="formRef"
+        :node="selectedNode"
+        :readonly="true"
       />
     </template>
   </aside>

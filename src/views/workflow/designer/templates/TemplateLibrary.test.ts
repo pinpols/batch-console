@@ -82,7 +82,7 @@ describe('模板覆盖确认', () => {
     await wrapper.get('.template-library__card').trigger('click')
     await flushPromises()
     expect(confirm).toHaveBeenCalledOnce()
-    expect(store.nodes.some((node) => node.nodeCode === 'start')).toBe(true)
+    expect(store.nodes.some((node) => node.nodeCode === 'START')).toBe(true)
     expect(store.dirty).toBe(true)
     expect(wrapper.emitted('applied')).toBeTruthy()
     wrapper.unmount()

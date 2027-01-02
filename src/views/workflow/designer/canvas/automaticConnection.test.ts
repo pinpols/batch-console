@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DesignerEdge, DesignerNode, DesignerNodeType } from '../types'
-import { resolveAutomaticPlacement } from './automaticConnection'
+import { createUniqueNodeCode, resolveAutomaticPlacement } from './automaticConnection'
 
 function node(id: string, nodeType: DesignerNodeType): DesignerNode {
   return { id, nodeCode: id, nodeName: id, nodeType, x: 0, y: 0 }
@@ -51,5 +51,15 @@ describe('resolveAutomaticPlacement', () => {
         'END',
       ),
     ).toEqual({ ok: false, reason: 'cannotInsertTerminal' })
+    expect(
+      resolveAutomaticPlacement(
+        [node('START', 'START'), node('job', 'JOB'), node('END', 'END')],
+        [edge('a', 'START', 'job')],
+        new Set(['job']),
+        'END',
+      ),
+    ).toEqual({ ok: false, reason: 'duplicateEnd' })
+    expect(createUniqueNodeCode('START', [])).toBe('START')
+    expect(createUniqueNodeCode('END', [])).toBe('END')
   })
 })

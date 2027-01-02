@@ -1,4 +1,4 @@
-import { Cpu, Flag, GitFork, Play } from '@lucide/vue'
+import { Clock, Cpu, Flag, GitFork, Layers, Play } from '@lucide/vue'
 import type { Component } from 'vue'
 
 export {
@@ -13,13 +13,15 @@ export {
  * 工作流 DAG（设计器、定义只读画布与运行态执行图）共享视觉常量：
  * - 节点图标与连线语义色/虚实线型保持单一事实源，确保设计器与只读/运行 DAG 视觉一致、不漂移。
  */
-export type WorkflowNodeKind = 'START' | 'END' | 'GATEWAY' | 'JOB'
+export type WorkflowNodeKind = 'START' | 'END' | 'GATEWAY' | 'JOB' | 'WAIT' | 'TASK'
 
 export const WORKFLOW_NODE_ICONS: Record<WorkflowNodeKind, Component> = {
   START: Play,
   END: Flag,
   GATEWAY: GitFork,
   JOB: Cpu,
+  WAIT: Clock,
+  TASK: Layers,
 }
 
 /** 将工作流当前节点编码转换为用户可读标签：END/START 走自然语义文案，业务节点保持原编码。 */

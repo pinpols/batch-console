@@ -1,0 +1,1 @@
+- 工作流 DAG 设计器全面对齐单入口（唯一 `START`）、单出口（唯一 `END`）与显式分叉/汇聚 `GATEWAY` 拓扑规范：新建画布默认预置大写 `START` / `END` 并拦截重复拖入、复制或删除唯一边界，汇聚网关角色切换自动清理残留 `joinMode`/`joinThreshold`，保存映射仅对 `CONDITION` 边回传 `conditionExpr`，支持存量 `WAIT` / 历史 `TASK` 节点只读无损透传与搜索定位，并完成 6 套内置模板迁移。

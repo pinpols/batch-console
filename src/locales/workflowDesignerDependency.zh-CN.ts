@@ -3,6 +3,10 @@ export default {
   autoConnect: {
     connected: '节点已加入，依赖关系和布局已自动更新',
     duplicateStart: '工作流只能有一个 START 节点',
+    duplicateEnd: '工作流只能有一个 END 节点',
+    cannotDuplicateBoundary: 'START 和 END 边界节点不可复制',
+    cannotDuplicatePassthrough: '只读透传节点（WAIT / TASK）不支持复制',
+    cannotDeleteUniqueBoundary: '工作流必须保留唯一的 {type} 边界节点，无法删除',
     multipleSelection: '请只选中一个节点或一条连线作为插入位置',
     selectInsertionPoint: '请先选中上游节点或要插入的连线',
     cannotAppendAfterEnd: 'END 是终点，不能继续添加下游节点',
