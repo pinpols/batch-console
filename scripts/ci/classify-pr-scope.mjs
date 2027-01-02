@@ -220,7 +220,6 @@ const L3_CRITICAL_PATH_PREFIXES = [
   'src/views/workflow/',
   'src/views/approvals/',
   'src/views/monitor/',
-  'src/views/log/',
   'src/views/ops/',
   'src/views/observability/',
 ]

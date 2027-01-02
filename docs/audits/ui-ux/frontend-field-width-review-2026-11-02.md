@@ -14,7 +14,7 @@
 3. [全局表格样式](../../../src/styles/element-override.css) 默认单行省略；例如 [WorkflowRunList](../../../src/views/monitor/WorkflowRunList.vue) 的 Trace ID、[BatchDayWindow](../../../src/views/scheduler/BatchDayWindow.vue) 的 Workflow Code / Request ID 等列没有在列上明确配置完整值提示。是否存在其他查看入口及实际截断需逐页验证。
 4. [ListPageQueryBar](../../../src/components/table/ListPageQueryBar.vue) 与 [OpsFilterToolbar](../../../src/components/table/OpsFilterToolbar.vue) 的搜索、重置、刷新顺序不一致。日期预设、双端日期时间与时区属于组合控件，不能按普通短输入安排空间。
 5. [CopyableText](../../../src/components/common/CopyableText.vue) 可复用复制功能，但当前以可点击 `span` 触发且图标只在 hover 显示；键盘、触屏可发现性和无障碍名称需要补齐后，才能作为长值统一入口。
-6. 长度契约另有一处明确不一致：[ShardCatalogList](../../../src/views/ops/ShardCatalogList.vue) 允许数据库名输入 128、凭据引用输入 255，而配对后端 `ConsoleBusinessShardCatalogController.UpsertShardCatalogRequest` 分别限制 64 和 128；页面保存时直接提交。前端可能允许用户输入随后被后端拒绝的值。核查基于当时后端 HEAD `fb7ec82a05bb3c3d722afe243e2db22a656e1730` 的 Controller，不代表已完成修复。
+6. 长度契约另有一处明确不一致：原 `src/views/ops/ShardCatalogList.vue`（后续已由 [ShardManagementCenter](../../../src/views/ops/ShardManagementCenter.vue) 收敛移除）允许数据库名输入 128、凭据引用输入 255，而配对后端 `ConsoleBusinessShardCatalogController.UpsertShardCatalogRequest` 分别限制 64 和 128；页面保存时直接提交。前端可能允许用户输入随后被后端拒绝的值。核查基于当时后端 HEAD `fb7ec82a05bb3c3d722afe243e2db22a656e1730` 的 Controller，不代表已完成修复。
 
 ## 推荐方案
 

@@ -71,7 +71,7 @@
 | `/system/event-catalog` | [EventCatalog](../../../../src/components/observability/EventCatalog.vue) | 事件类型与Topic目录 | 目录页签、ProTable、详情抽屉 | 2 | 保留；技术目录适合检索与比对 |
 | `/config/management` | [ConfigManagement](../../../../src/views/system/ConfigManagement.vue) | 变更/Secret/同步管理 | 权限化页签、日志表、同步操作表单 | 0 | 保留职责分区；同步预览/差异/结果分步骤（U09） |
 | `/ops/diagnostic` | [OpsDiagnostic](../../../../src/views/ops/OpsDiagnostic.vue) | 健康诊断与取证导出 | 按域状态块、导出表单和状态 | 0 | 保留；先呈现异常再展开原始诊断 |
-| `/ops/shard-catalog` | [ShardCatalogList](../../../../src/views/ops/ShardCatalogList.vue) | 分片资源配置 | ProTable、编辑表单 | 1 | 保留管理清单 |
+| `/ops/shard-catalog` | `src/views/ops/ShardCatalogList.vue`（已收敛至 [ShardManagementCenter](../../../../src/views/ops/ShardManagementCenter.vue)） | 分片资源配置 | ProTable、编辑表单 | 1 | 保留管理清单 |
 | `/ops/tenant-placements` | [TenantPlacementList](../../../../src/views/ops/TenantPlacementList.vue) | 租户分片放置 | ProTable、迁移配置表单 | 1 | 保留；迁移前后目标可做对比摘要 |
 | `/ops/batch-day-replay` | [BatchDayReplay](../../../../src/components/ops/BatchDayReplay.vue) | 重放预览、审批与执行 | 范围/单日表单、多层会话/条目/版本表 | 5 | 按预览→审批→执行→结果分步骤和主从联动（U07） |
 | `/system/notifications` | [NotificationManagement](../../../../src/views/system/NotificationManagement.vue) | 通知规则与投递治理 | 渠道/规则/Webhook/日志等五页签子表 | 0 | 配置表保留；投递链与失败处置集中，注意与Outbox职责（U09） |
