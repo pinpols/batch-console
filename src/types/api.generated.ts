@@ -3965,7 +3965,8 @@ export interface paths {
     }
     /**
      * File pipeline observability compatibility alias
-     * @description Compatibility alias that returns the same file pipeline list as `/api/console/queries/file-pipelines`.
+     * @deprecated
+     * @description Deprecated compatibility alias that returns the same file pipeline list as `/api/console/queries/file-pipelines`.
      */
     get: operations['filePipelineObservability']
     put?: never
@@ -3985,7 +3986,8 @@ export interface paths {
     }
     /**
      * File pipeline observability compatibility alias detail
-     * @description Compatibility alias that returns the same file pipeline detail as `/api/console/queries/file-pipelines/{id}`.
+     * @deprecated
+     * @description Deprecated compatibility alias that returns the same file pipeline detail as `/api/console/queries/file-pipelines/{id}`.
      */
     get: operations['filePipelineObservabilityDetail']
     put?: never
